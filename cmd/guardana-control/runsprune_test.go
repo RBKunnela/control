@@ -138,3 +138,33 @@ func TestRunsPruneNamesATreeItKeeps(t *testing.T) {
 		t.Errorf("the kept tree's root went: %v", err)
 	}
 }
+
+// TestRunsPruneOfASignedLayout: an archive in state/ is refused, named and
+// not made; the archive of a signed layout lists as the layout did.
+func TestRunsPruneOfASignedLayout(t *testing.T) {
+	s := newSignedRuns(t)
+	id := openRunOK(t, s, tenantP1)
+	inState := filepath.Join(s.dir, runs.StateDir, "archive")
+	now := time.Now().UTC().Format(time.RFC3339)
+	code, _, stderr := invoke(t, "runs", "prune", "--expired-before", now, "--archive", inState, s.dir)
+	if code != exitFail || !strings.Contains(stderr, "under the runs directory") || !strings.Contains(stderr, inState) {
+		t.Errorf("an archive in state/ answered %d, %q; want it refused by name", code, stderr)
+	}
+	if _, err := os.Lstat(inState); !errors.Is(err, fs.ErrNotExist) {
+		t.Errorf("a refused archive was made in state/: %v", err)
+	}
+	admin, err := runs.OpenAdmin(t.Context(), s.dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	archive := filepath.Join(t.TempDir(), "archive")
+	cut := time.Now().Add(2 * time.Hour)
+	got, err := admin.Prune(t.Context(), runs.PruneRequest{ExpiredBefore: cut, Archive: archive, Now: cut})
+	if err = errors.Join(err, admin.Close()); err != nil || len(got.Trees) != 1 {
+		t.Fatalf("Prune = %+v, %v", got, err)
+	}
+	code, stdout, stderr := invoke(t, "runs", "list", archive)
+	if code != exitOK || !strings.HasPrefix(stdout, id+" open ") {
+		t.Errorf("runs list of the archive answered %d: %q %q", code, stdout, stderr)
+	}
+}

@@ -482,7 +482,7 @@ func TestPruneOverTheSplitRemovesRecordsOnly(t *testing.T) {
 		if _, err := os.Lstat(recordPath(dir, id)); !errors.Is(err, fs.ErrNotExist) {
 			t.Errorf("record %s after the prune: %v", id, err)
 		}
-		if _, err := os.Lstat(filepath.Join(archive, id+".run.json")); err != nil {
+		if _, err := os.Lstat(filepath.Join(archive, "records", id+".run.json")); err != nil {
 			t.Errorf("record %s in the archive: %v", id, err)
 		}
 	}

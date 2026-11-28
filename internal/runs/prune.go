@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/guardana/control/internal/files"
@@ -20,7 +21,8 @@ type PruneRequest struct {
 	ExpiredBefore time.Time
 	// Archive is the directory the prune creates, for its owner alone, and
 	// copies the records and the state of every tree it removes into. It
-	// must not exist, and must not be inside the runs directory.
+	// must not exist, and must not reach, through any link, the runs
+	// directory or anything under it: a signed layout's whole directory.
 	Archive string
 	// Now is the clock reading the cutoff is held to.
 	Now time.Time
@@ -58,7 +60,8 @@ type RefusedTree struct {
 //
 // On a signed layout a prune reads and removes records/ alone: state/ is the
 // plane's, so a pruned root's state, lock and carried closes stay there, and
-// no plane serves a run with no record.
+// no plane serves a run with no record. Its archive holds the records in a
+// records/ of its own, which OpenAdmin opens as it opens the layout.
 func (a *Admin) Prune(ctx context.Context, req PruneRequest) (Pruned, error) {
 	return a.prune(ctx, req, nil)
 }
@@ -167,35 +170,29 @@ func sortedRoots(trees map[string][]Record) []string {
 }
 
 // newArchive creates the archive directory for its owner alone, forces its
-// entry to disk, and writes the runs directory's marker into it, so the
-// archive reads as a runs directory of its own.
+// entry to disk, and returns the directory the records go into, holding the
+// marker of the directory they come from. An unsigned layout's archive is a
+// runs directory of its own. A signed layout's holds records/ alone, so it
+// opens as the layout did, and no plane opens it: a plane needs state/.
 func (d *dir) newArchive(path string) (*os.Root, error) {
-	parent, err := os.Stat(filepath.Dir(path))
-	if err != nil {
-		return nil, fmt.Errorf("%w: %w", ErrArchive, err)
-	}
-	here, err := d.root.Stat(".")
-	if err != nil {
+	if err := d.outside(path); err != nil {
 		return nil, err
-	}
-	if os.SameFile(parent, here) {
-		return nil, fmt.Errorf("%w: %q is inside it", ErrArchive, clip(path))
-	}
-	if d.role == roleRecords {
-		if top, err := os.Stat(filepath.Dir(d.name)); err != nil || os.SameFile(parent, top) {
-			return nil, fmt.Errorf("%w: %q is beside records/ and state/", ErrArchive, clip(path))
-		}
 	}
 	if err := os.Mkdir(path, 0o700); err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrArchive, err)
 	}
 	//nolint:gosec // G302: a directory needs its owner's search bit
-	if err := errors.Join(os.Chmod(path, 0o700), files.SyncDir(filepath.Dir(path))); err != nil {
+	if err := errors.Join(os.Chmod(path, 0o700), files.SyncDir(parentOf(path))); err != nil {
 		return nil, err
 	}
 	archive, err := os.OpenRoot(path)
 	if err != nil {
 		return nil, err
+	}
+	if d.role == roleRecords {
+		if archive, err = archiveRecords(archive); err != nil {
+			return nil, err
+		}
 	}
 	marker, err := d.readFile(markerFile)
 	if err == nil {
@@ -206,6 +203,121 @@ func (d *dir) newArchive(path string) (*os.Root, error) {
 	}
 	return archive, nil
 }
+
+// archiveRecords makes records/ in a signed layout's archive top, for its
+// owner alone, forces its entry to disk, and returns it. It closes top.
+func archiveRecords(top *os.Root) (*os.Root, error) {
+	err := top.Mkdir(RecordsDir, 0o700)
+	if err == nil {
+		err = top.Chmod(RecordsDir, 0o700)
+	}
+	if err == nil {
+		err = syncRoot(top)
+	}
+	var records *os.Root
+	if err == nil {
+		records, err = top.OpenRoot(RecordsDir)
+	}
+	if err = errors.Join(err, top.Close()); err != nil && records != nil {
+		return nil, errors.Join(err, records.Close())
+	}
+	return records, err
+}
+
+// outside refuses an archive path that reaches the layout or anything under
+// it, spelled in any way.
+func (d *dir) outside(path string) error {
+	name, layout, err := d.layout()
+	if err != nil {
+		return fmt.Errorf("%w: the runs directory: %w", ErrArchive, err)
+	}
+	switch under, err := beneath(path, layout); {
+	case err != nil:
+		return fmt.Errorf("%w: %q: %w", ErrArchive, clip(path), err)
+	case under:
+		// Both paths are named whole: each was just resolved, so the kernel's
+		// bound holds them, and %q escapes what they hold.
+		return fmt.Errorf("%w: %q is under the runs directory %q", ErrArchive, path, name)
+	}
+	return nil
+}
+
+// layout is the name of the layout's top directory and every directory of
+// the layout: an unsigned directory, or a signed layout's directory, its
+// records/ and its state/ where one stands. A mount of records/ or state/
+// elsewhere leads by ".." away from the layout, so each is named apart.
+func (d *dir) layout() (string, []fs.FileInfo, error) {
+	here, err := d.root.Stat(".")
+	if err != nil || d.role != roleRecords {
+		return d.name, []fs.FileInfo{here}, err
+	}
+	up := d.name + string(os.PathSeparator) + ".."
+	top, err := os.Stat(up)
+	if err != nil {
+		return "", nil, err
+	}
+	dirs := []fs.FileInfo{top, here}
+	switch state, err := os.Stat(up + string(os.PathSeparator) + StateDir); {
+	case err == nil:
+		dirs = append(dirs, state)
+	case !errors.Is(err, fs.ErrNotExist):
+		return "", nil, err
+	}
+	return filepath.Dir(d.name), dirs, nil
+}
+
+// beneath reports whether path, or where it does not exist the nearest
+// directory above it as written that does, is one of layout or under one.
+// It walks up by "..", which the kernel resolves past every link, comparing
+// each directory with layout by identity, until the file system's root,
+// which is its own parent; the path the walk grows ends it at the kernel's
+// bound.
+func beneath(path string, layout []fs.FileInfo) (bool, error) {
+	at, info, err := nearest(path)
+	for err == nil {
+		if slices.ContainsFunc(layout, func(l fs.FileInfo) bool { return os.SameFile(info, l) }) {
+			return true, nil
+		}
+		up := at + string(os.PathSeparator) + ".."
+		var next fs.FileInfo
+		if next, err = os.Stat(up); err == nil && os.SameFile(next, info) {
+			return false, nil
+		}
+		at, info = up, next
+	}
+	return false, err
+}
+
+// nearest is path, or the longest leading part of it, cut at its separators
+// as written, that exists.
+func nearest(path string) (string, fs.FileInfo, error) {
+	for {
+		info, err := os.Stat(path)
+		up := parentOf(path)
+		if !errors.Is(err, fs.ErrNotExist) || up == path {
+			return path, info, err
+		}
+		path = up
+	}
+}
+
+// parentOf is path without its last element, cut as written rather than
+// cleaned, so a link followed by ".." keeps the meaning the kernel gives it.
+func parentOf(path string) string {
+	trimmed := strings.TrimRightFunc(path, isSeparator)
+	i := strings.LastIndexFunc(trimmed, isSeparator)
+	switch {
+	case trimmed == "":
+		return path
+	case i < 0:
+		return "."
+	case i == 0:
+		return path[:1]
+	}
+	return trimmed[:i]
+}
+
+func isSeparator(r rune) bool { return r == '/' || r == filepath.Separator }
 
 // pruneTree archives the tree of root and removes it, returning how many
 // records went. members are the records naming root.

@@ -168,6 +168,16 @@ events the collector received while the old credential sat in a readable
 <h3 id="fixed">Fixed</h3>
 <ul>
 <li>
+<p><code>runs prune</code> puts a signed runs directory's marker and pruned records in
+the archive's only directory, <code>records/</code>, so <code>runs list</code> reads the archive
+as a runs directory. It refuses an archive path at or under the runs
+directory, including <code>records/</code> and <code>state/</code>, through any link or mount,
+and a path whose place cannot be judged, creating or removing nothing.
+Before, a signed archive held records at its top, so no command read it
+as a runs directory, and an archive under <code>state/</code> was made, after which
+the plane refused to start.</p>
+</li>
+<li>
 <p><code>guardana-gateway doctor</code> now fails its <code>upstreams</code> check, in every mode
 (<code>OBSERVE</code> included), when a tool name is listed more than once, within or
 across upstreams. It names each (<code>&lt;name&gt; is listed more than once, so a call to it is unclassified</code>) and counts them on the check line (<code>N tool name(s) listed more than once</code>). Names from withheld definitions print as <code>&lt;withheld name&gt;</code>, here and for unclassified tools, since they may hold the scan's
