@@ -15,6 +15,8 @@ set -euo pipefail
 _DEMO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" >/dev/null 2>&1 && pwd)"
 # shellcheck source=lib/repo-files.sh
 . "${_DEMO_DIR}/lib/repo-files.sh"
+# shellcheck source=lib/demo-archive.sh
+. "${_DEMO_DIR}/lib/demo-archive.sh"
 
 die() {
   printf 'check-demo-archive: %s\n' "$*" >&2
@@ -58,7 +60,7 @@ head="$(git -C "${root}" rev-parse --verify 'HEAD^{commit}')" || die "the checko
 [[ "${built}" == "${head}" ]] || die "${dist} was built from ${built}, and the checkout is at ${head}"
 
 archives=()
-for f in "${dist}"/guardana-control-demo_*_"${goos}_${goarch}".tar.gz; do
+for f in "${dist}/$(demo_archive_prefix)"*_"${goos}_${goarch}".tar.gz; do
   [[ -f "${f}" ]] && archives+=("${f}")
 done
 [[ ${#archives[@]} -eq 1 ]] || die "want one demo archive for ${goos}/${goarch} in ${dist}, found ${#archives[@]}"

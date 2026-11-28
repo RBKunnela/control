@@ -179,7 +179,8 @@ GO_SRC := . $(REPO_FILES); repo_files '*.go' | { grep -v '^api/gen/' || true; }
 
 .PHONY: bootstrap fmt fmt-check vet lint test test-race fuzz-list fuzz-smoke security scan-repo-files-probe \
         proto proto-check proto-breaking docs-check docs-gen docs-impact tidy-check check-brand \
-        release-snapshot check-demo-archive scan-binaries scan-binaries-probe \
+        release-snapshot check-demo-archive check-demo-files check-demo-files-probe \
+        scan-binaries scan-binaries-probe \
         check-imports check-imports-probe check-modules-probe check-sizes check-actions \
         check-shell pre-push-probe check-python check-python-probe check-mcp-client \
         quality-quick quality
@@ -388,6 +389,17 @@ release-snapshot:
 check-demo-archive:
 	$(CD) scripts/check-demo-archive.sh dist
 
+# The demo archive's files: in .goreleaser.yaml against the demo's files in the
+# repository, read without building, so a pull request that adds a demo file
+# no src matches fails here and not first at a release.
+check-demo-files:
+	$(CD) scripts/check-demo-files.sh
+
+# The negative control of check-demo-files: staged copies with one thing
+# planted each, which must pass or be refused as named.
+check-demo-files-probe:
+	$(CD) scripts/check-demo-files-probe.sh
+
 # govulncheck in binary mode over every binary of every archive in dist/ and
 # the binary of the image release-snapshot loaded, as the dry run scans them.
 # Not part of quality: it needs a built dist/, Docker and the vulnerability
@@ -474,6 +486,6 @@ quality:
 	@MAKEFLAGS= GNUMAKEFLAGS= MFLAGS= $(MAKE) --no-print-directory -f "$$REPO_ROOT/$(notdir $(firstword $(MAKEFILE_LIST)))" \
 	  fmt-check vet lint test test-race fuzz-list security scan-repo-files-probe proto-check \
 	  tidy-check check-imports check-imports-probe check-modules-probe check-brand \
-	  check-sizes check-actions check-shell scan-binaries-probe pre-push-probe check-python \
-	  check-python-probe
+	  check-sizes check-actions check-shell scan-binaries-probe check-demo-files \
+	  check-demo-files-probe pre-push-probe check-python check-python-probe
 	@echo "quality: green"

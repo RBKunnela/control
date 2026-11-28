@@ -1434,7 +1434,11 @@ unless every mechanism refuses it.</p>
 <p>The secret and dependency scan fails unless the dependency scanner read every
 <code>go.mod</code>, <code>uv.lock</code> and <code>package-lock.json</code> the repository holds, and
 <code>make scan-repo-files-probe</code> fails unless it refuses a planted secret, a
-lockfile left unread and a missing scanner. The documentation check judges every
+lockfile left unread and a missing scanner. <code>make check-demo-files</code> reads the
+demo archive's <code>files:</code> in <code>.goreleaser.yaml</code> against the demo directory
+without building, refusing a shape it does not read, and
+<code>make check-demo-files-probe</code> fails unless each of its planted cases passes or
+is refused as named. The documentation check judges every
 page's frontmatter, type, <code>covers</code>, budget and diagrams and pins every rendered
 page and block to its generator
 (<a href="/docs/adr/0015-documentation-structure-and-checks">ADR-0015</a>); <code>make docs-impact</code>

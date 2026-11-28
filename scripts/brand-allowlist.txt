@@ -59,8 +59,10 @@ wrangler.json
 site/docs/
 site/llms.txt
 # The demo archive's check names the archive and the binaries as .goreleaser.yaml
-# builds them; the rename rewrites both files in one pass.
+# builds them, and the prefix it shares with check-demo-files.sh names the
+# archive; the rename rewrites all three files in one pass.
 scripts/check-demo-archive.sh
+scripts/lib/demo-archive.sh
 # The external MCP client check runs both binaries by name and reads the meta
 # namespace the plane writes.
 scripts/check-mcp-client.sh

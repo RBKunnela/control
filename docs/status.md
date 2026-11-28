@@ -1082,7 +1082,11 @@ unless every mechanism refuses it.
 The secret and dependency scan fails unless the dependency scanner read every
 `go.mod`, `uv.lock` and `package-lock.json` the repository holds, and
 `make scan-repo-files-probe` fails unless it refuses a planted secret, a
-lockfile left unread and a missing scanner. The documentation check judges every
+lockfile left unread and a missing scanner. `make check-demo-files` reads the
+demo archive's `files:` in `.goreleaser.yaml` against the demo directory
+without building, refusing a shape it does not read, and
+`make check-demo-files-probe` fails unless each of its planted cases passes or
+is refused as named. The documentation check judges every
 page's frontmatter, type, `covers`, budget and diagrams and pins every rendered
 page and block to its generator
 ([ADR-0015](adr/0015-documentation-structure-and-checks.md)); `make docs-impact`

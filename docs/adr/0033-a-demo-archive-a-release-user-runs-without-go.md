@@ -44,11 +44,25 @@ groups exist, and on any other system nothing said so before it misbehaved.
   `call.sh` to be executable, and runs every scenario from it with no Go on
   `PATH`, each reporting its own passed line. `release.yml` runs it after the build
   and before anything is attested or published, and `make check-demo-archive`
-  runs it after `make release-snapshot`.
+  runs it after `make release-snapshot`. The 0.20 amendment below also runs
+  a configuration check on every pull request.
 - **An unsupported platform is refused first.** `dev` refuses a system without
   process groups before it reads anything, naming it; a test pins the list to
   the build constraint that gives `dev` its process groups. Archives exist for
   Linux and macOS.
+
+Amended in 0.20: `make check-demo-files` reads `.goreleaser.yaml` without
+building, in `make quality` on every pull request. The demo archive left
+out a demo file in 0.19.0 and the release was lost; the archive check
+runs only on a built snapshot, so no pull request ran it. The new check
+reads the `files:` of the archive with `id: demo` in a narrow subset of
+YAML and refuses any shape it does not read, naming the line. It does
+not replace the archive check and does not copy goreleaser's rules: it
+refuses what it cannot read instead of guessing. The archive check stays
+the proof that the published archive holds the files and runs. A plain
+value or list item starting with `:` or `,` passes the check while
+goreleaser's YAML reader refuses the file, so goreleaser fails before it
+builds anything; that fails loudly, never publishes a short archive.
 
 ## Security / compatibility impact
 
@@ -79,9 +93,8 @@ says.
 ## Consequences
 
 The tutorial starts from a download; a checkout is the alternative. Two demos
-run side by side. The check runs on the real archive, so it does not run on a
-pull request: a missing asset is caught by the release dry run or at the tag,
-before anything is published.
+run side by side. The archive check still runs only on a built archive, and
+every pull request now runs the configuration check.
 
 ## Validation
 
