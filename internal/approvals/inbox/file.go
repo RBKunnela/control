@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"slices"
 
 	"github.com/guardana/control/internal/approvals"
 )
@@ -75,4 +76,29 @@ func (in *Inbox) syncDir() error {
 		return err
 	}
 	return errors.Join(d.Sync(), d.Close())
+}
+
+// Lstat describes the file at name in the directory the inbox opened, not
+// following a link.
+func (in *Inbox) Lstat(name string) (fs.FileInfo, error) {
+	if in == nil || in.root == nil {
+		return nil, approvals.ErrClosed
+	}
+	return in.root.Lstat(name)
+}
+
+// ListsExactly reports whether the directory the inbox opened lists an entry
+// spelled exactly name, the answer file name the plane's listing of its
+// approval reads. A volume that folds case or normalizes names opens name
+// through another spelling, which the plane counts as misnamed, not as name.
+// A listing that fails, or that the plane reads as truncated, does not list it.
+func (in *Inbox) ListsExactly(name string) bool {
+	id, _, ok := cutAnswerName(name)
+	if in == nil || in.root == nil || !ok || approvals.CheckApprovalID(id) != nil {
+		return false
+	}
+	in.mu.Lock()
+	defer in.mu.Unlock()
+	names, _, truncated, err := in.list(id)
+	return err == nil && !truncated && slices.Contains(names, name)
 }

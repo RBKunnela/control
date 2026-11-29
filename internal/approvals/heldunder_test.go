@@ -160,6 +160,30 @@ func TestAnAnswerIsTheRecordsAnswer(t *testing.T) {
 	}
 }
 
+// TestAnApprovalDatedBeforeItsRequestIsNotSigned: the plane never counts an
+// approval decided before the request it answers, so AnswerFor signs none;
+// a rejection so dated still wins at the plane and is signed.
+func TestAnApprovalDatedBeforeItsRequestIsNotSigned(t *testing.T) {
+	p, dir := openPlane(t, approvals.WithAuthority(approvals.HeldUnderSigned))
+	if err := p.Hold(t.Context(), held(t, "APPROVAL1", "req-1"), minted); err != nil {
+		t.Fatal(err)
+	}
+	rec, err := openReader(t, dir).Held(t.Context(), "APPROVAL1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	before := minted.Add(-time.Nanosecond)
+	if _, err := approvals.AnswerFor(rec, approvals.DecisionApprove, "", before, "ed25519-0011223344556677"); !errors.Is(err, approvals.ErrApprovalBeforeRequest) {
+		t.Errorf("an approval an instant before the request: %v, want %v", err, approvals.ErrApprovalBeforeRequest)
+	}
+	if _, err := approvals.AnswerFor(rec, approvals.DecisionApprove, "", minted, "ed25519-0011223344556677"); err != nil {
+		t.Errorf("an approval at the request: %v", err)
+	}
+	if _, err := approvals.AnswerFor(rec, approvals.DecisionReject, "", before, "ed25519-0011223344556677"); err != nil {
+		t.Errorf("a rejection an instant before the request: %v", err)
+	}
+}
+
 func TestWithAuthorityTakesTheTwoKinds(t *testing.T) {
 	if _, err := approvals.OpenPlane(t.TempDir(), approvals.WithAuthority("memory")); !errors.Is(err, approvals.ErrInvalidOption) {
 		t.Errorf("OpenPlane under memory = %v, want ErrInvalidOption", err)

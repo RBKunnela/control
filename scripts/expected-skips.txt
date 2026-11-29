@@ -5,6 +5,9 @@
 # message the rest of the line. The list covers Linux and macOS under an
 # ordinary account; an entry that ran is printed, never refused. A run as root
 # skips other tests and is not covered.
+github.com/guardana/control/cmd/guardana-control TestARejectionLinkedUnderAnotherSpellingIsStillFiled/the_approval_id_in_lower_case this volume tells the spelling from the rejection's own name
+github.com/guardana/control/cmd/guardana-control TestARejectionLinkedUnderAnotherSpellingIsStillFiled/the_label_in_upper_case this volume tells the spelling from the rejection's own name
+github.com/guardana/control/cmd/guardana-control TestARejectionLinkedUnderAnotherSpellingIsStillFiled/the_suffix_with_a_long_s this volume tells the spelling from the rejection's own name
 github.com/guardana/control/cmd/guardana-gateway TestHelperReportsItsEnvironment it runs in that child process alone
 github.com/guardana/control/cmd/guardana-gateway TestHelperServesAPlane it runs in that child process alone
 github.com/guardana/control/cmd/guardana-gateway TestHelperServesAStdioUpstream it runs in that child process alone

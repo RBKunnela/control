@@ -199,6 +199,8 @@ func answerHint(err error) string {
 		return "an approver answered this approval already; nothing was written"
 	case errors.Is(err, approvals.ErrApprovalExpired):
 		return "the approval is past its expiry; nothing was written"
+	case errors.Is(err, approvals.ErrApprovalBeforeRequest):
+		return "this machine's clock reads a time before the plane held the request; set the clock and answer again; nothing was written"
 	case errors.Is(err, approvals.ErrNoApproval):
 		return "this directory holds no record under that approval id; nothing was written"
 	case errors.Is(err, approvals.ErrSignedHold):

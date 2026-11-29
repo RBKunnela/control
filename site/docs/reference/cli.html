@@ -131,10 +131,9 @@
 </details>
 <main id="main" class="prose">
 <h1 id="command-line">Command line</h1>
-<p>Two binaries, built from the repository root with <code>go build ./cmd/&lt;name&gt;</code>;
-<a href="/docs/status">status.md</a> says what each does. Each fenced block below
-is the help its binary prints on a usage error, byte for byte, which the test
-its marker names diffs against the binary.</p>
+<p>Build both binaries from the repository root with <code>go build ./cmd/&lt;name&gt;</code>.
+<a href="/docs/status">status.md</a> describes each. The test named in each marker diffs
+the fenced block against the binary's exact help on a usage error.</p>
 <div class="tbl">
 <table>
 <thead>
@@ -161,16 +160,14 @@ its marker names diffs against the binary.</p>
 </div>
 <p>Without arguments either binary prints its version and one status line on
 stdout and exits 0.</p>
-<p>Every command of either binary refuses an argument holding a PEM marker, the
-start of a key file's body line, a line break or another control character
-before it reads a flag, with one line that does not repeat the argument and
-status 2: such an argument is key text where a path belongs, or text that
-would break the line reporting it. Only the body line's unbroken start is
-matched, so a spaced or partial one passes. Key text read from a setting, a
-file, the environment or a request is printed as <code>[key text withheld]</code>,
-keeping the rest, logs included.
-A message holding a control character, a line or paragraph separator, a
-format character or bytes that are not UTF-8 is printed as a quoted Go string.</p>
+<p>Before reading flags, every command of either binary refuses an argument
+holding a PEM marker, the unbroken start of a key file's body line, a line
+break or another control character: such an argument is key text where a path
+belongs, or would break the reporting line. Spaced or partial body line starts
+pass. A refusal exits 2 with one line, omitting the argument. Key text from a
+setting, file, environment or request prints as <code>[key text withheld]</code>, keeping
+the rest, logs included. Messages with control characters, line or paragraph
+separators, format characters or invalid UTF-8 print as quoted Go strings.</p>
 <h2 id="guardana-control">guardana-control</h2>
 <p><code>policy lint</code>, <code>test</code>, <code>explain</code> (<a href="/docs/reference/policy-explain">policy-explain.md</a>) and <code>compare</code>
 (<a href="/docs/reference/policy-compare">policy-compare.md</a>) read documents without a plane, and
@@ -183,13 +180,13 @@ floor, then writes the statement it signs with the freshness key. <code>policy s
 (<a href="/docs/adr/0038-a-signed-freshness-statement-and-a-serial-floor">ADR-0038</a>);
 a reset reaches a running plane's clock check only when it restarts.
 <code>state backup|restore</code>: <a href="/docs/guides/back-up-and-restore-a-plane">the guide</a>.</p>
-<p><code>policy keygen</code> creates the directory <code>--out</code> names, mode <code>0700</code>, and refuses a
-path that exists. Into it go <code>signing.key</code>, the private key as one PKCS#8 PEM
-block, mode <code>0600</code>, and <code>signing.pub</code>, the public key as one line of standard
-base64 and a newline, which <code>policy.public_key</code> takes as it is. It prints two lines, <code>key_id: &lt;id&gt;</code> and <code>public_key: &lt;line&gt;</code>,
-the gateway's <code>policy</code> members. The id is <code>ed25519-</code> and
-the first 16 hex digits of SHA-256 over the public key's 32 bytes; nothing
-lets an operator choose it.</p>
+<p><code>policy keygen</code> creates a <code>0700</code> directory at <code>--out</code> and refuses existing
+paths. It writes the private key to <code>signing.key</code> as one PKCS#8 PEM block
+(mode <code>0600</code>) and the public key to <code>signing.pub</code> as one standard base64 line
+with a newline, accepted as-is by <code>policy.public_key</code>. It prints two lines,
+<code>key_id: &lt;id&gt;</code> and <code>public_key: &lt;line&gt;</code>, the gateway's <code>policy</code> members. The
+id is <code>ed25519-</code> plus the first 16 hex digits of SHA-256 over the public key's
+32 bytes. Operators cannot choose it.</p>
 <p><code>policy sign</code> prints one <code>name: value</code> line each for <code>bundle_id</code>, <code>version</code>,
 <code>serial</code>, <code>digest</code>, <code>key_id</code> and <code>out</code>, and writes the bundle mode <code>0644</code>,
 replacing an earlier bundle at <code>--out</code>. It writes nothing when it refuses: a
@@ -209,24 +206,30 @@ nothing is written.</p>
 <p>The key reaches the command only as a path, and no refusal quotes it. Both
 refuse on a platform without permission bits
 (<a href="/docs/adr/0018-keys-and-bundles-on-disk">ADR-0018</a>).</p>
-<p>Flags come first. <code>--key</code> signs from the plane's record of the hold, read
-through the operators' group (<code>0750</code> directory, <code>0640</code> files), and files
-<code>&lt;approval id&gt;.&lt;key id&gt;-&lt;decision&gt;.answer</code>, mode <code>0644</code>, never replacing one;
-run as the plane's account it warns. <code>--approver-id</code> is a claim, refused for
-a signed hold.</p>
-<p><code>approvals list</code> prints, for each record, its state, both digests and the
-readable fields of the projection the plane wrote at hold time, not bound
-to the digest; the listing says so. An incomplete listing exits 1 naming
-what it could not read. Writing nothing, it lists the plane's directory from
-a signed operator's account.</p>
-<p>A claim is written, exit 0, whether or not a
-plane runs: the record waits for the next
-plane. Where no plane holds the directory they say so on stderr: no held
-call waits for the answer, since a hold does not outlive its plane, and a
-plane that keeps a hold journal records it on that call's trail as too late.</p>
-<p>Both commands refuse, writing nothing, an approval id that is absent, one
-an approver answered already, one past its expiry, and an approver id or a
-reason over its bound — each on its own line, naming what to do about it.</p>
+<p>Flags come first. <code>--key</code> signs from the plane's hold record (operators'
+group, <code>0750</code> directory, <code>0640</code> files), files
+<code>&lt;approval id&gt;.&lt;key id&gt;-&lt;decision&gt;.answer</code> (<code>0644</code>) without overwriting, and
+warns under the plane's account. Signed holds refuse <code>--approver-id</code>.
+<code>approve</code> refuses on pre-request clocks. If taken, it refuses (&quot;is this account's
+own, filed earlier&quot;) only for an owned answer envelope, one signature this key
+verifies, body naming this key, decision, held call, exact inbox listing, and,
+for approvals, dates between request and command clock. Otherwise it files
+under the next free label (<code>-2</code> through <code>-16</code>), reporting both names and owner
+UID on stderr, path on stdout, exit 0. With 16 taken it refuses, naming the
+first and owner.</p>
+<p><code>approvals list</code> reads the plane's directory from a signed operator's
+account without writing. For each record it prints the state, both digests
+and the projection's readable fields from hold time, which the digest does not
+bind; the listing says so. An incomplete listing exits 1 and names what it
+could not read.</p>
+<p>Writing a claim exits 0 whether or not a plane runs; the record waits for
+the next plane. Where no plane holds the directory, both commands say so on
+stderr: no held call waits for the answer, since a hold does not outlive its
+plane, and a plane with a hold journal records it on that call's trail as too
+late.</p>
+<p>Both commands write nothing and refuse absent, already answered or expired
+approval ids and approver ids or reasons over their bounds. One line per
+refusal says what to do.</p>
 <p>The <code>pause</code> commands write and read the pause file a plane names in
 <code>pause.file</code> (<a href="/docs/adr/0019-an-operator-can-pause-calls">ADR-0019</a>).
 <code>pause init</code> creates the file, pausing nothing, and
@@ -351,16 +354,16 @@ The trust root names every operator key until its roster expires, and each signi
 needs a higher serial; write access to its floor directory lowers the floor.
 </code></pre>
 <h2 id="guardana-gateway">guardana-gateway</h2>
-<p><code>run</code> serves one plane from a configuration file and <code>doctor</code> checks that
-file without serving: <a href="/docs/guides/run-the-gateway">guides/run-the-gateway.md</a>
-is their page and <a href="/docs/reference/configuration">configuration.md</a> lists every key.
-<code>--config</code> is required. A key naming a file or
-directory refuses key text, naming the key, never the value. On an interrupt
-or <code>SIGTERM</code>, <code>run</code> admits no new call, gives admitted ones
-<code>upstream.call_timeout</code> plus ten seconds, plus any <code>pdp.timeout</code>; an
-<code>enforce_api</code> plane waits ten seconds and abandons open executions. Either
-exits 1 when it cut one, lost a closing record or could not close the spool;
-<code>doctor</code> when its plane does not close or stdout does not take its report.</p>
+<p><code>run</code> serves one plane from a configuration file; <code>doctor</code> checks that file
+without serving. Both require <code>--config</code>.
+<a href="/docs/guides/run-the-gateway">guides/run-the-gateway.md</a> is their page and
+<a href="/docs/reference/configuration">configuration.md</a> lists every key. File and directory keys
+refuse key text, naming the key, never the value. On interrupt or <code>SIGTERM</code>,
+<code>run</code> admits no new call, giving admitted calls <code>upstream.call_timeout</code>
+plus ten seconds and any <code>pdp.timeout</code>. An <code>enforce_api</code> plane waits ten
+seconds and abandons open executions. Either exits 1 when it cut a call, lost
+a closing record or could not close the spool; <code>doctor</code> exits 1 if its plane
+does not close or stdout refuses its report.</p>
 <p><code>collect</code>, <code>trail</code> and <code>prune</code> read no configuration:
 <a href="/docs/guides/watch-a-plane-without-a-collector">guides/watch-a-plane-without-a-collector.md</a>
 is their page. <code>collect</code> appends what a plane exports, previews cleared, to

@@ -50,6 +50,9 @@ const (
 	// ErrDecidedAt is a record answered before it was requested or after it
 	// expired.
 	ErrDecidedAt Error = "approvals: the record was decided outside the window it was held for"
+	// ErrApprovalBeforeRequest is a signed approval dated before the request
+	// it answers, which the plane never counts.
+	ErrApprovalBeforeRequest Error = "approvals: an approval dated before its request is never counted"
 	// ErrSignedHold is a claim for a record the plane holds under the signed
 	// authority, which reads no claim filed in this directory.
 	ErrSignedHold Error = "approvals: the request is held under the signed authority, which takes no claim filed in this directory, only an answer an operator signs into the plane's inbox"
