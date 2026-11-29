@@ -695,14 +695,20 @@ quarantines what a collector refuses, and drains one run at a time;
 - `adapters/otel/` also reads what the exporter sends, strictly, answers only
   after the records are synced, and refuses 401 a request without the
   collector's bearer credential
-- `internal/segmentlog/` keeps a directory of segments bound to one tenant and
-  project, sealed at a byte bound, refused past a log bound, pruned only by an
-  operator with a tombstone first, and completed or refused after a crash
+- `internal/recordlog/` declares the port: `Log` appends, seals, prunes, reads
+  back the lines it wrote and counts its statistics; `Reader` reads the
+  manifest and opens segments without a lock, and says whether a writer holds
+  the log as held, free or unknown, unknown never read as free.
+- `internal/segmentlog/` is its one kind, `segments`: it keeps a directory of
+  segments bound to one tenant and project, sealed at a byte bound, refused
+  past a log bound, pruned only by an operator with a tombstone first, and
+  completed or refused after a crash.
 - `internal/trailfile/` writes each live segment under an exclusive lock,
   refuses another project's event, cuts a torn last line at open, and reads a
-  file or every segment back with each trail's chain checked;
-  `guardana-gateway collect` (a unix socket, `--tenant`, `--project`,
-  `--credential-file`), `trail`, `trail segments` and `prune`
+  file or every segment back with each trail's chain checked; `trail segments`
+  prints the log's statistics; `guardana-gateway collect` (a unix socket,
+  `--tenant`, `--project`, `--credential-file`), `trail`, `trail segments` and
+  `prune`
 - [guides/watch-a-plane-without-a-collector.md](guides/watch-a-plane-without-a-collector.md)
 - [ADR-0020](adr/0020-a-trail-and-counters-without-a-collector.md)
 - [ADR-0072](adr/0072-the-collector-keeps-bounded-segments-of-one-project-behind-a-credential.md)

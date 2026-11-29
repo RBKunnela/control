@@ -1093,14 +1093,20 @@ quarantines what a collector refuses, and drains one run at a time;
 <li><code>adapters/otel/</code> also reads what the exporter sends, strictly, answers only
 after the records are synced, and refuses 401 a request without the
 collector's bearer credential</li>
-<li><code>internal/segmentlog/</code> keeps a directory of segments bound to one tenant and
-project, sealed at a byte bound, refused past a log bound, pruned only by an
-operator with a tombstone first, and completed or refused after a crash</li>
+<li><code>internal/recordlog/</code> declares the port: <code>Log</code> appends, seals, prunes, reads
+back the lines it wrote and counts its statistics; <code>Reader</code> reads the
+manifest and opens segments without a lock, and says whether a writer holds
+the log as held, free or unknown, unknown never read as free.</li>
+<li><code>internal/segmentlog/</code> is its one kind, <code>segments</code>: it keeps a directory of
+segments bound to one tenant and project, sealed at a byte bound, refused
+past a log bound, pruned only by an operator with a tombstone first, and
+completed or refused after a crash.</li>
 <li><code>internal/trailfile/</code> writes each live segment under an exclusive lock,
 refuses another project's event, cuts a torn last line at open, and reads a
-file or every segment back with each trail's chain checked;
-<code>guardana-gateway collect</code> (a unix socket, <code>--tenant</code>, <code>--project</code>,
-<code>--credential-file</code>), <code>trail</code>, <code>trail segments</code> and <code>prune</code></li>
+file or every segment back with each trail's chain checked; <code>trail segments</code>
+prints the log's statistics; <code>guardana-gateway collect</code> (a unix socket,
+<code>--tenant</code>, <code>--project</code>, <code>--credential-file</code>), <code>trail</code>, <code>trail segments</code> and
+<code>prune</code></li>
 <li><a href="/docs/guides/watch-a-plane-without-a-collector">guides/watch-a-plane-without-a-collector.md</a></li>
 <li><a href="/docs/adr/0020-a-trail-and-counters-without-a-collector">ADR-0020</a></li>
 <li><a href="/docs/adr/0072-the-collector-keeps-bounded-segments-of-one-project-behind-a-credential">ADR-0072</a></li>

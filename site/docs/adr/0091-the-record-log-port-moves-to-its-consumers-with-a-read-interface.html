@@ -4,7 +4,7 @@
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
 <title>ADR-0091: The record log port moves to its consumers, with a read interface · Guardana Control</title>
-<meta name="description" content="Decision record, proposed."/>
+<meta name="description" content="Decision record, accepted."/>
 <link rel="canonical" href="https://control.guardana.dev/docs/adr/0091-the-record-log-port-moves-to-its-consumers-with-a-read-interface"/>
 <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)"/>
 <meta name="theme-color" content="#0A0A0A" media="(prefers-color-scheme: dark)"/>
@@ -131,7 +131,7 @@
 </details>
 <main id="main" class="prose">
 <h1 id="adr-0091-the-record-log-port-moves-to-its-consumers-with-a-read-interface">ADR-0091: The record log port moves to its consumers, with a read interface</h1>
-<p>Status: proposed
+<p>Status: accepted
 Date: 2026-11-27</p>
 <p>Amends <a href="/docs/adr/0072-the-collector-keeps-bounded-segments-of-one-project-behind-a-credential">ADR-0072</a>
 on where the <code>RecordLog</code> port is declared and how it is read.</p>
@@ -180,12 +180,39 @@ appends the budget refused; <code>trail segments</code> prints them. The collect
 has no <code>/metrics</code> of its own.</li>
 <li>The manifest's format <code>guardana.control.segments</code> <code>0.1</code> is unchanged for the
 evidence trail; ADR-0092 adds <code>0.2</code>.</li>
+<li>The <code>segments</code> kind takes the log directory's exclusive lock through the
+directory it judged before taking <code>segments.lock</code> and holds it until
+close. <code>segments.lock</code> stays for readers and writers of earlier builds.
+Name changes leave the directory locked, so only one writer holds the log
+with or without a live segment. Readers ask the directory's lock through
+the directory they inspected, then <code>segments.lock</code>, then the live
+segment's lock. Any held lock answers held. The answer is free if every
+lock asked is free and unknown otherwise. Outside the port,
+<code>Options.OpenLive</code> must lock the returned file with <code>segmentlog.Lock</code>.
+Once it returns, the kind reopens the file and asks its lock. A lock that
+answers free refuses the open, or fails the log on append, with
+<code>ErrLiveUnlocked</code>. A lock that cannot be asked refuses the open with that
+error, or refuses that append with it and leaves the log usable (the next
+append asks again). When the kind opens a new live segment on append
+(after a seal), the file must hold no bytes; one that does fails the log
+with <code>ErrLiveChanged</code>. The conformance suite uses the package's test
+opener, which locks.</li>
 </ul>
 <h2 id="security--compatibility-impact">Security / compatibility impact</h2>
 <p>No file format, export, cursor or command line changes for the evidence trail;
 what changes is where the port is declared and that every read goes through it.
 A dependency test refuses an import of the kind, or of file-system types, from
 the port package.</p>
+<p>Writers (<code>collect</code>, <code>prune</code>) lock the log directory exclusively before
+<code>segments.lock</code>. Earlier writers lock <code>segments.lock</code> and the live segment's
+file they open. Earlier <code>trail</code> and <code>trail export</code> ask only the live segment's
+lock; only earlier <code>trail segments</code> asks <code>segments.lock</code> (and reads a missing
+<code>segments.lock</code> as free). While an earlier writer runs there, one writer per
+log rests on <code>segments.lock</code> and the live segment's lock, as before. Stop every
+earlier <code>collect</code> and <code>prune</code> before running this version there. File systems
+unable to lock directories refuse the writer opening the log (reporting the
+lock error); readers there answer that whether a writer holds the log is
+unknown. Nothing falls back to the lock file alone.</p>
 <h2 id="alternatives-considered">Alternatives considered</h2>
 <ul>
 <li>Moving the existing types as they are: the port would still hand out file

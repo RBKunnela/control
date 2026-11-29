@@ -11,8 +11,8 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/guardana/control/internal/evidence"
 	"github.com/guardana/control/internal/lineexport"
+	"github.com/guardana/control/internal/recordlog"
 	"github.com/guardana/control/internal/segmentlog"
 )
 
@@ -108,7 +108,7 @@ func ExportPath(path string, q Query, w io.Writer) (Trailer, error) {
 
 // ExportLog writes the evidence export of the log in dir, one segment at a
 // time. With no cursor it is the first segment not pruned. A segment is named
-// to a cursor, and in the header's source, by segmentlog.SegmentKey of its
+// to a cursor, and in the header's source, by recordlog.SegmentKey of its
 // number and its first line, so no two segments of the log share a cursor.
 // The trailer says the end was reached only at the end of the last segment
 // that held a line when the export began; at the end of an earlier one its
@@ -123,7 +123,7 @@ func ExportLog(dir string, q Query, w io.Writer) (Trailer, error) {
 	}
 	for range moveRetries {
 		src, after, done, err := openForExport(dir, q.After)
-		if errors.Is(err, segmentlog.ErrMoved) {
+		if errors.Is(err, recordlog.ErrMoved) {
 			continue
 		}
 		if err != nil {
@@ -132,14 +132,14 @@ func ExportLog(dir string, q Query, w io.Writer) (Trailer, error) {
 		tr, err := export(src, q, after, w)
 		return tr, errors.Join(err, done())
 	}
-	return Trailer{}, fmt.Errorf("%w: %d times running", segmentlog.ErrMoved, moveRetries)
+	return Trailer{}, fmt.Errorf("%w: %d times running", recordlog.ErrMoved, moveRetries)
 }
 
 // openForExport finds the segment an export after the cursor reads, and opens
 // it. It returns the source, the cursor to start after within it, and what
 // closes it.
 func openForExport(dir, cursor string) (Source, string, func() error, error) {
-	v, err := segmentlog.Inspect(dir, evidence.MaxLineBytes)
+	v, err := InspectLog(dir)
 	if err != nil {
 		return Source{}, "", nil, err
 	}
@@ -157,22 +157,22 @@ func openForExport(dir, cursor string) (Source, string, func() error, error) {
 // sealed one to the next once that holds a line. A cursor at that end names
 // the segment's last line, which the manifest holds, or it is refused as
 // changed: the move on reads none of the segment's bytes to check it.
-func resume(v *segmentlog.View, cursor string) (segmentlog.SegmentAnswer, string, error) {
+func resume(v recordlog.Reader, cursor string) (recordlog.SegmentAnswer, string, error) {
 	key, offset, line, err := lineexport.CursorAt(cursor, ErrCursorMalformed)
 	if err != nil {
-		return segmentlog.SegmentAnswer{}, "", err
+		return recordlog.SegmentAnswer{}, "", err
 	}
 	ans := v.Locate(key)
 	switch ans.State() {
-	case segmentlog.StatePruned:
+	case recordlog.StatePruned:
 		s := ans.Segment()
 		return ans, "", fmt.Errorf("%w: segment %d, pruned at %s", ErrCursorExpired, s.Seq, s.PrunedAt.Format(time.RFC3339))
-	case segmentlog.StateSealed, segmentlog.StateLive:
+	case recordlog.StateSealed, recordlog.StateLive:
 	default:
 		return ans, "", fmt.Errorf("%w: %s", ErrCursorOtherFile, ans.Cause())
 	}
 	s := ans.Segment()
-	if s.State != segmentlog.StateSealed || offset != s.Bytes {
+	if s.State != recordlog.StateSealed || offset != s.Bytes {
 		return ans, cursor, nil
 	}
 	if line != s.Last {
@@ -184,35 +184,32 @@ func resume(v *segmentlog.View, cursor string) (segmentlog.SegmentAnswer, string
 	return ans, cursor, nil
 }
 
-// openSource opens the segment s of the log in dir as an export's source. A
-// live segment that holds no line and is not there is an empty source.
-func openSource(dir string, v *segmentlog.View, s segmentlog.Segment, after string) (Source, string, func() error, error) {
-	name := filepath.Join(dir, s.File)
-	f, size, err := v.Open(s)
-	gone := prunedBefore(v, s.Seq)
-	if s.State == segmentlog.StateLive && s.Lines == 0 && errors.Is(err, fs.ErrNotExist) {
-		return Source{Name: name, R: bytes.NewReader(nil), PrunedBefore: gone}, after, func() error { return nil }, nil
-	}
+// openSource opens the segment s of the log v reads, in dir, as an export's
+// source. Whether a writer holds the live segment is asked of the log, and a
+// holding of unknown is an error, never free.
+func openSource(dir string, v recordlog.Reader, s recordlog.Segment, after string) (Source, string, func() error, error) {
+	c, err := v.Open(s)
 	if err != nil {
 		return Source{}, "", nil, err
 	}
 	seq := s.Seq
 	m := v.Manifest()
-	src := Source{Name: name, R: f, Size: size, More: holdsLater(v, s), PrunedBefore: gone, Tenant: m.Tenant,
-		Project: m.Project, Key: func(first lineexport.Digest) lineexport.Digest { return segmentlog.SegmentKey(seq, first) }}
-	if s.State == segmentlog.StateLive {
-		src.Held = func() (bool, error) { return heldByWriter(f) }
+	src := Source{Name: filepath.Join(dir, s.File), R: c, Size: c.Size(), More: holdsLater(v, s),
+		PrunedBefore: prunedBefore(v, s.Seq), Tenant: m.Tenant, Project: m.Project,
+		Key: func(first lineexport.Digest) lineexport.Digest { return recordlog.SegmentKey(seq, first) }}
+	if s.State == recordlog.StateLive {
+		src.Held = func() (bool, error) { return v.Holding().Held() }
 	}
-	return src, after, f.Close, nil
+	return src, after, c.Close, nil
 }
 
 // prunedBefore is how many segments before seq the view found gone: those
 // whose tombstones were dropped, and those pruned.
-func prunedBefore(v *segmentlog.View, seq int) int {
+func prunedBefore(v recordlog.Reader, seq int) int {
 	m := v.Manifest()
 	n := m.Dropped
 	for _, s := range m.Segments {
-		if s.Seq < seq && s.State == segmentlog.StatePruned {
+		if s.Seq < seq && s.State == recordlog.StatePruned {
 			n++
 		}
 	}
@@ -222,13 +219,13 @@ func prunedBefore(v *segmentlog.View, seq int) int {
 // holdsLater reports whether a segment after s held a line, or bytes no
 // newline ends, when the view was read, so an export of s has not reached the
 // log's end at s's.
-func holdsLater(v *segmentlog.View, s segmentlog.Segment) bool {
-	if s.State != segmentlog.StateSealed {
+func holdsLater(v recordlog.Reader, s recordlog.Segment) bool {
+	if s.State != recordlog.StateSealed {
 		return false
 	}
 	next := v.After(s.Seq)
-	return next.State() == segmentlog.StateSealed ||
-		next.State() == segmentlog.StateLive && (next.Segment().Lines > 0 || v.Tail() > 0)
+	return next.State() == recordlog.StateSealed ||
+		next.State() == recordlog.StateLive && (next.Segment().Lines > 0 || v.Manifest().Tail > 0)
 }
 
 // ReadPath reads a trail file as ReadFile does, or every segment of a log not
@@ -252,12 +249,12 @@ func ReadPath(path string, maxLines int) (Report, error) {
 func ReadLog(dir string, maxLines int) (Report, error) {
 	for range moveRetries {
 		rep, err := readLog(dir, maxLines)
-		if errors.Is(err, segmentlog.ErrMoved) {
+		if errors.Is(err, recordlog.ErrMoved) {
 			continue
 		}
 		return rep, err
 	}
-	return Report{}, fmt.Errorf("%w: %d times running", segmentlog.ErrMoved, moveRetries)
+	return Report{}, fmt.Errorf("%w: %d times running", recordlog.ErrMoved, moveRetries)
 }
 
 func readLog(dir string, maxLines int) (Report, error) {
@@ -274,20 +271,19 @@ func readLog(dir string, maxLines int) (Report, error) {
 		return Report{}, err
 	}
 	rep.Log, rep.Pruned = true, files.pruned
-	if rep.Unread == 0 || files.live == nil {
+	if rep.Unread == 0 {
 		return rep, nil
 	}
-	if rep.Held, err = heldByWriter(files.live); err != nil {
+	if rep.Held, err = files.reader.Holding().Held(); err != nil {
 		return Report{}, err
 	}
 	return rep, nil
 }
 
-// logFiles is what openLog found beside the segments it opened: the live
-// segment's file when there is one, how many segments are gone, and what the
-// log is bound to.
+// logFiles is what openLog found beside the segments it opened: the log as
+// read, how many segments are gone, and what the log is bound to.
 type logFiles struct {
-	live   *os.File
+	reader recordlog.Reader
 	pruned int
 	bound  binding
 }
@@ -297,36 +293,30 @@ type logFiles struct {
 // opened, with the live segment's file and the segments gone, and what
 // closes them all.
 func openLog(dir string) (io.Reader, logFiles, func(), error) {
-	v, err := segmentlog.Inspect(dir, evidence.MaxLineBytes)
+	v, err := InspectLog(dir)
 	if err != nil {
 		return nil, logFiles{}, nil, err
 	}
 	m := v.Manifest()
 	var readers []io.Reader
-	files := logFiles{pruned: prunedBefore(v, m.Live.Seq), bound: binding{tenant: m.Tenant, project: m.Project}}
-	var opened []*os.File
+	files := logFiles{reader: v, pruned: prunedBefore(v, m.Live.Seq), bound: binding{tenant: m.Tenant, project: m.Project}}
+	var opened []recordlog.Content
 	done := func() {
-		for _, f := range opened {
-			_ = f.Close()
+		for _, c := range opened {
+			_ = c.Close()
 		}
 	}
 	for _, s := range append(m.Segments, m.Live) {
-		if s.State == segmentlog.StatePruned {
+		if s.State == recordlog.StatePruned {
 			continue
 		}
-		f, size, err := v.Open(s)
-		if s.State == segmentlog.StateLive && s.Lines == 0 && errors.Is(err, fs.ErrNotExist) {
-			break
-		}
+		c, err := v.Open(s)
 		if err != nil {
 			done()
 			return nil, logFiles{}, nil, err
 		}
-		opened = append(opened, f)
-		readers = append(readers, io.NewSectionReader(f, 0, size))
-		if s.State == segmentlog.StateLive {
-			files.live = f
-		}
+		opened = append(opened, c)
+		readers = append(readers, io.NewSectionReader(c, 0, c.Size()))
 	}
 	return io.MultiReader(readers...), files, done, nil
 }
@@ -345,7 +335,7 @@ func LogBytes(dir string, limit int64) ([]byte, error) {
 	}
 	for range moveRetries {
 		r, files, done, err := openLog(dir)
-		if errors.Is(err, segmentlog.ErrMoved) {
+		if errors.Is(err, recordlog.ErrMoved) {
 			continue
 		}
 		if err != nil {
@@ -365,5 +355,5 @@ func LogBytes(dir string, limit int64) ([]byte, error) {
 		}
 		return raw, nil
 	}
-	return nil, fmt.Errorf("%w: %d times running", segmentlog.ErrMoved, moveRetries)
+	return nil, fmt.Errorf("%w: %d times running", recordlog.ErrMoved, moveRetries)
 }

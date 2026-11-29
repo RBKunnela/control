@@ -16,7 +16,6 @@ import (
 
 	"github.com/guardana/control/adapters/otel"
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
-	"github.com/guardana/control/internal/evidence"
 	"github.com/guardana/control/internal/segmentlog"
 )
 
@@ -401,7 +400,7 @@ func TestFollowingNextCursorUntilTheEndReadsEveryLineOnce(t *testing.T) {
 func TestALiveSegmentSealedBetweenAViewAndItsOpenIsMoved(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "log")
 	l := openTestLog(t, logConfig(dir))
-	v, err := segmentlog.Inspect(dir, evidence.MaxLineBytes)
+	v, err := InspectLog(dir)
 	if err != nil {
 		t.Fatal(err)
 	}

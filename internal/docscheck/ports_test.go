@@ -415,7 +415,7 @@ func TestPortsListEveryPortWhole(t *testing.T) {
 	}
 	var problems []string
 	found := documentedPorts(repoFS(t), goFiles, &problems)
-	for _, iface := range []string{"internal/trust.Roster", "internal/operators.Authenticator", "internal/operators.Authorizer", "internal/segmentlog.RecordLog", "internal/gateway.ApprovalAuthority"} {
+	for _, iface := range []string{"internal/trust.Roster", "internal/operators.Authenticator", "internal/operators.Authorizer", "internal/recordlog.Log", "internal/gateway.ApprovalAuthority"} {
 		if !slices.Contains(found, iface) {
 			t.Errorf("%s is not documented as a port, so the documented side would check nothing: found %q", iface, found)
 		}
@@ -549,14 +549,14 @@ func TestPortProblemsRefuseEachPlantedDefect(t *testing.T) {
 			replaceIn(t, s, portsFile, trustLine, strings.Replace(trustLine, " file ", "  ", 1))
 		}, "none of them empty"},
 		"the interface is a struct": {func(s fstest.MapFS) {
-			addLine(s, "record-log internal/segmentlog.Config segments testdata/ports/record-log none")
-		}, "is a type of internal/segmentlog that is not an interface"},
+			addLine(s, "record-log internal/recordlog.Config segments testdata/ports/record-log none")
+		}, "is a type of internal/recordlog that is not an interface"},
 		"the interface is unexported": {func(s fstest.MapFS) {
-			addLine(s, "record-log internal/segmentlog.recordLog segments testdata/ports/record-log none")
+			addLine(s, "record-log internal/recordlog.reader segments testdata/ports/record-log none")
 		}, "does not name an exported type"},
 		"the package declares no such type": {func(s fstest.MapFS) {
-			addLine(s, "record-log internal/segmentlog.Journal segments testdata/ports/record-log none")
-		}, "is not a type declared in internal/segmentlog"},
+			addLine(s, "record-log internal/recordlog.Journal segments testdata/ports/record-log none")
+		}, "is not a type declared in internal/recordlog"},
 		"the conformance directory is absent": {func(s fstest.MapFS) {
 			removeUnder(s, "testdata/ports/record-log")
 		}, "conformance directory testdata/ports/record-log is absent"},

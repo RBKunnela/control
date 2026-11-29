@@ -62,7 +62,7 @@ func TestAParentTheGroupOrOthersMayWriteIsRefused(t *testing.T) {
 func TestAStickyParentTheGroupOrOthersMayWriteTakesALog(t *testing.T) {
 	for _, mode := range []fs.FileMode{0o777 | fs.ModeSticky, 0o770 | fs.ModeSticky} {
 		dir := filepath.Join(parentOfMode(t, mode), "log")
-		l, err := Open(config(dir, 8, 64))
+		l, err := openKind(config(dir, 8, 64))
 		if err != nil {
 			t.Errorf("a parent of mode %v: %v", mode, err)
 			continue
@@ -110,7 +110,7 @@ func TestARootOwnedParentIsJudgedAsThisAccounts(t *testing.T) {
 func refusedIn(t *testing.T, parent, what string) {
 	t.Helper()
 	dir := filepath.Join(parent, "log")
-	if l, err := Open(config(dir, 8, 64)); !errors.Is(err, ErrDirectory) {
+	if l, err := openKind(config(dir, 8, 64)); !errors.Is(err, ErrDirectory) {
 		t.Errorf("%s: %v, want ErrDirectory", what, err)
 		if l != nil {
 			_ = l.Close()
@@ -146,7 +146,7 @@ func TestAParentOfAnotherAccountIsRefused(t *testing.T) {
 	}
 	refusedIn(t, parent, "a parent of another account")
 	ownerWanted = saved
-	l, err := Open(config(filepath.Join(parent, "log"), 8, 64))
+	l, err := openKind(config(filepath.Join(parent, "log"), 8, 64))
 	if err != nil {
 		t.Fatalf("a parent the group and others may only read: %v", err)
 	}
@@ -171,7 +171,7 @@ func TestAManifestThatIsALinkIsRefused(t *testing.T) {
 			_ = l.Close()
 		}
 	}
-	if _, err := Inspect(cfg.Dir, 1<<10); !errors.Is(err, ErrManifest) {
+	if _, err := inspectAt(cfg.Dir, 1<<10); !errors.Is(err, ErrManifest) {
 		t.Errorf("a view of a manifest that is a link = %v, want ErrManifest", err)
 	}
 }
@@ -217,7 +217,7 @@ func TestAViewReadAcrossASealIsMoved(t *testing.T) {
 			t.Error(err)
 		}
 	}
-	if v, err := Inspect(dir, 1<<10); !errors.Is(err, ErrMoved) {
+	if v, err := inspectAt(dir, 1<<10); !errors.Is(err, ErrMoved) {
 		var m Manifest
 		if v != nil {
 			m = v.Manifest()
@@ -225,7 +225,7 @@ func TestAViewReadAcrossASealIsMoved(t *testing.T) {
 		t.Errorf("a view across a seal = %v, naming %d sealed segment(s) and %d live line(s); want ErrMoved", err,
 			len(m.Segments), m.Live.Lines)
 	}
-	v, err := Inspect(dir, 1<<10)
+	v, err := inspectAt(dir, 1<<10)
 	if err != nil || len(v.Manifest().Segments) != 2 {
 		t.Fatalf("the view after the seal: %v", err)
 	}
@@ -248,7 +248,7 @@ func TestASealAndANewLiveFileBetweenTheReadsAreMoved(t *testing.T) {
 		}
 		writeIn(t, dir, LiveName, "")
 	}
-	if v, err := Inspect(dir, 1<<10); !errors.Is(err, ErrMoved) {
+	if v, err := inspectAt(dir, 1<<10); !errors.Is(err, ErrMoved) {
 		var m Manifest
 		if v != nil {
 			m = v.Manifest()
@@ -304,7 +304,7 @@ func TestADirectoryNamedThroughALinkAndDotDotIsTheOneJudged(t *testing.T) {
 	if err := os.Symlink(filepath.Join(shared, "x"), filepath.Join(parent, "l")); err != nil {
 		t.Fatal(err)
 	}
-	l, err := Open(config(parent+"/l/../trail", 8, 64))
+	l, err := openKind(config(parent+"/l/../trail", 8, 64))
 	if err != nil {
 		t.Fatalf("a log named through l/..: %v", err)
 	}
@@ -328,7 +328,7 @@ func TestADirectoryThatIsALinkIsRefused(t *testing.T) {
 	if err := os.Symlink("real", filepath.Join(parent, "log")); err != nil {
 		t.Fatal(err)
 	}
-	if l, err := Open(config(filepath.Join(parent, "log"), 8, 64)); !errors.Is(err, ErrDirectory) {
+	if l, err := openKind(config(filepath.Join(parent, "log"), 8, 64)); !errors.Is(err, ErrDirectory) {
 		t.Errorf("a log directory that is a link = %v, want ErrDirectory", err)
 		if l != nil {
 			_ = l.Close()

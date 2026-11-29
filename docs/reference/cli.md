@@ -2,7 +2,7 @@
 title: Command line
 summary: The two binaries, what each prints as its help, and the exit statuses they share.
 type: reference
-covers: [cmd/guardana-control/**, cmd/guardana-gateway/**, internal/policykey/**, internal/pause/**, internal/trailfile/**, internal/segmentlog/**]
+covers: [cmd/guardana-control/**, cmd/guardana-gateway/**, internal/policykey/**, internal/pause/**, internal/trailfile/**, internal/recordlog/**, internal/segmentlog/**]
 ---
 
 # Command line

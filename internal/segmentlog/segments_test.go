@@ -12,19 +12,20 @@ import (
 	"testing"
 
 	"github.com/guardana/control/internal/brand"
+	"github.com/guardana/control/internal/recordlog"
 )
 
 // TestOpenTakesOnlyAKnownKind: the default kind opens, and no other name,
 // the empty one included, is read as it.
 func TestOpenTakesOnlyAKnownKind(t *testing.T) {
-	for _, kind := range []string{"", "Segments", "segments ", "objects"} {
+	for _, kind := range []recordlog.Kind{"", "Segments", "segments ", "objects"} {
 		cfg := config(logDir(t), 16, 32)
 		cfg.Kind = kind
-		if l, err := Open(cfg); l != nil || !errors.Is(err, ErrKind) {
+		if l, err := openKind(cfg); l != nil || !errors.Is(err, ErrKind) {
 			t.Errorf("kind %q opened %v, %v; want ErrKind", kind, l, err)
 		}
 	}
-	l, err := Open(config(logDir(t), 16, 32))
+	l, err := openKind(config(logDir(t), 16, 32))
 	if err != nil {
 		t.Fatalf("the default kind: %v", err)
 	}
@@ -45,7 +46,7 @@ func TestOpenHoldsTheBoundsToEachOther(t *testing.T) {
 	} {
 		cfg := config(logDir(t), c.segment, c.max)
 		cfg.Tenant = c.tenant
-		l, err := Open(cfg)
+		l, err := openKind(cfg)
 		if (err == nil) != c.ok || (err != nil && !errors.Is(err, ErrConfig)) {
 			t.Errorf("segment %d, log %d, tenant %q: %v, want opened %v", c.segment, c.max, c.tenant, err, c.ok)
 		}
@@ -226,13 +227,17 @@ func TestLocateAnswersForEachState(t *testing.T) {
 	}
 }
 
-// TestASegmentKeyIsItsNumberAndFirstLine: the key is the SHA-256 the
-// contract spells, computed here apart from the package.
+// TestASegmentKeyIsItsNumberAndFirstLine: the port's key is the SHA-256 the
+// contract spells over this kind's manifest format, computed here apart from
+// the port.
 func TestASegmentKeyIsItsNumberAndFirstLine(t *testing.T) {
 	first := sha256.Sum256([]byte("aaa\n"))
-	want := sha256.Sum256(append([]byte(brand.OTelNamespace+".segments/12/"), first[:]...))
-	if got := SegmentKey(12, first); got != want {
-		t.Errorf("SegmentKey(12, aaa) = %x, want %x", got, want)
+	want := sha256.Sum256(append([]byte(ManifestFormat+"/12/"), first[:]...))
+	if got := recordlog.SegmentKey(12, first); got != want {
+		t.Errorf("recordlog.SegmentKey(12, aaa) = %x, want %x", got, want)
+	}
+	if ManifestFormat != brand.OTelNamespace+".segments" {
+		t.Errorf("the manifest format is %q", ManifestFormat)
 	}
 }
 
@@ -282,12 +287,15 @@ func TestEveryLineIsVisitedOnceInOrder(t *testing.T) {
 	}
 }
 
-// openTornLive opens a live file and cuts nothing, as no consumer of this
-// package should open one.
+// openTornLive opens and locks a live file and cuts nothing, as no consumer
+// of this package should open one.
 func openTornLive(root *os.Root, name string) (LiveFile, error) {
 	f, err := root.OpenFile(name, os.O_RDWR|os.O_APPEND|os.O_CREATE, 0o600)
 	if err != nil {
 		return nil, err
+	}
+	if err := Lock(f); err != nil {
+		return nil, errors.Join(err, f.Close())
 	}
 	return testLive{f}, nil
 }

@@ -1,0 +1,17 @@
+{
+  "rule": "a read-back of a line where the log wrote another fails the log, which then takes no append",
+  "segment_bytes": 8,
+  "max_bytes": 64,
+  "steps": [
+    {"append": ["aaa", "bbb"]},
+    {"append": ["ccc"]},
+    {"holds": [{"line": "aaa", "offset": 0}, {"line": "bbb", "offset": 0}], "want": "failed"},
+    {"append": ["ddd"], "want": "failed"}
+  ],
+  "negative_control": [
+    {"append": ["aaa", "bbb"]},
+    {"append": ["ccc"]},
+    {"holds": [{"line": "aaa", "offset": 0}, {"line": "bbb", "offset": 4}, {"line": "ccc", "offset": 8}]},
+    {"append": ["ddd"]}
+  ]
+}

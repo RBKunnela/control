@@ -1,6 +1,6 @@
-// Package segmentlog is the RecordLog port, where evidence lines are kept,
-// and its default kind, segments: a directory of segment files and a
-// manifest that names each one, sealed or pruned.
+// Package segmentlog is the segments kind of the record log port of
+// internal/recordlog: a directory of segment files and a manifest that names
+// each one, sealed or pruned. Open is the port's Log, Inspect its Reader.
 //
 // Appends go to one live segment. At its byte bound the live segment is
 // sealed: the manifest names it first, then it is renamed, so a crash between

@@ -11,58 +11,56 @@ import (
 	"strings"
 	"time"
 
-	"github.com/guardana/control/internal/evidence"
-	"github.com/guardana/control/internal/segmentlog"
+	"github.com/guardana/control/internal/recordlog"
 	"github.com/guardana/control/internal/trailfile"
 )
 
 const pruneForm = "--through <segment> <dir>"
 
-// trailSegments prints what the manifest of a directory of segments names:
-// the counts of sealed, pruned and dropped segments against the most a
-// manifest holds, then one line per segment and one for the live segment,
-// each with the key a cursor names it by, reading and writing nothing else.
-// It exits 1 when the directory is no log this build reads.
+// trailSegments prints what the log in a directory of segments holds: its
+// statistics, the counts of sealed, pruned and dropped segments against the
+// most a manifest holds, then one line per segment and one for the live
+// segment, each with the key a cursor names it by, reading and writing
+// nothing else. It exits 1 when the directory is no log this build reads, or
+// whether a collector holds it is unknown.
 func trailSegments(dir string, stdout, stderr io.Writer) int {
-	v, err := segmentlog.Inspect(dir, evidence.MaxLineBytes)
+	v, err := trailfile.InspectLog(dir)
 	if err != nil {
 		return fail(stderr, "trail segments", err)
 	}
-	held, err := v.Held()
+	held, err := v.Holding().Held()
 	if err != nil {
 		return fail(stderr, "trail segments", err)
 	}
-	m := v.Manifest()
+	m, st := v.Manifest(), v.Stats()
 	collector := "none"
 	if held {
 		collector = "holds it"
 	}
-	sealed := 0
-	for _, s := range m.Segments {
-		if s.State == segmentlog.StateSealed {
-			sealed++
-		}
-	}
 	var b strings.Builder
-	fmt.Fprintf(&b, "tenant=%s project=%s retained_bytes=%d collector=%s\n", shown(m.Tenant), shown(m.Project), m.Retained, collector)
-	fmt.Fprintf(&b, "segments sealed=%d pruned=%d dropped=%d most=%d\n", sealed, len(m.Segments)-sealed, m.Dropped,
-		segmentlog.MaxSegments)
+	fmt.Fprintf(&b, "tenant=%s project=%s retained_bytes=%d collector=%s\n", shown(m.Tenant), shown(m.Project), st.Retained, collector)
+	fmt.Fprintf(&b, "segments sealed=%d pruned=%d dropped=%d most=%d\n", st.Sealed, st.Pruned, st.Dropped,
+		st.Bounds.MaxSegments)
+	// The byte bounds and the budget's refusals are the collector's, which a
+	// reader in another process does not see.
+	fmt.Fprintf(&b, "kind=%s max_line_bytes=%d segment_bytes=unknown max_bytes=unknown budget_refusals=unknown\n", st.Kind,
+		st.Bounds.MaxLineBytes)
 	for _, s := range m.Segments {
-		k := segmentlog.SegmentKey(s.Seq, s.First)
+		k := recordlog.SegmentKey(s.Seq, s.First)
 		fmt.Fprintf(&b, "segment=%d state=%s lines=%d bytes=%d key=%s sealed_at=%s", s.Seq, s.State, s.Lines, s.Bytes,
 			hex.EncodeToString(k[:]), s.SealedAt.Format(time.RFC3339))
-		if s.State == segmentlog.StatePruned {
+		if s.State == recordlog.StatePruned {
 			b.WriteString(" pruned_at=" + s.PrunedAt.Format(time.RFC3339))
 		}
 		b.WriteString("\n")
 	}
 	key := "none"
 	if m.Live.Lines > 0 {
-		k := segmentlog.SegmentKey(m.Live.Seq, m.Live.First)
+		k := recordlog.SegmentKey(m.Live.Seq, m.Live.First)
 		key = hex.EncodeToString(k[:])
 	}
 	fmt.Fprintf(&b, "segment=%d state=live lines=%d bytes=%d key=%s tail_bytes=%d\n", m.Live.Seq, m.Live.Lines,
-		m.Live.Bytes, key, v.Tail())
+		m.Live.Bytes, key, m.Tail)
 	if _, err := io.WriteString(stdout, b.String()); err != nil {
 		return fail(stderr, "trail segments", errors.Join(errors.New("writing to standard output"), err))
 	}
@@ -90,7 +88,7 @@ func declarePrune(flags *flag.FlagSet) commandFunc {
 // before its file is unlinked. A collector holding the log is refused, so it
 // is stopped first.
 func prune(dir string, through int, stdout, stderr io.Writer) int {
-	v, err := segmentlog.Inspect(dir, evidence.MaxLineBytes)
+	v, err := trailfile.InspectLog(dir)
 	if err != nil {
 		return fail(stderr, "prune", err)
 	}

@@ -8,5 +8,6 @@ import "os"
 // directory at once, so a writer refuses to open.
 func Lock(*os.File) error { return ErrNoLock }
 
-// HeldByWriter is false: no writer that takes Lock opens a file here.
-func HeldByWriter(*os.File) (bool, error) { return false, nil }
+// HeldByWriter is ErrNoLock: a writer elsewhere may hold the file through a
+// lock this platform cannot ask, so whether one does is unknown.
+func HeldByWriter(*os.File) (bool, error) { return false, ErrNoLock }

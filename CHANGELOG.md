@@ -13,6 +13,38 @@ verify one.
 
 ### Security
 
+- `collect` checks for an earlier copy of a resent record through the open
+  directory, applying the same file type, owner and mode checks as on write.
+  A segment file writable by another account fails the log on such a resend.
+  `collect` refuses that record and every later append until it opens the
+  log again.
+
+### Changed
+
+- `trail segments <dir>` adds a third line with
+  `kind=segments max_line_bytes=786432 segment_bytes=unknown max_bytes=unknown budget_refusals=unknown`.
+  The byte bounds and budget refusal count are local to `collect`.
+- For a directory of segments, `trail <dir>`, `writer_held` in
+  `trail export <dir>`, and `trail segments <dir>` ask the directory's own
+  lock, `segments.lock` and the live segment's lock in order. When the
+  directory's own lock cannot be asked, the answer is unknown at once and
+  neither file's lock is asked. Otherwise any held lock answers held;
+  between `segments.lock` and the live segment's lock, a lock that cannot be
+  asked beside one that is held answers held. If the path no longer names
+  that directory or its lock cannot be asked, or, with none held,
+  `segments.lock` is missing or either file's lock cannot be asked,
+  `trail segments` exits 1 with
+  `trail segments: recordlog: whether a writer holds the log is unknown`. A
+  missing live segment counts as free when the locks are free. `trail` and
+  `trail export` refuse the same way if the live segment ends in a partial
+  line. Both read each segment through the directory they inspected; if the
+  path names another directory by the time a segment is opened, the read
+  starts again, and after three such moves in a row it is refused with
+  `recordlog: the segment moved while it was opened: 3 times running`.
+- `collect`, `trail`, `trail export`, `trail segments` and `prune` use
+  `recordlog:` for shared log refusals. Refusals specific to segments keep
+  `segmentlog:`.
+
 - Under `approvals.authority: signed`, the plane reads the part of an inbox
   name before the first `.` without regard to ASCII letter case. A name
   holding a byte outside ASCII is read for every approval. A file the
@@ -22,8 +54,6 @@ verify one.
   could take another operator's rejection name with another approval's body
   or junk, or vary case on a folding volume, and the sticky bit kept the
   operator from removing it, letting another approval run the call.
-
-### Changed
 
 - Answers failing authentication, including answers signed by a key a
   newer roster no longer names, count under cause `unauthenticated`; another
@@ -94,6 +124,25 @@ verify one.
   It would have caught the 0.19.0 loss.
 
 ### Fixed
+
+- A writer of a directory of segments now holds an exclusive lock on the log
+  directory itself, so a second writer (`prune` beside a running `collect`)
+  is refused with `segmentlog: the directory is held by another writer` even
+  with `segments.lock` unlinked or replaced and no live segment. Before,
+  such a `prune` could open beside the collector, and the collector's next
+  seal left a log that refused to open with
+  `segment-00000001.jsonl is named sealed and is not there`. The log also
+  refuses a live segment its opener did not lock
+  (`segmentlog: the live file was opened and not locked`). After a seal, a
+  `collect` that finds a file holding bytes at `live.jsonl` when it opens
+  the next live segment fails the log and writes nothing to that file, with
+  `segmentlog: the live file no longer holds what the log counted: live.jsonl held N bytes when it was opened`;
+  before, it appended onto those bytes and the next seal named a segment by
+  counts that did not match its file, which only the next open refused. Stop
+  every `collect` and `prune` of an earlier version before running this one
+  on the same directory, because while an earlier writer runs there, one
+  writer per log rests on `segments.lock` and the live segment's lock, as
+  before.
 
 - Before, a retry read the ledger, then closed on a refusal. It now gives up
   the approval (`not resumed`) first. Give-up and spend share one

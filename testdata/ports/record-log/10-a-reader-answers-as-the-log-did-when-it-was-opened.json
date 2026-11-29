@@ -1,0 +1,18 @@
+{
+  "rule": "a reader opened on the log's configuration locates and counts the segments as the log holds them when the reader opens",
+  "segment_bytes": 8,
+  "max_bytes": 64,
+  "steps": [
+    {"append": ["aaa", "bbb"]},
+    {"append": ["ccc"]},
+    {"reader": true, "locate": "aaa", "seq": 1, "state": "sealed"},
+    {"reader": true, "locate": "ccc", "seq": 2, "state": "live"},
+    {"reader": true, "retained": 12}
+  ],
+  "negative_control": [
+    {"append": ["aaa", "bbb"]},
+    {"reader": true, "locate": "aaa", "seq": 1, "state": "live"},
+    {"reader": true, "locate": "ccc", "seq": 2, "state": "unknown"},
+    {"reader": true, "retained": 8}
+  ]
+}

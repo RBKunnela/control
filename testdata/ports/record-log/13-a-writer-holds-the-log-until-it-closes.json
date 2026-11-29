@@ -1,0 +1,17 @@
+{
+  "rule": "a reader finds the log held while a writer has it open, and free once it closed",
+  "segment_bytes": 8,
+  "max_bytes": 64,
+  "steps": [
+    {"append": ["aaa"]},
+    {"holding": "held"},
+    {"close": true},
+    {"holding": "free"}
+  ],
+  "negative_control": [
+    {"append": ["aaa"]},
+    {"close": true},
+    {"reopen": true},
+    {"holding": "held"}
+  ]
+}

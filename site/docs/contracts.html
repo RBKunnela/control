@@ -1468,12 +1468,17 @@ before the end</strong>: more remains, and a reader MUST export again after
 when it was opened, and holds no lock. The bytes after the last newline are a
 line a collector is still writing while one holds the file: the trailer counts
 them, <code>writer_held</code> is <code>true</code>, and the next export reads them once they end.
-Whether a writer holds the file is asked only when such bytes exist. When none
-holds it they are a <code>partial_tail</code> gap. A gap takes a record like any other, so
-an export whose limit leaves no room for it ends with <code>end_reached</code> false and
-the next export writes it. A reader refuses an export whose trailer counts
-such bytes with <code>end_reached</code> true, <code>writer_held</code> false and no
-<code>partial_tail</code> gap.</p>
+Whether a writer holds the file is asked only when such bytes exist; for a
+directory of segments the export asks the directory's lock, <code>segments.lock</code>
+and the live segment's lock in order. Any held lock answers held. The
+export is refused if the path no longer names that directory or its lock
+cannot be asked. With none held, all locks must answer free, counting a
+missing live segment as free, or the export is refused.
+When none holds it they are a <code>partial_tail</code> gap. A gap
+takes a record like any other, so an export whose limit leaves no room for it
+ends with <code>end_reached</code> false and the next export writes it. A reader refuses
+an export whose trailer counts such bytes with <code>end_reached</code> true,
+<code>writer_held</code> false and no <code>partial_tail</code> gap.</p>
 <p><code>end_reached</code> is <code>true</code> when every whole line was read and the bytes after the
 last newline were reported.</p>
 <h3 id="the-cursor">The cursor</h3>

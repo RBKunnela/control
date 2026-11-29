@@ -56,7 +56,7 @@ func (c *crashing) ops() fsOps {
 
 // crashOpen opens the log as a process that stops before its step at. It
 // returns the log when the open came through, and whether the crash came.
-func crashOpen(t *testing.T, cfg Config, at int) (*segments, bool) {
+func crashOpen(t *testing.T, cfg settings, at int) (*segments, bool) {
 	t.Helper()
 	c := &crashing{at: at}
 	l, err := openWith(cfg, c.ops())
@@ -73,7 +73,7 @@ func crashOpen(t *testing.T, cfg Config, at int) (*segments, bool) {
 // recovered opens the log after a crash, first as a process that crashes
 // again at each step its open takes in turn, then as one that does not, and
 // returns what that last open visited and the log.
-func recovered(t *testing.T, cfg Config) ([]string, *segments) {
+func recovered(t *testing.T, cfg settings) ([]string, *segments) {
 	t.Helper()
 	for at := 1; ; at++ {
 		l, crashed := crashOpen(t, cfg, at)
@@ -90,7 +90,7 @@ func recovered(t *testing.T, cfg Config) ([]string, *segments) {
 // manifest replace changed nothing and leaves the log taking appends; one
 // stopped later leaves it refusing them. It reports whether the crash came
 // before the seal ended.
-func sealCrashes(t *testing.T, cfg Config, at int) bool {
+func sealCrashes(t *testing.T, cfg settings, at int) bool {
 	t.Helper()
 	l, _ := crashOpen(t, cfg, 1<<30)
 	mustAppend(t, l, "aaa", "bbb")
@@ -132,7 +132,7 @@ func TestACrashAtEverySealStepIsCompletedOrNeverBegun(t *testing.T) {
 
 // sealRecovered checks the log a seal crashed at step at left: the two lines
 // once each, live or sealed, and the next append taken.
-func sealRecovered(t *testing.T, cfg Config, at int) {
+func sealRecovered(t *testing.T, cfg settings, at int) {
 	t.Helper()
 	seen, l := recovered(t, cfg)
 	if !slices.Equal(seen, []string{"aaa", "bbb"}) {
@@ -158,7 +158,7 @@ func sealRecovered(t *testing.T, cfg Config, at int) {
 // pruneCrashes is the log a crash at step at of a prune leaves: two sealed
 // segments and a live one, then a prune of both sealed ones that stops
 // there.
-func pruneCrashes(t *testing.T, cfg Config, at int) bool {
+func pruneCrashes(t *testing.T, cfg settings, at int) bool {
 	t.Helper()
 	l, _ := crashOpen(t, cfg, 1<<30)
 	mustAppend(t, l, "aaa", "bbb")
@@ -264,7 +264,7 @@ func (f *failingReplace) ops() fsOps {
 }
 
 // openFailingReplace opens a new log whose manifest replace fails when armed.
-func openFailingReplace(t *testing.T) (*segments, *failingReplace, Config) {
+func openFailingReplace(t *testing.T) (*segments, *failingReplace, settings) {
 	t.Helper()
 	cfg := config(logDir(t), 8, 64)
 	f := &failingReplace{}

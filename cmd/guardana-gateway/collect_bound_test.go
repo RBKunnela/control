@@ -15,7 +15,6 @@ import (
 
 	"github.com/guardana/control/adapters/otel"
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
-	"github.com/guardana/control/internal/evidence"
 	"github.com/guardana/control/internal/segmentlog"
 	"github.com/guardana/control/internal/trailfile"
 )
@@ -202,7 +201,7 @@ func TestPruneRemovesSealedSegmentsAndLeavesTheirTombstones(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(dir, "segment-00000002.jsonl")); err != nil {
 		t.Errorf("the segment after the pruned one is gone: %v", err)
 	}
-	v, err := segmentlog.Inspect(dir, evidence.MaxLineBytes)
+	v, err := trailfile.InspectLog(dir)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -261,7 +260,7 @@ func TestPruneCountsSegmentsFromTheDroppedOnes(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(dir, "segment-00000003.jsonl")); err != nil {
 		t.Errorf("prune through 2 removed segment 3's file: %v", err)
 	}
-	v, err := segmentlog.Inspect(dir, evidence.MaxLineBytes)
+	v, err := trailfile.InspectLog(dir)
 	if err != nil {
 		t.Fatal(err)
 	}

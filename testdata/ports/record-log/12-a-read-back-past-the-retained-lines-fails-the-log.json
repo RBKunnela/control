@@ -1,0 +1,13 @@
+{
+  "rule": "a read-back of a line past the lines the log retains fails the log",
+  "segment_bytes": 8,
+  "max_bytes": 64,
+  "steps": [
+    {"append": ["aaa"]},
+    {"holds": [{"line": "aaa", "offset": 4}], "want": "failed"}
+  ],
+  "negative_control": [
+    {"append": ["aaa"]},
+    {"holds": [{"line": "aaa", "offset": 0}]}
+  ]
+}

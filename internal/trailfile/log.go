@@ -13,7 +13,7 @@ import (
 
 	"github.com/guardana/control/adapters/otel"
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
-	"github.com/guardana/control/internal/evidence"
+	"github.com/guardana/control/internal/recordlog"
 	"github.com/guardana/control/internal/segmentlog"
 )
 
@@ -41,7 +41,7 @@ type LogConfig struct {
 // is not written again once its line is read back where the log wrote it.
 type Log struct {
 	mu sync.Mutex
-	rl segmentlog.RecordLog
+	rl recordlog.Log
 	// dir is the log's directory by its absolute, cleaned path, the one the
 	// segment log opened.
 	dir string
@@ -59,7 +59,7 @@ type Log struct {
 	failed error
 }
 
-// OpenLog opens the log in cfg.Dir, of the default kind, and holds it until
+// OpenLog opens the log in cfg.Dir, of the one kind, and holds it until
 // Close. Every line of every segment not pruned is read and indexed, and the
 // open is refused when a line is not one event, is of another tenant or
 // project, or carries an event id another line carries with other content.
@@ -71,7 +71,7 @@ func OpenLog(cfg LogConfig) (*Log, error) {
 		now = time.Now
 	}
 	if cfg.Dir == "" {
-		return nil, fmt.Errorf("%w: no directory", segmentlog.ErrConfig)
+		return nil, fmt.Errorf("%w: no directory", recordlog.ErrConfig)
 	}
 	dir, err := filepath.Abs(cfg.Dir)
 	if err != nil {
@@ -79,19 +79,17 @@ func OpenLog(cfg LogConfig) (*Log, error) {
 	}
 	l := &Log{dir: dir, bound: binding{tenant: cfg.Tenant, project: cfg.Project}, ids: index{}}
 	number, at := 0, int64(0)
-	rl, err := segmentlog.Open(segmentlog.Config{
-		Kind: segmentlog.KindSegments, Dir: dir, Tenant: cfg.Tenant, Project: cfg.Project,
-		SegmentBytes: cfg.SegmentBytes, MaxBytes: cfg.MaxBytes, MaxLineBytes: evidence.MaxLineBytes, Now: now,
-		OpenLive: openLive,
-		Visit: func(line []byte) error {
-			number++
-			ev, err := l.ids.addLine(number, at, line)
-			at += int64(len(line))
-			if err == nil && l.bound.refusesEvent(ev) {
-				err = fmt.Errorf("%w: %w: line %d", ErrDamaged, ErrBinding, number)
-			}
-			return err
-		},
+	rc := recordConfig(dir)
+	rc.Tenant, rc.Project, rc.Now = cfg.Tenant, cfg.Project, now
+	rc.Bounds.SegmentBytes, rc.Bounds.MaxBytes = cfg.SegmentBytes, cfg.MaxBytes
+	rl, err := openRecordLog(rc, func(line []byte) error {
+		number++
+		ev, err := l.ids.addLine(number, at, line)
+		at += int64(len(line))
+		if err == nil && l.bound.refusesEvent(ev) {
+			err = fmt.Errorf("%w: %w: line %d", ErrDamaged, ErrBinding, number)
+		}
+		return err
 	})
 	if err != nil {
 		return nil, err
@@ -141,7 +139,7 @@ func (f liveFile) Close() error { return f.w.Close() }
 // gone, cut or changed fails the log and refuses the append. The whole
 // append is refused as ErrBinding when one event is of another tenant
 // or project, as ErrConflict when an event id the log or the append holds
-// arrives with another line, and as segmentlog.ErrBudget when it would take
+// arrives with another line, and as recordlog.ErrBudget when it would take
 // the log past its byte bound, which is no refusal for good: the sender
 // sends it again.
 func (l *Log) Append(ctx context.Context, events []*controlv1.Event) error {
@@ -169,7 +167,7 @@ func (l *Log) Append(ctx context.Context, events []*controlv1.Event) error {
 	if err != nil {
 		return err
 	}
-	if err := l.stillHeld(held); err != nil {
+	if err := l.stillHeld(ctx, held); err != nil {
 		return err
 	}
 	if len(buf) == 0 {
@@ -185,7 +183,7 @@ func (l *Log) Append(ctx context.Context, events []*controlv1.Event) error {
 // latch keeps a failure of the segment log, so an append the index alone
 // answers is refused too.
 func (l *Log) latch(err error) error {
-	if errors.Is(err, segmentlog.ErrFailed) {
+	if errors.Is(err, recordlog.ErrFailed) {
 		l.failed = err
 	}
 	return err
@@ -234,7 +232,7 @@ func (l *Log) reindex() error {
 		err = l.sameDir()
 	}
 	if err != nil {
-		l.failed = fmt.Errorf("%w: the prune completed, and indexing the segments it left failed: %w", segmentlog.ErrFailed, err)
+		l.failed = fmt.Errorf("%w: the prune completed, and indexing the segments it left failed: %w", recordlog.ErrFailed, err)
 		return l.failed
 	}
 	l.stale = false
@@ -255,11 +253,11 @@ func (l *Log) sameDir() error {
 }
 
 // Manifest is the log as it is now.
-func (l *Log) Manifest() segmentlog.Manifest {
+func (l *Log) Manifest() recordlog.Manifest {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	if l.rl == nil {
-		return segmentlog.Manifest{}
+		return recordlog.Manifest{}
 	}
 	return l.rl.Manifest()
 }

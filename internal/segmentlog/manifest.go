@@ -212,15 +212,15 @@ func readSegment(d segmentDoc) (Segment, error) {
 	if s.Last, ok = readDigest(d.Last); !ok {
 		return Segment{}, fmt.Errorf("the last line's digest is not 64 lowercase hex digits")
 	}
-	if err := s.checkCounts(); err != nil {
+	if err := checkCounts(s); err != nil {
 		return Segment{}, err
 	}
-	return s, s.readDates(d)
+	return s, readDates(&s, d)
 }
 
 // checkCounts refuses a number, or a count of lines and bytes, no seal
 // writes.
-func (s Segment) checkCounts() error {
+func checkCounts(s Segment) error {
 	switch {
 	case s.Seq < 1 || s.Seq > MaxSeq:
 		return fmt.Errorf("seq %d", s.Seq)
@@ -234,7 +234,7 @@ func (s Segment) checkCounts() error {
 
 // readDates reads when s was sealed and, for a pruned segment alone, pruned,
 // no earlier than its seal.
-func (s *Segment) readDates(d segmentDoc) error {
+func readDates(s *Segment, d segmentDoc) error {
 	var err error
 	if s.SealedAt, err = readStamp(d.SealedAt); err != nil {
 		return fmt.Errorf("sealed_at: %w", err)

@@ -24,7 +24,7 @@ const manifestText = `{"format":"` + brand.OTelNamespace + `.segments","version"
 
 // sealedLog is a closed log holding one sealed segment of aaa and bbb and a
 // live one of ccc.
-func sealedLog(t *testing.T) Config {
+func sealedLog(t *testing.T) settings {
 	t.Helper()
 	cfg := config(logDir(t), 8, 64)
 	l := openLog(t, cfg)
@@ -251,7 +251,7 @@ func chmodIn(t *testing.T, dir, name string, mode os.FileMode) {
 // fullOfTombstones writes a manifest naming MaxSegments-1 pruned segments
 // and one sealed, of the line aaa, whose file it writes too, beside an empty
 // live segment, and returns the log's config.
-func fullOfTombstones(t *testing.T) Config {
+func fullOfTombstones(t *testing.T) settings {
 	t.Helper()
 	cfg := config(logDir(t), 8, 64)
 	_ = openLog(t, cfg).Close()

@@ -1,5 +1,7 @@
 package segmentlog
 
+import "github.com/guardana/control/internal/recordlog"
+
 // Error is a refusal by this package, matched with errors.Is. They are
 // constants, so no other code in the binary can reassign one and turn a
 // refusal into a pass.
@@ -9,10 +11,6 @@ type Error string
 func (e Error) Error() string { return string(e) }
 
 const (
-	// ErrKind is a kind this build does not know.
-	ErrKind Error = "segmentlog: unknown kind"
-	// ErrConfig is a configuration no log opens with.
-	ErrConfig Error = "segmentlog: the configuration is refused"
 	// ErrNoPermissionBits is a platform that keeps no permission bits, so
 	// the directory cannot be checked.
 	ErrNoPermissionBits Error = "segmentlog: this platform keeps no permission bits to check"
@@ -30,30 +28,27 @@ const (
 	// ErrVersion is a manifest of a format or version this build does not
 	// read.
 	ErrVersion Error = "segmentlog: the manifest's format or version is not one this build reads"
-	// ErrBinding is a log bound to another tenant or project.
-	ErrBinding Error = "segmentlog: the log is bound to another tenant or project"
-	// ErrBudget is an append the log's byte bound refuses, or any append to a
-	// log opened with no bound.
-	ErrBudget Error = "segmentlog: the log is at its byte bound; an operator prunes sealed segments"
-	// ErrFull is a seal past the most segments a manifest names.
-	ErrFull Error = "segmentlog: the manifest names the most segments it may"
-	// ErrLines is an append that is not whole lines.
-	ErrLines Error = "segmentlog: an append is whole lines, each ending in a newline"
-	// ErrPrune is a prune that names no sealed segment, or the live one.
-	ErrPrune Error = "segmentlog: a prune names sealed segments only"
 	// ErrClock is a prune whose clock stands before the seal of a segment it
 	// would prune, a date the manifest cannot hold.
 	ErrClock Error = "segmentlog: the clock stands before a segment's seal"
-	// ErrClosed is a call on a log that is closed.
-	ErrClosed Error = "segmentlog: the log is closed"
-	// ErrFailed is a call on a log a seal or a prune left part way, or whose
-	// live file changed under it: the next open completes the step or counts
-	// the file again, and until then the log takes nothing more.
-	ErrFailed Error = "segmentlog: a seal or a prune stopped part way, or the live file changed; open the log again"
 	// ErrLiveChanged is a failed append after which the live file no longer
 	// holds what the log counted, so the log fails.
 	ErrLiveChanged Error = "segmentlog: the live file no longer holds what the log counted"
-	// ErrMoved is a segment that a seal or a prune moved between reading the
-	// manifest and opening the file.
-	ErrMoved Error = "segmentlog: the segment moved while it was opened"
+	// ErrLiveUnlocked is a live file its opener did not lock, so a second
+	// writer would not be refused by it and a reader could not ask it.
+	ErrLiveUnlocked Error = "segmentlog: the live file was opened and not locked"
+)
+
+// The port's refusals, as this kind returns them.
+const (
+	ErrKind    = recordlog.ErrKind
+	ErrConfig  = recordlog.ErrConfig
+	ErrBinding = recordlog.ErrBinding
+	ErrBudget  = recordlog.ErrBudget
+	ErrFull    = recordlog.ErrFull
+	ErrLines   = recordlog.ErrLines
+	ErrPrune   = recordlog.ErrPrune
+	ErrClosed  = recordlog.ErrClosed
+	ErrFailed  = recordlog.ErrFailed
+	ErrMoved   = recordlog.ErrMoved
 )

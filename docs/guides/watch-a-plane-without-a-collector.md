@@ -2,7 +2,7 @@
 title: Watch a plane without a collector
 summary: Run the collector the gateway binary ships, point a plane at it with its credential, read each request's trail in the segments it writes, and prune them.
 type: how-to
-covers: [cmd/guardana-gateway/collect.go, cmd/guardana-gateway/trail.go, cmd/guardana-gateway/segments.go, adapters/otel/receive.go, adapters/otel/receiver.go, internal/trailfile/**, internal/segmentlog/**]
+covers: [cmd/guardana-gateway/collect.go, cmd/guardana-gateway/trail.go, cmd/guardana-gateway/segments.go, adapters/otel/receive.go, adapters/otel/receiver.go, internal/trailfile/**, internal/recordlog/**, internal/segmentlog/**]
 ---
 
 # Watch a plane without a collector
@@ -133,14 +133,14 @@ refused, exit 2: export the directory, whose header counts the segments
 pruned before. `evidence-report -state` follows the log from segment to
 segment.
 
-`trail segments` prints the manifest: the segments sealed, pruned and
-dropped, then each one's state, lines, bytes, key and dates, and whether a
-collect holds it. `prune` removes the sealed segments up to the one named,
-after writing each one's tombstone, which keeps its lines, bytes and digests.
-A file is unlinked only while its name names the one read, though POSIX
-leaves a moment between that check and the unlink. Stop collect first: a held
-directory is refused, and so is a clock before the segment's seal. The live
-segment is never pruned.
+`trail segments` prints the manifest, whether a collect holds it, the log's
+kind and line bound, with the collector's byte bounds and budget refusals
+printed `unknown`; it exits 1 when whether a collect holds it is unknown.
+`prune` removes sealed segments through the named one, writing tombstones
+first with lines, bytes and digests. A file is unlinked only while its name
+names the one read, though POSIX leaves a moment between check and unlink.
+Stop collect first: a held directory or a clock before the seal is refused.
+The live segment is never pruned.
 
 ## What the collector promises
 
