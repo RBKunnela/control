@@ -19,10 +19,12 @@ var errLedger = errors.New("ledger: unavailable")
 
 // fakeLedger is a memory ledger a test can break and watch: it counts what
 // the plane asked of it, runs beforeSpend before a spend and afterSpend once
-// it is written, afterLookup once after the next lookup, and answers an error
-// of its own from a call that names one.
+// it is written, afterLookup once after the next lookup and afterSettle once
+// after the next settle, and answers an error of its own from a call that
+// names one.
 // failAfterSpend writes the mark and then answers an error, which is a ledger
-// that crashed after its write.
+// that crashed after its write; blankSettle answers a settle with no
+// resolution and no error, writing nothing.
 type fakeLedger struct {
 	gateway.MemoryLedger
 
@@ -33,9 +35,11 @@ type fakeLedger struct {
 	beforeSpend         func()
 	afterSpend          func()
 	afterLookup         func()
+	afterSettle         func()
 	spendErr, settleErr error
 	lookupErr           error
 	failAfterSpend      bool
+	blankSettle         bool
 }
 
 func (l *fakeLedger) Spend(ctx context.Context, b approval.Binding, req, appr, proof string, now time.Time) (gateway.Resolution, error) {
@@ -64,12 +68,17 @@ func (l *fakeLedger) Spend(ctx context.Context, b approval.Binding, req, appr, p
 func (l *fakeLedger) Settle(ctx context.Context, b approval.Binding, req, appr string, now time.Time) (gateway.Resolution, error) {
 	l.mu.Lock()
 	l.settles++
-	fail := l.settleErr
+	fail, then, blank := l.settleErr, l.afterSettle, l.blankSettle
+	l.afterSettle = nil
 	l.mu.Unlock()
-	if fail != nil {
+	if fail != nil || blank {
 		return gateway.ResolutionUnspecified, fail
 	}
-	return l.MemoryLedger.Settle(ctx, b, req, appr, now)
+	res, err := l.MemoryLedger.Settle(ctx, b, req, appr, now)
+	if then != nil {
+		then()
+	}
+	return res, err
 }
 
 func (l *fakeLedger) Lookup(ctx context.Context, b approval.Binding, now time.Time) (map[string]gateway.Resolution, error) {
@@ -314,21 +323,21 @@ func TestASpendTheLedgerDoesNotConfirmRunsNothing(t *testing.T) {
 	}
 }
 
-// TestAnExpiryIsNotClosedOverALedgerThatCannotBeRead: before the plane closes
-// a held trail on an expired or rejected answer it asks the ledger whether the
-// approval was spent; a ledger that cannot answer blocks the retry on its own
-// trail and leaves the hold for a later one. With the ledger back the trail
-// closes as expired.
-func TestAnExpiryIsNotClosedOverALedgerThatCannotBeRead(t *testing.T) {
+// TestAnExpiryIsNotClosedOverALedgerThatCannotGiveItUp: before the plane
+// closes a held trail on an expired or rejected answer it gives the approval
+// up in the ledger, unless it was spent; a ledger that cannot answer blocks
+// the retry on its own trail and leaves the hold for a later one. With the
+// ledger back the trail closes as expired.
+func TestAnExpiryIsNotClosedOverALedgerThatCannotGiveItUp(t *testing.T) {
 	f := newFakeStore()
-	ledger := &fakeLedger{lookupErr: errLedger}
+	ledger := &fakeLedger{settleErr: errLedger}
 	h := build(t, modeEnforce, snapshot(t, approveRefunds), overStore(f), overLedger(ledger))
 	holdApproved(t, h, f)
 	reportExpired(f)
 	expectBlock(t, h.admit(retry(t, "req-2"), refundArgs()), verdictIndeterminate, codeEvidenceUnavailable, gateway.PDPType)
 	expectKinds(t, kindsOf(h.trailOf("req-1")), []controlv1.EventKind{kindProposed, kindDecided, kindApprovalRequested})
 	ledger.mu.Lock()
-	ledger.lookupErr = nil
+	ledger.settleErr = nil
 	ledger.mu.Unlock()
 	expectBlock(t, h.admit(retry(t, "req-3"), refundArgs()), verdictDeny, codeApprovalExpired, gateway.PDPType)
 	expectKinds(t, kindsOf(h.trailOf("req-1")), []controlv1.EventKind{kindProposed, kindDecided, kindApprovalRequested, kindApprovalExpired, kindBlocked})
@@ -336,8 +345,9 @@ func TestAnExpiryIsNotClosedOverALedgerThatCannotBeRead(t *testing.T) {
 
 // TestAnApprovalSpentElsewhereIsNotClosedAsExpired: the ledger marks the held
 // approval spent and the store now hands it back expired. The spent mark is
-// proof of an execution, so the retry is ALREADY_USED and the held trail is
-// left to the call that spent it, never closed as expired.
+// proof of an execution, so the retry is ALREADY_USED and closes nothing; the
+// held trail stays held until the plane's clock passes the expiry, when the
+// sweep closes it APPROVAL_NOT_RESUMED.
 func TestAnApprovalSpentElsewhereIsNotClosedAsExpired(t *testing.T) {
 	f := newFakeStore()
 	ledger := &fakeLedger{}

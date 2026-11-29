@@ -132,6 +132,37 @@ func TestASpendAndASettleRefuseEachOther(t *testing.T) {
 	}
 }
 
+// TestAMarkThatWillNotDecodeRefusesOnlyTheLookup: a lookup reads every mark
+// under its binding, so one that will not decode refuses it. A settle and a
+// spend read only their own approval's names, so beside that mark another
+// approval is still given up, and a spend of it after that is still refused.
+func TestAMarkThatWillNotDecodeRefusesOnlyTheLookup(t *testing.T) {
+	dir := newDir(t)
+	_, l := openLedger(t, dir)
+	ctx := context.Background()
+	if err := l.Spend(ctx, ledgerBinding, "req-other", "appr-other", "p", base()); err != nil {
+		t.Fatalf("Spend: %v", err)
+	}
+	var mark string
+	for _, name := range ledgerFiles(t, dir) {
+		if strings.HasSuffix(name, ".consumed") {
+			mark = filepath.Join(dir, "ledger", name)
+		}
+	}
+	raw := readFile(t, mark)
+	raw[len(raw)-3] ^= 0x01
+	writeFile(t, mark, raw)
+	if _, err := l.Lookup(ctx, ledgerBinding, base()); !errors.Is(err, holdjournal.ErrCorrupt) {
+		t.Fatalf("a lookup beside a mark whose checksum fails: %v, want ErrCorrupt", err)
+	}
+	if err := l.Settle(ctx, ledgerBinding, "req-1", "appr-1", base()); err != nil {
+		t.Errorf("a settle beside that mark: %v, want nil", err)
+	}
+	if err := l.Spend(ctx, ledgerBinding, "req-1", "appr-1", "p", base()); !errors.Is(err, holdjournal.ErrSettled) {
+		t.Errorf("a spend of the settled approval beside that mark: %v, want ErrSettled", err)
+	}
+}
+
 // TestLookupAnswersItsBindingAndASpendWins: a lookup reads the marks under
 // its binding and no other, and a request with a settled approval and a
 // spent one reads as spent, whichever mark the directory lists first.

@@ -104,8 +104,9 @@ func (p *Pipeline) closeLostHold(ctx context.Context, entry HoldEntry, now time.
 	mark, marked := p.ledgerMark(ctx, entry, now)
 	answer, verdict, code := p.lostHoldAnswer(ctx, entry, now)
 	if marked {
-		// The mark decides the close; an approval the checks still take is
-		// recorded beside it, and anything else leaves the plane's own.
+		// A spent mark, or a ledger that cannot be read, decides the close; an
+		// approval the checks still take is recorded beside it, and anything
+		// else leaves the plane's own.
 		if mark == ResolutionUnspecified || answer.GetState() != approvalApproved {
 			answer = nil
 		}
@@ -139,23 +140,26 @@ func (p *Pipeline) closeLostHold(ctx context.Context, entry HoldEntry, now time.
 }
 
 // ledgerMark is what the ledger says became of a lost hold's approval, and
-// whether that decides the close. A mark is the plane's own record and wins
-// over anything an authority says now: an approval spent before a crash left
-// its entry held is closed from its mark, whoever was revoked since. A ledger
-// that cannot be read decides it as unknown, since it may hold the spend.
+// whether that decides the close. A spent mark is the plane's own record and
+// wins over anything an authority says now: an approval spent before a crash
+// left its entry held is closed from its mark, whoever was revoked since. A
+// ledger that cannot be read decides it as unknown, since it may hold the
+// spend. A give-up mark decides nothing: a live call writes it before it
+// closes on an expiry or a refusal, so it proves only that nothing ran, and
+// the close says what the authority answered, as for a hold with no mark.
 func (p *Pipeline) ledgerMark(ctx context.Context, entry HoldEntry, now time.Time) (Resolution, bool) {
 	marks, err := p.cfg.Ledger.Lookup(ctx, entry.Binding, now)
 	if err != nil {
 		return ResolutionUnspecified, true
 	}
 	mark := marks[entry.Approval.GetRequestId()]
-	return mark, mark == ResolutionConsumed || mark == ResolutionNotResumed
+	return mark, mark == ResolutionConsumed
 }
 
-// markVerdict and markCode close a lost hold from its ledger mark: spent or
-// given up, the call never ran, since an entry left held was never moved to
-// resuming, which comes before the call starts; a ledger that could not be
-// read leaves the hold unknown.
+// markVerdict and markCode close a lost hold from its ledger mark: spent, the
+// call never ran, since an entry left held was never moved to resuming, which
+// comes before the call starts; a ledger that could not be read leaves the
+// hold unknown.
 func markVerdict(m Resolution) controlv1.Verdict {
 	if m == ResolutionUnspecified {
 		return verdictIndeterminate

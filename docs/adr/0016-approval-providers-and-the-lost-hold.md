@@ -46,6 +46,14 @@ Amended by [ADR-0073](0073-an-approval-counts-only-as-the-plane-judges-it.md):
 `provider: file` becoming `directory`, and the hold journal is required
 beside every directory.
 
+Amended in 0.20: a refused close and the expiry sweep now give the approval up
+in the ledger (`not resumed`) before they close, as one compare-and-swap with
+the spend. The sweep closes a hold whose approval is already spent
+`APPROVAL_NOT_RESUMED`. A `not resumed` mark no longer decides a reconciled
+close by itself: the close takes its outcome from what the authority answers,
+as an unmarked hold's does; only a spent mark or an unreadable ledger decides
+alone.
+
 ## Context
 
 ADR-0013 fixed what the gateway does with a pending state and with an approved

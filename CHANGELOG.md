@@ -95,6 +95,23 @@ verify one.
 
 ### Fixed
 
+- Before, a retry read the ledger, then closed on a refusal. It now gives up
+  the approval (`not resumed`) first. Give-up and spend share one
+  compare-and-swap in both ledgers. If spend wins, the spender runs once and
+  the closing retry gets `DENY` `APPROVAL_ALREADY_USED` on its trail. If
+  give-up wins, the waiting retry is held anew and nothing runs. A closing
+  retry that finds the hold taken is held anew, replacing 0.19.1's
+  `EVIDENCE_UNAVAILABLE` or `APPROVAL_ALREADY_USED`. The expiry sweep gives up
+  the approval first and closes `DENY` `APPROVAL_EXPIRED`, or `DENY`
+  `APPROVAL_NOT_RESUMED` if already spent. A spender that loses the hold is
+  blocked `INDETERMINATE` `EVIDENCE_UNAVAILABLE` on its trail. With a full
+  ledger, retries get `EVIDENCE_UNAVAILABLE` instead of `APPROVAL_REJECTED`
+  until the sweep records expiry without a mark. The ledger needs room under
+  `approvals.max_records` for a mark per hold that ends within one approval
+  lifetime, beside the spends; at the bound every mark is refused and calls
+  fail closed. On restart with a hold journal, the authority's answer decides a
+  given-up hold's close.
+
 - `runs prune` puts a signed runs directory's marker and pruned records in
   the archive's only directory, `records/`, so `runs list` reads the archive
   as a runs directory. It refuses an archive path at or under the runs

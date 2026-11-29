@@ -44,8 +44,9 @@ func (c *call) resume(matches []*heldRequest, binding approval.Binding) Disposit
 		return c.freshBlock()
 	}
 	// Every match was held under another decision than this call's, which its
-	// trail cannot record, so this call is a request of its own and is held
-	// anew, as one no hold matched is: the agent is told to retry that one
+	// trail cannot record, or its approval was given up and another call
+	// closes its trail, so this call is a request of its own and is held anew,
+	// as one no hold matched is: the agent is told to retry that one
 	// (ADR-0013).
 	return c.holdAnew(binding, nil)
 }
@@ -96,43 +97,34 @@ func (c *call) try(own *heldRequest, binding approval.Binding, r *resumption) (D
 	}
 }
 
-// closeUnlessSpent closes the held trail with closing, unless the ledger
-// marks the approval spent: that is proof of an execution, whatever the
-// record reads now, so the retry is told it was already used. A ledger that
-// cannot be read blocks the call with nothing closed. closing reports false
-// when another call took the hold first, which lostTake answers.
+// closeUnlessSpent gives the approval up in the ledger and then closes the
+// held trail with closing. The give-up is the same compare-and-swap as a
+// spend: one that landed first makes it answer spent, which is proof of an
+// execution whatever the record reads now, so the retry is told it was
+// already used; one that comes after finds the approval given up and spends
+// nothing. A ledger that cannot give it up blocks the call with nothing
+// closed. closing reports false when the sweep or another closing call took
+// the hold first, never a resume, since a resume spends before it takes: the
+// taker closes the held trail and the resume goes on, so this call is held
+// anew as an identical call after that close would be.
 func (c *call) closeUnlessSpent(own *heldRequest, binding approval.Binding, r *resumption, closing func() (Disposition, bool)) (Disposition, bool) {
-	spent, readable := c.spentAlready(own, binding)
+	res, err := c.p.cfg.Ledger.Settle(c.ctx, binding, own.approval.GetRequestId(), own.approval.GetApprovalId(), c.now)
 	switch {
-	case !readable:
-		c.decide(verdictIndeterminate, codeEvidenceUnavailable)
-		return c.freshBlock(), true
-	case spent:
+	case errors.Is(err, ErrApprovalConsumed) && res == ResolutionConsumed:
 		r.consumed = true
 		return Disposition{}, false
+	case err != nil || res != ResolutionNotResumed:
+		c.decide(verdictIndeterminate, codeEvidenceUnavailable)
+		return c.freshBlock(), true
 	}
 	d, taken := closing()
 	if !taken {
-		return c.lostTake(own, binding, r)
+		return Disposition{}, false
 	}
 	if r.concluded == nil {
 		r.concluded = &d
 	}
 	return d, false
-}
-
-// lostTake answers a retry whose hold another call took after this retry read
-// the ledger: a resume spends before it takes, so a hold a resume took reads
-// spent now, and the retry is told it was already used. A hold the sweep or a
-// closing call took, or a ledger that cannot be read, blocks the retry on its
-// own trail; the held trail is the taker's to close.
-func (c *call) lostTake(own *heldRequest, binding approval.Binding, r *resumption) (Disposition, bool) {
-	if spent, readable := c.spentAlready(own, binding); readable && spent {
-		r.consumed = true
-		return Disposition{}, false
-	}
-	c.decide(verdictIndeterminate, codeEvidenceUnavailable)
-	return c.freshBlock(), true
 }
 
 // closeAnswered closes the held trail on an expired or rejected answer, and
@@ -147,23 +139,13 @@ func (c *call) closeAnswered(own *heldRequest, a *controlv1.Approval, standing a
 	return c.resumeRejected(own, a)
 }
 
-// spentAlready reports whether the ledger marks own's request spent under
-// binding, and whether the ledger could be read at all.
-func (c *call) spentAlready(own *heldRequest, binding approval.Binding) (spent, readable bool) {
-	marks, err := c.p.cfg.Ledger.Lookup(c.ctx, binding, c.now)
-	if err != nil {
-		return false, false
-	}
-	return marks[own.approval.GetRequestId()] == ResolutionConsumed, true
-}
-
 // spend checks an approved answer, spends it in the ledger and resumes the
 // held request. An answer the checks refuse closes the window with the plane's
 // own approval, expired, and is never spent, unless the ledger marks it spent
 // already: the last reading can be past an expiry another retry spent the
 // approval before. A ledger that says another call spent it notes that in r;
-// one that says the plane settled it leaves the hold waiting; one that cannot
-// be written blocks the call with nothing run.
+// one that says the approval was given up leaves the hold to the call closing
+// it; one that cannot be written blocks the call with nothing run.
 func (c *call) spend(own *heldRequest, binding approval.Binding, a *controlv1.Approval, proof string, r *resumption) (Disposition, bool) {
 	// The authority's read can outlast the checks made before it, so they are
 	// made again at the last reading before the approval is spent.
@@ -184,7 +166,6 @@ func (c *call) spend(own *heldRequest, binding approval.Binding, a *controlv1.Ap
 		r.consumed = true
 		return Disposition{}, false
 	case errors.Is(err, ErrNoApproval) && res == ResolutionNotResumed:
-		r.waiting = firstOf(r.waiting, own)
 		return Disposition{}, false
 	}
 	c.decide(verdictIndeterminate, codeEvidenceUnavailable)

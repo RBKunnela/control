@@ -127,8 +127,8 @@ type execution struct {
 
 // openTrail is a request id whose trail was started and has not concluded.
 // held is the pipeline's own record of a request awaiting an approval, and is
-// nil once that request runs; a hold stops counting at its expiry, when
-// nothing can resume it any more.
+// nil once a call takes the hold to run or close it. A hold stops being
+// resumable at its expiry, and counts against MaxHeld until it is taken.
 type openTrail struct {
 	held *heldRequest
 }

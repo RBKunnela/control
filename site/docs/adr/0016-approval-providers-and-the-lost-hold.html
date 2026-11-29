@@ -168,6 +168,13 @@ plane does today.</p>
 <code>approvals.authority</code> replaces <code>approvals.provider</code> with no default,
 <code>provider: file</code> becoming <code>directory</code>, and the hold journal is required
 beside every directory.</p>
+<p>Amended in 0.20: a refused close and the expiry sweep now give the approval up
+in the ledger (<code>not resumed</code>) before they close, as one compare-and-swap with
+the spend. The sweep closes a hold whose approval is already spent
+<code>APPROVAL_NOT_RESUMED</code>. A <code>not resumed</code> mark no longer decides a reconciled
+close by itself: the close takes its outcome from what the authority answers,
+as an unmarked hold's does; only a spent mark or an unreadable ledger decides
+alone.</p>
 <h2 id="context">Context</h2>
 <p>ADR-0013 fixed what the gateway does with a pending state and with an approved
 one, and left who may approve, and how, to the approval providers: this is that

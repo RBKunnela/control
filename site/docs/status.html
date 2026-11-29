@@ -814,7 +814,22 @@ the next start closes a hold that ran <code>APPROVAL_NOT_RESUMED</code> on a tra
 closed and its chain forks, though nothing runs twice: restore is B14's,
 <code>planned</code>; the page's printed token and the session it trades for are the only
 thing between it and another local account or a web page, and it cannot tell
-whether a plane reads its pause file; signed webhook callbacks are <code>planned</code>.</p>
+whether a plane reads its pause file; signed webhook callbacks are <code>planned</code>.
+Two spenders that hit a give-up each hold anew, so approving both runs the
+action twice, once per approval. The plane trusts a ledger mark by its name,
+and planting one needs write access to the plane's own directory. A sweep
+whose give-up the ledger refuses closes the hold expired with no mark, so a
+spend that lands then leaves the ledger spent beside a trail that says
+expired. A rejection read just before the expiry and given up beside a sweep
+at the expiry is recorded as an expiry. A ledger that cannot take a mark turns
+a rejection of that hold into an expiry on the trail. <code>approvals.max_records</code>
+needs room for a mark per hold that ends within one approval lifetime, nothing
+ties it to <code>approvals.max_held</code>, and at the bound every spend is blocked
+<code>INDETERMINATE</code>. Under <code>signed</code>, a restart over a hold given up live on a
+rejection beside a valid approval records that approval and closes
+<code>APPROVAL_NOT_RESUMED</code> if the rejection's signer lost the project grant. If
+the signer is off the roster, the close records no answer and is
+<code>INDETERMINATE</code> <code>APPROVAL_STATE_UNKNOWN</code>. Nothing runs either way.</p>
 <h3 id="candidate-policy">candidate-policy</h3>
 <p><code>internal/policycompare/</code>, <code>cmd/guardana-control/policy_compare*.go</code>, the
 corpus in <code>testdata/policy/compare/</code>,

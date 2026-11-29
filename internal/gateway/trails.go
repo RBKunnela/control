@@ -2,6 +2,7 @@ package gateway
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"google.golang.org/protobuf/proto"
@@ -145,24 +146,19 @@ func (p *Pipeline) release(requestID string) {
 }
 
 // sweep closes the trails of holds that expired at now and frees their request
-// ids, at most maxSweep of them. A dropped hold stops being held under the
-// lock and its id stays reserved until its records are written, so nothing
-// writes under that id in between.
+// ids, at most maxSweep of them. Each approval is given up in the ledger
+// before its hold is taken, by the compare-and-swap a spend makes, so a spend
+// that lands after the close finds it given up. A ledger that cannot answer
+// leaves the expiry to the plane's clock, and the hold closes with no mark. A
+// hold is taken under the lock, so of two sweeps one closes it, and its id
+// stays reserved until its records are written.
 func (p *Pipeline) sweep(ctx context.Context, now time.Time) {
-	p.mu.Lock()
-	dropped := make([]*heldRequest, 0, maxSweep)
-	for id, t := range p.trails {
-		if len(dropped) == maxSweep {
-			break
+	for _, h := range p.expiredHolds(now) {
+		code := p.sweptCode(ctx, h, now)
+		if !p.takeHold(h) {
+			continue
 		}
-		if t.held != nil && !now.Before(t.held.expires) {
-			p.trails[id] = openTrail{}
-			dropped = append(dropped, t.held)
-		}
-	}
-	p.mu.Unlock()
-	for _, h := range dropped {
-		if p.closeExpired(ctx, h, now) {
+		if p.closeExpired(ctx, h, now, code) {
 			p.release(h.ids.RequestID)
 		} else {
 			p.counts.leftOpen()
@@ -170,14 +166,45 @@ func (p *Pipeline) sweep(ctx context.Context, now time.Time) {
 	}
 }
 
-// closeExpired ends the trail of a hold nobody answered: APPROVAL_EXPIRED,
-// then the plane's ACTION_BLOCKED about the held request, since the chain lets
-// nothing else follow a request for approval. It reports whether both were
-// written; a trail that could not be closed keeps its request id reserved,
-// rather than letting a later call write a second trail into it. The journal
-// entry leaves held before the first append and is forgotten after the last,
-// so no plane ever closes this trail twice.
-func (p *Pipeline) closeExpired(ctx context.Context, h *heldRequest, now time.Time) bool {
+// expiredHolds returns at most maxSweep holds expired at now.
+func (p *Pipeline) expiredHolds(now time.Time) []*heldRequest {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	expired := make([]*heldRequest, 0, maxSweep)
+	for _, t := range p.trails {
+		if len(expired) == maxSweep {
+			break
+		}
+		if t.held != nil && !now.Before(t.held.expires) {
+			expired = append(expired, t.held)
+		}
+	}
+	return expired
+}
+
+// sweptCode gives h's approval up in the ledger and returns the code its close
+// blocks with: APPROVAL_NOT_RESUMED for one the ledger answers spent, as a
+// restart blocks a spent mark, though the outcome event stays the plane's own
+// approval, expired; APPROVAL_EXPIRED otherwise. A spender that then loses the
+// take runs nothing; one that took the hold first is judged by the lapse at
+// its own clock.
+func (p *Pipeline) sweptCode(ctx context.Context, h *heldRequest, now time.Time) string {
+	res, err := p.cfg.Ledger.Settle(ctx, h.binding, h.approval.GetRequestId(), h.approval.GetApprovalId(), now)
+	if errors.Is(err, ErrApprovalConsumed) && res == ResolutionConsumed {
+		return codeApprovalNotResumed
+	}
+	return codeApprovalExpired
+}
+
+// closeExpired ends the trail of an expired hold: APPROVAL_EXPIRED with the
+// plane's own approval, then the plane's ACTION_BLOCKED about the held
+// request, DENY naming code, since the chain lets nothing else follow a
+// request for approval. It reports whether both were written; a trail that
+// could not be closed keeps its request id reserved, rather than letting a
+// later call write a second trail into it. The journal entry leaves held
+// before the first append and is forgotten after the last, so no plane ever
+// closes this trail twice.
+func (p *Pipeline) closeExpired(ctx context.Context, h *heldRequest, now time.Time, code string) bool {
 	if !p.journalMark(ctx, h.ids.RequestID, HoldClosing) {
 		return false
 	}
@@ -193,10 +220,10 @@ func (p *Pipeline) closeExpired(ctx context.Context, h *heldRequest, now time.Ti
 	if !p.append(ctx, trail.ApprovalExpired(expired)) {
 		return false
 	}
-	if !p.append(ctx, trail.Blocked(p.mint(h.decision, now, verdictDeny, codeApprovalExpired))) {
+	if !p.append(ctx, trail.Blocked(p.mint(h.decision, now, verdictDeny, code))) {
 		return false
 	}
-	p.counts.blocked(codeApprovalExpired)
+	p.counts.blocked(code)
 	p.journalForget(ctx, h.ids.RequestID)
 	return true
 }

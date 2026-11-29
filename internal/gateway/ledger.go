@@ -26,8 +26,10 @@ const (
 	// request it was held for. It is the only answer APPROVAL_ALREADY_USED
 	// may rest on, and only Spend sets it.
 	ResolutionConsumed
-	// ResolutionNotResumed is an approval a plane gave up on, because the
-	// request it was granted for is gone. Nothing spent it and nothing will.
+	// ResolutionNotResumed is an approval a plane gave up on, closing its
+	// hold on an expiry, on a refused answer, or after a restart lost it.
+	// Nothing spent it and nothing will; it says nothing of what an approver
+	// answered.
 	ResolutionNotResumed
 )
 
@@ -46,7 +48,8 @@ type Ledger interface {
 	// plane judged the answer to come from. It answers (ResolutionConsumed,
 	// nil) when this call spent it, (ResolutionConsumed, ErrApprovalConsumed)
 	// when an earlier call did, and (ResolutionNotResumed, ErrNoApproval) when
-	// the plane had settled it. An empty proof is refused with ErrLedgerEntry.
+	// the plane had given it up through Settle. An empty proof is refused with
+	// ErrLedgerEntry.
 	Spend(ctx context.Context, b approval.Binding, req, appr, proof string, now time.Time) (Resolution, error)
 	// Settle marks approval appr of request req under b not resumed at now. It
 	// answers (ResolutionNotResumed, nil) when that was done now or before,

@@ -132,9 +132,14 @@ func TestTheReconciliationClosesARefusedHoldAsRefused(t *testing.T) {
 // plane's spy.
 func lostUnder(t *testing.T, store gateway.ApprovalStore, at time.Time, setUp func(pending gateway.Disposition)) (*harness, gateway.Disposition, *harness) {
 	t.Helper()
+	return lostOver(t, store, &fakeLedger{}, at, setUp)
+}
+
+// lostOver is lostUnder over ledger, which setUp may mark.
+func lostOver(t *testing.T, store gateway.ApprovalStore, ledger *fakeLedger, at time.Time, setUp func(pending gateway.Disposition)) (*harness, gateway.Disposition, *harness) {
+	t.Helper()
 	snap := snapshot(t, approveRefunds)
 	j := &journalDouble{}
-	ledger := &fakeLedger{}
 	first := build(t, modeEnforce, snap, func(cfg *gateway.Config) {
 		cfg.Journal = j
 		cfg.Approvals = store

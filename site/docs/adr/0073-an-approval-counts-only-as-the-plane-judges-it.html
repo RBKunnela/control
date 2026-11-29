@@ -224,6 +224,15 @@ approver. The ledger's lookup answers only what became of an approval, so the
 proof is evidence written and never read back; a reconciliation closes a
 lost hold whose approval the ledger marks spent or given up from that mark
 alone, <code>APPROVAL_NOT_RESUMED</code>, never from what the inbox says now.</p>
+<p>Amended in 0.20: a reconciliation closes a lost hold from its mark alone only
+when the ledger marks it spent (or cannot be read). A given-up mark leaves the
+close to the inbox judged again at the restart's clock, where any valid
+rejection wins over every approval. A rejection whose signer is in the roster
+but no longer granted the project is left out, and the valid approval beside
+it is recorded, closing <code>DENY</code> <code>APPROVAL_NOT_RESUMED</code>. If the signer is no
+longer in the roster, the rejection cannot authenticate and is read as a file
+the plane cannot judge, so the close records no answer, <code>INDETERMINATE</code>
+<code>APPROVAL_STATE_UNKNOWN</code>. Nothing runs in either case.</p>
 <p><strong>There is no risk setting.</strong> No veto is wired to the authorizer, and an
 authenticator or authorizer that cannot answer always fails closed.</p>
 <p><strong>Under signed the start refuses</strong> a configuration file or a trust root key

@@ -223,58 +223,60 @@ the effect may have happened; that failure is a new request.
 
 ## What is checked before the held request runs
 
-The enforcement point never trusts the store's answer: it judges only the
-record of the approval it minted, by approval and request id, and records
-`reason` and `approver_id` as the store gave them.
+The enforcement point never trusts the store's answer: it judges only its
+minted approval by approval and request id, and records `reason` and
+`approver_id` as given. Each refused close first gives up the approval in the
+ledger; a spend landing first answers `DENY`, `APPROVAL_ALREADY_USED` on the
+retry's own trail and closes nothing. A closing retry losing its take is held
+anew.
 
 | The answer | What happens |
 | --- | --- |
-| pending, approved with no `approver_id`, multi-use (counted), or decided never, at no valid time, before `requested_at` or after now | the hold waits; the retry is told the same `approval_id` |
-| missing, or filed under another request | the retry is held anew |
-| two records of the minted approval, an unnamed state, or a store or ledger that cannot answer | this call's own trail is blocked `INDETERMINATE`, `EVIDENCE_UNAVAILABLE`; the hold stands, unspent |
-| expired, with no expiry or an invalid one, of a major this build reads, not marked spent | the held trail closes `DENY`, `APPROVAL_EXPIRED` |
-| approved, rejected or expired of another major; approved or rejected with another `requested_at`, a refused `approver_id`, or an expiry later than minted | the held trail closes with the plane's own approval, expired, `INDETERMINATE`, `EVIDENCE_UNAVAILABLE` |
-| another action or bundle digest | the same close, `DENY`, `APPROVAL_DIGEST_MISMATCH` or `APPROVAL_BUNDLE_MISMATCH` |
-| rejected, passing those checks | `APPROVAL_DECIDED`, then `DENY`, `APPROVAL_REJECTED` |
-| approved, passing those checks | spent in the ledger, then `APPROVAL_DECIDED` and `ACTION_STARTED` once the hold flips to running; a mark already there answers `APPROVAL_ALREADY_USED`, a hold another call took `INDETERMINATE` |
+| pending, approved without `approver_id`, counted multi-use, or decided never, at no valid time, before `requested_at` or in the future | the hold waits; the retry is told the same `approval_id` |
+| missing or filed under another request | held anew |
+| two records of the minted approval, unnamed state, a store or ledger that cannot answer, or a ledger refusing the give-up mark | this call's trail blocks `INDETERMINATE`, `EVIDENCE_UNAVAILABLE`; the hold stands; at expiry the sweep closes it `APPROVAL_EXPIRED` |
+| expired or without a valid expiry, of a readable major | the held trail closes `DENY`, `APPROVAL_EXPIRED` |
+| approved, rejected or expired of another major, or with another `requested_at`, refused `approver_id` or later expiry | the held trail closes with the plane's own approval, expired, `INDETERMINATE`, `EVIDENCE_UNAVAILABLE` |
+| another action or bundle digest | the same close with `DENY`, `APPROVAL_DIGEST_MISMATCH` or `APPROVAL_BUNDLE_MISMATCH` |
+| rejected, passing checks | `APPROVAL_DECIDED`, then `DENY`, `APPROVAL_REJECTED` |
+| approved, passing checks | spent in the ledger, then `APPROVAL_DECIDED` and `ACTION_STARTED` once running; an earlier spend answers `APPROVAL_ALREADY_USED`; an earlier give-up holds the retry anew under a new approval; a spender losing its take to the sweep blocks `INDETERMINATE`, `EVIDENCE_UNAVAILABLE` on its own trail |
 
 **Expiry is judged up to four times.** The store's answer is checked before
-the spend; the expiry is checked again by the plane's clock with the pause
-state right before `ACTION_STARTED` is written, again once an opened run's
-state is raised, and once more right after it.
-A journal or a sink slow enough to let the approval expire in between cannot
-send the call: before `ACTION_STARTED` it is blocked with `DENY`,
-`APPROVAL_EXPIRED`; after it, the execution is aborted with `ACTION_FAILED`
-naming `APPROVAL_EXPIRED`. The approval stays spent. A pause read at the first
-of those moments is named instead, because the plane's own causes come first.
-The adapter's time after the hand-out is not covered
+spending; expiry is checked again by clock with the pause state just before
+writing `ACTION_STARTED`, once an opened run's state is raised, and right
+after. A journal or sink slow enough to let the approval expire in between
+blocks before `ACTION_STARTED` with `DENY`, `APPROVAL_EXPIRED`; after it,
+execution aborts with `ACTION_FAILED` naming `APPROVAL_EXPIRED`. The approval
+stays spent. A pause read at the first clock check takes precedence as the
+plane's own cause. The adapter's time after hand-out is not covered
 ([ADR-0027](../adr/0027-expiry-at-hand-out-and-an-unreadable-lost-hold.md)).
-The bundle the decision stood on is judged at those moments too, and once
-before the consume, where a stale or replaced bundle spends nothing
+The bundle is checked before spending and at the three clock checks; a stale
+or replaced bundle spends nothing
 ([ADR-0055](../adr/0055-a-call-is-handed-out-only-while-its-policy-stands.md)).
 
 ## An approval is spent once
 
-The plane marks a spend in `ledger/` inside `approvals.hold_journal_dir` with
-a create that never replaces a mark; no approvals directory file says an
-approval was spent. A lost ledger only turns `APPROVAL_ALREADY_USED` into a
-new hold.
+The plane marks spends and give-ups in `ledger/` inside
+`approvals.hold_journal_dir`. Refused closes and swept expiries mark the
+approval `not resumed`. One compare-and-swap lets either the spend or give-up
+land. No approvals directory file says an approval was spent. A lost ledger
+only turns `APPROVAL_ALREADY_USED` into a new hold.
 
 ## Bounds
 
 | Setting | Bounds | Past it |
 | --- | --- | --- |
-| `approvals.ttl` | how long a requested approval can be answered and consumed; `expires_at` is the hold's clock reading plus it | expired |
-| `approvals.retry_after` | what the agent is told to wait before retrying, rounded up to whole seconds over MCP | nothing: a retry before an answer is told to retry again |
-| `approvals.max_held` | the requests held and not yet closed, an expired hold the sweep has not reached among them | the hold is refused with `EVIDENCE_UNAVAILABLE` |
-| `approvals.max_held_per_run` | the requests one opened run holds and not yet expired; 16 unless set, read only beside `runs.dir`, and below `approvals.max_held` | the hold is refused with `EVIDENCE_UNAVAILABLE` |
-| `approvals.max_open` | the executions handed out and not yet closed | the call, resumed or not, blocks with `EVIDENCE_UNAVAILABLE` |
-| `maxSweep` | the expired holds one call closes on its way in | the rest wait for the next call |
-| `approvals.max_records` | the records the approvals directory may hold, and the entries the journal may hold | a hold is refused, and a listing says it is incomplete |
-| `approvals.max_record_bytes` | one record's body, and one journal entry's | the record or the entry is refused, in either direction |
-| `approvals.reconcile_max` | the journal entries one start reads | the pass stops and reports itself unmeasured |
+| `approvals.ttl` | time to answer and consume, added to the hold's clock reading for `expires_at` | expired |
+| `approvals.retry_after` | agent retry wait, rounded up to whole seconds over MCP | retry before an answer is told to retry again |
+| `approvals.max_held` | unclosed holds, an unswept expired hold among them | hold refused with `EVIDENCE_UNAVAILABLE` |
+| `approvals.max_held_per_run` | unexpired holds per opened run, 16 by default, read only with `runs.dir`, below `approvals.max_held` | hold refused with `EVIDENCE_UNAVAILABLE` |
+| `approvals.max_open` | unclosed executions handed out | fresh and resumed calls block `EVIDENCE_UNAVAILABLE` |
+| `maxSweep` | expired holds one call closes on its way in; the sweep gives each approval up first and closes spent holds `DENY`, `APPROVAL_NOT_RESUMED` | the rest wait for the next call |
+| `approvals.max_records` | directory records and journal entries; needs room for a mark per hold ending within one approval lifetime, beside spends | a hold is refused, and a listing says it is incomplete. Spends block `INDETERMINATE`, refused closes wait for expiry, sweeps close without marks. |
+| `approvals.max_record_bytes` | one record or journal entry body | refused in either direction |
+| `approvals.reconcile_max` | journal entries read per start | the pass stops and reports itself unmeasured |
 
-Each of these has to be positive, or the plane refuses to start.
+Each bound must be positive for the plane to start.
 
 ## Why
 
@@ -290,14 +292,14 @@ Each of these has to be positive, or the plane refuses to start.
 - The approval satisfies the kernel's `REQUIRE_APPROVAL` or the `APPROVE`
   mode's hold on an allowed call, and nothing else: never a `DENY` and never
   an `INDETERMINATE` (ADR-0013, invariant 4).
-- The record of a hold is the enforcement point's own, so a hold does not
-  survive a restart: a store record from before resumes nothing. A record the
-  plane's ledger marks spent blocks the next call of that action under that
-  bundle, and any other record proves nothing, so that call is held anew and
-  counted. The block is by binding and not by request: a record
-  the plane no longer holds carries no envelope, so a call differing only in
-  its data labels or its run context cannot be told from the identical one and
-  is blocked with it (ADR-0013, ADR-0016).
+- The enforcement point owns the hold, which does not survive restart: a
+  store record resumes nothing. A record marked spent in the ledger blocks the
+  next call of that action under that bundle. One marked given up on refusal or
+  expiry holds the next identical call anew uncounted; another proves nothing,
+  so that call is held anew and counted. The block is by binding and not by
+  request: a record the plane does not hold carries no envelope, so a call
+  differing only in data labels or run context cannot be told from the identical
+  one and blocks with it (ADR-0013, ADR-0016).
 - On a plane with `runs.dir`, a hold belongs to the run it was held under: a
   retry from another run of the same principal and agent is held anew. The
   binding names no run, so once the approval is spent the same action from

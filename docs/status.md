@@ -380,6 +380,21 @@ closed and its chain forks, though nothing runs twice: restore is B14's,
 `planned`; the page's printed token and the session it trades for are the only
 thing between it and another local account or a web page, and it cannot tell
 whether a plane reads its pause file; signed webhook callbacks are `planned`.
+Two spenders that hit a give-up each hold anew, so approving both runs the
+action twice, once per approval. The plane trusts a ledger mark by its name,
+and planting one needs write access to the plane's own directory. A sweep
+whose give-up the ledger refuses closes the hold expired with no mark, so a
+spend that lands then leaves the ledger spent beside a trail that says
+expired. A rejection read just before the expiry and given up beside a sweep
+at the expiry is recorded as an expiry. A ledger that cannot take a mark turns
+a rejection of that hold into an expiry on the trail. `approvals.max_records`
+needs room for a mark per hold that ends within one approval lifetime, nothing
+ties it to `approvals.max_held`, and at the bound every spend is blocked
+`INDETERMINATE`. Under `signed`, a restart over a hold given up live on a
+rejection beside a valid approval records that approval and closes
+`APPROVAL_NOT_RESUMED` if the rejection's signer lost the project grant. If
+the signer is off the roster, the close records no answer and is
+`INDETERMINATE` `APPROVAL_STATE_UNKNOWN`. Nothing runs either way.
 
 ### candidate-policy
 
