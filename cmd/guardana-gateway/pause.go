@@ -154,6 +154,9 @@ func (d *examination) pauseFile(context.Context) (string, string, string) {
 			path, snap.Cause(), snap.Detail())
 	}
 	entries := snap.Entries()
+	if err := listenerPausesLapse(d.cfg, entries); err != nil {
+		return verdictFail, "pause", err.Error() + "; run refuses to start on it"
+	}
 	d.pauseEntries = entries
 	stray := strayEntries(entries, targetsOf(d.cfg, nil, false))
 	shares, unknown := d.printCoverage(entries, stray)

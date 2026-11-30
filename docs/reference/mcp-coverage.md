@@ -21,8 +21,9 @@ decisions.
 | `stateful_http` | `2025-11-25` and older | the listener's configuration | A `2026-07-28` request gets `-32022` and the versions served, so a client renegotiates. Sessions end idle after `listener.session_idle`; past `listener.max_sessions` live, an open gets `503` |
 | `stdio` | one agent over a pipe | the listener's configuration | Nothing authenticates a pipe |
 
-No key wires an end user's authenticator: every call is the configured
-principal's. `_meta.clientInfo` is a run-context tag no
+Each call's principal is the configured one, or under `token_file` its token's
+([authenticate callers](../guides/authenticate-mcp-callers.md)).
+`_meta.clientInfo` is a run-context tag no
 digest covers. A request with a body gets 30 seconds for it, and 30 seconds
 per 64 KiB slice of its answer: a client reading slower is cut, and one reading
 a slice every 29 seconds holds a handler throughout.

@@ -34,6 +34,7 @@
 <li><a href="/docs/get-started/try-the-rest-of-the-demo">Try the rest of the demo</a></li>
 </ul>
 <h2>Guides</h2><ul>
+<li><a href="/docs/guides/authenticate-mcp-callers">Authenticate the callers of an MCP listener</a></li>
 <li><a href="/docs/guides/back-up-and-restore-a-plane">Back up and restore a plane</a></li>
 <li><a href="/docs/guides/check-a-security-testing-agent">Check a security-testing agent&#39;s calls against a scope you declare</a></li>
 <li><a href="/docs/guides/compare-a-candidate-policy">Compare a candidate policy</a></li>
@@ -294,8 +295,10 @@ the approval ended, and how the call ended
 <h2 id="what-this-covers-and-what-it-assumes">What this covers and what it assumes</h2>
 <ul>
 <li>Every call is made by the listener's configured principal, <code>me</code>, for the
-agent <code>my-client</code>: the listener authenticates nobody, so any process on the
-machine that reaches <code>127.0.0.1:8080</code> acts as that principal.</li>
+agent <code>my-client</code>: this setup keeps <code>listener.authenticator.kind</code> at <code>none</code>,
+so the listener authenticates nobody, and any process on the machine that
+reaches <code>127.0.0.1:8080</code> acts as that principal. A token file names each
+caller instead (<a href="/docs/guides/authenticate-mcp-callers">authenticate the callers of an MCP listener</a>).</li>
 <li>Tool calls are decided. Resources and prompts are decided too but route only
 when one upstream is configured; sampling, roots, elicitation and the
 server's own progress never reach the client
@@ -324,6 +327,7 @@ the approvals and the trail stay on disk until you remove them.</p>
 <li><a href="/docs/get-started/try-the-rest-of-the-demo">Try the rest of the demo</a></li>
 </ul>
 <h2>Guides</h2><ul>
+<li><a href="/docs/guides/authenticate-mcp-callers">Authenticate the callers of an MCP listener</a></li>
 <li><a href="/docs/guides/back-up-and-restore-a-plane">Back up and restore a plane</a></li>
 <li><a href="/docs/guides/check-a-security-testing-agent">Check a security-testing agent&#39;s calls against a scope you declare</a></li>
 <li><a href="/docs/guides/compare-a-candidate-policy">Compare a candidate policy</a></li>

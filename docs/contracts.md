@@ -1566,6 +1566,53 @@ Under every authority a `listener.principal.tenant_id` that differs from
 runs and stops all name the plane's one tenant and its project; the level each
 asks for is unchanged.
 
+## The listener token file
+
+When `listener.authenticator.kind` is `token_file`,
+`listener.authenticator.token_file` names the file. The plane reads it once at
+startup. The default kind is `none`. The plane refuses `token_file` on stdio, on
+the enforcement API and under `approvals.authority: signed`.
+
+The first line is exactly `listener-tokens/v1alpha1`. Each later line is
+`<principal_id> sha256:<64 lowercase hex digits> <expiry>`. One space separates
+adjacent fields. Every line ends with a newline. The digest encodes the SHA-256
+of the token's bytes in lowercase hex. The expiry is UTC in
+`YYYY-MM-DDTHH:MM:SSZ` form. A line authenticates only before its expiry.
+
+```text
+listener-tokens/v1alpha1
+alice sha256:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad 2030-01-01T00:00:00Z
+```
+
+The file is at most 256 KiB and contains at most 1024 lines, including the
+format line. Each principal id follows the contract's identifier rule and is at
+most 256 bytes. A principal may have several lines. The file must be regular,
+owned by the plane's account and have no group or other permission bits. The
+plane refuses links.
+
+The plane refuses to start if a line is malformed, the file has no token line, a
+digest appears twice, a line names `listener.principal.id`, or a line holds the
+empty token's digest. A duplicate digest report names both line numbers and
+omits the digest.
+
+The listener checks the request before forwarding it. It compares every digest
+on every request without an early exit. It answers `503` when it cannot judge
+the request. Otherwise, it answers `401` with `WWW-Authenticate: Bearer` unless
+the request has exactly one `Authorization` header of the form `Authorization:
+Bearer <token>` and the token's digest matches an unexpired line. The listener
+never forwards the `Authorization` header.
+
+The call's principal id comes from the matching line. Its type and tenant come
+from configuration. Its authentication strength is `bearer`. The plane records
+the principal id per call and never records the token or digest.
+
+The `/healthz` `listener` member gives the `authenticator` kind (`none` or
+`token_file`), counts of distinct `principals` named in the file and `refused`
+requests answered `401` since startup, and `principal_source`. The source is
+`configured` for stdio and MCP HTTP under `none`, `authenticated` for
+`token_file`, and `none` for the enforcement API. The member leaves `status`
+unchanged.
+
 ## The enforcement API
 
 How a tool outside MCP asks before it acts and reports what it did: the

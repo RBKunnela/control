@@ -26,7 +26,8 @@ reason codes, though `OBSERVE` enforces nothing the policy decides.
 mode: an operator's pause (`PAUSED`), a stopped run (`RUN_STOPPED`) or,
 under `signed`, a stopped agent or principal (`AGENT_OR_PRINCIPAL_STOPPED`), a pause
 file or stop list it cannot read (`PAUSE_STATE_UNAVAILABLE`,
-`STOP_STATE_UNAVAILABLE`), a halt after unauthorized bytes ran
+`STOP_STATE_UNAVAILABLE`), on the enforcement API any active principal stop of
+the plane's tenant (`STOP_STATE_UNAVAILABLE`), a halt after unauthorized bytes ran
 (`EXECUTED_ARGS_MISMATCH`), evidence it cannot keep (`EVIDENCE_UNAVAILABLE`),
 and a call the adapter could not translate. The full table is on
 [enforcement modes](../concepts/enforcement-modes.md#what-the-enforcement-point-blocks-in-every-mode).

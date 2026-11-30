@@ -34,6 +34,7 @@
 <li><a href="/docs/get-started/try-the-rest-of-the-demo">Try the rest of the demo</a></li>
 </ul>
 <h2>Guides</h2><ul>
+<li><a href="/docs/guides/authenticate-mcp-callers">Authenticate the callers of an MCP listener</a></li>
 <li><a href="/docs/guides/back-up-and-restore-a-plane">Back up and restore a plane</a></li>
 <li><a href="/docs/guides/check-a-security-testing-agent">Check a security-testing agent&#39;s calls against a scope you declare</a></li>
 <li><a href="/docs/guides/compare-a-candidate-policy">Compare a candidate policy</a></li>
@@ -158,10 +159,10 @@ a record.</p>
 </code></pre>
 <p>Every flag but <code>--parent</code> is required. <code>--project</code> must be the plane's
 <code>project_id</code>, and <code>--tenant</code>, <code>--principal-type</code>, <code>--principal</code> and <code>--agent</code>
-what its listener resolves: <code>listener.principal.tenant_id</code>, or else
-<code>tenant_id</code>, <code>listener.principal.type</code>, <code>listener.principal.id</code> and
-<code>listener.agent.id</code>. A token presented for any other identity is refused, so
-planes of two projects sharing a directory and a listener identity never
+what its listener resolves: <code>listener.principal.tenant_id</code> or <code>tenant_id</code>,
+<code>listener.principal.type</code>, <code>listener.principal.id</code>, or the <code>token_file</code> bearer
+token's, and <code>listener.agent.id</code>. A token of another identity is refused, so two
+projects' planes sharing a directory and an identity never
 serve each other's runs. <code>--ttl</code> is a duration from <code>1m</code> to <code>720h</code>.</p>
 <p><code>--parent &lt;run id&gt;</code> opens a run under an open run of that project and
 tenant. They share the parent's root and flow state, because data moves between
@@ -278,6 +279,7 @@ the new run, never handing an agent a new token mid-task.</p>
 <li><a href="/docs/get-started/try-the-rest-of-the-demo">Try the rest of the demo</a></li>
 </ul>
 <h2>Guides</h2><ul>
+<li><a href="/docs/guides/authenticate-mcp-callers">Authenticate the callers of an MCP listener</a></li>
 <li><a href="/docs/guides/back-up-and-restore-a-plane">Back up and restore a plane</a></li>
 <li><a href="/docs/guides/check-a-security-testing-agent">Check a security-testing agent&#39;s calls against a scope you declare</a></li>
 <li><a href="/docs/guides/compare-a-candidate-policy">Compare a candidate policy</a></li>

@@ -70,9 +70,13 @@ is published with each release, whose notes name its digest.
      ghcr.io/guardana/control-gateway@sha256:<digest> run --config /etc/gateway/gateway.yaml
    ```
 
-   The listener takes no credential but a run token under `runs.dir`, so
-   anyone who reaches the port calls tools as the configured principal. If you publish it beyond the host's loopback,
-   put something that authenticates callers in front of it.
+   Under the default `listener.authenticator.kind: none`, the listener takes no
+   credential but a run token under `runs.dir`, so anyone who reaches the port
+   calls tools as the configured principal; under `token_file`, each caller
+   presents a bearer token ([authenticate the
+   callers](authenticate-mcp-callers.md)). The listener has no TLS setting. If
+   you publish it beyond the host's loopback, put something in front of it that
+   terminates TLS and, under `none`, authenticates callers.
 
 ## Verify
 

@@ -232,7 +232,7 @@ func TestASignedStopOfAnotherProjectsRunIsUnheld(t *testing.T) {
 	stopOfRun := func(line int64, id string) reaction.Entry {
 		return reaction.Entry{Line: line, Stop: reaction.Stop{Scope: reaction.ScopeRun, Subject: id, RunID: id, TenantID: who.TenantID}}
 	}
-	unheld, unread := unheldStops(p.runsDir, p.cfg, []reaction.Entry{stopOfRun(2, own.ID), stopOfRun(3, other.ID)})
+	unheld, unread := unheldStops(p.runsDir, p.cfg, p.listenerAuth, []reaction.Entry{stopOfRun(2, own.ID), stopOfRun(3, other.ID)}, time.Now())
 	if len(unheld) != 1 || unheld[0].RunID != other.ID || len(unread) != 0 {
 		t.Fatalf("unheld %+v, unread %+v; want the other project's run alone unheld and nothing unread", unheld, unread)
 	}

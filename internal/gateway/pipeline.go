@@ -33,6 +33,10 @@ type Admission struct {
 	// Run is the opened run the listener resolved for this call; nil on a
 	// plane without a runs directory.
 	Run *OpenedRun
+	// Authenticated is the principal the MCP listener authenticated for this
+	// call, and empty where nothing authenticated it. No other adapter sets
+	// it, and it is read only under SourceAuthenticated.
+	Authenticated string
 	// Classification is the one the adapter translated the call under; zero
 	// when nothing classified it. Bytes are handed out only while the member
 	// its ResourceFrom points at still names the resource the call was

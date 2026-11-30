@@ -8,6 +8,7 @@ import (
 
 	"github.com/guardana/control/internal/brand"
 	"github.com/guardana/control/internal/classify"
+	"github.com/guardana/control/internal/listenerauth"
 	"github.com/guardana/control/pkg/contract"
 )
 
@@ -87,6 +88,9 @@ var configFields = []field[Config]{
 	stringField("listener.agent.id", "", true, func(c *Config) *string { return &c.Listener.AgentID }),
 	stringField("listener.agent.framework", "", false, func(c *Config) *string { return &c.Listener.AgentFramework }),
 	stringField("listener.agent.version", "", false, func(c *Config) *string { return &c.Listener.AgentVersion }),
+	enumField("listener.authenticator.kind", string(listenerauth.KindNone), listenerauth.Kinds(), false,
+		func(c *Config) *string { return &c.Listener.AuthenticatorKind }),
+	filePath(stringField("listener.authenticator.token_file", "", false, func(c *Config) *string { return &c.Listener.AuthenticatorTokenFile })),
 
 	stringField("health.address", "127.0.0.1:8081", false, func(c *Config) *string { return &c.Health.Address }),
 	filePath(stringField("health.socket", "", false, func(c *Config) *string { return &c.Health.Socket })),

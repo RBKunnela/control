@@ -11,6 +11,7 @@ import (
 
 	"github.com/guardana/control/internal/gateway"
 	"github.com/guardana/control/internal/gatewayconfig"
+	"github.com/guardana/control/internal/listenerauth"
 	"github.com/guardana/control/internal/pause"
 )
 
@@ -81,7 +82,7 @@ func examine(ctx context.Context, path string, stdout, stderr io.Writer) int {
 
 func (d *examination) check(ctx context.Context, stderr io.Writer) int {
 	checks := []func(context.Context) (string, string, string){
-		d.mode, d.policy, d.evidence, d.approvals, d.authority, d.trust, d.authenticator, d.authorizer, d.pauseFile, d.runs, d.reaction, d.export,
+		d.mode, d.listenerAuthenticator, d.policy, d.evidence, d.approvals, d.authority, d.trust, d.authenticator, d.authorizer, d.pauseFile, d.runs, d.reaction, d.export,
 	}
 	if d.cfg.Health.Socket != "" {
 		checks = append(checks, d.healthSocket)
@@ -109,6 +110,9 @@ type examination struct {
 	// pauseEntries are the entries the pause check read, whose tools the
 	// upstreams check judges against the manifest.
 	pauseEntries []pause.Entry
+	// listenerAuth is the listener authenticator its check read, which the
+	// pause and stop checks judge a principal's calls by.
+	listenerAuth listenerauth.Authenticator
 }
 
 func (d *examination) close() error {

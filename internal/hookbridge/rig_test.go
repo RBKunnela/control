@@ -166,6 +166,8 @@ func newPlane(t *testing.T, o planeOptions) *plane {
 		t.Fatalf("enforce.New: %v", err)
 	}
 	p, err := gateway.New(gateway.Config{
+		ListenerPrincipal: gateway.SourceUnauthenticated,
+
 		Mode: o.mode, Adapter: a, KernelOptions: core.Options{MaxStale: time.Hour},
 		Policy: fixedPolicy{snapshot(t, o.rules...)}, Pause: gateway.PauseDisabled(), Stops: gateway.StopsDisabled(),
 		Sink: pl.sink, Approvals: pl.store, Authority: pl.store, AuthorityKind: gateway.AuthorityDirectory, Ledger: &gateway.MemoryLedger{}, Runs: r, Clock: clock, NewID: newID,

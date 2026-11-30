@@ -148,9 +148,9 @@ What it does not do:
   behind the plane, that can reach an upstream directly, or run code, goes
   around it. Which network paths and credentials an agent holds is the
   operator's to arrange.
-- It does not know who the end user is. No configuration key wires an
-  end user's authenticator, so every call on a listener is the one configured principal
-  ([MCP coverage](../reference/mcp-coverage.md)), and a pause names no tenant.
+- It knows the end user only under `token_file`, where a call's bearer token
+  names its principal; otherwise every call on a listener is the one configured
+  principal ([MCP coverage](../reference/mcp-coverage.md)), and a pause names no tenant.
 - The flow state is a lower bound: a run starts clean, and the user's prompt,
   tool descriptions, listed resources and prompts, and tools outside the
   plane are not tracked
@@ -390,9 +390,10 @@ What the plane does today:
 
 What it does not do:
 
-- **The MCP listener serves plain HTTP with no authentication.** Bound to
-  anything but the loopback, it lets anyone who reaches it call tools as the
-  configured principal, under `runs.dir` with a run token they hold. There is no TLS setting on it.
+- **The MCP listener serves plain HTTP, with no TLS setting.** Without
+  `token_file`, anyone who reaches it beyond the loopback calls tools as the
+  configured principal, under `runs.dir` with a run token they hold; with it, a
+  token sent beyond the loopback can be read.
 - The health listener is the same: plain HTTP, no credential, wherever
   `health.address` puts it.
 - An `https` export trusts the system's certificate roots: whoever holds a

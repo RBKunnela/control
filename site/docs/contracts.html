@@ -34,6 +34,7 @@
 <li><a href="/docs/get-started/try-the-rest-of-the-demo">Try the rest of the demo</a></li>
 </ul>
 <h2>Guides</h2><ul>
+<li><a href="/docs/guides/authenticate-mcp-callers">Authenticate the callers of an MCP listener</a></li>
 <li><a href="/docs/guides/back-up-and-restore-a-plane">Back up and restore a plane</a></li>
 <li><a href="/docs/guides/check-a-security-testing-agent">Check a security-testing agent&#39;s calls against a scope you declare</a></li>
 <li><a href="/docs/guides/compare-a-candidate-policy">Compare a candidate policy</a></li>
@@ -2014,6 +2015,42 @@ cited here is gone.</p>
 <code>tenant_id</code> is refused at load, so an operator's grants for answers, pauses,
 runs and stops all name the plane's one tenant and its project; the level each
 asks for is unchanged.</p>
+<h2 id="the-listener-token-file">The listener token file</h2>
+<p>When <code>listener.authenticator.kind</code> is <code>token_file</code>,
+<code>listener.authenticator.token_file</code> names the file. The plane reads it once at
+startup. The default kind is <code>none</code>. The plane refuses <code>token_file</code> on stdio, on
+the enforcement API and under <code>approvals.authority: signed</code>.</p>
+<p>The first line is exactly <code>listener-tokens/v1alpha1</code>. Each later line is
+<code>&lt;principal_id&gt; sha256:&lt;64 lowercase hex digits&gt; &lt;expiry&gt;</code>. One space separates
+adjacent fields. Every line ends with a newline. The digest encodes the SHA-256
+of the token's bytes in lowercase hex. The expiry is UTC in
+<code>YYYY-MM-DDTHH:MM:SSZ</code> form. A line authenticates only before its expiry.</p>
+<pre><code class="language-text">listener-tokens/v1alpha1
+alice sha256:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad 2030-01-01T00:00:00Z
+</code></pre>
+<p>The file is at most 256 KiB and contains at most 1024 lines, including the
+format line. Each principal id follows the contract's identifier rule and is at
+most 256 bytes. A principal may have several lines. The file must be regular,
+owned by the plane's account and have no group or other permission bits. The
+plane refuses links.</p>
+<p>The plane refuses to start if a line is malformed, the file has no token line, a
+digest appears twice, a line names <code>listener.principal.id</code>, or a line holds the
+empty token's digest. A duplicate digest report names both line numbers and
+omits the digest.</p>
+<p>The listener checks the request before forwarding it. It compares every digest
+on every request without an early exit. It answers <code>503</code> when it cannot judge
+the request. Otherwise, it answers <code>401</code> with <code>WWW-Authenticate: Bearer</code> unless
+the request has exactly one <code>Authorization</code> header of the form <code>Authorization: Bearer &lt;token&gt;</code> and the token's digest matches an unexpired line. The listener
+never forwards the <code>Authorization</code> header.</p>
+<p>The call's principal id comes from the matching line. Its type and tenant come
+from configuration. Its authentication strength is <code>bearer</code>. The plane records
+the principal id per call and never records the token or digest.</p>
+<p>The <code>/healthz</code> <code>listener</code> member gives the <code>authenticator</code> kind (<code>none</code> or
+<code>token_file</code>), counts of distinct <code>principals</code> named in the file and <code>refused</code>
+requests answered <code>401</code> since startup, and <code>principal_source</code>. The source is
+<code>configured</code> for stdio and MCP HTTP under <code>none</code>, <code>authenticated</code> for
+<code>token_file</code>, and <code>none</code> for the enforcement API. The member leaves <code>status</code>
+unchanged.</p>
 <h2 id="the-enforcement-api">The enforcement API</h2>
 <p>How a tool outside MCP asks before it acts and reports what it did: the
 package <code>guardana.control.enforce.v1alpha1</code>, in
@@ -2205,6 +2242,7 @@ closing records.</p>
 <li><a href="/docs/get-started/try-the-rest-of-the-demo">Try the rest of the demo</a></li>
 </ul>
 <h2>Guides</h2><ul>
+<li><a href="/docs/guides/authenticate-mcp-callers">Authenticate the callers of an MCP listener</a></li>
 <li><a href="/docs/guides/back-up-and-restore-a-plane">Back up and restore a plane</a></li>
 <li><a href="/docs/guides/check-a-security-testing-agent">Check a security-testing agent&#39;s calls against a scope you declare</a></li>
 <li><a href="/docs/guides/compare-a-candidate-policy">Compare a candidate policy</a></li>

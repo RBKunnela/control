@@ -222,8 +222,10 @@ the approval ended, and how the call ended
 ## What this covers and what it assumes
 
 - Every call is made by the listener's configured principal, `me`, for the
-  agent `my-client`: the listener authenticates nobody, so any process on the
-  machine that reaches `127.0.0.1:8080` acts as that principal.
+  agent `my-client`: this setup keeps `listener.authenticator.kind` at `none`,
+  so the listener authenticates nobody, and any process on the machine that
+  reaches `127.0.0.1:8080` acts as that principal. A token file names each
+  caller instead ([authenticate the callers of an MCP listener](authenticate-mcp-callers.md)).
 - Tool calls are decided. Resources and prompts are decided too but route only
   when one upstream is configured; sampling, roots, elicitation and the
   server's own progress never reach the client

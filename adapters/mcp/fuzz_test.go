@@ -144,6 +144,8 @@ func fuzzListener(f *testing.F, v *victim) string {
 	}
 	store := &gateway.MemoryApprovals{}
 	pipeline, err := gateway.New(gateway.Config{
+		ListenerPrincipal: gateway.SourceConfigured,
+
 		Mode:          controlv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCE,
 		Adapter:       adapter,
 		KernelOptions: core.Options{MaxStale: time.Hour},

@@ -34,6 +34,7 @@
 <li><a href="/docs/get-started/try-the-rest-of-the-demo">Try the rest of the demo</a></li>
 </ul>
 <h2>Guides</h2><ul>
+<li><a href="/docs/guides/authenticate-mcp-callers">Authenticate the callers of an MCP listener</a></li>
 <li><a href="/docs/guides/back-up-and-restore-a-plane">Back up and restore a plane</a></li>
 <li><a href="/docs/guides/check-a-security-testing-agent">Check a security-testing agent&#39;s calls against a scope you declare</a></li>
 <li><a href="/docs/guides/compare-a-candidate-policy">Compare a candidate policy</a></li>
@@ -346,17 +347,40 @@ collector (<code>guardana-gateway collect</code>) and the plane with it. Treat t
 events the collector received while the old credential sat in a readable
 <code>plane.yaml</code> as possibly sent by another local account.</p>
 </li>
+<li>
+<p><strong>Breaking:</strong> On the enforcement API (<code>listener.kind: enforce_api</code>), a call
+carries no principal for stops and pauses, since the API authenticates no
+caller. While a principal stop of the plane's tenant is active, every call is
+blocked <code>INDETERMINATE</code> with <code>STOP_STATE_UNAVAILABLE</code>; a stop of the
+configured principal gave <code>DENY</code> with <code>AGENT_OR_PRINCIPAL_STOPPED</code>, and a stop
+of another principal let calls run. A principal pause of any principal now
+pauses every call. Lift a principal stop, or remove a principal pause, that
+you meant for one principal.</p>
+</li>
 </ul>
 <h3 id="added">Added</h3>
 <ul>
-<li><code>make check-demo-files</code>, in <code>make quality</code> on every pull request, reads
+<li>
+<p>Added the experimental <code>token_file</code> authenticator for MCP HTTP. The plane
+reads <code>listener.authenticator.token_file</code> at startup. <code>guardana-gateway state backup</code> never copies that file of token digests; keep it yourself, since the
+plane refuses to start without it. The listener checks
+bearer tokens before forwarding requests and uses the authenticated principal
+for runs and principal stops and pauses. It answers <code>401</code> to a request without
+a valid token and <code>503</code> when it cannot judge one. The plane refuses
+<code>token_file</code> on stdio, on the enforcement API and under <code>approvals.authority: signed</code>. No change is needed to keep the default <code>none</code>. Before switching to
+<code>token_file</code>, lift any active stop for <code>listener.principal.id</code> and remove any
+pause for that id.</p>
+</li>
+<li>
+<p><code>make check-demo-files</code>, in <code>make quality</code> on every pull request, reads
 <code>.goreleaser.yaml</code> without building. It fails when a file of
 <code>examples/vulnerable-mcp-agent</code> that git lists (Go sources aside) is
 matched by no demo archive <code>src</code>, a <code>src</code> there matches no such file,
 <code>call.sh</code>'s matching <code>src</code> gives no mode or a mode other than <code>0755</code>, or
 <code>call.sh</code> is not <code>100755</code> in git's index (or not executable on disk in a
 tree without <code>.git</code>). It refuses a configuration shape it does not read.
-It would have caught the 0.19.0 loss.</li>
+It would have caught the 0.19.0 loss.</p>
+</li>
 </ul>
 <h3 id="fixed">Fixed</h3>
 <ul>
@@ -4034,6 +4058,7 @@ independence of this project from Guardana
 <li><a href="/docs/get-started/try-the-rest-of-the-demo">Try the rest of the demo</a></li>
 </ul>
 <h2>Guides</h2><ul>
+<li><a href="/docs/guides/authenticate-mcp-callers">Authenticate the callers of an MCP listener</a></li>
 <li><a href="/docs/guides/back-up-and-restore-a-plane">Back up and restore a plane</a></li>
 <li><a href="/docs/guides/check-a-security-testing-agent">Check a security-testing agent&#39;s calls against a scope you declare</a></li>
 <li><a href="/docs/guides/compare-a-candidate-policy">Compare a candidate policy</a></li>

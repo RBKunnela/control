@@ -243,6 +243,7 @@ func TestNewAcceptsWhatTheModeNeeds(t *testing.T) {
 	caps.Obligations = []string{"shorten_timeout"}
 	caps.Authenticates, caps.BindEndUser = true, true
 	cfg.Adapter = fakeAdapter{name: testProtocol, caps: caps}
+	cfg.ListenerPrincipal = gateway.SourceAuthenticated
 	for _, mode := range []controlv1.EnforcementMode{modeApprove, modeEnforce, modeLockdown} {
 		cfg.Mode = mode
 		if _, err := gateway.New(cfg); err != nil {

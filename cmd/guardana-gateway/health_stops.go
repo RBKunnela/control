@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/guardana/control/internal/gatewayconfig"
+	"github.com/guardana/control/internal/listenerauth"
 	"github.com/guardana/control/internal/reaction"
 	"github.com/guardana/control/internal/runs"
 )
@@ -117,7 +118,7 @@ func (p *plane) stopsAnswer(snap reaction.Snapshot, now time.Time) stopsAnswer {
 			ExpiresAt: e.ExpiresAt.UTC().Format(time.RFC3339),
 		})
 	}
-	unheld, unread := unheldStops(p.runsDir, p.cfg, entries)
+	unheld, unread := unheldStops(p.runsDir, p.cfg, p.listenerAuth, entries, now)
 	for _, e := range unheld {
 		out.UnheldEntries = append(out.UnheldEntries, e.EntryID)
 	}
@@ -160,10 +161,12 @@ func heldActive(held reaction.List, now time.Time) ([]reaction.Entry, int) {
 // unheldStops names, in order, the entries that match no call of the plane
 // cfg configures, and those it cannot tell: a stop of a run the runs
 // directory holds no record of under the plane's project is unheld, and one
-// whose record cannot be read unread; a stop of an agent or a principal is
-// unheld unless its tenant and subject are the listener's, which every
-// opened run of the plane carries.
-func unheldStops(dir *runs.Plane, cfg *gatewayconfig.Config, entries []reaction.Entry) (unheld, unread []reaction.Entry) {
+// whose record cannot be read unread; a stop of an agent is unheld unless
+// its tenant and subject are the listener's, which every opened run of the
+// plane carries, and a stop of a principal unless its tenant is the
+// listener's and principalReach finds at now, by a, calls it matches, and
+// unread where it cannot tell.
+func unheldStops(dir *runs.Plane, cfg *gatewayconfig.Config, a listenerauth.Authenticator, entries []reaction.Entry, now time.Time) (unheld, unread []reaction.Entry) {
 	for _, e := range entries {
 		switch t := e.Target(); t.Scope {
 		case reaction.ScopeAgent:
@@ -171,7 +174,13 @@ func unheldStops(dir *runs.Plane, cfg *gatewayconfig.Config, entries []reaction.
 				unheld = append(unheld, e)
 			}
 		case reaction.ScopePrincipal:
-			if e.TenantID != cfg.ListenerTenant() || t.Subject != cfg.Listener.PrincipalID {
+			r := principalReach(cfg, a, t.Subject, now)
+			switch {
+			case e.TenantID != cfg.ListenerTenant():
+				unheld = append(unheld, e)
+			case r.unread():
+				unread = append(unread, e)
+			case r.share == coverNone:
 				unheld = append(unheld, e)
 			}
 		default:

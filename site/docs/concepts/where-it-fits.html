@@ -34,6 +34,7 @@
 <li><a href="/docs/get-started/try-the-rest-of-the-demo">Try the rest of the demo</a></li>
 </ul>
 <h2>Guides</h2><ul>
+<li><a href="/docs/guides/authenticate-mcp-callers">Authenticate the callers of an MCP listener</a></li>
 <li><a href="/docs/guides/back-up-and-restore-a-plane">Back up and restore a plane</a></li>
 <li><a href="/docs/guides/check-a-security-testing-agent">Check a security-testing agent&#39;s calls against a scope you declare</a></li>
 <li><a href="/docs/guides/compare-a-candidate-policy">Compare a candidate policy</a></li>
@@ -182,9 +183,10 @@ run, see the <a href="/docs/concepts/agent-tool-call-controls">comparison of Gua
 </div>
 <h2 id="what-it-does-not-do">What it does not do</h2>
 <ul>
-<li>It does not authenticate a caller: every call on a listener is attributed to
-the principal its configuration names
-(<a href="/docs/status#mcp-gateway">mcp-gateway</a>).</li>
+<li>It authenticates a caller only on an MCP HTTP listener with a token file
+(<a href="/docs/status#listener-authenticator">listener-authenticator</a>); otherwise
+every call on a listener is attributed to the principal its configuration
+names (<a href="/docs/status#mcp-gateway">mcp-gateway</a>).</li>
 <li>It sees only the calls routed through it. A client that reaches a server
 directly is decided by nothing here (<a href="/docs/reference/channels">channels</a>).</li>
 <li>It cancels nothing already running: a pause or a stop applies to
@@ -263,6 +265,7 @@ enforcement API; <code>adapters/authzen/</code> asks a decision point;
 <li><a href="/docs/get-started/try-the-rest-of-the-demo">Try the rest of the demo</a></li>
 </ul>
 <h2>Guides</h2><ul>
+<li><a href="/docs/guides/authenticate-mcp-callers">Authenticate the callers of an MCP listener</a></li>
 <li><a href="/docs/guides/back-up-and-restore-a-plane">Back up and restore a plane</a></li>
 <li><a href="/docs/guides/check-a-security-testing-agent">Check a security-testing agent&#39;s calls against a scope you declare</a></li>
 <li><a href="/docs/guides/compare-a-candidate-policy">Compare a candidate policy</a></li>

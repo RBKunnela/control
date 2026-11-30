@@ -70,9 +70,9 @@ checked`.
 
 Copied, each under its class: `policy.state_dir`, `reaction.floor_dir`,
 `runs.dir`, `pause.file` and `reaction.stops`, and under `signed` also
-`trust.floor_dir`, `pause.floor_dir` and `reaction.stops_floor_dir`. Never copied: the spool, the hold journal and its ledger,
-the approvals store and inbox, the trail, the signer's floors, the bundle
-and its statement, the roster, the route and every key.
+`trust.floor_dir`, `pause.floor_dir` and `reaction.stops_floor_dir`. Never copied: the spool, hold journal and its ledger,
+approvals store and inbox, trail, signer's floors, bundle and its
+statement, roster, route, listener's token file and every key.
 
 The manifest is unsigned: its hashes catch corruption, not a backup
 rewritten with it, so keep the backup where only the plane's account and

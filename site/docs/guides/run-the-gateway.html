@@ -34,6 +34,7 @@
 <li><a href="/docs/get-started/try-the-rest-of-the-demo">Try the rest of the demo</a></li>
 </ul>
 <h2>Guides</h2><ul>
+<li><a href="/docs/guides/authenticate-mcp-callers">Authenticate the callers of an MCP listener</a></li>
 <li><a href="/docs/guides/back-up-and-restore-a-plane">Back up and restore a plane</a></li>
 <li><a href="/docs/guides/check-a-security-testing-agent">Check a security-testing agent&#39;s calls against a scope you declare</a></li>
 <li><a href="/docs/guides/compare-a-candidate-policy">Compare a candidate policy</a></li>
@@ -223,8 +224,9 @@ upstreams:
   #   env:
   #     - FILES_ROOT
 </code></pre>
-<p>This build's listener authenticates nobody: every request on it is made by
-the principal configured here (<a href="/docs/status">status.md</a>).</p>
+<p>Every request on the listener is made by the principal configured here, unless
+you <a href="/docs/guides/authenticate-mcp-callers">authenticate its callers</a> with a token file
+(<a href="/docs/status">status.md</a>).</p>
 <p>A statement confirms its bundle from its <code>issuedAt</code> for the smaller of
 <code>policy.max_stale</code> and the document's <code>maxStaleSeconds</code>. Without one, only
 the floor's own bundle, or any while the floor has no serial, starts, with every
@@ -398,6 +400,7 @@ the next run from the collector's last acknowledgement.</p>
 <li><a href="/docs/get-started/try-the-rest-of-the-demo">Try the rest of the demo</a></li>
 </ul>
 <h2>Guides</h2><ul>
+<li><a href="/docs/guides/authenticate-mcp-callers">Authenticate the callers of an MCP listener</a></li>
 <li><a href="/docs/guides/back-up-and-restore-a-plane">Back up and restore a plane</a></li>
 <li><a href="/docs/guides/check-a-security-testing-agent">Check a security-testing agent&#39;s calls against a scope you declare</a></li>
 <li><a href="/docs/guides/compare-a-candidate-policy">Compare a candidate policy</a></li>

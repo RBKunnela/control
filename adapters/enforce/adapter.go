@@ -128,6 +128,7 @@ func (*Adapter) Capabilities() gateway.Capabilities {
 		Enforcement:    channel.StrengthOf(channel.ProtocolEnforce),
 		PresentsRuns:   true,
 		SeeResourceIDs: true,
+		UnnamedCaller:  true,
 	}
 }
 

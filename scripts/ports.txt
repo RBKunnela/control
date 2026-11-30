@@ -9,3 +9,4 @@ operator-authenticator internal/operators.Authenticator roster testdata/ports/op
 operator-authorizer internal/operators.Authorizer roster testdata/ports/operator-authorizer operators.authorizer
 record-log internal/recordlog.Log segments testdata/ports/record-log none
 approval-authority internal/gateway.ApprovalAuthority required testdata/ports/approval-authority approvals.authority
+listener-authenticator internal/listenerauth.Authenticator none testdata/ports/listener-authenticator listener.authenticator

@@ -34,6 +34,7 @@
 <li><a href="/docs/get-started/try-the-rest-of-the-demo">Try the rest of the demo</a></li>
 </ul>
 <h2>Guides</h2><ul>
+<li><a href="/docs/guides/authenticate-mcp-callers">Authenticate the callers of an MCP listener</a></li>
 <li><a href="/docs/guides/back-up-and-restore-a-plane">Back up and restore a plane</a></li>
 <li><a href="/docs/guides/check-a-security-testing-agent">Check a security-testing agent&#39;s calls against a scope you declare</a></li>
 <li><a href="/docs/guides/compare-a-candidate-policy">Compare a candidate policy</a></li>
@@ -375,6 +376,22 @@ allowed.</p>
 <tr>
 <td><code>listener.agent.version</code></td>
 <td><code>GUARDANA_CONTROL_LISTENER_AGENT_VERSION</code></td>
+<td>string</td>
+<td></td>
+<td>no</td>
+<td></td>
+</tr>
+<tr>
+<td><code>listener.authenticator.kind</code></td>
+<td><code>GUARDANA_CONTROL_LISTENER_AUTHENTICATOR_KIND</code></td>
+<td>one of</td>
+<td><code>none</code></td>
+<td>no</td>
+<td><code>none</code>, <code>token_file</code></td>
+</tr>
+<tr>
+<td><code>listener.authenticator.token_file</code></td>
+<td><code>GUARDANA_CONTROL_LISTENER_AUTHENTICATOR_TOKEN_FILE</code></td>
 <td>string</td>
 <td></td>
 <td>no</td>
@@ -1174,6 +1191,7 @@ header's name among them, is refused, and so is a block written twice.</p>
 <li><a href="/docs/get-started/try-the-rest-of-the-demo">Try the rest of the demo</a></li>
 </ul>
 <h2>Guides</h2><ul>
+<li><a href="/docs/guides/authenticate-mcp-callers">Authenticate the callers of an MCP listener</a></li>
 <li><a href="/docs/guides/back-up-and-restore-a-plane">Back up and restore a plane</a></li>
 <li><a href="/docs/guides/check-a-security-testing-agent">Check a security-testing agent&#39;s calls against a scope you declare</a></li>
 <li><a href="/docs/guides/compare-a-candidate-policy">Compare a candidate policy</a></li>

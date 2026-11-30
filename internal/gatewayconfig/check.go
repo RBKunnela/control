@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/guardana/control/internal/listenerauth"
 	"github.com/guardana/control/internal/pause"
 )
 
@@ -22,7 +23,7 @@ func (c *Config) check() error {
 	if err := checkRequired(c, configFields, ""); err != nil {
 		return err
 	}
-	for _, check := range []func() error{c.checkKindKeys, c.checkIdentifiers, c.checkOneTenant, c.checkListener, c.checkSessionIdle, c.checkMaxSessions, c.checkPolicy, c.checkPDP, c.checkApprovals, c.checkPause, c.checkRuns, c.checkReaction, c.checkFlow, c.checkEvidence, c.checkExport, c.checkLocalSockets, c.checkShaping, c.checkTimeouts, c.checkUpstreams, c.checkOverrides} {
+	for _, check := range []func() error{c.checkKindKeys, c.checkIdentifiers, c.checkOneTenant, c.checkListener, c.checkAuthenticator, c.checkSessionIdle, c.checkMaxSessions, c.checkPolicy, c.checkPDP, c.checkApprovals, c.checkPause, c.checkRuns, c.checkReaction, c.checkFlow, c.checkEvidence, c.checkExport, c.checkLocalSockets, c.checkShaping, c.checkTimeouts, c.checkUpstreams, c.checkOverrides} {
 		if err := check(); err != nil {
 			return err
 		}
@@ -49,6 +50,30 @@ func (c *Config) checkListener() error {
 		if loopback(u.Hostname()) && !loopback(listenerHost(c.Listener.Address)) {
 			return fmt.Errorf("listener.origins.%d: a loopback origin is admitted only while listener.address is on loopback, and it is %s", i, quoteValue(c.Listener.Address))
 		}
+	}
+	return nil
+}
+
+// checkAuthenticator refuses the token_file kind on a listener that takes no
+// bearer token, stdio and the enforcement API, or without its file, and a
+// file under any other kind, which would read as authentication nobody
+// performs. It refuses token_file under the signed authority too: the file
+// the plane's account owns would decide which principal an operator's stop
+// or pause matches.
+func (c *Config) checkAuthenticator() error {
+	l := c.Listener
+	tokenFile := l.AuthenticatorKind == string(listenerauth.KindTokenFile)
+	switch {
+	case tokenFile && (l.Kind == ListenerStdio || l.Kind == ListenerEnforceAPI):
+		return fmt.Errorf("listener.authenticator.kind: %s authenticates a bearer token on an MCP HTTP listener, and the kind is %s, which carries none",
+			listenerauth.KindTokenFile, l.Kind)
+	case tokenFile && c.Approvals.Authority == AuthoritySigned:
+		return fmt.Errorf("listener.authenticator.kind: %s reads who calls from a file the plane's account owns, and under the %s authority "+
+			"nothing the plane's account may change decides which principal an operator's stop or pause matches", listenerauth.KindTokenFile, AuthoritySigned)
+	case tokenFile && l.AuthenticatorTokenFile == "":
+		return fmt.Errorf("listener.authenticator.token_file: no value, and the %s kind reads its tokens from it", listenerauth.KindTokenFile)
+	case !tokenFile && l.AuthenticatorTokenFile != "":
+		return fmt.Errorf("listener.authenticator.token_file: only the %s kind reads it, and the kind is %s", listenerauth.KindTokenFile, l.AuthenticatorKind)
 	}
 	return nil
 }

@@ -16,8 +16,9 @@ a `reaction-route/v1alpha4` route takes agent and principal scopes outside
 
 Amended by [ADR-0090](0090-a-listener-authenticator-names-the-principal-a-stop-and-a-pause-match.md):
 with a `token_file` listener authenticator, a principal stop and a principal
-pause match the principal the listener authenticates. A call with no
-authenticated principal reads an active principal stop as unknown.
+pause match the principal the listener authenticates. An enforcement API
+call carries no principal, so it reads an active principal stop as unknown
+and any principal pause pauses it.
 
 ## Context
 

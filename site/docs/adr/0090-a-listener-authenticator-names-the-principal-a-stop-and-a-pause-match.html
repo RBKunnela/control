@@ -4,7 +4,7 @@
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
 <title>ADR-0090: A listener authenticator names the principal a stop and a pause match · Guardana Control</title>
-<meta name="description" content="Decision record, proposed."/>
+<meta name="description" content="Decision record, accepted."/>
 <link rel="canonical" href="https://control.guardana.dev/docs/adr/0090-a-listener-authenticator-names-the-principal-a-stop-and-a-pause-match"/>
 <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)"/>
 <meta name="theme-color" content="#0A0A0A" media="(prefers-color-scheme: dark)"/>
@@ -34,6 +34,7 @@
 <li><a href="/docs/get-started/try-the-rest-of-the-demo">Try the rest of the demo</a></li>
 </ul>
 <h2>Guides</h2><ul>
+<li><a href="/docs/guides/authenticate-mcp-callers">Authenticate the callers of an MCP listener</a></li>
 <li><a href="/docs/guides/back-up-and-restore-a-plane">Back up and restore a plane</a></li>
 <li><a href="/docs/guides/check-a-security-testing-agent">Check a security-testing agent&#39;s calls against a scope you declare</a></li>
 <li><a href="/docs/guides/compare-a-candidate-policy">Compare a candidate policy</a></li>
@@ -131,7 +132,7 @@
 </details>
 <main id="main" class="prose">
 <h1 id="adr-0090-a-listener-authenticator-names-the-principal-a-stop-and-a-pause-match">ADR-0090: A listener authenticator names the principal a stop and a pause match</h1>
-<p>Status: proposed
+<p>Status: accepted
 Date: 2026-11-27</p>
 <p>Amends <a href="/docs/adr/0083-a-finding-may-stop-an-agent-or-a-principal">ADR-0083</a>,
 which matches an agent or principal stop against the identity the
@@ -145,61 +146,94 @@ principal pause stops the whole plane, and two users of one plane cannot be
 told apart.</p>
 <p>The MCP adapter can take a bearer token through a listener authenticator
 and read the user id from it, but no configuration wires one.</p>
-<p>The principal an enforcement API client puts in its request is the client's
-own claim; ADR-0083 refused to match a stop against it for that reason.
-The go-sdk's bearer-token check refuses a token whose expiry is unset unless
-told otherwise.</p>
+<p>An enforcement API request (<code>AdmitRequest</code>) names no principal. The enforce
+adapter stamps the configured principal on every call's envelope. The API
+authenticates no caller. ADR-0083 matches a stop against the configured identity
+without consulting the envelope or a run record. The go-sdk bearer-token check
+refuses a token with no expiry unless told otherwise.</p>
 <h2 id="decision">Decision</h2>
 <ul>
 <li><code>listener.authenticator.kind</code> is <code>none</code> (the default) or <code>token_file</code>.
-<code>none</code> changes nothing. <code>token_file</code> requires
-<code>listener.authenticator.token_file</code>; the key is refused with any other kind,
-and the kind is refused on a stdio listener and on the enforcement API.</li>
-<li>The token file's format is <code>listener-tokens/v1alpha1</code>: the first line names
-the format; each later line is
+With <code>none</code>, stdio and MCP HTTP use the configured principal. <code>token_file</code>
+requires <code>listener.authenticator.token_file</code>. The key is refused with any
+other kind. The kind is refused on stdio, on the enforcement API, and under
+<code>approvals.authority: signed</code>: the token file is the plane's account's, and
+under <code>signed</code> nothing the plane's account can change decides which
+principal an operator's stop or pause matches.</li>
+<li>The first line of the token file names the format <code>listener-tokens/v1alpha1</code>.
+Each later line is
 <code>&lt;principal_id&gt; sha256:&lt;64 lowercase hex digits&gt; &lt;expiry as YYYY-MM-DDTHH:MM:SSZ&gt;</code>.
-At most 1024 lines and 256 KiB; a principal id of at most 256 bytes under the
-contract's identifier rule; a digest given twice is refused; a principal
-may have several lines, so a token can be rotated. The file must be a regular
-file the plane's account owns, not a link, with no group or other access,
-and it is read at start only: a token is revoked by a restart or by its
-expiry. No principal type is read from it: the type stays the configured one,
-and a stop matches a principal by id alone, as ADR-0083 says.</li>
-<li>The listener answers 401 before any call to a request whose one
-<code>Authorization</code> header is not <code>Bearer</code> and a token whose SHA-256 one line
-names, unexpired. The plane compares every line's digest, with no early exit.
-The header, like <code>Cookie</code> and the run token, reaches no upstream.</li>
+The file has at most 1024 lines and is at most 256 KiB. A principal ID is
+at most 256 bytes and follows the contract's identifier rule. At load, the
+plane refuses duplicate digests, lines naming <code>listener.principal.id</code>, and
+lines holding the SHA-256 of the empty token. A principal may have several
+lines for token rotation. The plane requires a regular file that its
+account owns, with no group or other access, and refuses links. It reads
+the file once at start. A token expires at the time on its line. Removing
+the line and restarting the plane revokes the token. The principal type
+stays the configured one. A stop matches by principal ID alone, as
+ADR-0083 says.</li>
+<li>With <code>token_file</code>, the MCP HTTP listener requires exactly one
+<code>Authorization</code> header of the form <code>Bearer &lt;token&gt;</code>. The token's SHA-256
+must match the digest on an unexpired line in the file. The listener
+answers <code>401</code> with <code>WWW-Authenticate: Bearer</code> when a request fails the
+check. It answers <code>503</code> when it cannot judge the request. Both responses
+precede any upstream call. The plane compares every line's digest without
+exiting early. The <code>Authorization</code> header, <code>Cookie</code>, and the run token
+reach no upstream.</li>
 <li>The authenticator is a port with three named states, unavailable (the zero
 value), refused and authenticated, declared in a package that imports no SDK;
 the gateway binary adapts it to the SDK's bearer check. <code>doctor</code> and
 <code>/healthz</code> print its kind, how many principals it names and how many requests
 it refused.</li>
-<li>The core knows where a call's principal came from: configured, or
-authenticated by the listener. The zero value is refused when the plane is
-built. Only the MCP listener can mark a call authenticated.</li>
-<li>With a <code>token_file</code> authenticator, a principal stop and a principal pause
-match the authenticated principal of the call, never the configured one,
-and a run resolves for that principal. A call with no authenticated
-principal, which an enforcement API call always is, reads an active
-principal stop as unknown: <code>STOP_STATE_UNAVAILABLE</code>, <code>INDETERMINATE</code>. With
-<code>none</code>, the configured principal is matched, as before.</li>
+<li>The principal source is <code>configured</code> on stdio and on MCP HTTP under
+<code>none</code>, <code>authenticated</code> on MCP HTTP under <code>token_file</code>, and <code>none</code> on
+the enforcement API. The plane builder refuses the zero value. The
+enforce adapter declares that it names no caller. The core requires
+<code>none</code> for an adapter that makes this declaration and refuses <code>none</code>
+for other adapters. Only the MCP listener can mark a call
+<code>authenticated</code>.</li>
+<li>With <code>token_file</code>, each call takes its principal ID from the token's
+line and its principal type and tenant from the configuration. A
+principal stop or pause matches the authenticated principal. A run
+resolves for that principal and the agent. A stop or pause naming
+<code>listener.principal.id</code> matches no call, prevents startup, and causes
+<code>doctor</code> to fail. If a pause naming that ID is written while the plane
+runs, it pauses no calls. <code>/healthz</code> reports its coverage as <code>none</code>
+with the reason. An entry for a principal with an unexpired token
+line covers <code>some</code> calls. Enforcement API calls have no principal
+for stops and pauses. An active principal stop in the plane's tenant
+makes the stop state unknown for every call. The plane blocks each
+call as <code>INDETERMINATE</code> with <code>STOP_STATE_UNAVAILABLE</code>. A pause naming
+any principal pauses every enforcement API call. On stdio and on MCP
+HTTP under <code>none</code>, stops and pauses match the configured principal.</li>
 <li>Outside <code>signed</code>, the agent and principal scopes come from the
 <code>reaction-route/v1alpha4</code> route of
 <a href="/docs/adr/0089-outside-signed-every-receiver-holds-its-input-to-the-planes-one-tenant-and-project">ADR-0089</a>;
 <code>stops lift --agent</code> and <code>--principal</code> lift them under that route's lift key.</li>
 </ul>
 <h2 id="security--compatibility-impact">Security / compatibility impact</h2>
-<p>Nothing changes for a plane that leaves the kind at <code>none</code>. A token is a
-bearer secret: whoever holds it acts as that principal until it expires or the
-plane restarts without it; the file holds digests only. The plane refuses a
-file another account could read or change. A client that does not send a token
-is refused before any call. On a plane with a principal stop active, enforcement
-API calls are blocked as unknown, since none names an authenticated principal.
-No wire contract under <code>api/proto</code> changes, and no reason code is added.</p>
+<p>An MCP or stdio plane under <code>none</code> keeps its existing behavior. On an
+enforcement API plane, an active principal stop in the plane's tenant now blocks
+every call as <code>INDETERMINATE</code> with <code>STOP_STATE_UNAVAILABLE</code>. A stop of the
+configured principal previously gave <code>DENY</code> with <code>AGENT_OR_PRINCIPAL_STOPPED</code>. A
+stop of another principal previously let calls run. A pause of another principal
+now pauses every call, where it previously paused none.</p>
+<p>A token is a bearer secret. Its holder acts as the principal named on its line
+until the line expires or the plane restarts with the line removed. The file
+stores token digests and omits the tokens themselves. The plane refuses a file
+another account could read or change. With <code>token_file</code>, the listener refuses a
+request without a token before it reaches any upstream. The listener has no TLS
+setting. A token sent over plain HTTP beyond loopback can be read in transit.</p>
+<p>A principal id is compared as bytes, as the identifier rule leaves it: a token
+line naming the configured principal in other bytes, such as another case or
+Unicode form, is not refused, and a stop or pause matches only the bytes it
+names. No wire contract under <code>api/proto</code> changes, and no reason code is added.</p>
 <h2 id="alternatives-considered">Alternatives considered</h2>
 <ul>
-<li>Matching the envelope principal: on the enforcement API the client chooses
-it.</li>
+<li>Matching the envelope principal on the enforcement API would match the
+configured principal for every caller. The enforce adapter stamps that
+principal on every call's envelope.</li>
 <li>OAuth or OIDC token introspection: a network dependency in the request path
 and a library to audit; a later kind of the same port can add it.</li>
 <li>A principal type per token line: nothing downstream reads it, and ADR-0083
@@ -208,17 +242,30 @@ matches by id.</li>
 without an end cannot be bounded.</li>
 </ul>
 <h2 id="consequences">Consequences</h2>
-<p>Two users of one plane can be told apart, and a stop or a pause can name one of
-them. Rotating a token is adding a line and restarting. The enforcement API
-stays a channel that authenticates nobody.</p>
+<p>With <code>token_file</code>, a stop or pause can target one of two users with different
+principals on the same plane. A token can be rotated by adding a replacement
+line and restarting the plane. The enforcement API authenticates no caller.</p>
+<p>For each principal stop or pause, <code>doctor</code> and <code>/healthz</code> report <code>all</code> on the
+enforcement API, <code>all</code> or <code>none</code> on stdio and MCP HTTP under <code>none</code> depending on
+whether the entry names the configured principal, and <code>some</code> (stop held) or
+<code>none</code> with the reason (stop unheld) under <code>token_file</code> depending on whether the
+principal has an unexpired token line. The <code>listener</code> member of <code>/healthz</code>
+reports the principal source as <code>configured</code>, <code>authenticated</code>, or <code>none</code>.</p>
 <h2 id="validation">Validation</h2>
-<p>A token file with group read, a link, a line without an expiry and a digest
-given twice are refused at load; a request with no token, a wrong token, an
-expired token and two <code>Authorization</code> headers is answered 401 and reaches no
-upstream; a principal stop of one authenticated user leaves another's calls
-running, with the configured principal as the negative control; an enforcement
-API call under an active principal stop is <code>INDETERMINATE</code>; a zero principal
-source refuses the pipeline; <code>scripts/ports.txt</code> lists the port.</p>
+<p>The loader refuses files with group read access and refuses links. It also
+refuses lines without an expiry, duplicate digests, lines naming
+<code>listener.principal.id</code>, and lines holding the empty token's digest. Requests
+with no token, a wrong token, an expired token, or two <code>Authorization</code> headers
+receive <code>401</code> and reach no upstream.</p>
+<p>A principal stop of one authenticated user leaves another's calls running. A
+stop or pause naming the configured principal prevents a <code>token_file</code> plane from
+starting. A pause naming a principal absent from the token file is reported as
+covering <code>none</code>.</p>
+<p>An enforcement API call through the real enforce adapter is <code>INDETERMINATE</code> with
+<code>STOP_STATE_UNAVAILABLE</code> under an active stop of another principal in the
+plane's tenant. The control uses the same adapter with no stop. A pause naming
+any principal pauses every enforcement API call. A zero principal source
+prevents the pipeline from being built. <code>scripts/ports.txt</code> lists the port.</p>
 <p class="src">Rendered from <a href="https://github.com/guardana/control/blob/main/docs/adr/0090-a-listener-authenticator-names-the-principal-a-stop-and-a-pause-match.md">docs/adr/0090-a-listener-authenticator-names-the-principal-a-stop-and-a-pause-match.md</a> on <code>main</code>. It describes the tree as it is now; a release's notes say what a tag holds. The latest release is v0.19.1, and <a href="https://github.com/guardana/control/tree/v0.19.1/docs">its documentation</a> is in its tag.</p>
 </main>
 <nav class="side" aria-label="Documentation">
@@ -228,6 +275,7 @@ source refuses the pipeline; <code>scripts/ports.txt</code> lists the port.</p>
 <li><a href="/docs/get-started/try-the-rest-of-the-demo">Try the rest of the demo</a></li>
 </ul>
 <h2>Guides</h2><ul>
+<li><a href="/docs/guides/authenticate-mcp-callers">Authenticate the callers of an MCP listener</a></li>
 <li><a href="/docs/guides/back-up-and-restore-a-plane">Back up and restore a plane</a></li>
 <li><a href="/docs/guides/check-a-security-testing-agent">Check a security-testing agent&#39;s calls against a scope you declare</a></li>
 <li><a href="/docs/guides/compare-a-candidate-policy">Compare a candidate policy</a></li>

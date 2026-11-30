@@ -15,6 +15,27 @@ import (
 // approval when Config.MaxHeldPerRun is zero.
 const DefaultMaxHeldPerRun = 16
 
+// PrincipalSource is where a call's principal comes from, for what a
+// principal stop and a principal pause match. The zero value is refused by
+// New.
+type PrincipalSource uint8
+
+const (
+	// SourceUnset is no source; New refuses it.
+	SourceUnset PrincipalSource = iota
+	// SourceConfigured is the principal Listener names, for every call.
+	SourceConfigured
+	// SourceAuthenticated is the principal the call's listener
+	// authenticated, Admission.Authenticated; a call with none names no
+	// principal.
+	SourceAuthenticated
+	// SourceUnauthenticated is no principal for any call, for an adapter
+	// whose calls carry no caller the plane can name (UnnamedCaller): an
+	// active principal stop reads as unknown for every call, and every
+	// principal pause pauses it.
+	SourceUnauthenticated
+)
+
 // Config configures a Pipeline once, at New.
 type Config struct {
 	// Mode is the plane's enforcement mode, applied after the decision to
@@ -50,10 +71,17 @@ type Config struct {
 	// call.
 	Stops StopSource
 	// Listener is the tenant, principal and agent the plane serves, from its
-	// own configuration: a stop of an agent or a principal is matched against
-	// it, and a stop of a run within its tenant. Neither the envelope nor a
+	// own configuration: a stop of an agent, a stop of a principal under
+	// SourceConfigured, and a stop of a run within its tenant are matched
+	// against it. Neither the envelope nor a
 	// run record reaches it, so no client can rename its way past a stop.
 	Listener RunIdentity
+	// ListenerPrincipal says whether a principal stop and a principal pause
+	// match Listener's principal, the one each call's listener
+	// authenticated, or none. It is SourceAuthenticated exactly when the
+	// adapter authenticates, and SourceUnauthenticated exactly when the
+	// adapter's calls carry no caller the plane can name.
+	ListenerPrincipal PrincipalSource
 	// Sink takes every event of every trail.
 	Sink evidence.Sink
 	// Approvals holds the requests the plane holds, and their projections an
@@ -132,6 +160,9 @@ func checkConfig(cfg Config) (string, Capabilities, error) {
 	if err := checkAdapter(cfg.Mode, name, caps); err != nil {
 		return "", Capabilities{}, err
 	}
+	if err := checkPrincipalSource(cfg.ListenerPrincipal, caps); err != nil {
+		return "", Capabilities{}, err
+	}
 	if err := checkRuns(cfg, caps.PresentsRuns); err != nil {
 		return "", Capabilities{}, err
 	}
@@ -151,6 +182,27 @@ func checkConfig(cfg Config) (string, Capabilities, error) {
 		return "", Capabilities{}, ErrIDSource
 	}
 	return name, caps, nil
+}
+
+// checkPrincipalSource refuses a source that is unset or unknown, and one
+// the adapter contradicts: SourceAuthenticated is the source exactly of an
+// adapter that authenticates, SourceUnauthenticated exactly of one whose
+// calls carry no caller the plane can name, and SourceConfigured of one that
+// is neither. An adapter that says both is refused under every source.
+func checkPrincipalSource(s PrincipalSource, caps Capabilities) error {
+	want := SourceConfigured
+	switch {
+	case caps.Authenticates && caps.UnnamedCaller:
+		want = SourceUnset
+	case caps.Authenticates:
+		want = SourceAuthenticated
+	case caps.UnnamedCaller:
+		want = SourceUnauthenticated
+	}
+	if s != want || s == SourceUnset {
+		return fmt.Errorf("%w: source %d, and the adapter authenticates: %t, names no caller: %t", ErrPrincipalSource, s, caps.Authenticates, caps.UnnamedCaller)
+	}
+	return nil
 }
 
 // checkStops refuses a stop source a plane could not match a call against:

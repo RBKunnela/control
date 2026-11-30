@@ -83,6 +83,7 @@ Nothing here is a security boundary. Do not deploy it as one.
 | ID | Component | Status | What it does |
 | --- | --- | --- | --- |
 | mcp-gateway | Model Context Protocol (MCP) gateway | `experimental` | Decides each tool call, resource read and prompt from a signed policy before it reaches an MCP server; `policy.fail_open_read` lets a read run while the policy is unavailable. [details](#mcp-gateway) |
+| listener-authenticator | Listener authenticator | `experimental` | Names each call's principal on an MCP HTTP listener from a bearer token whose digest a token file holds, so a principal stop or pause names one caller. [details](#listener-authenticator) |
 | credential-echo | Withholding an answer that quotes a credential | `experimental` | Withholds an upstream answer that quotes a credential the plane sends, raw, escaped or in base64; it catches an echo, not an upstream set on leaking. [details](#credential-echo) |
 | enforce-client | Enforcement API reference client and conformance cases | `experimental` | A Go client that admits, completes and aborts a tool call over the enforcement API, and the cases and answer vectors a client must pass. [details](#enforce-client) |
 | python-client | Python client of the enforcement API | `experimental` | A Python package, `guardana-control`, that admits a tool call, runs the tool with the authorized bytes only and closes the call; it cooperates rather than enforces. [details](#python-client) |
@@ -490,9 +491,10 @@ evidence; shadow evaluation of live traffic and rollout are not built.
 - [reference/mcp-coverage.md](reference/mcp-coverage.md)
 
 `OBSERVE`, `APPROVE`, `ENFORCE` and `LOCKDOWN` run and `SHADOW` and `WARN` are
-refused at start; no configuration key wires an authenticator, so no call binds
-an end user; a run is the listener's principal and agent, one per plane without
-an authenticator, unless `runs.dir` serves the runs an operator opens
+refused at start. A call binds an end user only under `token_file`, as described
+in [listener-authenticator](#listener-authenticator). Without it, a run is the
+listener's principal and agent, one per plane, unless `runs.dir` serves the runs
+an operator opens
 ([row below](#operator-runs)), and a policy's `flow` constraints read what the
 run's executions declared they return
 ([ADR-0021](adr/0021-a-run-carries-what-it-took-in.md)); after untrusted input a
@@ -506,6 +508,44 @@ plane vouches for it, says per entry in `/healthz` and `doctor` whether it
 covers all, some or none of the plane's calls, and cannot name a tenant;
 elicitation, multi-round requests (an upstream's `input_required`, which ends
 the call failed) and the Tasks extension are `planned`.
+
+### listener-authenticator
+
+- `internal/listenerauth/` (the `Authenticator` port with states `unavailable`,
+  `refused` and `authenticated`, and its `token_file` kind)
+- `cmd/guardana-gateway/listenerauth.go` (the bearer check and reports)
+- `testdata/ports/listener-authenticator/` (the conformance cases listed in
+  `scripts/ports.txt`)
+- [ADR-0090](adr/0090-a-listener-authenticator-names-the-principal-a-stop-and-a-pause-match.md)
+- [Authenticate the callers of an MCP
+  listener](guides/authenticate-mcp-callers.md)
+
+With `token_file`, an MCP HTTP listener resolves runs for the authenticated
+principal and the agent. Principal stops and pauses match that principal. An
+entry for `listener.principal.id` prevents startup and fails `doctor`. A pause
+for that id added while the plane runs pauses no calls. `/healthz` reports
+coverage `none` and the reason. An entry for another principal covers `some`
+calls. `doctor` prints a `listener.authenticator` line and reports coverage in
+its `pause` and `reaction` lines. Load tests reject files with group read
+permission, links, and entries with a missing expiry, a duplicate digest, the
+configured principal id, or the empty token's digest. Requests with no token, a
+wrong or expired token, or two `Authorization` headers get `401` and never reach
+an upstream. A test through the real listener shows a stop of `alice` blocking
+alice's call while bob's call runs. A test through the enforcement adapter
+checks for `INDETERMINATE` under a stop of another principal, with no stop as
+the control.
+
+`token_file` is the only kind that authenticates callers. The plane reads the
+file once at startup. To rotate a token, edit the file and restart. Whoever
+holds a token acts as its principal until the entry expires or the plane
+restarts after its removal. The listener has no TLS setting, so a token sent
+over plain HTTP beyond the loopback can be read in transit. The plane checks the
+file's owner and mode bits only, not its directory, and reads no access control
+list. Policy rules keyed on principal id do not follow the authenticated
+principal. A rule for `listener.principal.id` matches no authenticated call, and
+the plane does not report that. The plane refuses `token_file` under
+`approvals.authority: signed`. Stdio and the enforcement API authenticate no
+caller and refuse `token_file`.
 
 ### credential-echo
 
@@ -928,13 +968,17 @@ route reads only a signed runs directory. A carried stop of a rule no route
 may name any more stands only within what the new route grants
 ([ADR-0088](adr/0088-a-verdict-that-compares-two-events-times-is-at-most-suspected.md)).
 
-A route may stop the agent or principal of the finding's run instead, for
-`REPEATED_DENIAL` alone and for the rule's lifetime; matched against the
-listener's configured identity, such a stop refuses every call of the plane
-`AGENT_OR_PRINCIPAL_STOPPED`, runless calls and later runs included, and only a
-lift of that agent or principal ends it. No configuration wires a listener
-authenticator, so such a stop matches the configured agent and principal, never
-an authenticated end user.
+For `REPEATED_DENIAL` only, a route may instead stop the agent or principal of
+the finding's run for the rule's lifetime. Only lifting the stop for that agent
+or principal ends it. On stdio and on MCP HTTP under `none`, the plane matches
+the stop against the listener's configured identity. A matching stop refuses
+every call with `AGENT_OR_PRINCIPAL_STOPPED`, including calls without a run and
+calls from later runs. Under `token_file`, a principal stop matches the call's
+authenticated principal. In that mode, a stop or pause naming
+`listener.principal.id` prevents startup. Enforcement API calls carry no
+principal for stops or pauses. An active principal stop in the plane's tenant
+blocks every enforcement API call with `INDETERMINATE` and
+`STOP_STATE_UNAVAILABLE`.
 
 ### finding-review
 

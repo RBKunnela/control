@@ -41,19 +41,20 @@ var classes = []class{
 // neverBackedUp is every key naming a file or a directory that a backup
 // leaves out, and why.
 var neverBackedUp = map[string]string{
-	"listener.socket":            "a socket the plane makes at its start",
-	"health.socket":              "a socket the plane makes at its start",
-	"policy.bundle_file":         "the signer's; its floor is restored",
-	"policy.statement_file":      "the signer's; its floor is restored",
-	"approvals.dir":              "the approvals store: a restored one would resume a hold",
-	"approvals.hold_journal_dir": "the hold journal and its ledger: a restored one would reuse an approval",
-	"approvals.inbox_dir":        "the operators' signed answers to holds that are not restored",
-	"trust.root_public_key":      "a key",
-	"trust.roster":               "the operators' signed roster; its floor is restored",
-	"reaction.route":             "the operators' signed route; its floor is restored",
-	"reaction.public_key":        "a key",
-	"evidence.dir":               "the spool of trail records not yet exported",
-	"upstreams.N.command":        "a program",
+	"listener.socket":                   "a socket the plane makes at its start",
+	"health.socket":                     "a socket the plane makes at its start",
+	"policy.bundle_file":                "the signer's; its floor is restored",
+	"policy.statement_file":             "the signer's; its floor is restored",
+	"approvals.dir":                     "the approvals store: a restored one would resume a hold",
+	"approvals.hold_journal_dir":        "the hold journal and its ledger: a restored one would reuse an approval",
+	"approvals.inbox_dir":               "the operators' signed answers to holds that are not restored",
+	"trust.root_public_key":             "a key",
+	"trust.roster":                      "the operators' signed roster; its floor is restored",
+	"reaction.route":                    "the operators' signed route; its floor is restored",
+	"reaction.public_key":               "a key",
+	"listener.authenticator.token_file": "the digests of the callers' tokens, a credential the operator keeps",
+	"evidence.dir":                      "the spool of trail records not yet exported",
+	"upstreams.N.command":               "a program",
 }
 
 // floor reports whether c is a floor directory, which a restore builds

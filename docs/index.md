@@ -55,6 +55,7 @@ Have a tool ask before it acts or a sensor report what happened, hold a client t
 
 ## Guides
 
+- [Authenticate the callers of an MCP listener](guides/authenticate-mcp-callers.md): Give each caller of an MCP HTTP listener its own bearer token, so a principal stop or pause names one caller instead of the whole plane.
 - [Back up and restore a plane](guides/back-up-and-restore-a-plane.md): Copy a stopped plane's floors, runs, pause file and stop list, and after a loss raise them back so no floor ends lower, every run is closed and no hold resumes.
 - [Check a security-testing agent's calls against a scope you declare](guides/check-a-security-testing-agent.md): Test the policy (implemented). Check MCP calls through the plane, stop the run after four denials and compare proxy logs with the host list (experimental).
 - [Compare a candidate policy](guides/compare-a-candidate-policy.md): Before signing a changed policy, decide your cases and a plane's evidence under both versions, and read what changes and what cannot be judged.
@@ -241,6 +242,6 @@ Have a tool ask before it acts or a sensor report what happened, hold a client t
 - [ADR-0087: A candidate policy is compared through the kernel's own evaluation, and what a case cannot show stays unknown](adr/0087-a-candidate-policy-is-compared-through-the-kernels-own-evaluation.md): proposed
 - [ADR-0088: A verdict that compares two events' times is at most suspected](adr/0088-a-verdict-that-compares-two-events-times-is-at-most-suspected.md): proposed
 - [ADR-0089: Outside signed, every receiver holds its input to the plane's one tenant and project](adr/0089-outside-signed-every-receiver-holds-its-input-to-the-planes-one-tenant-and-project.md): accepted
-- [ADR-0090: A listener authenticator names the principal a stop and a pause match](adr/0090-a-listener-authenticator-names-the-principal-a-stop-and-a-pause-match.md): proposed
+- [ADR-0090: A listener authenticator names the principal a stop and a pause match](adr/0090-a-listener-authenticator-names-the-principal-a-stop-and-a-pause-match.md): accepted
 - [ADR-0091: The record log port moves to its consumers, with a read interface](adr/0091-the-record-log-port-moves-to-its-consumers-with-a-read-interface.md): accepted
 - [ADR-0092: The observation and finding logs are segment logs of one project](adr/0092-the-observation-and-finding-logs-are-segment-logs-of-one-project.md): proposed

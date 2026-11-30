@@ -280,7 +280,8 @@ func (a *Adapter) preview(ctx context.Context, p Pipeline, req mcp.Request, e *E
 		env.Destination = &controlv1.Destination{TrustZone: e.TrustZone}
 	}
 	args := []byte(noArguments)
-	return p.Preview(ctx, gateway.Admission{Envelope: env, Refusal: a.finish(env, args), Arguments: args, Classification: e.Classification})
+	return p.Preview(ctx, gateway.Admission{Envelope: env, Refusal: a.finish(env, args), Arguments: args, Classification: e.Classification,
+		Authenticated: a.authenticated(env.GetPrincipal())})
 }
 
 // present is the tool as the agent sees it: its _meta without the gateway's

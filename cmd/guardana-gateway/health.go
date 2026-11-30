@@ -55,8 +55,11 @@ type healthAnswer struct {
 	Pause pauseAnswer `json:"pause"`
 	// Stops is the stop state as a call admitted now would be decided
 	// under it.
-	Stops    stopsAnswer `json:"stops"`
-	Problems []string    `json:"problems,omitempty"`
+	Stops stopsAnswer `json:"stops"`
+	// Listener is the listener's authenticator: its kind, the principals it
+	// names and the requests it refused, never a token or a digest.
+	Listener map[string]any `json:"listener"`
+	Problems []string       `json:"problems,omitempty"`
 }
 
 // pauseAnswer is the pause state without a reason in it: the state, how many
@@ -77,7 +80,9 @@ type pauseAnswer struct {
 	UnlistedOnly []string `json:"unlisted_only"`
 	// Coverage is, by entry id, all, some or none of this plane's calls.
 	Coverage map[string]string `json:"coverage"`
-	// CoverageCauses names, by entry id, why a run entry covers none.
+	// CoverageCauses names, by entry id, why a run entry covers none, and
+	// why a principal entry covers other calls than the configured
+	// principal's.
 	CoverageCauses map[string]string `json:"coverage_causes,omitempty"`
 	// AgeMS is left out where nothing was read: a plane with no pause file.
 	AgeMS *int64 `json:"age_ms,omitempty"`
@@ -222,6 +227,7 @@ func (p *plane) health(src gateway.PauseSource, clock func() time.Time) (healthA
 		Trust:     p.trustHealth(context.Background()),
 		Operators: p.operatorsHealth(context.Background()),
 		Exporter:  exporterCounters(p.exporter.Stats()),
+		Listener:  listenerHealth(p.listenerStatus(), principalSource(p.cfg)),
 	}
 	answer.Approvals["sweep"] = p.sweeps.counters()
 	if p.enforce != nil {
@@ -294,7 +300,7 @@ func (p *plane) pauseAnswer(snap pause.Snapshot, now time.Time) pauseAnswer {
 		out.UnlistedOnly = append(out.UnlistedOnly, e.id)
 	}
 	out.Coverage = map[string]string{}
-	for id, c := range coverage(entries, p.cfg, stray, p.runsDir, now) {
+	for id, c := range coverage(entries, p.cfg, p.listenerAuth, stray, p.runsDir, now) {
 		out.Coverage[id] = c.share
 		if c.cause != "" {
 			if out.CoverageCauses == nil {

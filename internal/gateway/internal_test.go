@@ -61,6 +61,8 @@ func internalPipeline(t *testing.T) (*Pipeline, *policy.Snapshot) {
 	ids := 0
 	store := &MemoryApprovals{}
 	p, err := New(Config{
+		ListenerPrincipal: SourceConfigured,
+
 		Mode:          modeEnforce,
 		Adapter:       internalAdapter{},
 		KernelOptions: core.Options{MaxStale: 10 * time.Minute},

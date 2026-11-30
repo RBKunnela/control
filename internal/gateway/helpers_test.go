@@ -252,6 +252,8 @@ func validConfig(t *testing.T) gateway.Config {
 	var n atomic.Int64
 	store := &gateway.MemoryApprovals{}
 	return gateway.Config{
+		ListenerPrincipal: gateway.SourceConfigured,
+
 		Mode:          modeEnforce,
 		Adapter:       fakeAdapter{name: testProtocol, caps: enforcing},
 		KernelOptions: core.Options{MaxStale: time.Minute},
@@ -288,6 +290,8 @@ func build(t *testing.T, mode controlv1.EnforcementMode, snap *policy.Snapshot, 
 	caps := enforcing
 	caps.Obligations = []string{"cap_rate"}
 	cfg := gateway.Config{
+		ListenerPrincipal: gateway.SourceConfigured,
+
 		Mode:          mode,
 		Adapter:       fakeAdapter{name: testProtocol, caps: caps},
 		KernelOptions: core.Options{MaxStale: 10 * time.Minute},

@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/guardana/control/internal/gatewayconfig"
+	"github.com/guardana/control/internal/listenerauth"
 	"github.com/guardana/control/internal/pause"
 	"github.com/guardana/control/internal/runs"
 )
@@ -32,7 +33,8 @@ const (
 )
 
 // cover is the share of a plane's calls one entry can cover and, for a run
-// entry that covers none, why.
+// entry that covers none or a principal entry the listener does not judge
+// by the configured principal, why.
 type cover struct {
 	share, cause string
 }
@@ -40,11 +42,12 @@ type cover struct {
 // coverage names, by entry id, the share of cfg's plane's calls each entry
 // can cover at now. A run entry covers all where no runs.dir opens a run,
 // since a call under no opened run matches every run entry, and otherwise
-// what runCover finds in dir; an agent or a principal entry all or none,
-// since every call carries the listener's; a provider or action entry none
-// when stray names it. An entry that covers none is the unsafe failure of an
-// emergency control, so it is never left unsaid.
-func coverage(entries []pause.Entry, cfg *gatewayconfig.Config, stray []strayEntry, dir *runs.Plane, now time.Time) map[string]cover {
+// what runCover finds in dir; an agent entry all or none, since every call
+// carries the listener's; a principal entry what principalReach says of a; a
+// provider or action entry none when stray names it. An entry that covers
+// none is the unsafe failure of an emergency control, so it is never left
+// unsaid.
+func coverage(entries []pause.Entry, cfg *gatewayconfig.Config, a listenerauth.Authenticator, stray []strayEntry, dir *runs.Plane, now time.Time) map[string]cover {
 	out := make(map[string]cover, len(entries))
 	for _, e := range entries {
 		c := cover{share: coverAll}
@@ -56,7 +59,7 @@ func coverage(entries []pause.Entry, cfg *gatewayconfig.Config, stray []strayEnt
 		case pause.ScopeAgent:
 			c.share = allOrNone(s.ID == cfg.Listener.AgentID)
 		case pause.ScopePrincipal:
-			c.share = allOrNone(s.ID == cfg.Listener.PrincipalID)
+			c = principalReach(cfg, a, s.ID, now)
 		case pause.ScopeProvider, pause.ScopeAction:
 			c.share = coverSome
 			if slices.ContainsFunc(stray, func(x strayEntry) bool { return x.id == e.ID }) {
@@ -66,6 +69,33 @@ func coverage(entries []pause.Entry, cfg *gatewayconfig.Config, stray []strayEnt
 		out[e.ID] = c
 	}
 	return out
+}
+
+// printCover prints what printCoverage says of e, which covers c.
+func (d *examination) printCover(e pause.Entry, c cover) {
+	k := e.Scope.Kind
+	switch {
+	case k == pause.ScopePrincipal && c.cause != "" && c.share == coverNone:
+		then := "so it pauses no call this plane runs"
+		if c.unread() {
+			then = "so whether it pauses a call is unknown"
+		}
+		writeLine(d.out, fmt.Sprintf("       pause entry %s names principal %s: %s, %s",
+			oneLine(e.ID), oneLine(strconv.Quote(e.Scope.ID)), c.cause, then))
+	case k == pause.ScopePrincipal && c.cause != "":
+		writeLine(d.out, fmt.Sprintf("       pause entry %s names principal %s, and it pauses every call this plane runs: %s",
+			oneLine(e.ID), oneLine(strconv.Quote(e.Scope.ID)), c.cause))
+	case c.share != coverNone:
+	case k == pause.ScopeAgent, k == pause.ScopePrincipal:
+		writeLine(d.out, fmt.Sprintf("       pause entry %s names %s %s, which is not this listener's: it pauses no call this plane runs",
+			oneLine(e.ID), k, oneLine(strconv.Quote(e.Scope.ID))))
+	case k == pause.ScopeRun:
+		then := "so it pauses no call this plane runs"
+		if c.unread() {
+			then = "so whether it pauses a call is unknown"
+		}
+		writeLine(d.out, fmt.Sprintf("       pause entry %s names run %s: %s, %s", oneLine(e.ID), oneLine(e.Scope.ID), c.cause, then))
+	}
 }
 
 // runCover is what a run entry naming id covers on a plane of project that
@@ -101,9 +131,9 @@ func allOrNone(all bool) string {
 }
 
 // unread reports whether c is a run entry whose records could not be read,
-// so its share is not known.
+// or a principal entry whose token file was not, so its share is not known.
 func (c cover) unread() bool {
-	return c.cause == runUnreadable || c.cause == runsUnread
+	return c.cause == runUnreadable || c.cause == runsUnread || c.cause == reachTokensUnread
 }
 
 // runsForCoverage opens the runs directory a run entry's coverage reads, if
@@ -124,13 +154,15 @@ func (d *examination) runsForCoverage() (*runs.Plane, func()) {
 }
 
 // printCoverage prints each agent or principal entry that is not the
-// listener's and each run entry that covers none, with why, and returns how
-// many entries cover all, some and none of the plane's calls, and how many
-// run entries it could not judge, which leave the check unmade.
+// listener's, each principal entry the listener does not judge by the
+// configured principal, and each run entry that covers none, with why, and
+// returns how many entries cover all, some and none of the plane's calls,
+// and how many run entries it could not judge, which leave the check
+// unmade.
 func (d *examination) printCoverage(entries []pause.Entry, stray []strayEntry) (string, int) {
 	dir, done := d.runsForCoverage()
 	defer done()
-	covers := coverage(entries, d.cfg, stray, dir, time.Now())
+	covers := coverage(entries, d.cfg, d.listenerAuth, stray, dir, time.Now())
 	counts, unknown := map[string]int{}, 0
 	for _, e := range entries {
 		c := covers[e.ID]
@@ -139,20 +171,7 @@ func (d *examination) printCoverage(entries []pause.Entry, stray []strayEntry) (
 		} else {
 			counts[c.share]++
 		}
-		if c.share != coverNone {
-			continue
-		}
-		switch k := e.Scope.Kind; k {
-		case pause.ScopeAgent, pause.ScopePrincipal:
-			writeLine(d.out, fmt.Sprintf("       pause entry %s names %s %s, which is not this listener's: it pauses no call this plane runs",
-				oneLine(e.ID), k, oneLine(strconv.Quote(e.Scope.ID))))
-		case pause.ScopeRun:
-			then := "so it pauses no call this plane runs"
-			if c.unread() {
-				then = "so whether it pauses a call is unknown"
-			}
-			writeLine(d.out, fmt.Sprintf("       pause entry %s names run %s: %s, %s", oneLine(e.ID), oneLine(e.Scope.ID), c.cause, then))
-		}
+		d.printCover(e, c)
 	}
 	shares := fmt.Sprintf("%d covering all of this plane's calls, %d some, %d none", counts[coverAll], counts[coverSome], counts[coverNone])
 	if unknown > 0 {

@@ -39,6 +39,8 @@ var outsideSignedKeys = map[string]string{
 	"evidence.dir":          "the plane's own spool",
 	"reaction.public_key":   "refused under signed, where an operator signs the route",
 	"upstreams.N.command":   "a program the plane starts, which grants no authority",
+
+	"listener.authenticator.token_file": "refused under signed, where a file the plane's account owns would decide which principal a stop or pause matches",
 }
 
 // fullSignedTree is signedStopsTree with a signed pause file and its floor,

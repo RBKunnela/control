@@ -206,6 +206,8 @@ func newPlane(t *testing.T, o options) *plane {
 	p.adapter = adapter
 	p.approvals = &gateway.MemoryApprovals{}
 	cfg := gateway.Config{
+		ListenerPrincipal: gateway.SourceConfigured,
+
 		Mode:                 o.mode,
 		Adapter:              adapter,
 		KernelOptions:        core.Options{MaxStale: 10 * time.Minute, FailOpenRead: o.failOpenRead},

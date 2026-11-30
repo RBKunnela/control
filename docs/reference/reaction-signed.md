@@ -111,18 +111,19 @@ stop lasts the rule's lifetime from when `react` wrote it, whatever the run's
 expiry. A finding is covered only by an active stop of the same scope and
 subject that lasts as long, whichever run either was about.
 
-A plane matches such a stop against the agent and principal its listener's
-configuration names, within the listener's tenant, never against the
-envelope or a run record; a principal stop matches the principal's id
-alone, never its type. Every opened run of a plane carries the listener's
-identity, so **on one plane a stop of its agent or principal stops the
-plane**: every run, a run opened after the stop, and a call with no run, each
-`AGENT_OR_PRINCIPAL_STOPPED` (48, `DENY`). The tool listing is not stopped.
-A call already handed out, or being handed out, finishes under a stop of any
+A plane matches such a stop against its listener's configured agent and
+principal, within the listener's tenant, never against the envelope or a run
+record; a principal stop matches the id alone, never the type. Every opened run
+carries the listener's identity, so **on one plane a stop of its agent or
+principal stops the plane**: every run, a run opened after the stop, and a call
+with no run, each `AGENT_OR_PRINCIPAL_STOPPED` (48, `DENY`). The tool listing is
+not stopped. A call already handed out, or being handed out, finishes under a
+stop of any
 scope.
 A call under a stop of its run and of its agent lists both codes,
 `RUN_STOPPED` first. An active stop of either scope whose subject the call
-does not name reads as an unknown stop state, `STOP_STATE_UNAVAILABLE`, never
+does not name, as no enforcement API call names a principal, reads as an
+unknown stop state, `STOP_STATE_UNAVAILABLE`, never
 as no stop; a plane with a stop list refuses to start unless its listener
 names a tenant, a principal and an agent.
 
@@ -132,8 +133,7 @@ stops of its scope and subject through its line alone: a lift of a run leaves a
 stop of its agent standing, and a lift of the agent ends that one.
 
 `doctor` names each rule that stops an agent or a principal, and each such
-stop whose agent, principal or tenant is not the listener's, which matches
-no call. `health.socket` lists each stop with its `scope` and `subject` and,
+stop that matches no call. `health.socket` lists each stop with its `scope` and `subject` and,
 under health schema `3`, names the stops that match no call by entry id in
 `unheld_entries` and `unread_entries`.
 

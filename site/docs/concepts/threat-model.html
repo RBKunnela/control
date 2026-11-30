@@ -34,6 +34,7 @@
 <li><a href="/docs/get-started/try-the-rest-of-the-demo">Try the rest of the demo</a></li>
 </ul>
 <h2>Guides</h2><ul>
+<li><a href="/docs/guides/authenticate-mcp-callers">Authenticate the callers of an MCP listener</a></li>
 <li><a href="/docs/guides/back-up-and-restore-a-plane">Back up and restore a plane</a></li>
 <li><a href="/docs/guides/check-a-security-testing-agent">Check a security-testing agent&#39;s calls against a scope you declare</a></li>
 <li><a href="/docs/guides/compare-a-candidate-policy">Compare a candidate policy</a></li>
@@ -291,9 +292,9 @@ runs.</li>
 behind the plane, that can reach an upstream directly, or run code, goes
 around it. Which network paths and credentials an agent holds is the
 operator's to arrange.</li>
-<li>It does not know who the end user is. No configuration key wires an
-end user's authenticator, so every call on a listener is the one configured principal
-(<a href="/docs/reference/mcp-coverage">MCP coverage</a>), and a pause names no tenant.</li>
+<li>It knows the end user only under <code>token_file</code>, where a call's bearer token
+names its principal; otherwise every call on a listener is the one configured
+principal (<a href="/docs/reference/mcp-coverage">MCP coverage</a>), and a pause names no tenant.</li>
 <li>The flow state is a lower bound: a run starts clean, and the user's prompt,
 tool descriptions, listed resources and prompts, and tools outside the
 plane are not tracked
@@ -525,9 +526,10 @@ only (<code>TestDevAddressesAreLoopbackLiterals</code>).</li>
 </ul>
 <p>What it does not do:</p>
 <ul>
-<li><strong>The MCP listener serves plain HTTP with no authentication.</strong> Bound to
-anything but the loopback, it lets anyone who reaches it call tools as the
-configured principal, under <code>runs.dir</code> with a run token they hold. There is no TLS setting on it.</li>
+<li><strong>The MCP listener serves plain HTTP, with no TLS setting.</strong> Without
+<code>token_file</code>, anyone who reaches it beyond the loopback calls tools as the
+configured principal, under <code>runs.dir</code> with a run token they hold; with it, a
+token sent beyond the loopback can be read.</li>
 <li>The health listener is the same: plain HTTP, no credential, wherever
 <code>health.address</code> puts it.</li>
 <li>An <code>https</code> export trusts the system's certificate roots: whoever holds a
@@ -573,6 +575,7 @@ credential can post events to <code>collect</code>. What a record holds is on th
 <li><a href="/docs/get-started/try-the-rest-of-the-demo">Try the rest of the demo</a></li>
 </ul>
 <h2>Guides</h2><ul>
+<li><a href="/docs/guides/authenticate-mcp-callers">Authenticate the callers of an MCP listener</a></li>
 <li><a href="/docs/guides/back-up-and-restore-a-plane">Back up and restore a plane</a></li>
 <li><a href="/docs/guides/check-a-security-testing-agent">Check a security-testing agent&#39;s calls against a scope you declare</a></li>
 <li><a href="/docs/guides/compare-a-candidate-policy">Compare a candidate policy</a></li>

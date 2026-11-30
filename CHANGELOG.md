@@ -196,7 +196,28 @@ verify one.
   events the collector received while the old credential sat in a readable
   `plane.yaml` as possibly sent by another local account.
 
+- **Breaking:** On the enforcement API (`listener.kind: enforce_api`), a call
+  carries no principal for stops and pauses, since the API authenticates no
+  caller. While a principal stop of the plane's tenant is active, every call is
+  blocked `INDETERMINATE` with `STOP_STATE_UNAVAILABLE`; a stop of the
+  configured principal gave `DENY` with `AGENT_OR_PRINCIPAL_STOPPED`, and a stop
+  of another principal let calls run. A principal pause of any principal now
+  pauses every call. Lift a principal stop, or remove a principal pause, that
+  you meant for one principal.
+
 ### Added
+
+- Added the experimental `token_file` authenticator for MCP HTTP. The plane
+  reads `listener.authenticator.token_file` at startup. `guardana-gateway state
+  backup` never copies that file of token digests; keep it yourself, since the
+  plane refuses to start without it. The listener checks
+  bearer tokens before forwarding requests and uses the authenticated principal
+  for runs and principal stops and pauses. It answers `401` to a request without
+  a valid token and `503` when it cannot judge one. The plane refuses
+  `token_file` on stdio, on the enforcement API and under `approvals.authority:
+  signed`. No change is needed to keep the default `none`. Before switching to
+  `token_file`, lift any active stop for `listener.principal.id` and remove any
+  pause for that id.
 
 - `make check-demo-files`, in `make quality` on every pull request, reads
   `.goreleaser.yaml` without building. It fails when a file of

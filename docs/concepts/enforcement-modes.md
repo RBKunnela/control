@@ -139,10 +139,11 @@ or everything without a restart by writing an entry into the file
   a child pauses that child alone.
 - `agent` and `principal`: every call of that agent or principal id.
 
-A run, an agent and a principal are matched only against what the plane
-vouches for: the opened run the listener resolved from its token, and the
-agent and principal the listener's configuration names. A run id in the run
-context, `_meta` or `clientInfo` neither aims a pause nor escapes one.
+A run, an agent and a principal are matched only against what the plane vouches
+for: the opened run resolved from the call's token, the configured agent, and
+the configured principal or, under `token_file`, the one a call's token names. A
+run id in the run context, `_meta` or `clientInfo` neither aims a pause nor
+escapes one.
 
 A field the call does not carry matches, as an absent input restricts: a call
 nothing routes to an upstream is covered by every provider entry, and by an
@@ -155,10 +156,10 @@ removed.
 
 An entry that pauses less than it names is never silent. The `coverage`
 member of `/healthz`'s `pause` says, per entry id, whether it covers `all`,
-`some` or `none` of the plane's calls, and `doctor` counts them. Every call
-carries the listener's agent and principal, so an agent or principal entry
-covers all or none of them, and `doctor` names each that is not the
-listener's. A run entry covers all on a plane without `runs.dir`. On one
+`some` or `none` of the plane's calls, and `doctor` counts them. An agent entry
+covers all or none; a principal entry too, but `some` or `none` under
+`token_file` and all on the enforcement API. A run entry covers all on a plane
+without `runs.dir`. On one
 with it, it covers some while its run is the plane's project's, unexpired and
 open, or a closed root whose runs stay open; otherwise none, and
 `coverage_causes` says why. An entry naming an upstream the configuration lacks, or a tool

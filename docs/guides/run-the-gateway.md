@@ -115,8 +115,9 @@ upstreams:
   #     - FILES_ROOT
 ```
 
-This build's listener authenticates nobody: every request on it is made by
-the principal configured here ([status.md](../status.md)).
+Every request on the listener is made by the principal configured here, unless
+you [authenticate its callers](authenticate-mcp-callers.md) with a token file
+([status.md](../status.md)).
 
 A statement confirms its bundle from its `issuedAt` for the smaller of
 `policy.max_stale` and the document's `maxStaleSeconds`. Without one, only

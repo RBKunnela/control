@@ -78,6 +78,11 @@ type ListenerConfig struct {
 	AgentVersion      string
 	SessionIdle       time.Duration
 	MaxSessions       int
+	// AuthenticatorKind is how an MCP HTTP listener authenticates its
+	// callers, and AuthenticatorTokenFile the token file the token_file kind
+	// reads at start.
+	AuthenticatorKind      string
+	AuthenticatorTokenFile string
 }
 
 // HealthConfig is the plane's own answers: counts on Address, and the whole

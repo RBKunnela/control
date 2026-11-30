@@ -1,0 +1,17 @@
+{
+  "port": "listener-authenticator",
+  "format": "0.1",
+  "about": "Each case presents one bearer token, at the instant now, to an authenticator of the kind under test over these lines: alice by the tokens alice-first (until 2026-07-01T00:00:00Z) and alice-second (until 2026-08-01T00:00:00Z), bob by bob-only (until 2026-06-01T12:00:01Z), and carol by the empty token (until 2026-08-01T00:00:00Z). A token file holds the first three; carol's line is one no token file may hold, so each runner gives it to its authenticator directly. A line holds the SHA-256 of its token, which each runner computes; no case spells a digest. A case marked control is the negative control of its rule.",
+  "cases": [
+    {"rule": "digest", "case": "alice's first token", "token": "alice-first", "now": "2026-06-01T12:00:00Z", "state": "authenticated", "principal": "alice"},
+    {"rule": "digest", "case": "a token no line names", "control": true, "token": "alice-third", "now": "2026-06-01T12:00:00Z", "state": "refused"},
+    {"rule": "digest", "case": "alice's first token behind the digest prefix", "control": true, "token": "sha256:alice-first", "now": "2026-06-01T12:00:00Z", "state": "refused"},
+    {"rule": "rotation", "case": "alice's second token", "token": "alice-second", "now": "2026-07-15T00:00:00Z", "state": "authenticated", "principal": "alice"},
+    {"rule": "rotation", "case": "alice's first token past its line's expiry", "control": true, "token": "alice-first", "now": "2026-07-15T00:00:00Z", "state": "refused"},
+    {"rule": "expiry", "case": "bob's token the second before its expiry", "token": "bob-only", "now": "2026-06-01T12:00:00Z", "state": "authenticated", "principal": "bob"},
+    {"rule": "expiry", "case": "bob's token at its expiry", "control": true, "token": "bob-only", "now": "2026-06-01T12:00:01Z", "state": "refused"},
+    {"rule": "empty", "case": "bob's token", "token": "bob-only", "now": "2026-06-01T00:00:00Z", "state": "authenticated", "principal": "bob"},
+    {"rule": "empty", "case": "no token", "control": true, "token": "", "now": "2026-06-01T00:00:00Z", "state": "refused"},
+    {"rule": "empty", "case": "the empty token carol's line names", "control": true, "token": "", "now": "2026-07-15T00:00:00Z", "state": "refused"}
+  ]
+}

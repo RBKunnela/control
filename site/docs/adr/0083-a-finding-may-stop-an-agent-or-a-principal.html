@@ -34,6 +34,7 @@
 <li><a href="/docs/get-started/try-the-rest-of-the-demo">Try the rest of the demo</a></li>
 </ul>
 <h2>Guides</h2><ul>
+<li><a href="/docs/guides/authenticate-mcp-callers">Authenticate the callers of an MCP listener</a></li>
 <li><a href="/docs/guides/back-up-and-restore-a-plane">Back up and restore a plane</a></li>
 <li><a href="/docs/guides/check-a-security-testing-agent">Check a security-testing agent&#39;s calls against a scope you declare</a></li>
 <li><a href="/docs/guides/compare-a-candidate-policy">Compare a candidate policy</a></li>
@@ -144,8 +145,9 @@ a <code>reaction-route/v1alpha4</code> route takes agent and principal scopes ou
 <code>signed</code> too.</p>
 <p>Amended by <a href="/docs/adr/0090-a-listener-authenticator-names-the-principal-a-stop-and-a-pause-match">ADR-0090</a>:
 with a <code>token_file</code> listener authenticator, a principal stop and a principal
-pause match the principal the listener authenticates. A call with no
-authenticated principal reads an active principal stop as unknown.</p>
+pause match the principal the listener authenticates. An enforcement API
+call carries no principal, so it reads an active principal stop as unknown
+and any principal pause pauses it.</p>
 <h2 id="context">Context</h2>
 <p>A confirmed finding stops the run it is about. Some findings describe the
 actor, not the task: an agent that retries denied calls does so in its next
@@ -242,6 +244,7 @@ bound, and lifted by its operator.</p>
 <li><a href="/docs/get-started/try-the-rest-of-the-demo">Try the rest of the demo</a></li>
 </ul>
 <h2>Guides</h2><ul>
+<li><a href="/docs/guides/authenticate-mcp-callers">Authenticate the callers of an MCP listener</a></li>
 <li><a href="/docs/guides/back-up-and-restore-a-plane">Back up and restore a plane</a></li>
 <li><a href="/docs/guides/check-a-security-testing-agent">Check a security-testing agent&#39;s calls against a scope you declare</a></li>
 <li><a href="/docs/guides/compare-a-candidate-policy">Compare a candidate policy</a></li>

@@ -246,6 +246,9 @@ func assertPrincipals(t *testing.T, r *rig, users ...string) {
 		if p.GetId() != want || p.GetAuthnStrength() != "bearer" || p.GetTenantId() != "t1" {
 			t.Errorf("principal %v, want %s", p, want)
 		}
+		if got := adm[i].a.Authenticated; got != want {
+			t.Errorf("the admission marks %q authenticated, want %s", got, want)
+		}
 	}
 }
 

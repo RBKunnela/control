@@ -34,6 +34,7 @@
 <li><a href="/docs/get-started/try-the-rest-of-the-demo">Try the rest of the demo</a></li>
 </ul>
 <h2>Guides</h2><ul>
+<li><a href="/docs/guides/authenticate-mcp-callers">Authenticate the callers of an MCP listener</a></li>
 <li><a href="/docs/guides/back-up-and-restore-a-plane">Back up and restore a plane</a></li>
 <li><a href="/docs/guides/check-a-security-testing-agent">Check a security-testing agent&#39;s calls against a scope you declare</a></li>
 <li><a href="/docs/guides/compare-a-candidate-policy">Compare a candidate policy</a></li>
@@ -304,6 +305,12 @@ already holds a package doc and a test holds nothing that decides.</li>
 <td>Model Context Protocol (MCP) gateway</td>
 <td><code>experimental</code></td>
 <td>Decides each tool call, resource read and prompt from a signed policy before it reaches an MCP server; <code>policy.fail_open_read</code> lets a read run while the policy is unavailable. <a href="#mcp-gateway">details</a></td>
+</tr>
+<tr>
+<td>listener-authenticator</td>
+<td>Listener authenticator</td>
+<td><code>experimental</code></td>
+<td>Names each call's principal on an MCP HTTP listener from a bearer token whose digest a token file holds, so a principal stop or pause names one caller. <a href="#listener-authenticator">details</a></td>
 </tr>
 <tr>
 <td>credential-echo</td>
@@ -922,9 +929,10 @@ run's calls (<a href="#run-stop">row below</a>)</li>
 <li><a href="/docs/reference/mcp-coverage">reference/mcp-coverage.md</a></li>
 </ul>
 <p><code>OBSERVE</code>, <code>APPROVE</code>, <code>ENFORCE</code> and <code>LOCKDOWN</code> run and <code>SHADOW</code> and <code>WARN</code> are
-refused at start; no configuration key wires an authenticator, so no call binds
-an end user; a run is the listener's principal and agent, one per plane without
-an authenticator, unless <code>runs.dir</code> serves the runs an operator opens
+refused at start. A call binds an end user only under <code>token_file</code>, as described
+in <a href="#listener-authenticator">listener-authenticator</a>. Without it, a run is the
+listener's principal and agent, one per plane, unless <code>runs.dir</code> serves the runs
+an operator opens
 (<a href="#operator-runs">row below</a>), and a policy's <code>flow</code> constraints read what the
 run's executions declared they return
 (<a href="/docs/adr/0021-a-run-carries-what-it-took-in">ADR-0021</a>); after untrusted input a
@@ -938,6 +946,42 @@ plane vouches for it, says per entry in <code>/healthz</code> and <code>doctor</
 covers all, some or none of the plane's calls, and cannot name a tenant;
 elicitation, multi-round requests (an upstream's <code>input_required</code>, which ends
 the call failed) and the Tasks extension are <code>planned</code>.</p>
+<h3 id="listener-authenticator">listener-authenticator</h3>
+<ul>
+<li><code>internal/listenerauth/</code> (the <code>Authenticator</code> port with states <code>unavailable</code>,
+<code>refused</code> and <code>authenticated</code>, and its <code>token_file</code> kind)</li>
+<li><code>cmd/guardana-gateway/listenerauth.go</code> (the bearer check and reports)</li>
+<li><code>testdata/ports/listener-authenticator/</code> (the conformance cases listed in
+<code>scripts/ports.txt</code>)</li>
+<li><a href="/docs/adr/0090-a-listener-authenticator-names-the-principal-a-stop-and-a-pause-match">ADR-0090</a></li>
+<li><a href="/docs/guides/authenticate-mcp-callers">Authenticate the callers of an MCP
+listener</a></li>
+</ul>
+<p>With <code>token_file</code>, an MCP HTTP listener resolves runs for the authenticated
+principal and the agent. Principal stops and pauses match that principal. An
+entry for <code>listener.principal.id</code> prevents startup and fails <code>doctor</code>. A pause
+for that id added while the plane runs pauses no calls. <code>/healthz</code> reports
+coverage <code>none</code> and the reason. An entry for another principal covers <code>some</code>
+calls. <code>doctor</code> prints a <code>listener.authenticator</code> line and reports coverage in
+its <code>pause</code> and <code>reaction</code> lines. Load tests reject files with group read
+permission, links, and entries with a missing expiry, a duplicate digest, the
+configured principal id, or the empty token's digest. Requests with no token, a
+wrong or expired token, or two <code>Authorization</code> headers get <code>401</code> and never reach
+an upstream. A test through the real listener shows a stop of <code>alice</code> blocking
+alice's call while bob's call runs. A test through the enforcement adapter
+checks for <code>INDETERMINATE</code> under a stop of another principal, with no stop as
+the control.</p>
+<p><code>token_file</code> is the only kind that authenticates callers. The plane reads the
+file once at startup. To rotate a token, edit the file and restart. Whoever
+holds a token acts as its principal until the entry expires or the plane
+restarts after its removal. The listener has no TLS setting, so a token sent
+over plain HTTP beyond the loopback can be read in transit. The plane checks the
+file's owner and mode bits only, not its directory, and reads no access control
+list. Policy rules keyed on principal id do not follow the authenticated
+principal. A rule for <code>listener.principal.id</code> matches no authenticated call, and
+the plane does not report that. The plane refuses <code>token_file</code> under
+<code>approvals.authority: signed</code>. Stdio and the enforcement API authenticate no
+caller and refuse <code>token_file</code>.</p>
 <h3 id="credential-echo">credential-echo</h3>
 <p><code>internal/secretscan/</code> (the scan: every key, string and number of an answer, as
 written, percent-decoded and JSON-unescaped, for each credential raw,
@@ -1311,13 +1355,17 @@ off the list it carried from before it writes the new one, and <code>react</code
 route reads only a signed runs directory. A carried stop of a rule no route
 may name any more stands only within what the new route grants
 (<a href="/docs/adr/0088-a-verdict-that-compares-two-events-times-is-at-most-suspected">ADR-0088</a>).</p>
-<p>A route may stop the agent or principal of the finding's run instead, for
-<code>REPEATED_DENIAL</code> alone and for the rule's lifetime; matched against the
-listener's configured identity, such a stop refuses every call of the plane
-<code>AGENT_OR_PRINCIPAL_STOPPED</code>, runless calls and later runs included, and only a
-lift of that agent or principal ends it. No configuration wires a listener
-authenticator, so such a stop matches the configured agent and principal, never
-an authenticated end user.</p>
+<p>For <code>REPEATED_DENIAL</code> only, a route may instead stop the agent or principal of
+the finding's run for the rule's lifetime. Only lifting the stop for that agent
+or principal ends it. On stdio and on MCP HTTP under <code>none</code>, the plane matches
+the stop against the listener's configured identity. A matching stop refuses
+every call with <code>AGENT_OR_PRINCIPAL_STOPPED</code>, including calls without a run and
+calls from later runs. Under <code>token_file</code>, a principal stop matches the call's
+authenticated principal. In that mode, a stop or pause naming
+<code>listener.principal.id</code> prevents startup. Enforcement API calls carry no
+principal for stops or pauses. An active principal stop in the plane's tenant
+blocks every enforcement API call with <code>INDETERMINATE</code> and
+<code>STOP_STATE_UNAVAILABLE</code>.</p>
 <h3 id="finding-review">finding-review</h3>
 <p><a href="/docs/backlog">backlog B26</a>,
 <a href="/docs/adoption-and-incident-workflows#b26-review-findings-and-export-an-incident-package">adoption requirements</a>;
@@ -1667,6 +1715,7 @@ never withheld from the open build, whatever its status above.</p>
 <li><a href="/docs/get-started/try-the-rest-of-the-demo">Try the rest of the demo</a></li>
 </ul>
 <h2>Guides</h2><ul>
+<li><a href="/docs/guides/authenticate-mcp-callers">Authenticate the callers of an MCP listener</a></li>
 <li><a href="/docs/guides/back-up-and-restore-a-plane">Back up and restore a plane</a></li>
 <li><a href="/docs/guides/check-a-security-testing-agent">Check a security-testing agent&#39;s calls against a scope you declare</a></li>
 <li><a href="/docs/guides/compare-a-candidate-policy">Compare a candidate policy</a></li>

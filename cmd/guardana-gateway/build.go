@@ -17,6 +17,7 @@ import (
 	"github.com/guardana/control/internal/gateway"
 	"github.com/guardana/control/internal/gatewayconfig"
 	"github.com/guardana/control/internal/holdjournal"
+	"github.com/guardana/control/internal/listenerauth"
 	"github.com/guardana/control/internal/pause"
 	"github.com/guardana/control/internal/policy"
 	"github.com/guardana/control/internal/runs"
@@ -78,6 +79,9 @@ type plane struct {
 	// route, and nil otherwise: the pipeline is then handed the disabled
 	// source.
 	stops *planeStops
+	// listenerAuth is the listener's authenticator, read at build; the none
+	// kind's where the listener authenticates nobody.
+	listenerAuth listenerauth.Authenticator
 	// runsDir is the runs directory a serving plane opened, nil where runs
 	// are local; runToken is a stdio plane's one token.
 	runsDir  *runs.Plane
@@ -134,12 +138,16 @@ func buildChecked(cfg *gatewayconfig.Config, logger *slog.Logger, now time.Time,
 	if err := servedKind(cfg.Listener.Kind); err != nil {
 		return nil, err
 	}
+	listenerAuth, err := openListenerAuth(cfg)
+	if err != nil {
+		return nil, err
+	}
 	pp, err := startPolicy(cfg, logger, r)
 	if err != nil {
 		return nil, err
 	}
 	p := &plane{cfg: cfg, logger: logger, role: r, holder: pp.holder, policy: pp, started: now, grace: shutdownGrace, callBound: callBound(cfg),
-		signedStart: signedStart}
+		signedStart: signedStart, listenerAuth: listenerAuth}
 	if !signedPause(cfg) {
 		if p.poller, err = openPause(cfg, logger, p.strayIDs, nil, false); err != nil {
 			return nil, errors.Join(err, p.close())
@@ -196,6 +204,9 @@ func (p *plane) open(r role, tokenPath string) error {
 		return err
 	}
 	if err := p.openSignedReaders(); err != nil {
+		return err
+	}
+	if err := p.checkListener(time.Now()); err != nil {
 		return err
 	}
 	if err := p.openRunsDir(tokenPath); err != nil {
@@ -298,6 +309,11 @@ func (p *plane) newMCPAdapter() (*adaptermcp.Adapter, error) {
 	if p.runsDir != nil {
 		adapterConfig.Listener.Runs = planeRuns(p.cfg, p.runsDir)
 		adapterConfig.Listener.RunToken = p.runToken
+	}
+	if authenticates(p.cfg) {
+		adapterConfig.Listener.Authenticator = listenerBearer(p.listenerAuth)
+		adapterConfig.Listener.AuthnStrength = authnStrength
+		adapterConfig.Listener.Identity.Principal.Id = ""
 	}
 	return adaptermcp.New(adapterConfig)
 }

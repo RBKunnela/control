@@ -96,6 +96,8 @@ func (r *rig) plan(t *testing.T, a *mcp.Adapter, o rigOptions) mcp.Pipeline {
 	r.sink = &evidence.MemorySink{}
 	r.approvals = &gateway.MemoryApprovals{}
 	p, err := gateway.New(gateway.Config{
+		ListenerPrincipal: principalSource(a),
+
 		Mode:          o.mode,
 		Adapter:       a,
 		KernelOptions: core.Options{MaxStale: 10 * time.Minute},

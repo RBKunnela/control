@@ -34,6 +34,7 @@
 <li><a href="/docs/get-started/try-the-rest-of-the-demo">Try the rest of the demo</a></li>
 </ul>
 <h2>Guides</h2><ul>
+<li><a href="/docs/guides/authenticate-mcp-callers">Authenticate the callers of an MCP listener</a></li>
 <li><a href="/docs/guides/back-up-and-restore-a-plane">Back up and restore a plane</a></li>
 <li><a href="/docs/guides/check-a-security-testing-agent">Check a security-testing agent&#39;s calls against a scope you declare</a></li>
 <li><a href="/docs/guides/compare-a-candidate-policy">Compare a candidate policy</a></li>
@@ -252,18 +253,19 @@ scope on any other rule, and either scope without a lifetime
 stop lasts the rule's lifetime from when <code>react</code> wrote it, whatever the run's
 expiry. A finding is covered only by an active stop of the same scope and
 subject that lasts as long, whichever run either was about.</p>
-<p>A plane matches such a stop against the agent and principal its listener's
-configuration names, within the listener's tenant, never against the
-envelope or a run record; a principal stop matches the principal's id
-alone, never its type. Every opened run of a plane carries the listener's
-identity, so <strong>on one plane a stop of its agent or principal stops the
-plane</strong>: every run, a run opened after the stop, and a call with no run, each
-<code>AGENT_OR_PRINCIPAL_STOPPED</code> (48, <code>DENY</code>). The tool listing is not stopped.
-A call already handed out, or being handed out, finishes under a stop of any
+<p>A plane matches such a stop against its listener's configured agent and
+principal, within the listener's tenant, never against the envelope or a run
+record; a principal stop matches the id alone, never the type. Every opened run
+carries the listener's identity, so <strong>on one plane a stop of its agent or
+principal stops the plane</strong>: every run, a run opened after the stop, and a call
+with no run, each <code>AGENT_OR_PRINCIPAL_STOPPED</code> (48, <code>DENY</code>). The tool listing is
+not stopped. A call already handed out, or being handed out, finishes under a
+stop of any
 scope.
 A call under a stop of its run and of its agent lists both codes,
 <code>RUN_STOPPED</code> first. An active stop of either scope whose subject the call
-does not name reads as an unknown stop state, <code>STOP_STATE_UNAVAILABLE</code>, never
+does not name, as no enforcement API call names a principal, reads as an
+unknown stop state, <code>STOP_STATE_UNAVAILABLE</code>, never
 as no stop; a plane with a stop list refuses to start unless its listener
 names a tenant, a principal and an agent.</p>
 <p><code>stops lift</code> takes exactly one of <code>--run</code>, <code>--agent</code> and <code>--principal</code>, the last
@@ -271,8 +273,7 @@ two with <code>--public-key</code> (<code>v1alpha4</code>) or <code>--roster</co
 stops of its scope and subject through its line alone: a lift of a run leaves a
 stop of its agent standing, and a lift of the agent ends that one.</p>
 <p><code>doctor</code> names each rule that stops an agent or a principal, and each such
-stop whose agent, principal or tenant is not the listener's, which matches
-no call. <code>health.socket</code> lists each stop with its <code>scope</code> and <code>subject</code> and,
+stop that matches no call. <code>health.socket</code> lists each stop with its <code>scope</code> and <code>subject</code> and,
 under health schema <code>3</code>, names the stops that match no call by entry id in
 <code>unheld_entries</code> and <code>unread_entries</code>.</p>
 <p><code>doctor</code> judges the route and the header through the roster file, holds the
@@ -298,6 +299,7 @@ accepted, and no floor holds it.</li>
 <li><a href="/docs/get-started/try-the-rest-of-the-demo">Try the rest of the demo</a></li>
 </ul>
 <h2>Guides</h2><ul>
+<li><a href="/docs/guides/authenticate-mcp-callers">Authenticate the callers of an MCP listener</a></li>
 <li><a href="/docs/guides/back-up-and-restore-a-plane">Back up and restore a plane</a></li>
 <li><a href="/docs/guides/check-a-security-testing-agent">Check a security-testing agent&#39;s calls against a scope you declare</a></li>
 <li><a href="/docs/guides/compare-a-candidate-policy">Compare a candidate policy</a></li>

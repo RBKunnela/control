@@ -90,6 +90,15 @@ func (a *Adapter) identity(req mcp.Request) (*controlv1.Principal, *controlv1.Ag
 	return principal, agent, nil
 }
 
+// authenticated is the principal the listener's authenticator bound, which
+// identity put in principal, and empty on a listener without one.
+func (a *Adapter) authenticated(principal *controlv1.Principal) string {
+	if a.cfg.Listener.Authenticator == nil {
+		return ""
+	}
+	return principal.GetId()
+}
+
 // base builds what every envelope carries before the action: identifiers,
 // the trace meta says the call belongs to, the clock, where the request was
 // received, who calls and the run context with the client's claim as a tag.
@@ -137,6 +146,7 @@ func (a *Adapter) toolCall(req *mcp.CallToolRequest) call {
 		c.admission.Refusal = err
 		return c
 	}
+	c.admission.Authenticated = a.authenticated(principal)
 	env := a.base(req, req.Params.Meta, principal, agent, c.requestID)
 	env.Action = &controlv1.Action{Kind: channel.KindTool, Name: a.recordedName(req.Params.Name), Protocol: channel.ProtocolMCP}
 	c.admission.Envelope = env
@@ -206,6 +216,7 @@ func (a *Adapter) read(req mcp.Request, meta map[string]any, kind, name string, 
 		c.admission.Refusal = err
 		return c
 	}
+	c.admission.Authenticated = a.authenticated(principal)
 	env := a.base(req, meta, principal, agent, c.requestID)
 	c.admission.Envelope = env
 	recorded := a.recordedName(name)

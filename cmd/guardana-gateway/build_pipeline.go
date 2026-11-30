@@ -51,6 +51,7 @@ func (p *plane) pipelineConfig(adapter gateway.Adapter, mode controlv1.Enforceme
 	}
 	c.Listener = gateway.RunIdentity{TenantID: listenerTenant(p.cfg), PrincipalType: p.cfg.Listener.PrincipalType,
 		PrincipalID: p.cfg.Listener.PrincipalID, AgentID: p.cfg.Listener.AgentID}
+	c.ListenerPrincipal = principalSource(p.cfg)
 	if p.signed != nil {
 		c.Authenticator, c.Authorizer = p.signed.authn, p.signed.authz
 	}

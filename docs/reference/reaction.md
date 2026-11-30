@@ -117,8 +117,7 @@ The operator runs `supervise` and `react` while the run is open.
 
 At start, `reaction.route` requires `reaction.public_key`, `reaction.floor_dir`,
 `reaction.stops` and `runs.dir`. The route must verify under
-`reaction.public_key`, satisfy the floor and name the listener's tenant. The
-plane refuses routes for other projects, naming both project ids. Route, lift,
+`reaction.public_key`, satisfy the floor and name the listener's tenant. The plane refuses another project's route, naming both ids. Route, lift,
 policy and freshness keys must differ as points up to sign. The list's first
 read must find servable state. Outside `signed`, a plane with a `v1alpha1` route
 starts with every call blocked, stop state `unknown` and cause
@@ -134,19 +133,18 @@ intervals leave it unknown.
 Each call snapshots stops and pauses before reading its clock, after an external
 decision point answers and before each irreversible step. An active stop blocks
 calls in its tenant and project if the subject matches. Run stops match the
-opened run resolved from the call's token. Agent and principal stops match the
-plane's configured agent and principal, respectively. A stop ends with a valid
+opened run the call's token resolved; agent and principal stops, the configured
+ones or a `token_file` token's principal. A stop ends with a valid
 lift or when a usable call clock at or above the floor reaches `expires_at`. An
-untrusted clock keeps it active. Stops spare tool listings. Run stops spare
-calls in other runs, including parents and children. Retrying a stopped held
+untrusted clock keeps it active. Stops spare tool listings; run stops spare other runs, parents and children included. Retrying a stopped held
 request consumes nothing. The hold resumes when the stop ends. Reading a stop
 after approval consumption closes the held trail and spends the approval.
 
 | Code | Number | Verdict | When |
 | --- | --- | --- | --- |
 | `RUN_STOPPED` | 45 | `DENY` | the call's run has an active stop |
-| `AGENT_OR_PRINCIPAL_STOPPED` | 48 | `DENY` | a stop names the plane's agent or principal |
-| `STOP_STATE_UNAVAILABLE` | 46 | `INDETERMINATE` | every call, while the stop state is unknown |
+| `AGENT_OR_PRINCIPAL_STOPPED` | 48 | `DENY` | a stop names the call's agent or principal |
+| `STOP_STATE_UNAVAILABLE` | 46 | `INDETERMINATE` | every call while the stop state is unknown; enforcement API calls under a principal stop |
 
 Each verdict applies in every mode and effect class before an external decision
 point is asked. Cause order is `PAUSED`, `RUN_STOPPED`,

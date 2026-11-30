@@ -34,6 +34,7 @@
 <li><a href="/docs/get-started/try-the-rest-of-the-demo">Try the rest of the demo</a></li>
 </ul>
 <h2>Guides</h2><ul>
+<li><a href="/docs/guides/authenticate-mcp-callers">Authenticate the callers of an MCP listener</a></li>
 <li><a href="/docs/guides/back-up-and-restore-a-plane">Back up and restore a plane</a></li>
 <li><a href="/docs/guides/check-a-security-testing-agent">Check a security-testing agent&#39;s calls against a scope you declare</a></li>
 <li><a href="/docs/guides/compare-a-candidate-policy">Compare a candidate policy</a></li>
@@ -329,10 +330,11 @@ the id <code>runs open</code> printed. A run's root is the top of its tree, so n
 a child pauses that child alone.</li>
 <li><code>agent</code> and <code>principal</code>: every call of that agent or principal id.</li>
 </ul>
-<p>A run, an agent and a principal are matched only against what the plane
-vouches for: the opened run the listener resolved from its token, and the
-agent and principal the listener's configuration names. A run id in the run
-context, <code>_meta</code> or <code>clientInfo</code> neither aims a pause nor escapes one.</p>
+<p>A run, an agent and a principal are matched only against what the plane vouches
+for: the opened run resolved from the call's token, the configured agent, and
+the configured principal or, under <code>token_file</code>, the one a call's token names. A
+run id in the run context, <code>_meta</code> or <code>clientInfo</code> neither aims a pause nor
+escapes one.</p>
 <p>A field the call does not carry matches, as an absent input restricts: a call
 nothing routes to an upstream is covered by every provider entry, and by an
 action entry of its kind and, for a tool, its name; a call under no opened
@@ -343,10 +345,10 @@ entries; a full one refuses another, a global one included, until an entry is
 removed.</p>
 <p>An entry that pauses less than it names is never silent. The <code>coverage</code>
 member of <code>/healthz</code>'s <code>pause</code> says, per entry id, whether it covers <code>all</code>,
-<code>some</code> or <code>none</code> of the plane's calls, and <code>doctor</code> counts them. Every call
-carries the listener's agent and principal, so an agent or principal entry
-covers all or none of them, and <code>doctor</code> names each that is not the
-listener's. A run entry covers all on a plane without <code>runs.dir</code>. On one
+<code>some</code> or <code>none</code> of the plane's calls, and <code>doctor</code> counts them. An agent entry
+covers all or none; a principal entry too, but <code>some</code> or <code>none</code> under
+<code>token_file</code> and all on the enforcement API. A run entry covers all on a plane
+without <code>runs.dir</code>. On one
 with it, it covers some while its run is the plane's project's, unexpired and
 open, or a closed root whose runs stay open; otherwise none, and
 <code>coverage_causes</code> says why. An entry naming an upstream the configuration lacks, or a tool
@@ -521,6 +523,7 @@ causes, <code>internal/pause</code> reads and writes the pause file, and
 <li><a href="/docs/get-started/try-the-rest-of-the-demo">Try the rest of the demo</a></li>
 </ul>
 <h2>Guides</h2><ul>
+<li><a href="/docs/guides/authenticate-mcp-callers">Authenticate the callers of an MCP listener</a></li>
 <li><a href="/docs/guides/back-up-and-restore-a-plane">Back up and restore a plane</a></li>
 <li><a href="/docs/guides/check-a-security-testing-agent">Check a security-testing agent&#39;s calls against a scope you declare</a></li>
 <li><a href="/docs/guides/compare-a-candidate-policy">Compare a candidate policy</a></li>

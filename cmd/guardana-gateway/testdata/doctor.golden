@@ -19,6 +19,8 @@ ok      configuration <tree>/doctor.yaml parses, 24 key(s) set, the rest at thei
        listener.agent.id            orders-assistant         (<tree>/doctor.yaml:16)
        listener.agent.framework     example                  (<tree>/doctor.yaml:17)
        listener.agent.version                                (default)
+       listener.authenticator.kind  none                     (default)
+       listener.authenticator.token_file                          (default)
        health.address               127.0.0.1:8081           (default)
        health.socket                                         (default)
        health.socket_uid                                     (default)
@@ -91,6 +93,7 @@ ok      configuration <tree>/doctor.yaml parses, 24 key(s) set, the rest at thei
        listener.origins.0           http://localhost:5173
        upstreams.0                  orders -> http://127.0.0.1:1/mcp
 ok      mode          OBSERVE needs observe_request, observe_result from the adapter; list shaping none
+ok      listener.authenticator none: every call is listener.principal.id's, agent-runner
 ok      policy        bundle gateway-fixture version 2026-09-20.1 serial 1 verifies under key k1, digest sha256:0766ec8e242e7e98c0b9a2513c830762cbae6b3dbd1bffba33f2cf59b74d9e1e, staleness budget 10m0s; a statement under key f1 issued <time> confirms it until <time>; the floor holds no serial yet; policy.fail_open_read false, so a read fails closed while the policy is unavailable
 ok      evidence      access(2), which reads mode bits, a read-only mount and the ACLs the kernel applies, lets this account create a file in <tree>/spool; 0 segment(s), 0 byte(s) unacknowledged, 0 quarantined; a start would cut a torn tail of 0 byte(s), which this check left in place; on_unwritable block
 ok      approvals     held requests are kept in process memory under the memory authority: nothing outside this process answers one, and a hold lost to a restart is never closed

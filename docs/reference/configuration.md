@@ -108,6 +108,8 @@ Rendered from the field table in `internal/gatewayconfig`. Rebuild it with
 | `listener.agent.id` | `GUARDANA_CONTROL_LISTENER_AGENT_ID` | string |  | yes |  |
 | `listener.agent.framework` | `GUARDANA_CONTROL_LISTENER_AGENT_FRAMEWORK` | string |  | no |  |
 | `listener.agent.version` | `GUARDANA_CONTROL_LISTENER_AGENT_VERSION` | string |  | no |  |
+| `listener.authenticator.kind` | `GUARDANA_CONTROL_LISTENER_AUTHENTICATOR_KIND` | one of | `none` | no | `none`, `token_file` |
+| `listener.authenticator.token_file` | `GUARDANA_CONTROL_LISTENER_AUTHENTICATOR_TOKEN_FILE` | string |  | no |  |
 | `health.address` | `GUARDANA_CONTROL_HEALTH_ADDRESS` | string | `127.0.0.1:8081` | no |  |
 | `health.socket` | `GUARDANA_CONTROL_HEALTH_SOCKET` | string |  | no |  |
 | `health.socket_uid` | `GUARDANA_CONTROL_HEALTH_SOCKET_UID` | a numeric user id |  | no |  |

@@ -41,7 +41,7 @@ plane mints or, under `runs.dir`, the id of the run the operator opened. `execut
 | Field | What this plane puts there |
 | --- | --- |
 | `request_id`, `occurred_at`, `project_id`, `tenant_id`, `environment` | an id the plane mints, the clock, and the configuration |
-| `principal` | `id`, `type` and `tenant_id` from `listener.principal`, the plane's `tenant_id` when it names none; no end user, since no key wires an authenticator |
+| `principal` | `id`, `type` and `tenant_id` from `listener.principal`, the plane's `tenant_id` when it names none; under `token_file`, the `id` the call's bearer token names and authentication strength `bearer`, never the token |
 | `agent` | `id`, `framework` and `version` from `listener.agent` |
 | `action` | `kind` (`tool`, `resource` or `prompt`), `name` (the tool's name, the resource's URI or the prompt's name), `protocol` `mcp`, the effect class, and `provider`, the upstream's name |
 | `resource` | the override's `type`, and `id`: the string or number at the override's `resource_from` pointer into the arguments, none for another value, the URI of a `resources/read`, or the name of a `prompts/get`; the upstream's `tenant_id` and `environment`. An action name or resource id refused as over-long is recorded as `overlong:sha256:` and the hex SHA-256 of what was sent, and a called tool name, prompt name or resource URI that quotes a credential the plane holds, cannot be scanned or starts with `withheld:sha256:` is recorded as that prefix and the hex SHA-256 of it, in the action name and, for a read, the resource id; the upstream receives it as called |
@@ -147,9 +147,10 @@ the plane. A plane in `OBSERVE` sends the proposed ones.
 | notify's state | never | delete it; `notify --init` on a new state delivers every alert again |
 | a `dev` state directory | never: it is left behind when `dev` stops | delete it |
 
-No command finds or deletes the records about one person. A plane without
-an authenticator records one configured principal for every call, so a
-person's identity enters a record through what the operator configured, what
+No command finds or deletes the records about one person. A plane without an
+authenticator records one configured principal for every call; under
+`token_file` each call records the principal its token names. A person's
+identity enters a record through what the operator configured, what
 an approver or an operator typed, or what a call names: a resource id, a URI,
 a tool or prompt name, the client's reported name.
 

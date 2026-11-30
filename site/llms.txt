@@ -11,6 +11,7 @@ This is alpha software and not a security boundary: do not deploy it as one. Wha
 
 ## Guides
 
+- [Authenticate the callers of an MCP listener](https://control.guardana.dev/docs/guides/authenticate-mcp-callers): Give each caller of an MCP HTTP listener its own bearer token, so a principal stop or pause names one caller instead of the whole plane.
 - [Back up and restore a plane](https://control.guardana.dev/docs/guides/back-up-and-restore-a-plane): Copy a stopped plane's floors, runs, pause file and stop list, and after a loss raise them back so no floor ends lower, every run is closed and no hold resumes.
 - [Check a security-testing agent's calls against a scope you declare](https://control.guardana.dev/docs/guides/check-a-security-testing-agent): Test the policy (implemented). Check MCP calls through the plane, stop the run after four denials and compare proxy logs with the host list (experimental).
 - [Compare a candidate policy](https://control.guardana.dev/docs/guides/compare-a-candidate-policy): Before signing a changed policy, decide your cases and a plane's evidence under both versions, and read what changes and what cannot be judged.
@@ -199,6 +200,6 @@ This is alpha software and not a security boundary: do not deploy it as one. Wha
 - [ADR-0087: A candidate policy is compared through the kernel's own evaluation, and what a case cannot show stays unknown](https://control.guardana.dev/docs/adr/0087-a-candidate-policy-is-compared-through-the-kernels-own-evaluation): Decision record, proposed.
 - [ADR-0088: A verdict that compares two events' times is at most suspected](https://control.guardana.dev/docs/adr/0088-a-verdict-that-compares-two-events-times-is-at-most-suspected): Decision record, proposed.
 - [ADR-0089: Outside signed, every receiver holds its input to the plane's one tenant and project](https://control.guardana.dev/docs/adr/0089-outside-signed-every-receiver-holds-its-input-to-the-planes-one-tenant-and-project): Decision record, accepted.
-- [ADR-0090: A listener authenticator names the principal a stop and a pause match](https://control.guardana.dev/docs/adr/0090-a-listener-authenticator-names-the-principal-a-stop-and-a-pause-match): Decision record, proposed.
+- [ADR-0090: A listener authenticator names the principal a stop and a pause match](https://control.guardana.dev/docs/adr/0090-a-listener-authenticator-names-the-principal-a-stop-and-a-pause-match): Decision record, accepted.
 - [ADR-0091: The record log port moves to its consumers, with a read interface](https://control.guardana.dev/docs/adr/0091-the-record-log-port-moves-to-its-consumers-with-a-read-interface): Decision record, accepted.
 - [ADR-0092: The observation and finding logs are segment logs of one project](https://control.guardana.dev/docs/adr/0092-the-observation-and-finding-logs-are-segment-logs-of-one-project): Decision record, proposed.

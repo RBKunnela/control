@@ -34,7 +34,17 @@ func pipelineConfig(a gateway.Adapter, mode controlv1.EnforcementMode) gateway.C
 		Approvals: store, Authority: store, AuthorityKind: gateway.AuthorityDirectory, Ledger: &gateway.MemoryLedger{}, Clock: time.Now,
 		NewID:       func() string { return "id-" + strconv.FormatInt(n.Add(1), 10) },
 		ApprovalTTL: time.Minute, RetryAfter: time.Second, MaxHeld: 16, MaxOpen: 16, MaxRuns: 16,
+		ListenerPrincipal: principalSource(a),
 	}
+}
+
+// principalSource is the pipeline's principal source over a: the
+// authenticated principal where its listener authenticates.
+func principalSource(a gateway.Adapter) gateway.PrincipalSource {
+	if a.Capabilities().Authenticates {
+		return gateway.SourceAuthenticated
+	}
+	return gateway.SourceConfigured
 }
 
 // TestPipelineAcceptsTheAdapter: what the adapter declares is what the

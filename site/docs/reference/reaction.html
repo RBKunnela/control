@@ -34,6 +34,7 @@
 <li><a href="/docs/get-started/try-the-rest-of-the-demo">Try the rest of the demo</a></li>
 </ul>
 <h2>Guides</h2><ul>
+<li><a href="/docs/guides/authenticate-mcp-callers">Authenticate the callers of an MCP listener</a></li>
 <li><a href="/docs/guides/back-up-and-restore-a-plane">Back up and restore a plane</a></li>
 <li><a href="/docs/guides/check-a-security-testing-agent">Check a security-testing agent&#39;s calls against a scope you declare</a></li>
 <li><a href="/docs/guides/compare-a-candidate-policy">Compare a candidate policy</a></li>
@@ -215,8 +216,7 @@ The operator runs <code>supervise</code> and <code>react</code> while the run is
 <h2 id="what-a-plane-checks">What a plane checks</h2>
 <p>At start, <code>reaction.route</code> requires <code>reaction.public_key</code>, <code>reaction.floor_dir</code>,
 <code>reaction.stops</code> and <code>runs.dir</code>. The route must verify under
-<code>reaction.public_key</code>, satisfy the floor and name the listener's tenant. The
-plane refuses routes for other projects, naming both project ids. Route, lift,
+<code>reaction.public_key</code>, satisfy the floor and name the listener's tenant. The plane refuses another project's route, naming both ids. Route, lift,
 policy and freshness keys must differ as points up to sign. The list's first
 read must find servable state. Outside <code>signed</code>, a plane with a <code>v1alpha1</code> route
 starts with every call blocked, stop state <code>unknown</code> and cause
@@ -230,11 +230,10 @@ intervals leave it unknown.</p>
 <p>Each call snapshots stops and pauses before reading its clock, after an external
 decision point answers and before each irreversible step. An active stop blocks
 calls in its tenant and project if the subject matches. Run stops match the
-opened run resolved from the call's token. Agent and principal stops match the
-plane's configured agent and principal, respectively. A stop ends with a valid
+opened run the call's token resolved; agent and principal stops, the configured
+ones or a <code>token_file</code> token's principal. A stop ends with a valid
 lift or when a usable call clock at or above the floor reaches <code>expires_at</code>. An
-untrusted clock keeps it active. Stops spare tool listings. Run stops spare
-calls in other runs, including parents and children. Retrying a stopped held
+untrusted clock keeps it active. Stops spare tool listings; run stops spare other runs, parents and children included. Retrying a stopped held
 request consumes nothing. The hold resumes when the stop ends. Reading a stop
 after approval consumption closes the held trail and spends the approval.</p>
 <div class="tbl">
@@ -258,13 +257,13 @@ after approval consumption closes the held trail and spends the approval.</p>
 <td><code>AGENT_OR_PRINCIPAL_STOPPED</code></td>
 <td>48</td>
 <td><code>DENY</code></td>
-<td>a stop names the plane's agent or principal</td>
+<td>a stop names the call's agent or principal</td>
 </tr>
 <tr>
 <td><code>STOP_STATE_UNAVAILABLE</code></td>
 <td>46</td>
 <td><code>INDETERMINATE</code></td>
-<td>every call, while the stop state is unknown</td>
+<td>every call while the stop state is unknown; enforcement API calls under a principal stop</td>
 </tr>
 </tbody>
 </table>
@@ -310,6 +309,7 @@ continuity is checked within one plane's life only.</li>
 <li><a href="/docs/get-started/try-the-rest-of-the-demo">Try the rest of the demo</a></li>
 </ul>
 <h2>Guides</h2><ul>
+<li><a href="/docs/guides/authenticate-mcp-callers">Authenticate the callers of an MCP listener</a></li>
 <li><a href="/docs/guides/back-up-and-restore-a-plane">Back up and restore a plane</a></li>
 <li><a href="/docs/guides/check-a-security-testing-agent">Check a security-testing agent&#39;s calls against a scope you declare</a></li>
 <li><a href="/docs/guides/compare-a-candidate-policy">Compare a candidate policy</a></li>

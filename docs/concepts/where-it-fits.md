@@ -31,9 +31,10 @@ run, see the [comparison of Guardana Control and other tool call controls](agent
 
 ## What it does not do
 
-- It does not authenticate a caller: every call on a listener is attributed to
-  the principal its configuration names
-  ([mcp-gateway](../status.md#mcp-gateway)).
+- It authenticates a caller only on an MCP HTTP listener with a token file
+  ([listener-authenticator](../status.md#listener-authenticator)); otherwise
+  every call on a listener is attributed to the principal its configuration
+  names ([mcp-gateway](../status.md#mcp-gateway)).
 - It sees only the calls routed through it. A client that reaches a server
   directly is decided by nothing here ([channels](../reference/channels.md)).
 - It cancels nothing already running: a pause or a stop applies to

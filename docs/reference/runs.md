@@ -41,10 +41,10 @@ guardana-control runs open --project orders --tenant acme --principal-type servi
 
 Every flag but `--parent` is required. `--project` must be the plane's
 `project_id`, and `--tenant`, `--principal-type`, `--principal` and `--agent`
-what its listener resolves: `listener.principal.tenant_id`, or else
-`tenant_id`, `listener.principal.type`, `listener.principal.id` and
-`listener.agent.id`. A token presented for any other identity is refused, so
-planes of two projects sharing a directory and a listener identity never
+what its listener resolves: `listener.principal.tenant_id` or `tenant_id`,
+`listener.principal.type`, `listener.principal.id`, or the `token_file` bearer
+token's, and `listener.agent.id`. A token of another identity is refused, so two
+projects' planes sharing a directory and an identity never
 serve each other's runs. `--ttl` is a duration from `1m` to `720h`.
 
 `--parent <run id>` opens a run under an open run of that project and

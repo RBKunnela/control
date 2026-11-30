@@ -25,6 +25,11 @@ type Capabilities struct {
 	// BindEndUser: the adapter carries an authenticated end-user identity into
 	// the envelope's principal.
 	BindEndUser bool
+	// UnnamedCaller: the adapter's calls carry no caller the plane can name.
+	// The principal on its envelope is the one the plane's configuration
+	// names, stamped on every call, so no principal stop or pause can be
+	// matched against it. It excludes Authenticates.
+	UnnamedCaller bool
 	// PresentsRuns: the adapter resolves a run token on every call, through
 	// the runs directory the plane is configured with, and hands the run it
 	// resolved in Admission.Run (ADR-0034).
