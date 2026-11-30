@@ -147,7 +147,7 @@ guardana-control policy state init --kind route --route-id &lt;id&gt; &lt;dir&gt
 guardana-control stops init --route &lt;file&gt; --public-key &lt;file&gt; [--carry &lt;dir&gt; --carry-route &lt;file&gt;] &lt;dir&gt;
 guardana-control react --findings &lt;dir&gt; --runs &lt;dir&gt; --route &lt;file&gt; --public-key &lt;file&gt; --stops &lt;dir&gt;
 guardana-control stops list --route &lt;file&gt; --public-key &lt;file&gt; &lt;dir&gt;
-guardana-control stops lift --route &lt;file&gt; --public-key &lt;file&gt; --key &lt;file&gt; --run &lt;run-id&gt; [--through &lt;line&gt;] &lt;dir&gt;
+guardana-control stops lift --route &lt;file&gt; --public-key &lt;file&gt; --key &lt;file&gt; (--run &lt;run-id&gt; | --agent &lt;agent-id&gt; | --principal &lt;principal-id&gt;) [--through &lt;line&gt;] &lt;dir&gt;
 </code></pre>
 <figure class="dg" id="dg6ac6831"><style>.dg{margin:28px 0 32px;container-type:inline-size;overflow-x:auto}.dg svg{display:block;height:auto;margin:0 auto}.dg .dg-n{display:none}.dg text{text-anchor:middle;dominant-baseline:central}.dg .n rect,.dg .n path{fill:var(--panel,#fff);stroke:var(--line,#E6E8EF);stroke-width:1.2}.dg .n .lip{fill:none}.dg .n text{fill:var(--ink,#0F1115);font:500 13px var(--sans,system-ui,sans-serif)}.dg .accent rect,.dg .accent path{fill:var(--brand-soft,#E6F4F2);stroke:var(--brand,#0B8F80)}.dg .accent .lip{fill:none}.dg .accent text{fill:var(--brand-ink,#08705F)}.dg .cmd text{font:400 12.5px var(--mono,ui-monospace,monospace)}.dg .muted rect,.dg .muted path{stroke-dasharray:4 3}.dg .muted text{fill:var(--muted,#566070)}.dg .e{fill:none;stroke:var(--faint,#8A92A0);stroke-width:1.4}.dg .e.dot{stroke-dasharray:3 4}.dg .e.main{stroke:var(--brand,#0B8F80);stroke-width:1.8;stroke-dasharray:7 5;animation:dg-flow 1.4s linear infinite}.dg .h{fill:var(--faint,#8A92A0)}.dg .h.main{fill:var(--brand,#0B8F80)}.dg .g rect{fill:color-mix(in srgb,var(--brand-soft,#E6F4F2) 45%,transparent);stroke:var(--line,#E6E8EF)}.dg .g text{text-anchor:start;font:500 11px var(--mono,ui-monospace,monospace);letter-spacing:.08em;text-transform:uppercase;fill:var(--muted,#566070)}.dg .l rect{fill:var(--bg,#FBFBFD)}.dg .l text{font:400 11.5px var(--mono,ui-monospace,monospace);fill:var(--muted,#566070)}@keyframes dg-flow{to{stroke-dashoffset:-24}}@media (prefers-reduced-motion:reduce){.dg .e.main{animation:none}}</style><style>@container (max-width:915.2px){#dg6ac6831 .dg-w{display:none}#dg6ac6831 .dg-n{display:block}}</style><svg class="dg-w" style="width:100%;max-width:1144px" viewBox="0 0 1144 170" width="1144" height="170" role="img" aria-labelledby="dg6ac6831w-t dg6ac6831w-d" xmlns="http://www.w3.org/2000/svg"><title id="dg6ac6831w-t">How a finding stops a run</title><desc id="dg6ac6831w-d">supervise writes findings; react reads them, the signed route and the runs directory, and appends stop and covered lines to the stop list. The operator appends signed lifts with stops lift. A plane reads the route at start and the list every poll interval, and refuses a stopped run&#x27;s calls with RUN_STOPPED.</desc><defs><marker id="dg6ac6831w-solid" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="h solid" d="M0 0L10 5L0 10z"/></marker><marker id="dg6ac6831w-main" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="h main" d="M0 0L10 5L0 10z"/></marker></defs><path class="e solid" d="M113 23C186.2 23 186.2 44 259.5 44" marker-end="url(#dg6ac6831w-solid)"/><path class="e solid" d="M122 144C190.8 144 190.8 44 259.5 44" marker-end="url(#dg6ac6831w-solid)"/><path class="e solid" d="M129 82C194.2 82 194.2 44 259.5 44" marker-end="url(#dg6ac6831w-solid)"/><path class="e solid" d="M327.5 44C430.2 44 430.2 72 533 72" marker-end="url(#dg6ac6831w-solid)"/><path class="e solid" d="M340 100C436.5 100 436.5 72 533 72" marker-end="url(#dg6ac6831w-solid)"/><path class="e solid" d="M122 144C207.8 144 207.8 141 293.5 141C434.8 141 434.8 116 576 116C682.8 116 682.8 85 789.5 85" marker-end="url(#dg6ac6831w-solid)"/><path class="e solid" d="M619 72C704.2 72 704.2 85 789.5 85" marker-end="url(#dg6ac6831w-solid)"/><path class="e solid" d="M853.5 85C908.8 85 908.8 85 964 85" marker-end="url(#dg6ac6831w-solid)"/><g class="l"><rect x="135.2" y="24.5" width="102" height="18" rx="5"/><text x="186.2" y="33.5">findings log</text></g><g class="l"><rect x="154.5" y="54" width="79.5" height="18" rx="5"/><text x="194.2" y="63">read only</text></g><g class="l"><rect x="341.8" y="49" width="177" height="18" rx="5"/><text x="430.2" y="58">stop and covered lines</text></g><g class="l"><rect x="366.8" y="77" width="139.5" height="18" rx="5"/><text x="436.5" y="86">signed lift lines</text></g><g class="l"><rect x="171.8" y="133.5" width="72" height="18" rx="5"/><text x="207.8" y="142.5">at start</text></g><g class="l"><rect x="627" y="69.5" width="154.5" height="18" rx="5"/><text x="704.2" y="78.5">every poll interval</text></g><g class="l"><rect x="861.5" y="76" width="94.5" height="18" rx="5"/><text x="908.8" y="85">RUN_STOPPED</text></g><g class="n"><rect x="20" y="4" width="93" height="38" rx="10"/><text x="66.5" y="23">supervise</text></g><g class="n"><rect x="259.5" y="25" width="68" height="38" rx="10"/><text x="293.5" y="44">react</text></g><g class="n"><path d="M11 128C11 120 122 120 122 128V160C122 168 11 168 11 160Z"/><path class="lip" d="M11 128C11 135.2 122 135.2 122 128"/><text x="66.5" y="147">signed route</text></g><g class="n"><path d="M4 66C4 58 129 58 129 66V98C129 106 4 106 4 98Z"/><path class="lip" d="M4 66C4 73.2 129 73.2 129 66"/><text x="66.5" y="85">runs directory</text></g><g class="n"><path d="M533 56C533 48 619 48 619 56V88C619 96 533 96 533 88Z"/><path class="lip" d="M533 56C533 63.2 619 63.2 619 56"/><text x="576" y="75">stop list</text></g><g class="n"><rect x="247" y="81" width="93" height="38" rx="10"/><text x="293.5" y="100">stops lift</text></g><g class="n"><rect x="789.5" y="66" width="64" height="38" rx="10"/><text x="821.5" y="85">plane</text></g><g class="n"><rect x="964" y="66" width="176" height="38" rx="10"/><text x="1052" y="85">the stopped run&#x27;s calls</text></g></svg><svg class="dg-n" style="width:100%;max-width:327.4px;min-width:245.5px" viewBox="0 0 327.4 434" width="327.4" height="434" role="img" aria-labelledby="dg6ac6831n-t dg6ac6831n-d" xmlns="http://www.w3.org/2000/svg"><title id="dg6ac6831n-t">How a finding stops a run</title><desc id="dg6ac6831n-d">supervise writes findings; react reads them, the signed route and the runs directory, and appends stop and covered lines to the stop list. The operator appends signed lifts with stops lift. A plane reads the route at start and the list every poll interval, and refuses a stopped run&#x27;s calls with RUN_STOPPED.</desc><defs><marker id="dg6ac6831n-solid" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="h solid" d="M0 0L10 5L0 10z"/></marker><marker id="dg6ac6831n-main" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="h main" d="M0 0L10 5L0 10z"/></marker></defs><path class="e solid" d="M45 45C45 74.5 107 74.5 107 104" marker-end="url(#dg6ac6831n-solid)"/><path class="e solid" d="M273.4 48C273.4 76 107 76 107 104" marker-end="url(#dg6ac6831n-solid)"/><path class="e solid" d="M154.7 48C154.7 76 107 76 107 104" marker-end="url(#dg6ac6831n-solid)"/><path class="e solid" d="M107 142C107 170 153.9 170 153.9 198" marker-end="url(#dg6ac6831n-solid)"/><path class="e solid" d="M191.7 142C191.7 170 153.9 170 153.9 198" marker-end="url(#dg6ac6831n-solid)"/><path class="e solid" d="M273.4 48C273.4 85.5 248.4 85.5 248.4 123C248.4 171.5 207.1 171.5 207.1 220C207.1 259 163.7 259 163.7 298" marker-end="url(#dg6ac6831n-solid)"/><path class="e solid" d="M153.9 242C153.9 270 163.7 270 163.7 298" marker-end="url(#dg6ac6831n-solid)"/><path class="e solid" d="M163.7 336C163.7 364 163.7 364 163.7 392" marker-end="url(#dg6ac6831n-solid)"/><g class="l"><rect x="25" y="65.5" width="102" height="18" rx="5"/><text x="76" y="74.5">findings log</text></g><g class="l"><rect x="91.1" y="67" width="79.5" height="18" rx="5"/><text x="130.8" y="76">read only</text></g><g class="l"><rect x="41.9" y="161" width="177" height="18" rx="5"/><text x="130.4" y="170">stop and covered lines</text></g><g class="l"><rect x="103" y="161" width="139.5" height="18" rx="5"/><text x="172.8" y="170">signed lift lines</text></g><g class="l"><rect x="224.9" y="76.5" width="72" height="18" rx="5"/><text x="260.9" y="85.5">at start</text></g><g class="l"><rect x="81.5" y="261" width="154.5" height="18" rx="5"/><text x="158.8" y="270">every poll interval</text></g><g class="l"><rect x="116.5" y="355" width="94.5" height="18" rx="5"/><text x="163.7" y="364">RUN_STOPPED</text></g><g class="n"><rect x="4" y="7" width="82" height="38" rx="10"/><text x="45" y="26">supervise</text></g><g class="n"><rect x="75" y="104" width="64" height="38" rx="10"/><text x="107" y="123">react</text></g><g class="n"><path d="M223.4 10C223.4 2 323.4 2 323.4 10V42C323.4 50 223.4 50 223.4 42Z"/><path class="lip" d="M223.4 10C223.4 17.2 323.4 17.2 323.4 10"/><text x="273.4" y="29">signed route</text></g><g class="n"><path d="M97.7 10C97.7 2 211.7 2 211.7 10V42C211.7 50 97.7 50 97.7 42Z"/><path class="lip" d="M97.7 10C97.7 17.2 211.7 17.2 211.7 10"/><text x="154.7" y="29">runs directory</text></g><g class="n"><path d="M116.4 204C116.4 196 191.4 196 191.4 204V236C191.4 244 116.4 244 116.4 236Z"/><path class="lip" d="M116.4 204C116.4 211.2 191.4 211.2 191.4 204"/><text x="153.9" y="223">stop list</text></g><g class="n"><rect x="150.7" y="104" width="82" height="38" rx="10"/><text x="191.7" y="123">stops lift</text></g><g class="n"><rect x="131.7" y="298" width="64" height="38" rx="10"/><text x="163.7" y="317">plane</text></g><g class="n"><rect x="81.2" y="392" width="165" height="38" rx="10"/><text x="163.7" y="411">the stopped run&#x27;s calls</text></g></svg></figure>
 <p>Sources: <code>cmd/guardana-control/react.go</code>, <code>cmd/guardana-control/stops.go</code>, <code>internal/reaction/stoplist/poller.go</code>, <code>internal/gateway/pause.go</code>.</p>
@@ -176,22 +176,22 @@ only stop too much. Changing it takes a carried list and a restart.</p>
 line under the list's lock, waiting up to ten seconds; a
 plane takes no lock. A writer cuts a torn last line before it appends, and refuses a write past the bound rather than cut an unread
 line.</p>
-<p><code>stops init</code> starts a list in an existing directory holding none. With
-<code>--carry</code> it copies the old list's unlifted stops, expired or not, and names every other finding of it as covered, judging the
-old list by <code>--carry-route</code> under the same route key and holding its lock
-until the new list is written, so the new list only adds. Only
-<code>--carry-route</code> may name <code>REPEATED_DENIAL</code> <code>1</code>, its stops judged as <code>2</code>, or the
-deadline or a retry rule at <code>1</code>, its stops kept only within what the route
-grants now, else the carry names the <code>stops lift</code> to run first. No writer appends either. A version <code>2</code> finding
-stops a lifted run again. A list a plane
-refuses at one line is carried up to that line, and <code>stops init</code> says what it
-left out, unless a stop or covered line follows it or the line is dated past
-the writer's clock. Point <code>react</code> at the new list: no plane reads the old
-one. <code>stops lift</code> signs a lift of one run through a line, by default the
-last complete one, and refuses a key that is not the route's lift key and a
-lift that ends no stop. <code>stops list</code> prints the
-header, each unlifted stop and whether it is active, the covered lines
-and lifts counted and the list's use of its bounds.</p>
+<p><code>stops init</code> starts a list in an existing directory holding none. With <code>--carry</code>
+it copies the old list's unlifted stops, expired or not, and names every other
+finding of it as covered, judging the old list by <code>--carry-route</code> under the same
+route key and holding its lock until the new list is written, so the new list
+only adds. Only <code>--carry-route</code> may name <code>REPEATED_DENIAL</code> <code>1</code>, its stops judged
+as <code>2</code>, or the deadline or a retry rule at <code>1</code>, its stops kept only within what
+the route grants now, else the carry names the <code>stops lift</code> to run first. No
+writer appends either. A version <code>2</code> finding stops a lifted run again. A list a
+plane refuses at one line is carried up to that line, and <code>stops init</code> says what
+it left out, unless a stop or covered line follows it or the line is dated past
+the writer's clock. Point <code>react</code> at the new list: no plane reads the old one.
+<code>stops lift</code> signs a lift for one run, agent or principal through a line. It
+defaults to the last complete line, requires the route's lift key and refuses
+lifts that end no stop. <code>stops list</code> prints the header, each unlifted stop and
+whether it is active, the covered lines and lifts counted and the list's use of
+its bounds.</p>
 <h2 id="what-react-writes">What react writes</h2>
 <p><code>react</code> verifies the route before reading a finding, refuses a list whose
 header names another route, reads the findings log and looks each finding's run up in the runs directory
@@ -213,26 +213,30 @@ and 1 on any refusal, naming each finding it could not write. An interrupt, or
 a lock wait that runs out, ends the pass after its writes.
 The operator runs <code>supervise</code> and <code>react</code> while the run is open.</p>
 <h2 id="what-a-plane-checks">What a plane checks</h2>
-<p>At start, a plane with <code>reaction.route</code> refuses to serve unless all four of
-<code>reaction.route</code>, <code>reaction.public_key</code>, <code>reaction.floor_dir</code> and
-<code>reaction.stops</code> are set, with <code>runs.dir</code>; the route verifies under the key
-<code>reaction.public_key</code> names; its tenant is the listener's; the route, lift, policy and freshness keys
-are four keys, compared as points up to their sign; the floor takes the route;
-and the first read of the list finds a state it can serve.</p>
-<p>It reads the list every <code>reaction.poll_interval</code> into a snapshot. A read must extend the bytes it accepted before, with the
-same header; a list that is missing, a link, owned by another account,
-writable by the group or others, too large, refused by the judge, shrunk or
-rewritten, and a snapshot older than three intervals, are an unknown state.</p>
-<p>Each call takes the stop snapshot with the pause snapshot, before its clock,
-and again after an external decision point's answer and before each step that
-cannot be undone. An active stop whose run and tenant are the call's opened
-run, as its token resolved, blocks it. A stop is active until a lift ends it,
-or until the call's clock, usable and not behind the floor, reaches its
-<code>expires_at</code>; a clock the plane cannot trust keeps it active. The tool
-listing and another run's calls, a stopped run's parent and children
-included, are not stopped. A stopped retry of a held request consumes nothing,
-and the hold resumes after the stop ends; a stop read after the approval was
-consumed closes the held trail and spends the approval.</p>
+<p>At start, <code>reaction.route</code> requires <code>reaction.public_key</code>, <code>reaction.floor_dir</code>,
+<code>reaction.stops</code> and <code>runs.dir</code>. The route must verify under
+<code>reaction.public_key</code>, satisfy the floor and name the listener's tenant. The
+plane refuses routes for other projects, naming both project ids. Route, lift,
+policy and freshness keys must differ as points up to sign. The list's first
+read must find servable state. Outside <code>signed</code>, a plane with a <code>v1alpha1</code> route
+starts with every call blocked, stop state <code>unknown</code> and cause
+<code>another format version</code>. A <code>1.0</code> list under <code>v1alpha4</code> refuses the start,
+naming <code>stops init</code>.</p>
+<p>The plane snapshots the list every <code>reaction.poll_interval</code>. Reads must preserve
+the accepted prefix and header. The state becomes unknown if the list is
+missing, a link, owned by another account, group- or world-writable, oversized,
+rejected by the judge, shortened or rewritten. Snapshots older than three
+intervals leave it unknown.</p>
+<p>Each call snapshots stops and pauses before reading its clock, after an external
+decision point answers and before each irreversible step. An active stop blocks
+calls in its tenant and project if the subject matches. Run stops match the
+opened run resolved from the call's token. Agent and principal stops match the
+plane's configured agent and principal, respectively. A stop ends with a valid
+lift or when a usable call clock at or above the floor reaches <code>expires_at</code>. An
+untrusted clock keeps it active. Stops spare tool listings. Run stops spare
+calls in other runs, including parents and children. Retrying a stopped held
+request consumes nothing. The hold resumes when the stop ends. Reading a stop
+after approval consumption closes the held trail and spends the approval.</p>
 <div class="tbl">
 <table>
 <thead>
@@ -265,11 +269,11 @@ consumed closes the held trail and spends the approval.</p>
 </tbody>
 </table>
 </div>
-<p>Each applies in every mode and to every effect class, before an external
-decision point is asked, in the plane's cause order: <code>PAUSED</code>,
-<code>RUN_STOPPED</code>, <code>AGENT_OR_PRINCIPAL_STOPPED</code>, <code>EXECUTED_ARGS_MISMATCH</code>, <code>LOCKDOWN</code>,
+<p>Each verdict applies in every mode and effect class before an external decision
+point is asked. Cause order is <code>PAUSED</code>, <code>RUN_STOPPED</code>,
+<code>AGENT_OR_PRINCIPAL_STOPPED</code>, <code>EXECUTED_ARGS_MISMATCH</code>, <code>LOCKDOWN</code>,
 <code>PAUSE_STATE_UNAVAILABLE</code>, <code>STOP_STATE_UNAVAILABLE</code>, <code>EVIDENCE_UNAVAILABLE</code>,
-<code>ACTION_UNCLASSIFIED</code>. A decision names no stop.</p>
+<code>ACTION_UNCLASSIFIED</code>. Decisions identify no stop.</p>
 <h2 id="what-reports-it">What reports it</h2>
 <p><code>doctor</code> reads the route, the floor and the list as a start would, takes no
 lock and leaves the floor as it was; what the start refuses fails. It prints

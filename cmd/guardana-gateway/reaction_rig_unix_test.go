@@ -43,14 +43,15 @@ func routeDocument(tenant string, serial int64) string {
 	return routeDocumentOf(tenant, serial, fixtureRule, "1")
 }
 
-// routeDocumentOf is a route of tenant at serial whose one rule is rule of
-// the refund procedure, at rule version version.
+// routeDocumentOf is a v1alpha4 route of tenant and the plane's project at
+// serial whose one rule is rule of the refund procedure, at rule version
+// version, stopping a run.
 func routeDocumentOf(tenant string, serial int64, rule, version string) string {
 	lift := base64.StdEncoding.EncodeToString(liftSigningKey().Public().(ed25519.PublicKey))
-	return `{"kind":"reaction-route/v1alpha1","route_id":"` + fixtureRouteID + `","serial":` + strconv.FormatInt(serial, 10) +
-		`,"tenant_id":"` + tenant + `","scope":"run","lift_public_key":"` + lift + `","rules":[` +
+	return `{"kind":"reaction-route/v1alpha4","route_id":"` + fixtureRouteID + `","serial":` + strconv.FormatInt(serial, 10) +
+		`,"tenant_id":"` + tenant + `","project_id":"` + runsProject + `","lift_public_key":"` + lift + `","rules":[` +
 		`{"procedure_id":"refund","version":"3","digest":"` + fixtureProcedure + `","rule_id":"` + rule +
-		`","rule_version":"` + version + `","expires_seconds":3600}]}`
+		`","rule_version":"` + version + `","scope":"run","expires_seconds":3600}]}`
 }
 
 // readRouteDocument reads doc as a route, failing the case where it is none.
@@ -149,7 +150,8 @@ func (tr tree) withReaction(t *testing.T) reaction.Route {
 func stopOf(runID, findingID string, now time.Time) reaction.Stop {
 	created := now.UTC().Truncate(time.Second)
 	return reaction.Stop{
-		EntryID: reaction.EntryID(findingID), TenantID: runsTenant, RunID: runID, FindingID: findingID,
+		EntryID: reaction.EntryID(findingID), TenantID: runsTenant, ProjectID: runsProject, Scope: reaction.ScopeRun, Subject: runID,
+		RunID: runID, FindingID: findingID,
 		ProcedureID: "refund", ProcedureVersion: "3", ProcedureDigest: fixtureProcedure,
 		RuleID: fixtureRule, RuleVersion: "1",
 		CreatedAt: created, ExpiresAt: created.Add(30 * time.Minute),

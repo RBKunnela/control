@@ -114,12 +114,12 @@ func TestRouteSignSignsEveryRuleThatMayStop(t *testing.T) {
 	tr := newStopTree(t)
 	var rules []string
 	for _, r := range [][2]string{{"REPEATED_DENIAL", "2"}, {"STEP_OUTSIDE_PROCEDURE", "1"}, {"RESOURCE_OUTSIDE_RUN", "1"}} {
-		rules = append(rules, `{"procedure_id":"refund","version":"1","digest":"`+stopProcDigest+`","rule_id":"`+r[0]+`","rule_version":"`+r[1]+`"}`)
+		rules = append(rules, `{"procedure_id":"refund","version":"1","digest":"`+stopProcDigest+`","rule_id":"`+r[0]+`","rule_version":"`+r[1]+`","scope":"run"}`)
 	}
 	lift := base64.StdEncoding.EncodeToString(seeded(0x4c).Public().(ed25519.PublicKey))
 	doc := filepath.Join(tr.dir, "route.json")
-	writeFixture(t, doc, `{"kind":"reaction-route/v1alpha1","route_id":"refund-stops","serial":2,"tenant_id":"acme",`+
-		`"scope":"run","lift_public_key":"`+lift+`","rules":[`+strings.Join(rules, ",")+`]}`)
+	writeFixture(t, doc, `{"kind":"reaction-route/v1alpha4","route_id":"refund-stops","serial":2,"tenant_id":"acme",`+
+		`"project_id":"orders","lift_public_key":"`+lift+`","rules":[`+strings.Join(rules, ",")+`]}`)
 	if code, stdout, stderr := invoke(t, signArgs(tr.routeKey, filepath.Join(tr.dir, "three.signed"), doc)...); code != exitOK || stderr != "" {
 		t.Fatalf("route sign answered %d: %q %q", code, stdout, stderr)
 	}

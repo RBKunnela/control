@@ -64,7 +64,7 @@ func seededKey(b byte) ed25519.PrivateKey {
 func liftKey() ed25519.PrivateKey  { return seededKey(0x4c) }
 func otherKey() ed25519.PrivateKey { return seededKey(0x4f) }
 
-// routeOf is a route of tenant acme and serial with STEP_OUTSIDE_PROCEDURE
+// routeOf is a v1alpha4 route of tenant acme, project orders and serial with STEP_OUTSIDE_PROCEDURE
 // stopping for at most an hour, and RESOURCE_OUTSIDE_RUN too when both is set.
 func routeOf(t testing.TB, serial int, both bool) reaction.Route {
 	t.Helper()
@@ -76,14 +76,14 @@ func routeFor(t testing.TB, serial int, tenant string, both bool) reaction.Route
 	t.Helper()
 	pub := base64.StdEncoding.EncodeToString(liftKey().Public().(ed25519.PublicKey))
 	rule := func(id, extra string) string {
-		return `{"procedure_id":"refund","version":"1","digest":"` + refundDigest(t) + `","rule_id":"` + id + `","rule_version":"1"` + extra + `}`
+		return `{"procedure_id":"refund","version":"1","digest":"` + refundDigest(t) + `","rule_id":"` + id + `","rule_version":"1","scope":"run"` + extra + `}`
 	}
 	rules := rule("STEP_OUTSIDE_PROCEDURE", `,"expires_seconds":3600`)
 	if both {
 		rules += "," + rule("RESOURCE_OUTSIDE_RUN", "")
 	}
-	doc := `{"kind":"reaction-route/v1alpha1","route_id":"refunds","serial":` + strconv.Itoa(serial) +
-		`,"tenant_id":"` + tenant + `","scope":"run","lift_public_key":"` + pub + `","rules":[` + rules + `]}`
+	doc := `{"kind":"reaction-route/v1alpha4","route_id":"refunds","serial":` + strconv.Itoa(serial) +
+		`,"tenant_id":"` + tenant + `","project_id":"orders","lift_public_key":"` + pub + `","rules":[` + rules + `]}`
 	r, err := reaction.ParseRoute([]byte(doc))
 	if err != nil {
 		t.Fatalf("ParseRoute: %v", err)
@@ -96,8 +96,8 @@ func testRoute(t testing.TB) reaction.Route { return routeOf(t, 3, false) }
 func stopOf(t testing.TB, finding, run string, created time.Time) reaction.Stop {
 	t.Helper()
 	return reaction.Stop{
-		EntryID: reaction.EntryID(finding), TenantID: "acme", RunID: run, FindingID: finding,
-		ProcedureID: "refund", ProcedureVersion: "1", ProcedureDigest: refundDigest(t),
+		EntryID: reaction.EntryID(finding), TenantID: "acme", ProjectID: "orders", Scope: reaction.ScopeRun, Subject: run,
+		RunID: run, FindingID: finding, ProcedureID: "refund", ProcedureVersion: "1", ProcedureDigest: refundDigest(t),
 		RuleID: "STEP_OUTSIDE_PROCEDURE", RuleVersion: "1", CreatedAt: created, ExpiresAt: created.Add(time.Hour),
 	}
 }
@@ -111,7 +111,8 @@ func appendFinding(ctx context.Context, dir string, r reaction.Route, s reaction
 }
 
 func coveredOf(finding, run string, created time.Time) reaction.Covered {
-	return reaction.Covered{FindingID: finding, TenantID: "acme", RunID: run, CreatedAt: created}
+	return reaction.Covered{FindingID: finding, TenantID: "acme", ProjectID: "orders", Scope: reaction.ScopeRun, Subject: run,
+		RunID: run, CreatedAt: created}
 }
 
 // liftOf is a lift line of run through line, signed by key for listID under
@@ -119,12 +120,12 @@ func coveredOf(finding, run string, created time.Time) reaction.Covered {
 func liftOf(t testing.TB, key ed25519.PrivateKey, r reaction.Route, listID, run string, through int64) reaction.LiftLine {
 	t.Helper()
 	env, err := reaction.SignLift(reaction.Lift{
-		Version: "1.0", ListID: listID, RouteDigest: r.Digest(), RunID: run, ThroughLine: through,
+		ListID: listID, RouteDigest: r.Digest(), Scope: reaction.ScopeRun, Subject: run, ThroughLine: through,
 	}, key)
 	if err != nil {
 		t.Fatal(err)
 	}
-	return reaction.LiftLine{RunID: run, ThroughLine: through, Envelope: env}
+	return reaction.LiftLine{Scope: reaction.ScopeRun, Subject: run, ThroughLine: through, Envelope: env}
 }
 
 // must takes a marshalled line and fails the test on a refusal.

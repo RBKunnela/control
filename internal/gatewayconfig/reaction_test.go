@@ -192,13 +192,19 @@ func negated(k ed25519.PublicKey) ed25519.PublicKey {
 	return out
 }
 
-// routeFor is a route of tenant whose lift key is lift, read as a reader of
-// it reads it.
+// routeFor is a v1alpha4 route of tenant and project orders whose lift key
+// is lift, read as a reader of it reads it.
 func routeFor(t *testing.T, tenant string, lift ed25519.PublicKey) reaction.Route {
 	t.Helper()
-	doc := `{"kind":"reaction-route/v1alpha1","route_id":"refunds","serial":1,"tenant_id":"` + tenant + `",` +
-		`"scope":"run","lift_public_key":"` + keyText(lift) + `","rules":[{"procedure_id":"refund","version":"3",` +
-		`"digest":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","rule_id":"STEP_OUTSIDE_PROCEDURE","rule_version":"1"}]}`
+	return routeOfProject(t, tenant, "orders", lift)
+}
+
+// routeOfProject is routeFor of project.
+func routeOfProject(t *testing.T, tenant, project string, lift ed25519.PublicKey) reaction.Route {
+	t.Helper()
+	doc := `{"kind":"reaction-route/v1alpha4","route_id":"refunds","serial":1,"tenant_id":"` + tenant + `",` +
+		`"project_id":"` + project + `","lift_public_key":"` + keyText(lift) + `","rules":[{"procedure_id":"refund","version":"3",` +
+		`"digest":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","rule_id":"STEP_OUTSIDE_PROCEDURE","rule_version":"1","scope":"run"}]}`
 	r, err := reaction.ParseRoute([]byte(doc))
 	if err != nil {
 		t.Fatalf("the test's route does not parse: %v", err)
@@ -235,6 +241,25 @@ func TestARouteIsOfTheListenersTenant(t *testing.T) {
 	}
 	if err := cfg.CheckRoute(routeFor(t, "globex", lift), routeKey); err != nil {
 		t.Errorf("a route of the listener principal's tenant was refused: %v", err)
+	}
+}
+
+// TestARouteIsOfThePlanesProject: a v1alpha4 route of another project is
+// refused naming both projects, and one of the plane's project is taken.
+func TestARouteIsOfThePlanesProject(t *testing.T) {
+	policy, fresh, routeKey, lift := seeded(1), seeded(2), seeded(3), seeded(4)
+	cfg := routeConfig(t, policy, fresh)
+	if cfg.ProjectID != "orders" {
+		t.Fatalf("the test configuration's project is %q, want orders", cfg.ProjectID)
+	}
+	if err := cfg.CheckRoute(routeOfProject(t, "acme", "orders", lift), routeKey); err != nil {
+		t.Errorf("a route of the plane's project was refused: %v", err)
+	}
+	err := cfg.CheckRoute(routeOfProject(t, "acme", "billing", lift), routeKey)
+	for _, want := range []string{`project_id is "billing"`, `project_id is "orders"`} {
+		if err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("a route of another project: %v, want a refusal saying %s", err, want)
+		}
 	}
 }
 

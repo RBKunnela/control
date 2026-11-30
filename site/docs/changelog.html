@@ -150,6 +150,51 @@ log again.</li>
 <h3 id="changed">Changed</h3>
 <ul>
 <li>
+<p><strong>Breaking:</strong> Outside <code>signed</code>, <code>reaction-route/v1alpha1</code> routes and <code>1.0</code>
+stop lists are refused, naming <code>route sign</code> and <code>stops init</code>; nothing is
+carried from them. A plane whose route is <code>v1alpha1</code> starts, serves stop
+state <code>unknown</code> (cause <code>another format version</code>) and blocks every call
+<code>STOP_STATE_UNAVAILABLE</code>. A plane over a <code>v1alpha4</code> route whose list is
+still <code>1.0</code> refuses to start, naming <code>stops init</code>. Under <code>state restore</code>
+(directory authority), a backup with a list under a <code>v1alpha1</code> route or
+whose list is <code>1.0</code> is refused before the first write; a backup with no list
+is restored, and the plane then starts with every call blocked if its route
+is <code>v1alpha1</code>. Outside <code>signed</code>, the route is <code>reaction-route/v1alpha4</code>,
+signed by the key at <code>reaction.public_key</code>. Its tenant must match the
+listener's; a route of another project is refused, naming both project ids.
+Under <code>signed</code>, <code>v1alpha3</code> stays and <code>v1alpha4</code> is refused. The <code>4.0</code> list
+keeps the <code>1.0</code> header members and adds <code>project_id</code>, <code>scope</code> and <code>subject</code>
+to <code>stop</code> and <code>covered</code> lines. A <code>lift</code> line names <code>scope</code>, <code>subject</code> and
+<code>through_line</code> (no <code>run_id</code>) and holds a <code>reaction-lift/v1alpha4</code> envelope
+signed by the route's lift key, with no <code>version</code> member in its body. To
+upgrade a 0.19 plane outside <code>signed</code>: stop the plane; write a
+<code>reaction-route/v1alpha4</code> document (add <code>project_id</code>, drop the route-wide
+<code>scope</code>, set <code>serial</code> above the route floor, and give each rule
+<code>&quot;scope&quot;:&quot;run&quot;</code>, or <code>agent</code>/<code>principal</code> with <code>expires_seconds</code> for
+<code>REPEATED_DENIAL</code> <code>2</code>); run
+<code>guardana-control route sign --key &lt;route key&gt; --out &lt;file&gt; &lt;doc&gt;</code>; move the
+old stop list aside and run
+<code>guardana-control stops init --route &lt;file&gt; --public-key &lt;file&gt; &lt;dir&gt;</code>
+without <code>--carry</code>; start the plane and run <code>react</code> again over the findings.
+A stop lifted on the old list returns after <code>react</code> and must be lifted
+again.</p>
+</li>
+<li>
+<p>Outside <code>signed</code>, <code>react</code> writes <code>4.0</code> stop and covered lines naming the
+finding's project, the rule's scope and the run's subject. A <code>4.0</code> list
+accepts an <code>agent</code> or <code>principal</code> stop line only for <code>REPEATED_DENIAL</code> <code>2</code>.
+Until per-caller principals land, an agent or principal stop matches the
+plane's configured listener agent or principal in its project, blocking
+every call until <code>expires_at</code> or a valid lift of that scope and subject
+through its line (a run lift ends no agent stop). <code>stops lift --agent &lt;id&gt;</code>
+and <code>--principal &lt;id&gt;</code> now work with <code>--public-key</code> as well as with
+<code>--roster</code>, outputting <code>lift line &lt;n&gt; &lt;scope&gt; &lt;subject&gt; through line &lt;m&gt;</code>.</p>
+</li>
+<li>
+<p>Outside <code>signed</code>, <code>doctor</code> fails its <code>reaction</code> check over a <code>v1alpha1</code>
+route, saying <code>run starts on it with every call blocked</code>.</p>
+</li>
+<li>
 <p><code>trail segments &lt;dir&gt;</code> adds a third line with
 <code>kind=segments max_line_bytes=786432 segment_bytes=unknown max_bytes=unknown budget_refusals=unknown</code>.
 The byte bounds and budget refusal count are local to <code>collect</code>.</p>

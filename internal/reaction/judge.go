@@ -36,7 +36,7 @@ const (
 	ErrLiftOrder     Error = "reaction: a lift names a line at or after itself"
 	ErrLiftAgain     Error = "reaction: a lift names a scope, subject and line an earlier lift named"
 	ErrLiftUnsigned  Error = "reaction: a lift's envelope does not verify under the route's lift key"
-	ErrLiftMismatch  Error = "reaction: a lift's signed run, line, list or route is not what its line and header name"
+	ErrLiftMismatch  Error = "reaction: a lift's signed scope, subject, line, list or route is not what its line and header name"
 	ErrJudgeClock    Error = "reaction: the plane's clock or tolerance is not usable"
 	ErrListVersion   Error = "reaction: a stop list line's version is not the one its route's lists are written in"
 )
@@ -63,13 +63,15 @@ type judging struct {
 // header line is not the accepted one's, by its version's refusal where that
 // is not the route's lists'; one that is
 // shorter than the accepted prefix or does not begin with it; a header that
-// is not line 1 alone or names another route; a line ParseLine refuses; a
-// finding id two lines name; a stop the route does not permit; a covered line
-// naming another tenant than the route's; a created_at later than now plus
-// tolerance; and a lift naming a line at or after itself, naming a run and
-// line again, that does not verify under the route's lift key, or whose
-// signed run, line, list id and route digest are not its line's and the
-// header's. A refusal returns no List: a list is accepted whole or not.
+// is not line 1 alone or names another route; a line ParseLine refuses, a
+// 1.0 line among them; a finding id two lines name; a stop the route does not
+// permit, of another tenant or project among them; a covered line naming
+// another tenant or project than the route's; a created_at later than now
+// plus tolerance; and a lift naming a line at or after itself, naming a
+// scope, subject and line again, that does not verify under the route's lift
+// key, or whose signed scope, subject, line, list id and route digest are not
+// its line's and the header's. A refusal returns no List: a list is accepted
+// whole or not.
 func Judge(route Route, accepted Prefix, content []byte, now time.Time, tolerance time.Duration) (List, error) {
 	complete, lines, err := judgeable(route, CheckStopping, false, content, now, tolerance)
 	if err != nil {
@@ -196,7 +198,7 @@ func judgeable(route Route, rules func(Route) error, carrySource bool, content [
 // voucher took it.
 func formatJudges(route Route, carrySource bool) error {
 	switch route.format {
-	case FormatV1Alpha1:
+	case FormatV1Alpha4:
 		return nil
 	case FormatV1Alpha2Carry:
 		if !carrySource {
@@ -367,7 +369,7 @@ func (j *judging) headerLine(h Header, env Envelope) error {
 		return ErrListRoute
 	}
 	switch j.route.format {
-	case FormatV1Alpha1:
+	case FormatV1Alpha4:
 	case FormatV1Alpha2Carry, FormatV1Alpha3:
 		signer, err := judgeSignedHeader(j.ctx, j.route, h, env)
 		if err != nil {
@@ -394,8 +396,8 @@ func (j *judging) stopLine(n int64, s Stop) error {
 }
 
 // coveredLine takes a finding the list names and will not stop again, about
-// any run of the route's tenant: when a finding is covered rather than a stop
-// is the writer's rule, not the list's.
+// any run of the route's tenant and project: when a finding is covered rather
+// than a stop is the writer's rule, not the list's.
 func (j *judging) coveredLine(n int64, c Covered) error {
 	if err := j.named(n, c.FindingID, c.CreatedAt); err != nil {
 		return err

@@ -14,12 +14,13 @@ import (
 
 func TestParseRouteReadsADocument(t *testing.T) {
 	r := validRoute(t)
-	if r.ID() != "refunds" || r.Serial() != 7 || r.TenantID() != "acme" || !bytes.Equal(r.LiftKey(), pubOf(liftKey())) {
-		t.Fatalf("route = %q %d %q, lift key %x", r.ID(), r.Serial(), r.TenantID(), r.LiftKey())
+	if r.ID() != "refunds" || r.Serial() != 7 || r.TenantID() != "acme" || r.ProjectID() != "orders" ||
+		r.Format() != reaction.FormatV1Alpha4 || !bytes.Equal(r.LiftKey(), pubOf(liftKey())) {
+		t.Fatalf("route = %q %d %q %q, lift key %x", r.ID(), r.Serial(), r.TenantID(), r.ProjectID(), r.LiftKey())
 	}
 	want := []reaction.Rule{
-		{ProcedureID: "refund", ProcedureVersion: "3", ProcedureDigest: procDigest, RuleID: "STEP_OUTSIDE_PROCEDURE", RuleVersion: "1", Lifetime: time.Hour},
-		{ProcedureID: "refund", ProcedureVersion: "3", ProcedureDigest: procDigest, RuleID: "RESOURCE_OUTSIDE_RUN", RuleVersion: "1"},
+		{ProcedureID: "refund", ProcedureVersion: "3", ProcedureDigest: procDigest, RuleID: "STEP_OUTSIDE_PROCEDURE", RuleVersion: "1", Scope: "run", Lifetime: time.Hour},
+		{ProcedureID: "refund", ProcedureVersion: "3", ProcedureDigest: procDigest, RuleID: "RESOURCE_OUTSIDE_RUN", RuleVersion: "1", Scope: "run"},
 	}
 	got := r.Rules()
 	if len(got) != len(want) || got[0] != want[0] || got[1] != want[1] {
@@ -56,7 +57,7 @@ func TestParseRouteRefuses(t *testing.T) {
 		}
 		return strings.Replace(doc, old, repl, 1)
 	}
-	firstRule := `"rule_id": "STEP_OUTSIDE_PROCEDURE", "rule_version": "1", "expires_seconds": 3600`
+	firstRule := `"rule_id": "STEP_OUTSIDE_PROCEDURE", "rule_version": "1", "scope": "run", "expires_seconds": 3600`
 	for _, c := range []struct {
 		name, doc string
 		want      error
@@ -68,10 +69,15 @@ func TestParseRouteRefuses(t *testing.T) {
 		{"an unpaired surrogate", edit(`"refunds"`, `"ref\ud800unds"`), reaction.ErrRouteJSON},
 		{"a member twice", edit(`"serial": 7,`, `"serial": 7, "serial": 8,`), reaction.ErrRouteRepeated},
 		{"a member twice, once escaped", edit(`"serial": 7,`, `"serial": 7, "seri\u0061l": 8,`), reaction.ErrRouteRepeated},
-		{"a rule member twice", edit(`"rule_version": "1", "expires`, `"rule_version": "1", "rule_version": "1", "expires`), reaction.ErrRouteRepeated},
-		{"another kind", edit(`reaction-route/v1alpha1`, `reaction-route/v1alpha4`), reaction.ErrRouteKind},
-		{"a kind that is not a string", edit(`"reaction-route/v1alpha1"`, `1`), reaction.ErrRouteKind},
-		{"no kind", edit(`"kind": "reaction-route/v1alpha1",`, ``), reaction.ErrRouteMember},
+		{"a rule member twice", edit(`"rule_version": "1", "scope"`, `"rule_version": "1", "rule_version": "1", "scope"`), reaction.ErrRouteRepeated},
+		{"another kind", edit(`reaction-route/v1alpha4`, `reaction-route/v1alpha5`), reaction.ErrRouteKind},
+		{"the retired v1alpha1 kind", edit(`reaction-route/v1alpha4`, `reaction-route/v1alpha1`), reaction.ErrRouteRetired},
+		{"a kind that is not a string", edit(`"reaction-route/v1alpha4"`, `1`), reaction.ErrRouteKind},
+		{"no kind", edit(`"kind": "reaction-route/v1alpha4",`, ``), reaction.ErrRouteMember},
+		{"no project", edit(`"project_id": "orders",`, ``), reaction.ErrRouteMember},
+		{"a route-wide scope, as v1alpha1 named it", edit(`"serial": 7,`, `"serial": 7, "scope": "run",`), reaction.ErrRouteMember},
+		{"an empty project", edit(`"orders"`, `""`), reaction.ErrRouteValue},
+		{"a project with a line break", edit(`"orders"`, `"ord\ners"`), reaction.ErrRouteValue},
 		{"an unknown member", edit(`"serial": 7,`, `"serial": 7, "x": 1,`), reaction.ErrRouteMember},
 		{"an agent member", edit(`"serial": 7,`, `"serial": 7, "agent_id": "a",`), reaction.ErrRouteMember},
 		{"a principal member", edit(`"serial": 7,`, `"serial": 7, "principal_id": "p",`), reaction.ErrRouteMember},
@@ -105,9 +111,9 @@ func TestParseRouteRefuses(t *testing.T) {
 		{"a lift key of 31 bytes", edit(keyLine(liftKey()), "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="), reaction.ErrRouteValue},
 		{"a lift key that is not a string", edit(`"`+keyLine(liftKey())+`"`, `[]`), reaction.ErrRouteValue},
 		{"rules that are not an array", edit(`"rules": [`, `"rules": {"a": [`) + "}", reaction.ErrRouteValue},
-		{"null rules", `{"kind":"reaction-route/v1alpha1","route_id":"r","serial":1,"tenant_id":"t","scope":"run","lift_public_key":"` +
+		{"null rules", `{"kind":"reaction-route/v1alpha4","route_id":"r","serial":1,"tenant_id":"t","project_id":"p","lift_public_key":"` +
 			keyLine(liftKey()) + `","rules":null}`, reaction.ErrRouteValue},
-		{"no rule", `{"kind":"reaction-route/v1alpha1","route_id":"r","serial":1,"tenant_id":"t","scope":"run","lift_public_key":"` +
+		{"no rule", `{"kind":"reaction-route/v1alpha4","route_id":"r","serial":1,"tenant_id":"t","project_id":"p","lift_public_key":"` +
 			keyLine(liftKey()) + `","rules":[]}`, reaction.ErrRouteRules},
 		{"a rule that is not an object", edit(`"rules": [`, `"rules": [1, `), reaction.ErrRouteJSON},
 		{"an upper-case digest", edit(`"digest": "`+procDigest+`",
@@ -144,24 +150,25 @@ func TestParseRouteRefuses(t *testing.T) {
 
 // Two rules alike but for their lifetime are one rule twice.
 func TestParseRouteRefusesARuleRepeatedWithAnotherLifetime(t *testing.T) {
-	doc := strings.Replace(withLift(routeTemplate), `"RESOURCE_OUTSIDE_RUN", "rule_version": "1"`, `"STEP_OUTSIDE_PROCEDURE", "rule_version": "1", "expires_seconds": 60`, 1)
+	doc := strings.Replace(withLift(routeTemplate), `"RESOURCE_OUTSIDE_RUN", "rule_version": "1", "scope": "run"`,
+		`"STEP_OUTSIDE_PROCEDURE", "rule_version": "1", "scope": "run", "expires_seconds": 60`, 1)
 	_, err := reaction.ParseRoute([]byte(doc))
 	expectOnly(t, "a repeated rule", err, reaction.ErrRouteRuleRepeated, routeRefusals())
-	doc = strings.Replace(doc, `"expires_seconds": 60`, `"expires_seconds": 60}, {"procedure_id": "refund", "version": "4", "digest": "`+procDigest+`", "rule_id": "R", "rule_version": "1"`, 1)
-	if _, err := reaction.ParseRoute([]byte(strings.Replace(doc, `"STEP_OUTSIDE_PROCEDURE", "rule_version": "1", "expires_seconds": 60`, `"STEP_OUTSIDE_PROCEDURE", "rule_version": "2", "expires_seconds": 60`, 1))); err != nil {
+	doc = strings.Replace(doc, `"expires_seconds": 60`, `"expires_seconds": 60}, {"procedure_id": "refund", "version": "4", "digest": "`+procDigest+`", "rule_id": "R", "rule_version": "1", "scope": "run"`, 1)
+	if _, err := reaction.ParseRoute([]byte(strings.Replace(doc, `"STEP_OUTSIDE_PROCEDURE", "rule_version": "1", "scope": "run", "expires_seconds": 60`, `"STEP_OUTSIDE_PROCEDURE", "rule_version": "2", "scope": "run", "expires_seconds": 60`, 1))); err != nil {
 		t.Fatalf("rules that differ in their rule version: %v", err)
 	}
 }
 
 // ruleJSON is one rule naming procedure p.
 func ruleJSON(p string) string {
-	return `{"procedure_id":"` + p + `","version":"1","digest":"` + procDigest + `","rule_id":"R","rule_version":"1"}`
+	return `{"procedure_id":"` + p + `","version":"1","digest":"` + procDigest + `","rule_id":"R","rule_version":"1","scope":"run"}`
 }
 
 // routeWith is a compact route with the given members' values in place.
 func routeWith(routeID, tenant string, rules []string) string {
-	return `{"kind":"reaction-route/v1alpha1","route_id":"` + routeID + `","serial":1,"tenant_id":"` + tenant +
-		`","scope":"run","lift_public_key":"` + keyLine(liftKey()) + `","rules":[` + strings.Join(rules, ",") + `]}`
+	return `{"kind":"reaction-route/v1alpha4","route_id":"` + routeID + `","serial":1,"tenant_id":"` + tenant +
+		`","project_id":"orders","lift_public_key":"` + keyLine(liftKey()) + `","rules":[` + strings.Join(rules, ",") + `]}`
 }
 
 func TestParseRouteBounds(t *testing.T) {
@@ -176,6 +183,9 @@ func TestParseRouteBounds(t *testing.T) {
 	}{
 		{"route_id", func(n int) string { return routeWith(strings.Repeat("r", n), "t", []string{ruleJSON("p")}) }, 1024, reaction.ErrRouteValue},
 		{"tenant_id", func(n int) string { return routeWith("r", strings.Repeat("t", n), []string{ruleJSON("p")}) }, 256, reaction.ErrRouteValue},
+		{"project_id", func(n int) string {
+			return strings.Replace(routeWith("r", "t", []string{ruleJSON("p")}), `"orders"`, `"`+strings.Repeat("p", n)+`"`, 1)
+		}, 256, reaction.ErrRouteValue},
 		{"procedure_id", func(n int) string { return routeWith("r", "t", ruleWith("procedure_id", n)) }, 1024, reaction.ErrRouteValue},
 		{"version", func(n int) string { return routeWith("r", "t", ruleWith("version", n)) }, 1024, reaction.ErrRouteValue},
 		{"rule_id", func(n int) string { return routeWith("r", "t", ruleWith("rule_id", n)) }, 1024, reaction.ErrRouteValue},

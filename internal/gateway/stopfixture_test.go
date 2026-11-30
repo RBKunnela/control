@@ -53,9 +53,9 @@ func stopRoute(t *testing.T) reaction.Route {
 	t.Helper()
 	p := stopProcedure(t)
 	lift := base64.StdEncoding.EncodeToString(stopLiftKey().Public().(ed25519.PublicKey))
-	doc := `{"kind":"reaction-route/v1alpha1","route_id":"refunds","serial":1,"tenant_id":"tenant-1","scope":"run",` +
+	doc := `{"kind":"reaction-route/v1alpha4","route_id":"refunds","serial":1,"tenant_id":"tenant-1","project_id":"project-1",` +
 		`"lift_public_key":"` + lift + `","rules":[{"procedure_id":"` + p.ID() + `","version":"` + p.Version() +
-		`","digest":"` + p.Digest() + `","rule_id":"STEP_OUTSIDE_PROCEDURE","rule_version":"1","expires_seconds":3600}]}`
+		`","digest":"` + p.Digest() + `","rule_id":"STEP_OUTSIDE_PROCEDURE","rule_version":"1","scope":"run","expires_seconds":3600}]}`
 	r, err := reaction.ParseRoute([]byte(doc))
 	if err != nil {
 		t.Fatalf("ParseRoute: %v", err)
@@ -93,11 +93,11 @@ func (l *stopList) stopFrom(run string, created time.Time) int64 {
 	l.t.Helper()
 	finding := "finding-" + run + "-" + strconv.Itoa(len(l.lines))
 	return l.add(reaction.Stop{
-		EntryID: reaction.EntryID(finding), TenantID: "tenant-1", RunID: run, FindingID: finding,
-		ProcedureID: l.proc.ID(), ProcedureVersion: l.proc.Version(), ProcedureDigest: l.proc.Digest(),
+		EntryID: reaction.EntryID(finding), TenantID: "tenant-1", ProjectID: "project-1", Scope: reaction.ScopeRun, Subject: run,
+		RunID: run, FindingID: finding, ProcedureID: l.proc.ID(), ProcedureVersion: l.proc.Version(), ProcedureDigest: l.proc.Digest(),
 		RuleID: "STEP_OUTSIDE_PROCEDURE", RuleVersion: "1",
 		CreatedAt: created, ExpiresAt: created.Add(time.Hour),
-	}.Marshal())
+	}.MarshalFor(reaction.FormatV1Alpha4))
 }
 
 // stop appends a stop of run created at the second of base().
@@ -107,12 +107,12 @@ func (l *stopList) stop(run string) int64 { return l.stopFrom(run, base().Trunca
 func (l *stopList) lift(run string, through int64) {
 	l.t.Helper()
 	env, err := reaction.SignLift(reaction.Lift{
-		Version: "1.0", ListID: "list-1", RouteDigest: l.route.Digest(), RunID: run, ThroughLine: through,
+		ListID: "list-1", RouteDigest: l.route.Digest(), Scope: reaction.ScopeRun, Subject: run, ThroughLine: through,
 	}, stopLiftKey())
 	if err != nil {
 		l.t.Fatalf("SignLift: %v", err)
 	}
-	l.add(reaction.LiftLine{RunID: run, ThroughLine: through, Envelope: env}.Marshal())
+	l.add(reaction.LiftLine{Scope: reaction.ScopeRun, Subject: run, ThroughLine: through, Envelope: env}.Marshal())
 }
 
 // readAt is the snapshot a plane reads of the list at at; the list has to be

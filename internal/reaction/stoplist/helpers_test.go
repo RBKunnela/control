@@ -57,9 +57,9 @@ func liftKey() ed25519.PrivateKey {
 func testRoute(t testing.TB) reaction.Route {
 	t.Helper()
 	pub := base64.StdEncoding.EncodeToString(liftKey().Public().(ed25519.PublicKey))
-	doc := `{"kind":"reaction-route/v1alpha1","route_id":"refunds","serial":3,"tenant_id":"acme","scope":"run",` +
+	doc := `{"kind":"reaction-route/v1alpha4","route_id":"refunds","serial":3,"tenant_id":"acme","project_id":"orders",` +
 		`"lift_public_key":"` + pub + `","rules":[` +
-		`{"procedure_id":"refund","version":"1","digest":"` + refundDigest(t) + `","rule_id":"STEP_OUTSIDE_PROCEDURE","rule_version":"1","expires_seconds":3600}]}`
+		`{"procedure_id":"refund","version":"1","digest":"` + refundDigest(t) + `","rule_id":"STEP_OUTSIDE_PROCEDURE","rule_version":"1","scope":"run","expires_seconds":3600}]}`
 	r, err := reaction.ParseRoute([]byte(doc))
 	if err != nil {
 		t.Fatalf("ParseRoute: %v", err)
@@ -96,21 +96,21 @@ func headerLine(t testing.TB, r reaction.Route, listID string) []byte {
 func stopLine(t testing.TB, finding, run string, created time.Time) []byte {
 	t.Helper()
 	return must(t)(reaction.Stop{
-		EntryID: reaction.EntryID(finding), TenantID: "acme", RunID: run, FindingID: finding,
-		ProcedureID: "refund", ProcedureVersion: "1", ProcedureDigest: refundDigest(t),
+		EntryID: reaction.EntryID(finding), TenantID: "acme", ProjectID: "orders", Scope: reaction.ScopeRun, Subject: run,
+		RunID: run, FindingID: finding, ProcedureID: "refund", ProcedureVersion: "1", ProcedureDigest: refundDigest(t),
 		RuleID: "STEP_OUTSIDE_PROCEDURE", RuleVersion: "1", CreatedAt: created, ExpiresAt: created.Add(time.Hour),
-	}.Marshal())
+	}.MarshalFor(reaction.FormatV1Alpha4))
 }
 
 func liftLine(t testing.TB, r reaction.Route, listID, run string, through int64) []byte {
 	t.Helper()
 	env, err := reaction.SignLift(reaction.Lift{
-		Version: "1.0", ListID: listID, RouteDigest: r.Digest(), RunID: run, ThroughLine: through,
+		ListID: listID, RouteDigest: r.Digest(), Scope: reaction.ScopeRun, Subject: run, ThroughLine: through,
 	}, liftKey())
 	if err != nil {
 		t.Fatal(err)
 	}
-	return must(t)(reaction.LiftLine{RunID: run, ThroughLine: through, Envelope: env}.Marshal())
+	return must(t)(reaction.LiftLine{Scope: reaction.ScopeRun, Subject: run, ThroughLine: through, Envelope: env}.Marshal())
 }
 
 // stoppingList is a list whose one stop, of run-1, is active at clock0.

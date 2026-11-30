@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/ed25519"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -254,6 +255,38 @@ func TestASignedCommandRefusesAHeaderNoOperatorSigned(t *testing.T) {
 	}
 	if code, _, _ := invoke(t, "stops", "list", "--route", tr.route, "--public-key", tr.judge[3], tr.stops); code == exitOK {
 		t.Fatal("a v1alpha3 route verified with --public-key")
+	}
+}
+
+// TestASignedCommandRefusesAnUnsignedV1Alpha1RouteAsAnotherKind: under the
+// roster, an envelope of the operator payload type around a v1alpha1 body no
+// one signed is refused as another kind, never with the retired route's text,
+// which names commands the signed authority refuses.
+func TestASignedCommandRefusesAnUnsignedV1Alpha1RouteAsAnotherKind(t *testing.T) {
+	tr := newSignedTree(t)
+	raw, err := reaction.MarshalRouteFile(reaction.Envelope{PayloadType: reaction.SignedRoutePayloadType,
+		Payload:    []byte(`{"kind":"` + reaction.RetiredRouteKind + `","route_id":"refund-stops","serial":2}`),
+		Signatures: []reaction.Signature{{KeyID: "mallory", Signature: make([]byte, ed25519.SignatureSize)}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(tr.dir, "retired.json")
+	if err := os.WriteFile(path, raw, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct {
+		name, plane string
+		verify      func(reaction.Envelope, reaction.Voucher) (reaction.Route, error)
+	}{{"route", "", reaction.VerifySignedRoute}, {"carry source", "", reaction.VerifySignedCarrySource},
+		{"carry source of plane-a", "plane-a", reaction.VerifySignedCarrySource}} {
+		_, err := rosterRoute("--route", path, tr.judge[1], tr.judge[3], tr.stops, c.plane, nil, c.verify)
+		if !errors.Is(err, reaction.ErrRouteKind) || errors.Is(err, reaction.ErrRouteRetired) {
+			t.Errorf("%s: %v, want ErrRouteKind and not ErrRouteRetired", c.name, err)
+		}
+	}
+	code, _, stderr := invoke(t, append([]string{"stops", "list", "--route", path}, append(tr.judge, tr.stops)...)...)
+	if code == exitOK || strings.Contains(stderr, "stops init") || strings.Contains(stderr, "route sign") {
+		t.Errorf("stops list over the unsigned v1alpha1 route: %d, %q", code, stderr)
 	}
 }
 

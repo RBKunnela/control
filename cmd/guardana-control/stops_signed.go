@@ -39,9 +39,14 @@ func rosterRoute(routeFlag, path, roster, rootKey, dir, planeID string, note *ro
 		return reaction.Route{}, fmt.Errorf("%s %s: %w", routeFlag, path, err)
 	}
 	if env.PayloadType != reaction.SignedRoutePayloadType {
-		return reaction.Route{}, fmt.Errorf("%s %s: not a route an operator signed; a v1alpha1 route is verified with --public-key", routeFlag, path)
+		return reaction.Route{}, fmt.Errorf("%s %s: not a route an operator signed; a v1alpha4 route is verified with --public-key", routeFlag, path)
 	}
 	claimed, err := reaction.ParseRoute(env.Payload)
+	// Nothing is verified yet, and the retired route's remedy names commands
+	// the signed authority refuses.
+	if errors.Is(err, reaction.ErrRouteRetired) {
+		err = reaction.ErrRouteKind
+	}
 	if err != nil {
 		return reaction.Route{}, fmt.Errorf("%s %s: %w", routeFlag, path, err)
 	}

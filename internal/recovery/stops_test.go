@@ -35,7 +35,7 @@ var (
 	stopRoute reaction.Route
 )
 
-// route is a v1alpha1 route of the refund example's procedure, whose rule
+// route is a v1alpha4 route of project orders of the refund example's procedure, whose rule
 // stops a run for at most an hour, lifts signed by liftKey.
 func route(t *testing.T) reaction.Route {
 	t.Helper()
@@ -47,10 +47,10 @@ func route(t *testing.T) reaction.Route {
 	if err != nil {
 		t.Fatal(err)
 	}
-	doc := `{"kind":"reaction-route/v1alpha1","route_id":"refunds","serial":1,"tenant_id":"acme","scope":"run","lift_public_key":"` +
+	doc := `{"kind":"reaction-route/v1alpha4","route_id":"refunds","serial":1,"tenant_id":"acme","project_id":"orders","lift_public_key":"` +
 		base64.StdEncoding.EncodeToString(liftKey.Public().(ed25519.PublicKey)) +
 		`","rules":[{"procedure_id":"refund","version":"1","digest":"` + proc.Digest() +
-		`","rule_id":"STEP_OUTSIDE_PROCEDURE","rule_version":"1","expires_seconds":3600}]}`
+		`","rule_id":"STEP_OUTSIDE_PROCEDURE","rule_version":"1","scope":"run","expires_seconds":3600}]}`
 	r, err := reaction.ParseRoute([]byte(doc))
 	if err != nil {
 		t.Fatal(err)
@@ -122,7 +122,8 @@ func (p *plane) addStop(t *testing.T, finding, run string) {
 	clock := func() time.Time { return t0 }
 	stopAt := func(now time.Time) (reaction.Stop, error) {
 		rule := stopRoute.Rules()[0]
-		return reaction.Stop{EntryID: reaction.EntryID(finding), TenantID: "acme", RunID: run, FindingID: finding,
+		return reaction.Stop{EntryID: reaction.EntryID(finding), TenantID: "acme", ProjectID: "orders", Scope: reaction.ScopeRun,
+			Subject: run, RunID: run, FindingID: finding,
 			ProcedureID: rule.ProcedureID, ProcedureVersion: rule.ProcedureVersion, ProcedureDigest: rule.ProcedureDigest,
 			RuleID: rule.RuleID, RuleVersion: rule.RuleVersion, CreatedAt: now, ExpiresAt: now.Add(time.Hour)}, nil
 	}
@@ -134,11 +135,12 @@ func (p *plane) addStop(t *testing.T, finding, run string) {
 // liftLine is a lift of run through line, signed for the list listID.
 func liftLine(t *testing.T, listID, run string, through int64) reaction.LiftLine {
 	t.Helper()
-	env, err := reaction.SignLift(reaction.Lift{Version: "1.0", ListID: listID, RouteDigest: stopRoute.Digest(), RunID: run, ThroughLine: through}, liftKey)
+	env, err := reaction.SignLift(reaction.Lift{ListID: listID, RouteDigest: stopRoute.Digest(), Scope: reaction.ScopeRun, Subject: run,
+		ThroughLine: through}, liftKey)
 	if err != nil {
 		t.Fatal(err)
 	}
-	return reaction.LiftLine{RunID: run, ThroughLine: through, Envelope: env}
+	return reaction.LiftLine{Scope: reaction.ScopeRun, Subject: run, ThroughLine: through, Envelope: env}
 }
 
 func (p *plane) stopList(t *testing.T) []byte {

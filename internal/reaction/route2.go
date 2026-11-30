@@ -3,6 +3,7 @@ package reaction
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 
 	"github.com/guardana/control/internal/policy"
@@ -174,6 +175,11 @@ func openSignedRoute(env Envelope, v Voucher, carrySource bool) (Route, error) {
 		return Route{}, fmt.Errorf("the route: %w", err)
 	}
 	r, err := ParseRoute(body)
+	// A retired route was never an operator's, and nothing is known of who
+	// wrote this one yet: it is refused as any other kind is.
+	if errors.Is(err, ErrRouteRetired) {
+		return Route{}, ErrRouteKind
+	}
 	if err != nil {
 		return Route{}, err
 	}

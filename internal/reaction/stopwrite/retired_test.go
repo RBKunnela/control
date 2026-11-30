@@ -33,9 +33,9 @@ func deadlineStopOf(t *testing.T, finding, run string, created time.Time) reacti
 func TestAnUpgradeLiftsNoStopOfARetiredRule(t *testing.T) {
 	from, to := routeNamingAlso(t, "DEADLINE_EXCEEDED", "1"), routeOf(t, 3, false)
 	h := reaction.HeaderFor(from, "lst-0123456789abcdef0123456789abcdef")
-	kept := must(t)(deadlineStopOf(t, "f-1", "run-1", clock0.Add(-time.Minute)).Marshal())
+	kept := must(t)(deadlineStopOf(t, "f-1", "run-1", clock0.Add(-time.Minute)).MarshalFor(reaction.FormatV1Alpha4))
 	old := writeLines(t, must(t)(h.Marshal()), kept,
-		must(t)(deadlineStopOf(t, "f-2", "run-2", clock0.Add(-time.Minute)).Marshal()),
+		must(t)(deadlineStopOf(t, "f-2", "run-2", clock0.Add(-time.Minute)).MarshalFor(reaction.FormatV1Alpha4)),
 		must(t)(liftOf(t, liftKey(), from, h.ListID, "run-2", 3).Marshal()))
 	dir := emptyDir(t)
 	got, err := stopwrite.Carry(bg, old, from, dir, to, clock0)
@@ -89,10 +89,10 @@ func expectRetiredRefusedThenLifted(t *testing.T, dir string, to reaction.Route,
 // lifted stop covered, and a plane starts on it.
 func TestACarriedStopTheNewRouteDoesNotGrantIsLiftedUnderTheOldOne(t *testing.T) {
 	pub := base64.StdEncoding.EncodeToString(liftKey().Public().(ed25519.PublicKey))
-	doc := `{"kind":"reaction-route/v1alpha1","route_id":"refunds","serial":3,"tenant_id":"acme","scope":"run",` +
+	doc := `{"kind":"reaction-route/v1alpha4","route_id":"refunds","serial":3,"tenant_id":"acme","project_id":"orders",` +
 		`"lift_public_key":"` + pub + `","rules":[` +
-		`{"procedure_id":"refund","version":"1","digest":"` + refundDigest(t) + `","rule_id":"STEP_OUTSIDE_PROCEDURE","rule_version":"1","expires_seconds":3600},` +
-		`{"procedure_id":"refund","version":"2","digest":"` + refundDigest(t) + `","rule_id":"DEADLINE_EXCEEDED","rule_version":"1"}]}`
+		`{"procedure_id":"refund","version":"1","digest":"` + refundDigest(t) + `","rule_id":"STEP_OUTSIDE_PROCEDURE","rule_version":"1","scope":"run","expires_seconds":3600},` +
+		`{"procedure_id":"refund","version":"2","digest":"` + refundDigest(t) + `","rule_id":"DEADLINE_EXCEEDED","rule_version":"1","scope":"run"}]}`
 	from, err := reaction.ParseRoute([]byte(doc))
 	if err != nil {
 		t.Fatal(err)
@@ -101,7 +101,7 @@ func TestACarriedStopTheNewRouteDoesNotGrantIsLiftedUnderTheOldOne(t *testing.T)
 	h := reaction.HeaderFor(from, "lst-0123456789abcdef0123456789abcdef")
 	s := stopOf(t, "f-1", "run-1", clock0.Add(-time.Minute))
 	s.ProcedureVersion, s.RuleID, s.RuleVersion = "2", "DEADLINE_EXCEEDED", "1"
-	old := writeLines(t, must(t)(h.Marshal()), must(t)(s.Marshal()))
+	old := writeLines(t, must(t)(h.Marshal()), must(t)(s.MarshalFor(reaction.FormatV1Alpha4)))
 
 	into := emptyDir(t)
 	_, err = stopwrite.Carry(bg, old, from, into, to, clock0)

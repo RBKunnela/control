@@ -61,7 +61,7 @@ func v2ListIn(t *testing.T, dir string, r reaction.Route, serial int64) string {
 	noErr(t, err)
 	stop := func(finding, run string) []byte {
 		s := stopOf(t, finding, run, clock0)
-		s.ProjectID, s.Scope = "shop", reaction.ScopeRun
+		s.ProjectID, s.Scope, s.Subject = "shop", reaction.ScopeRun, ""
 		line, err := s.Marshal()
 		noErr(t, err)
 		return line

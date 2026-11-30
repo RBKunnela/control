@@ -90,7 +90,7 @@ func TestTheRouteAllowsOnlyTheRulesThatStop(t *testing.T) {
 			t.Fatalf("%s is no rule that may stop a run", rule)
 		}
 		want = append(want, reaction.Rule{ProcedureID: p.ID(), ProcedureVersion: p.Version(), ProcedureDigest: p.Digest(),
-			RuleID: rule, RuleVersion: version})
+			RuleID: rule, RuleVersion: version, Scope: reaction.ScopeRun})
 	}
 	byVersion := func(a, b reaction.Rule) int { return strings.Compare(a.ProcedureVersion, b.ProcedureVersion) }
 	slices.SortFunc(want, byVersion)

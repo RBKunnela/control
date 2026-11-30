@@ -16,7 +16,7 @@ import (
 // prefix with nothing changed, and is the list its prefix alone gives; and
 // JudgeFrom over the bytes in two reads answers as Judge over them at once.
 func FuzzJudge(f *testing.F) {
-	r := listRoute(f)
+	r := route4(f)
 	b := newList(f, r)
 	b.stop("fnd-a1", "run-a", clock0, time.Hour)
 	b.covered("fnd-a2", "run-a", clock0)
@@ -27,6 +27,10 @@ func FuzzJudge(f *testing.F) {
 	f.Add(newList(f, r).bytes())
 	f.Add([]byte(headerGolden + "\n" + stopGolden + "\n" + coveredGolden + "\n"))
 	f.Add([]byte{})
+	f.Add(list4(header4(f, r), agentStop4(f, r4Project),
+		liftLine4(f, liftKey(), lift4Body(f, r4List, r.Digest(), "agent", r4Agent, 2), "agent", r4Agent, 2)))
+	f.Add(list4(header4(f, r), agentStop4(f, "billing")))
+	f.Add(list4(header4(f, r), stop4(f, r4Tenant, r4Project, "refund-b", "principal", r4Principal, "fnd-p", 0)))
 	f.Add(joinLines(signedStop(f, sProject)))
 	f.Add(joinLines([]byte(strings.Replace(string(signedStop(f, sProject)), `"scope":"run"`, `"scope":"agent"`, 1))))
 	f.Fuzz(func(t *testing.T, content []byte) {

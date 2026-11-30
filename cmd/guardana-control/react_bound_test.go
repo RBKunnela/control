@@ -23,8 +23,8 @@ func TestReactAtTheBoundNamesEachFindingItCouldNotWrite(t *testing.T) {
 	var b bytes.Buffer
 	b.Write(body)
 	for i := range reaction.MaxListLines - 2 {
-		line, err := reaction.Covered{FindingID: fid(100000 + i), TenantID: "acme", RunID: tr.alien,
-			CreatedAt: now.Add(-time.Minute).Truncate(time.Second)}.Marshal()
+		line, err := reaction.Covered{FindingID: fillerFinding(i), TenantID: "acme", ProjectID: "orders", Scope: reaction.ScopeRun,
+			Subject: fillerRun, RunID: fillerRun, CreatedAt: now.Add(-time.Minute).Truncate(time.Second)}.MarshalFor(reaction.FormatV1Alpha4)
 		if err != nil {
 			t.Fatal(err)
 		}

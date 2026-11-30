@@ -144,21 +144,19 @@ explains it and <a href="/docs/roadmap">the roadmap</a> orders its delivery. The
 below describes what the alpha can actually do.</p>
 <p>In short:</p>
 <ul>
-<li>What you can do today: put the gateway between an MCP client and its
-servers and decide each tool call from a signed policy, allowing it,
-blocking it or holding it for one approval of that exact call. Each decision
-is recorded with the policy version that made it. An external AuthZEN
-decision point can veto configured calls without granting authority. A tool
-outside MCP can ask a plane serving the enforcement API before it acts and
-enforce the answer itself. You
-can import runtime traces and an egress proxy's access log as observations,
-inspect coverage, and check one
-opened run against its procedure, draw it as a page, hand its findings to a
-program, and stop that run, or under <code>signed</code> its agent or principal, where
-a signed route allows it. You can compare a candidate policy with the
-current one over test cases and a plane's recorded requests, every result
-simulated, and run scripted attempts against the demo's victims, counted
-at the victims.</li>
+<li>What you can do today: put the gateway between an MCP client and its servers
+and decide each tool call from a signed policy, allowing it, blocking it or
+holding it for one approval of that exact call. Each decision is recorded with
+the policy version that made it. An external AuthZEN decision point can veto
+configured calls without granting authority. A tool outside MCP can ask a
+plane serving the enforcement API before it acts and enforce the answer
+itself. You can import runtime traces and an egress proxy's access log as
+observations, inspect coverage, and check one opened run against its
+procedure, draw it as a page, hand its findings to a program, and stop that
+run, or its agent or principal, where a signed route allows it. You can
+compare a candidate policy with the current one over test cases and a plane's
+recorded requests, every result simulated, and run scripted attempts against
+the demo's victims, counted at the victims.</li>
 <li>The limits: the gateway sees only the calls routed through it, the caller's
 identity comes from its configuration rather than a login, and the evidence
 trail is not tamper-evident. It is not a security boundary.</li>
@@ -467,7 +465,7 @@ already holds a package doc and a test holds nothing that decides.</li>
 <td>run-stop</td>
 <td>Stopping a run through a signed route</td>
 <td><code>experimental</code></td>
-<td>A confirmed finding stops one opened run's later calls, or under <code>signed</code> its agent or principal, where a signed route allows it; a call already running is not cut. <a href="#run-stop">details</a></td>
+<td>A confirmed finding stops one opened run's later calls, or its agent or principal, where a signed route allows it; a call already running is not cut. <a href="#run-stop">details</a></td>
 </tr>
 <tr>
 <td>finding-review</td>
@@ -1313,13 +1311,13 @@ off the list it carried from before it writes the new one, and <code>react</code
 route reads only a signed runs directory. A carried stop of a rule no route
 may name any more stands only within what the new route grants
 (<a href="/docs/adr/0088-a-verdict-that-compares-two-events-times-is-at-most-suspected">ADR-0088</a>).</p>
-<p>Under <code>signed</code> a route may stop the agent or principal of the finding's run
-instead, for <code>REPEATED_DENIAL</code> alone and for the rule's
-lifetime; matched against the listener's configured identity, such a stop
-refuses every call of the plane <code>AGENT_OR_PRINCIPAL_STOPPED</code>, runless calls and
-later runs included, and only a lift of that agent or principal ends it. No
-configuration wires a listener authenticator, so such a stop matches the
-configured agent and principal, never an authenticated end user.</p>
+<p>A route may stop the agent or principal of the finding's run instead, for
+<code>REPEATED_DENIAL</code> alone and for the rule's lifetime; matched against the
+listener's configured identity, such a stop refuses every call of the plane
+<code>AGENT_OR_PRINCIPAL_STOPPED</code>, runless calls and later runs included, and only a
+lift of that agent or principal ends it. No configuration wires a listener
+authenticator, so such a stop matches the configured agent and principal, never
+an authenticated end user.</p>
 <h3 id="finding-review">finding-review</h3>
 <p><a href="/docs/backlog">backlog B26</a>,
 <a href="/docs/adoption-and-incident-workflows#b26-review-findings-and-export-an-incident-package">adoption requirements</a>;
@@ -1595,7 +1593,7 @@ this:</p>
 </tr>
 <tr>
 <td>Stopping an agent</td>
-<td>A pause of every call, of one upstream, of one tool, of one opened run or every run under a root, of one agent or of one principal, for calls not yet running; a stop of one opened run's later calls, a root's or a child's, from a confirmed finding a signed route allows, when the operator runs <code>react</code>, and under <code>signed</code> of the plane's configured agent or principal, which stops every call of the plane for the rule's lifetime; a stop not of a whole tree</td>
+<td>A pause of every call, of one upstream, of one tool, of one opened run or every run under a root, of one agent or of one principal, for calls not yet running; a stop of one opened run's later calls, a root's or a child's, from a confirmed finding a signed route allows, when the operator runs <code>react</code>, and of the plane's configured agent or principal, which stops every call of the plane for the rule's lifetime; a stop not of a whole tree</td>
 </tr>
 <tr>
 <td>A run drawn as a graph</td>

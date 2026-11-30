@@ -25,7 +25,7 @@ guardana-control policy state init --kind route --route-id <id> <dir>
 guardana-control stops init --route <file> --public-key <file> [--carry <dir> --carry-route <file>] <dir>
 guardana-control react --findings <dir> --runs <dir> --route <file> --public-key <file> --stops <dir>
 guardana-control stops list --route <file> --public-key <file> <dir>
-guardana-control stops lift --route <file> --public-key <file> --key <file> --run <run-id> [--through <line>] <dir>
+guardana-control stops lift --route <file> --public-key <file> --key <file> (--run <run-id> | --agent <agent-id> | --principal <principal-id>) [--through <line>] <dir>
 ```
 
 ```mermaid
@@ -74,22 +74,22 @@ line under the list's lock, waiting up to ten seconds; a
 plane takes no lock. A writer cuts a torn last line before it appends, and refuses a write past the bound rather than cut an unread
 line.
 
-`stops init` starts a list in an existing directory holding none. With
-`--carry` it copies the old list's unlifted stops, expired or not, and names every other finding of it as covered, judging the
-old list by `--carry-route` under the same route key and holding its lock
-until the new list is written, so the new list only adds. Only
-`--carry-route` may name `REPEATED_DENIAL` `1`, its stops judged as `2`, or the
-deadline or a retry rule at `1`, its stops kept only within what the route
-grants now, else the carry names the `stops lift` to run first. No writer appends either. A version `2` finding
-stops a lifted run again. A list a plane
-refuses at one line is carried up to that line, and `stops init` says what it
-left out, unless a stop or covered line follows it or the line is dated past
-the writer's clock. Point `react` at the new list: no plane reads the old
-one. `stops lift` signs a lift of one run through a line, by default the
-last complete one, and refuses a key that is not the route's lift key and a
-lift that ends no stop. `stops list` prints the
-header, each unlifted stop and whether it is active, the covered lines
-and lifts counted and the list's use of its bounds.
+`stops init` starts a list in an existing directory holding none. With `--carry`
+it copies the old list's unlifted stops, expired or not, and names every other
+finding of it as covered, judging the old list by `--carry-route` under the same
+route key and holding its lock until the new list is written, so the new list
+only adds. Only `--carry-route` may name `REPEATED_DENIAL` `1`, its stops judged
+as `2`, or the deadline or a retry rule at `1`, its stops kept only within what
+the route grants now, else the carry names the `stops lift` to run first. No
+writer appends either. A version `2` finding stops a lifted run again. A list a
+plane refuses at one line is carried up to that line, and `stops init` says what
+it left out, unless a stop or covered line follows it or the line is dated past
+the writer's clock. Point `react` at the new list: no plane reads the old one.
+`stops lift` signs a lift for one run, agent or principal through a line. It
+defaults to the last complete line, requires the route's lift key and refuses
+lifts that end no stop. `stops list` prints the header, each unlifted stop and
+whether it is active, the covered lines and lifts counted and the list's use of
+its bounds.
 
 ## What react writes
 
@@ -115,28 +115,32 @@ The operator runs `supervise` and `react` while the run is open.
 
 ## What a plane checks
 
-At start, a plane with `reaction.route` refuses to serve unless all four of
-`reaction.route`, `reaction.public_key`, `reaction.floor_dir` and
-`reaction.stops` are set, with `runs.dir`; the route verifies under the key
-`reaction.public_key` names; its tenant is the listener's; the route, lift, policy and freshness keys
-are four keys, compared as points up to their sign; the floor takes the route;
-and the first read of the list finds a state it can serve.
+At start, `reaction.route` requires `reaction.public_key`, `reaction.floor_dir`,
+`reaction.stops` and `runs.dir`. The route must verify under
+`reaction.public_key`, satisfy the floor and name the listener's tenant. The
+plane refuses routes for other projects, naming both project ids. Route, lift,
+policy and freshness keys must differ as points up to sign. The list's first
+read must find servable state. Outside `signed`, a plane with a `v1alpha1` route
+starts with every call blocked, stop state `unknown` and cause
+`another format version`. A `1.0` list under `v1alpha4` refuses the start,
+naming `stops init`.
 
-It reads the list every `reaction.poll_interval` into a snapshot. A read must extend the bytes it accepted before, with the
-same header; a list that is missing, a link, owned by another account,
-writable by the group or others, too large, refused by the judge, shrunk or
-rewritten, and a snapshot older than three intervals, are an unknown state.
+The plane snapshots the list every `reaction.poll_interval`. Reads must preserve
+the accepted prefix and header. The state becomes unknown if the list is
+missing, a link, owned by another account, group- or world-writable, oversized,
+rejected by the judge, shortened or rewritten. Snapshots older than three
+intervals leave it unknown.
 
-Each call takes the stop snapshot with the pause snapshot, before its clock,
-and again after an external decision point's answer and before each step that
-cannot be undone. An active stop whose run and tenant are the call's opened
-run, as its token resolved, blocks it. A stop is active until a lift ends it,
-or until the call's clock, usable and not behind the floor, reaches its
-`expires_at`; a clock the plane cannot trust keeps it active. The tool
-listing and another run's calls, a stopped run's parent and children
-included, are not stopped. A stopped retry of a held request consumes nothing,
-and the hold resumes after the stop ends; a stop read after the approval was
-consumed closes the held trail and spends the approval.
+Each call snapshots stops and pauses before reading its clock, after an external
+decision point answers and before each irreversible step. An active stop blocks
+calls in its tenant and project if the subject matches. Run stops match the
+opened run resolved from the call's token. Agent and principal stops match the
+plane's configured agent and principal, respectively. A stop ends with a valid
+lift or when a usable call clock at or above the floor reaches `expires_at`. An
+untrusted clock keeps it active. Stops spare tool listings. Run stops spare
+calls in other runs, including parents and children. Retrying a stopped held
+request consumes nothing. The hold resumes when the stop ends. Reading a stop
+after approval consumption closes the held trail and spends the approval.
 
 | Code | Number | Verdict | When |
 | --- | --- | --- | --- |
@@ -144,11 +148,11 @@ consumed closes the held trail and spends the approval.
 | `AGENT_OR_PRINCIPAL_STOPPED` | 48 | `DENY` | a stop names the plane's agent or principal |
 | `STOP_STATE_UNAVAILABLE` | 46 | `INDETERMINATE` | every call, while the stop state is unknown |
 
-Each applies in every mode and to every effect class, before an external
-decision point is asked, in the plane's cause order: `PAUSED`,
-`RUN_STOPPED`, `AGENT_OR_PRINCIPAL_STOPPED`, `EXECUTED_ARGS_MISMATCH`, `LOCKDOWN`,
+Each verdict applies in every mode and effect class before an external decision
+point is asked. Cause order is `PAUSED`, `RUN_STOPPED`,
+`AGENT_OR_PRINCIPAL_STOPPED`, `EXECUTED_ARGS_MISMATCH`, `LOCKDOWN`,
 `PAUSE_STATE_UNAVAILABLE`, `STOP_STATE_UNAVAILABLE`, `EVIDENCE_UNAVAILABLE`,
-`ACTION_UNCLASSIFIED`. A decision names no stop.
+`ACTION_UNCLASSIFIED`. Decisions identify no stop.
 
 ## What reports it
 

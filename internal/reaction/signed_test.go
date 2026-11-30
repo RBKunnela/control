@@ -109,21 +109,26 @@ func TestAV1alpha3RouteNoVoucherTookJudgesNoListAsClear(t *testing.T) {
 func TestASignedListIsRefusedAndNeverReadAsNoStops(t *testing.T) {
 	r := vouchedRoute(t, newVoucher())
 	header, head := signedHeaderLine(t, r, headerOpts{})
-	oneZeroHeader, err := reaction.HeaderFor(r, "lst-1").Marshal()
+	keyHeader, err := reaction.HeaderFor(r, "lst-1").Marshal()
 	if err != nil {
 		t.Fatalf("Marshal: %v", err)
 	}
 	otherFile, _ := signedHeaderLine(t, r, headerOpts{file: "/other/stops/stops.jsonl"})
 	otherProject, _ := signedHeaderLine(t, r, headerOpts{project: "other"})
 	stranger, _ := signedHeaderLine(t, r, headerOpts{key: strangerKey()})
-	oneZeroStop, err := reaction.Stop{
-		EntryID: reaction.EntryID("f-1"), TenantID: sTenant, RunID: "run-1", FindingID: "f-1", ProcedureID: "refund",
+	keyStop, err := reaction.Stop{
+		EntryID: reaction.EntryID("f-1"), TenantID: sTenant, ProjectID: sProject, Scope: reaction.ScopeRun, Subject: "run-1",
+		RunID: "run-1", FindingID: "f-1", ProcedureID: "refund",
 		ProcedureVersion: "3", ProcedureDigest: procDigest, RuleID: "STEP_OUTSIDE_PROCEDURE", RuleVersion: "1",
 		CreatedAt: sCreated, ExpiresAt: sCreated.Add(30 * time.Minute),
-	}.Marshal()
+	}.MarshalFor(reaction.FormatV1Alpha4)
 	if err != nil {
 		t.Fatalf("Marshal: %v", err)
 	}
+	retiredStop := line4(t, map[string]any{"kind": "stop", "version": "1.0", "entry_id": reaction.EntryID("f-1"),
+		"tenant_id": sTenant, "run_id": "run-1", "finding_id": "f-1", "procedure_id": "refund", "procedure_version": "3",
+		"procedure_digest": procDigest, "rule_id": "STEP_OUTSIDE_PROCEDURE", "rule_version": "1",
+		"created_at": "2026-10-06T12:00:00Z", "expires_at": "2026-10-06T12:30:00Z"})
 	otherCovered, err := reaction.Covered{FindingID: "f-2", TenantID: sTenant, RunID: "run-1", ProjectID: "other",
 		Scope: reaction.ScopeRun, Subject: "run-1", CreatedAt: sCreated}.Marshal()
 	if err != nil {
@@ -135,12 +140,13 @@ func TestASignedListIsRefusedAndNeverReadAsNoStops(t *testing.T) {
 		want    error
 		cause   reaction.Cause
 	}{
-		{"a 1.0 header", joinLines(oneZeroHeader), reaction.ErrListVersion, reaction.CauseVersion},
+		{"a header the route key's list names", joinLines(keyHeader), reaction.ErrListVersion, reaction.CauseVersion},
 		{"a header for another plane's stop list", joinLines(otherFile), reaction.ErrOtherFile, reaction.CauseOtherPlane},
 		{"a header of another project", joinLines(otherProject), reaction.ErrHeaderOther, reaction.CauseOtherPlane},
 		{"a header no operator signed", joinLines(stranger), reaction.ErrHeaderUnsigned, reaction.CauseUnsigned},
 		{"a stop of another project", joinLines(header, signedStop(t, "other")), reaction.ErrClaimProject, reaction.CauseNotPermitted},
-		{"a 1.0 stop", joinLines(header, oneZeroStop), reaction.ErrListVersion, reaction.CauseVersion},
+		{"a 4.0 stop", joinLines(header, keyStop), reaction.ErrListVersion, reaction.CauseVersion},
+		{"a 1.0 stop", joinLines(header, []byte(retiredStop)), reaction.ErrListRetired, reaction.CauseVersion},
 		{"a covered line of another project", joinLines(header, otherCovered), reaction.ErrCoveredRun, reaction.CauseMalformed},
 		{"a lift no operator signed", joinLines(header, signedStop(t, sProject), signedLiftLine(t, head, sProject, strangerKey())),
 			reaction.ErrSignedLiftUnvouched, reaction.CauseLift},
@@ -207,20 +213,20 @@ func TestALiftForOneListHeadIsRefusedOnAnother(t *testing.T) {
 	}
 }
 
-func TestAVersionOneLiftIsRefusedInASignedList(t *testing.T) {
+func TestALiftKeysLiftIsRefusedInASignedList(t *testing.T) {
 	r := vouchedRoute(t, newVoucher())
 	header, _ := signedHeaderLine(t, r, headerOpts{})
-	body, err := reaction.Lift{Version: reaction.LiftVersion, ListID: "lst-1", RouteDigest: r.Digest(), RunID: "run-1", ThroughLine: 2}.Payload()
+	body, err := reaction.Lift{ListID: "lst-1", RouteDigest: r.Digest(), Scope: reaction.ScopeRun, Subject: "run-1", ThroughLine: 2}.Payload()
 	if err != nil {
 		t.Fatalf("Payload: %v", err)
 	}
 	env := envelopeOf(t, reaction.LiftPayloadType, body, operatorKey(), keyIDOf(operatorKey()))
-	line, err := reaction.LiftLine{RunID: "run-1", ThroughLine: 2, Envelope: env}.Marshal()
+	line, err := reaction.LiftLine{Scope: reaction.ScopeRun, Subject: "run-1", ThroughLine: 2, Envelope: env}.Marshal()
 	if err != nil {
 		t.Fatalf("Marshal: %v", err)
 	}
 	if _, err := reaction.Judge(r, reaction.Prefix{}, joinLines(header, signedStop(t, sProject), line), sNow, 0); !errors.Is(err, reaction.ErrListVersion) {
-		t.Fatalf("a 1.0 lift line in a 3.0 list: %v, want %v", err, reaction.ErrListVersion)
+		t.Fatalf("a 4.0 lift line in a 3.0 list: %v, want %v", err, reaction.ErrListVersion)
 	}
 }
 

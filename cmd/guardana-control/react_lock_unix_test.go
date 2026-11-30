@@ -171,14 +171,14 @@ func terminatedAtTheLock(t *testing.T, args []string) commandAnswer {
 }
 
 // fillList writes the list in the tree's stops directory out to its bound of
-// lines, every line after the header covering a run of another tenant.
+// lines, every line after the header a covered line of fillerRun.
 func fillList(t *testing.T, tr stopTree, now time.Time) {
 	t.Helper()
 	var b bytes.Buffer
 	b.Write(tr.listBytes(t))
 	for i := range reaction.MaxListLines - 1 {
-		line, err := reaction.Covered{FindingID: fid(100000 + i), TenantID: "acme", RunID: tr.alien,
-			CreatedAt: now.Add(-time.Minute).Truncate(time.Second)}.Marshal()
+		line, err := reaction.Covered{FindingID: fillerFinding(i), TenantID: "acme", ProjectID: "orders", Scope: reaction.ScopeRun,
+			Subject: fillerRun, RunID: fillerRun, CreatedAt: now.Add(-time.Minute).Truncate(time.Second)}.MarshalFor(reaction.FormatV1Alpha4)
 		if err != nil {
 			t.Fatal(err)
 		}

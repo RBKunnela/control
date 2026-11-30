@@ -21,6 +21,45 @@ verify one.
 
 ### Changed
 
+- **Breaking:** Outside `signed`, `reaction-route/v1alpha1` routes and `1.0`
+  stop lists are refused, naming `route sign` and `stops init`; nothing is
+  carried from them. A plane whose route is `v1alpha1` starts, serves stop
+  state `unknown` (cause `another format version`) and blocks every call
+  `STOP_STATE_UNAVAILABLE`. A plane over a `v1alpha4` route whose list is
+  still `1.0` refuses to start, naming `stops init`. Under `state restore`
+  (directory authority), a backup with a list under a `v1alpha1` route or
+  whose list is `1.0` is refused before the first write; a backup with no list
+  is restored, and the plane then starts with every call blocked if its route
+  is `v1alpha1`. Outside `signed`, the route is `reaction-route/v1alpha4`,
+  signed by the key at `reaction.public_key`. Its tenant must match the
+  listener's; a route of another project is refused, naming both project ids.
+  Under `signed`, `v1alpha3` stays and `v1alpha4` is refused. The `4.0` list
+  keeps the `1.0` header members and adds `project_id`, `scope` and `subject`
+  to `stop` and `covered` lines. A `lift` line names `scope`, `subject` and
+  `through_line` (no `run_id`) and holds a `reaction-lift/v1alpha4` envelope
+  signed by the route's lift key, with no `version` member in its body. To
+  upgrade a 0.19 plane outside `signed`: stop the plane; write a
+  `reaction-route/v1alpha4` document (add `project_id`, drop the route-wide
+  `scope`, set `serial` above the route floor, and give each rule
+  `"scope":"run"`, or `agent`/`principal` with `expires_seconds` for
+  `REPEATED_DENIAL` `2`); run
+  `guardana-control route sign --key <route key> --out <file> <doc>`; move the
+  old stop list aside and run
+  `guardana-control stops init --route <file> --public-key <file> <dir>`
+  without `--carry`; start the plane and run `react` again over the findings.
+  A stop lifted on the old list returns after `react` and must be lifted
+  again.
+- Outside `signed`, `react` writes `4.0` stop and covered lines naming the
+  finding's project, the rule's scope and the run's subject. A `4.0` list
+  accepts an `agent` or `principal` stop line only for `REPEATED_DENIAL` `2`.
+  Until per-caller principals land, an agent or principal stop matches the
+  plane's configured listener agent or principal in its project, blocking
+  every call until `expires_at` or a valid lift of that scope and subject
+  through its line (a run lift ends no agent stop). `stops lift --agent <id>`
+  and `--principal <id>` now work with `--public-key` as well as with
+  `--roster`, outputting `lift line <n> <scope> <subject> through line <m>`.
+- Outside `signed`, `doctor` fails its `reaction` check over a `v1alpha1`
+  route, saying `run starts on it with every call blocked`.
 - `trail segments <dir>` adds a third line with
   `kind=segments max_line_bytes=786432 segment_bytes=unknown max_bytes=unknown budget_refusals=unknown`.
   The byte bounds and budget refusal count are local to `collect`.

@@ -172,7 +172,9 @@ stops and leaves out their entries, which only <code>health.socket</code> lists
 <p>Amended by <a href="/docs/adr/0089-outside-signed-every-receiver-holds-its-input-to-the-planes-one-tenant-and-project">ADR-0089</a>:
 the route under <code>reaction.public_key</code> is <code>reaction-route/v1alpha4</code>, names the
 tenant, the project and a scope per rule, and takes a stop list at version
-<code>4.0</code>. The plane refuses <code>v1alpha1</code> routes and <code>1.0</code> lists.</p>
+<code>4.0</code>. Outside <code>signed</code>, the plane rejects a <code>v1alpha1</code> route (naming
+<code>route sign</code>) and starts with every call blocked, while it rejects a <code>1.0</code>
+list under a <code>v1alpha4</code> route (naming <code>stops init</code>) and refuses to start.</p>
 <h2 id="context">Context</h2>
 <p>ADR-0039 decided that a reaction turns a finding into a stop of one run's later
 calls, under a route signed with a key apart from the policy key, and that a

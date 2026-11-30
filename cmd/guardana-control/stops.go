@@ -32,13 +32,13 @@ const (
 const stopsLockWait = 10 * time.Second
 
 // routeFlags is the signed route every stops command and react judge by: a
-// v1alpha1 route under its route key, or a v1alpha3 route under the roster
+// v1alpha4 route under its route key, or a v1alpha3 route under the roster
 // verified under the trust root.
 type routeFlags struct{ route, publicKey, roster, rootKey string }
 
 func (r *routeFlags) declare(flags *flag.FlagSet) {
 	flags.StringVar(&r.route, "route", "", "the signed route file route sign wrote")
-	flags.StringVar(&r.publicKey, "public-key", "", "the public key file of the route key, for a v1alpha1 route")
+	flags.StringVar(&r.publicKey, "public-key", "", "the public key file of the route key, for a v1alpha4 route")
 	flags.StringVar(&r.roster, "roster", "", "the plane's trust.roster, for a v1alpha3 route an operator signed")
 	flags.StringVar(&r.rootKey, "root-key", "", "the plane's trust.root_public_key, which the roster has to verify under")
 }

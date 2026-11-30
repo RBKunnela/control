@@ -50,7 +50,9 @@ stops and leaves out their entries, which only `health.socket` lists
 Amended by [ADR-0089](0089-outside-signed-every-receiver-holds-its-input-to-the-planes-one-tenant-and-project.md):
 the route under `reaction.public_key` is `reaction-route/v1alpha4`, names the
 tenant, the project and a scope per rule, and takes a stop list at version
-`4.0`. The plane refuses `v1alpha1` routes and `1.0` lists.
+`4.0`. Outside `signed`, the plane rejects a `v1alpha1` route (naming
+`route sign`) and starts with every call blocked, while it rejects a `1.0`
+list under a `v1alpha4` route (naming `stops init`) and refuses to start.
 
 ## Context
 

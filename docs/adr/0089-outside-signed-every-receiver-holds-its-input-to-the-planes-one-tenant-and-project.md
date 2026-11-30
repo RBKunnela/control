@@ -12,6 +12,13 @@ on agent and principal scopes, which it opens outside `signed`.
 Amends [ADR-0019](0019-an-operator-can-pause-calls.md) on the unsigned pause
 file.
 
+Amended in implementation: the compatibility section says a `1.0` list leaves
+stop state unknown. With a `v1alpha4` route and a `1.0` list, the plane
+refuses to start, naming `stops init`, since it never starts on a list whose
+first read it cannot serve. Outside `signed`, a `v1alpha1` route starts the
+plane with every call blocked with `STOP_STATE_UNAVAILABLE`. Under `signed`, a
+`v1alpha1` route file is refused as a wrong kind and the plane does not start.
+
 ## Context
 
 Under `approvals.authority: signed` each file or answer a plane accepts is

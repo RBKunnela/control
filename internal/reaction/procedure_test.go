@@ -28,13 +28,13 @@ func TestARouteNamesAProcedureAsAFindingRecordDoes(t *testing.T) {
 		t.Fatalf("supervise spells a procedure digest %q; this test expects 64 hex digits and no prefix", d)
 	}
 	rule := `{"procedure_id":"` + p.ID() + `","version":"` + p.Version() + `","digest":"` + p.Digest() +
-		`","rule_id":"STEP_OUTSIDE_PROCEDURE","rule_version":"1"}`
+		`","rule_id":"STEP_OUTSIDE_PROCEDURE","rule_version":"1","scope":"run"}`
 	r, err := reaction.ParseRoute([]byte(routeWith("refunds", "acme", []string{rule})))
 	if err != nil {
 		t.Fatalf("ParseRoute of a rule naming the procedure's digest: %v", err)
 	}
 	claim := reaction.StopClaim{
-		TenantID: "acme", ProcedureID: p.ID(), ProcedureVersion: p.Version(), ProcedureDigest: p.Digest(),
+		TenantID: "acme", ProjectID: "orders", Scope: reaction.ScopeRun, ProcedureID: p.ID(), ProcedureVersion: p.Version(), ProcedureDigest: p.Digest(),
 		RuleID: "STEP_OUTSIDE_PROCEDURE", RuleVersion: "1", CreatedAt: created, ExpiresAt: created.Add(time.Hour),
 	}
 	if err := r.Permits(claim); err != nil {

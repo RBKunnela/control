@@ -157,14 +157,15 @@ func TestStopsLiftOfTheRunLeavesItsAgentStopped(t *testing.T) {
 	}
 }
 
-// TestAKeyedRouteLiftsRunsAlone: under a v1alpha1 route, whose stops are of
-// runs alone, stops lift refuses --agent and --principal.
-func TestAKeyedRouteLiftsRunsAlone(t *testing.T) {
+// TestAKeyedRouteTakesALiftOfAnAgentOrAPrincipal: under a v1alpha4 route
+// stops lift takes --agent and --principal, and refuses each here only for
+// naming no stop of the list.
+func TestAKeyedRouteTakesALiftOfAnAgentOrAPrincipal(t *testing.T) {
 	tr := newStopTree(t)
-	for _, flag := range []string{"--agent", "--principal"} {
-		args := append(append([]string{"stops", "lift"}, tr.routeArgs()...), "--key", tr.liftKey, flag, "agent-1", tr.stops)
-		if code, _, _ := invoke(t, args...); code != exitUsage {
-			t.Errorf("stops lift %s under a v1alpha1 route: %d, want %d", flag, code, exitUsage)
+	for _, c := range []struct{ flag, scope string }{{"--agent", "agent"}, {"--principal", "principal"}} {
+		args := append(append([]string{"stops", "lift"}, tr.routeArgs()...), "--key", tr.liftKey, c.flag, "agent-1", tr.stops)
+		if code, _, stderr := invoke(t, args...); code != exitFail || !strings.Contains(stderr, c.scope+" agent-1 has no stop") {
+			t.Errorf("stops lift %s under a v1alpha4 route: %d, %q; want %d naming no stop", c.flag, code, stderr, exitFail)
 		}
 	}
 }

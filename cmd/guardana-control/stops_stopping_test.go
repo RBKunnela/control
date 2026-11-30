@@ -65,9 +65,9 @@ func (tr stopTree) listUnder(t *testing.T, name string, route reaction.Route, ru
 		t.Fatal(err)
 	}
 	created := time.Now().UTC().Truncate(time.Second).Add(-time.Minute)
-	stop, err := reaction.Stop{EntryID: reaction.EntryID(fid(90)), TenantID: "acme", RunID: run, FindingID: fid(90),
-		ProcedureID: "refund", ProcedureVersion: "1", ProcedureDigest: stopProcDigest,
-		RuleID: outside, RuleVersion: "1", CreatedAt: created, ExpiresAt: created.Add(time.Hour)}.Marshal()
+	stop, err := reaction.Stop{EntryID: reaction.EntryID(fid(90)), TenantID: "acme", ProjectID: "orders", Scope: reaction.ScopeRun,
+		Subject: run, RunID: run, FindingID: fid(90), ProcedureID: "refund", ProcedureVersion: "1", ProcedureDigest: stopProcDigest,
+		RuleID: outside, RuleVersion: "1", CreatedAt: created, ExpiresAt: created.Add(time.Hour)}.MarshalFor(reaction.FormatV1Alpha4)
 	if err != nil {
 		t.Fatal(err)
 	}

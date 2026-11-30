@@ -85,10 +85,11 @@ func routeNaming(t *testing.T, rules ...reaction.StoppingRule) reaction.Route {
 	t.Helper()
 	docs := make([]string, len(rules))
 	for i, r := range rules {
-		docs[i] = fmt.Sprintf(`{"procedure_id":"refund","version":"3","digest":"%s","rule_id":%q,"rule_version":%q}`, procDigest, r.ID, r.Version)
+		docs[i] = fmt.Sprintf(`{"procedure_id":"refund","version":"3","digest":"%s","rule_id":%q,"rule_version":%q,"scope":"run"}`,
+			procDigest, r.ID, r.Version)
 	}
-	doc := withLift(`{"kind":"reaction-route/v1alpha1","route_id":"refunds","serial":7,"tenant_id":"acme",` +
-		`"scope":"run","lift_public_key":"LIFTKEY","rules":[` + strings.Join(docs, ",") + `]}`)
+	doc := withLift(`{"kind":"reaction-route/v1alpha4","route_id":"refunds","serial":7,"tenant_id":"acme",` +
+		`"project_id":"orders","lift_public_key":"LIFTKEY","rules":[` + strings.Join(docs, ",") + `]}`)
 	r, err := reaction.ParseRoute([]byte(doc))
 	if err != nil {
 		t.Fatalf("the case's route does not parse: %v", err)

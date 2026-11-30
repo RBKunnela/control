@@ -18,10 +18,10 @@ var superseded = []reaction.StoppingRule{{ID: "REPEATED_DENIAL", Version: "1"}}
 func denialRoute(t testing.TB, version string) reaction.Route {
 	t.Helper()
 	d := refundDigest(t)
-	r, err := reaction.ParseRoute([]byte(withLift(`{"kind":"reaction-route/v1alpha1","route_id":"refunds","serial":3,` +
-		`"tenant_id":"acme","scope":"run","lift_public_key":"LIFTKEY","rules":[` +
-		`{"procedure_id":"refund","version":"1","digest":"` + d + `","rule_id":"REPEATED_DENIAL","rule_version":"` + version + `","expires_seconds":600},` +
-		`{"procedure_id":"refund","version":"1","digest":"` + d + `","rule_id":"STEP_OUTSIDE_PROCEDURE","rule_version":"1"}]}`)))
+	r, err := reaction.ParseRoute([]byte(withLift(`{"kind":"reaction-route/v1alpha4","route_id":"refunds","serial":3,` +
+		`"tenant_id":"acme","project_id":"orders","lift_public_key":"LIFTKEY","rules":[` +
+		`{"procedure_id":"refund","version":"1","digest":"` + d + `","rule_id":"REPEATED_DENIAL","rule_version":"` + version + `","scope":"run","expires_seconds":600},` +
+		`{"procedure_id":"refund","version":"1","digest":"` + d + `","rule_id":"STEP_OUTSIDE_PROCEDURE","rule_version":"1","scope":"run"}]}`)))
 	if err != nil {
 		t.Fatalf("ParseRoute: %v", err)
 	}
@@ -82,7 +82,7 @@ func TestOnlyACarrySourceMayNameASupersededVersion(t *testing.T) {
 	}
 
 	b := newList(t, old)
-	b.add(denialStop(t, "f-1", "1", 10*time.Minute).Marshal())
+	b.add(denialStop(t, "f-1", "1", 10*time.Minute).MarshalFor(reaction.FormatV1Alpha4))
 	content := b.bytes()
 	if _, err := reaction.Judge(old, reaction.Prefix{}, content, clock0, poll); !errors.Is(err, reaction.ErrRouteRuleStops) {
 		t.Errorf("Judge under the old route: %v, want %v", err, reaction.ErrRouteRuleStops)
@@ -139,7 +139,7 @@ func TestACarrySourceNamingAnyOtherRuleIsRefused(t *testing.T) {
 func TestAListUnderTheCurrentVersionHoldsAStopOfTheSupersededOne(t *testing.T) {
 	current := denialRoute(t, "2")
 	b := newList(t, current)
-	b.add(denialStop(t, "f-1", "1", 10*time.Minute).Marshal())
+	b.add(denialStop(t, "f-1", "1", 10*time.Minute).MarshalFor(reaction.FormatV1Alpha4))
 	l, err := reaction.Judge(current, reaction.Prefix{}, b.bytes(), clock0, poll)
 	if err != nil || entryRuns(l.Entries()) != "run-1@2" {
 		t.Fatalf("a stop of version 1 under the route of version 2: %q, %v", entryRuns(l.Entries()), err)
@@ -164,7 +164,7 @@ func TestAListUnderTheCurrentVersionHoldsAStopOfTheSupersededOne(t *testing.T) {
 		"a lifetime past the rule's":           {current, denialStop(t, "f-2", "1", 10*time.Minute+time.Second)},
 	} {
 		b := newList(t, c.route)
-		b.add(c.stop.Marshal())
+		b.add(c.stop.MarshalFor(reaction.FormatV1Alpha4))
 		_, err := reaction.Judge(c.route, reaction.Prefix{}, b.bytes(), clock0, poll)
 		expectOnly(t, name, err, reaction.ErrStopRefused, judgeRefusals())
 	}

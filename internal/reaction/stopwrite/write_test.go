@@ -215,7 +215,7 @@ func TestATornTailIsRepairedByTheNextWriter(t *testing.T) {
 	}
 	whole := content(t, dir)
 	plane := planeOn(t, dir, r)
-	torn := must(t)(stopOf(t, "f-2", "run-2", clock0).Marshal())
+	torn := must(t)(stopOf(t, "f-2", "run-2", clock0).MarshalFor(reaction.FormatV1Alpha4))
 	torn = torn[:len(torn)-1]
 	setContent(t, dir, append(bytes.Clone(whole), torn...))
 	if s := plane.Poll(); s.State() != reaction.Stopped || stopsRun(s, "run-2", clock0) ||
@@ -232,7 +232,7 @@ func TestATornTailIsRepairedByTheNextWriter(t *testing.T) {
 	if err != nil || n != 3 {
 		t.Fatalf("AppendCovered over a torn tail = %d, %v; want line 3", n, err)
 	}
-	line := must(t)(coveredOf("f-3", "run-1", clock0).Marshal())
+	line := must(t)(coveredOf("f-3", "run-1", clock0).MarshalFor(reaction.FormatV1Alpha4))
 	want := append(append(bytes.Clone(whole), line...), '\n')
 	if got := content(t, dir); !bytes.Equal(got, want) {
 		t.Errorf("after the repair the list is %q, want %q", got, want)

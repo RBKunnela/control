@@ -49,7 +49,7 @@ Sources: `internal/trust/file.go`, `internal/policy/bundle/bundle.go`,
 | The freshness statement and the serial floor | the holder of a second key, the freshness key, with `policy renew` | a statement bound to the bundle's id, serial and digest, signed by the freshness key, which may not be the bundle's key; the floor keeps a bundle from going back | `experimental` | `internal/policy/statement.go`, `internal/policy/floor.go`, `internal/policystate/` |
 | The trust roster | the holder of the root key, with `operators roster sign` | a roster signed by the pinned root, of the configured id, unexpired, with a serial that only climbs; it names each operator's key and grants of tenant, project and level | `experimental` | `internal/trust/` |
 | Approval answers, pause files, run records, routes, stop list headers and lifts | roster operators, each with `--key` on its own command | under `approvals.authority: signed` only: the signer is a roster operator whose grant covers the act, the tenant and the project; a pause file, a route, a stop list header and a lift also name the plane's `plane_id` and the file the plane reads, an answer the held call, and a lift the list it was made against | `experimental` | `internal/gateway/authority.go`, `internal/pause/signedpause/`, `internal/runs/signedruns/`, `internal/reaction/` |
-| A `v1alpha1` route and its lifts | outside `signed`: the holder of the route key, with `route sign`, and the holder of the lift key the route names, with `stops lift` | the route verifies under `reaction.public_key` and names the listener's tenant, and no project; a lift verifies under the route's lift key; the route, lift, policy and freshness keys are four different keys | `experimental` | `internal/gatewayconfig/reaction.go`, `internal/reaction/route.go`, `internal/reaction/judge.go` |
+| A `v1alpha4` route and its lifts | outside `signed`: the holder of the route key, with `route sign`, and the holder of the lift key the route names, with `stops lift` | the route verifies under `reaction.public_key` and names the listener's tenant, the plane's project and a scope per rule; a lift verifies under the route's lift key; the route, lift, policy and freshness keys are four different keys | `experimental` | `internal/gatewayconfig/reaction.go`, `internal/reaction/route.go`, `internal/reaction/judge.go` |
 | Releases | the release workflow, from a tag on `main` | not a plane's check: `checksums.txt` is signed without a stored key, and each archive and the image carry a build provenance attestation, which a user verifies with the commands in [RELEASING.md](../../RELEASING.md) | `experimental` | `.goreleaser.yaml`, `.github/workflows/release.yml` |
 
 ## What a signature proves here
@@ -89,9 +89,10 @@ archive was built from.
   withhold a newer roster until the held one expires.
 - **The backup manifest.** Its hashes catch a corrupted backup, not a hostile
   writer of it ([back up and restore](../guides/back-up-and-restore-a-plane.md)).
-- **The lines `react` writes.** A stop line is signed by no operator. It
-  counts only where the route permits it: under a `v1alpha3` route a stop of
-  its project and scope, under a `v1alpha1` route a stop of its tenant.
+- **The lines `react` writes.** A stop line is signed by no operator. It counts
+  only where the route permits it: under a `v1alpha3` route a stop of its
+  project and scope, under a `v1alpha4` route a stop of its tenant, project and
+  scope.
 - **Answers, pauses and run records outside `signed`.** Under `directory` or
   `memory`, write access to where the plane reads them is the authority, and
   `approver_id` is a claim recorded as given.

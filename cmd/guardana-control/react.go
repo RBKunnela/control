@@ -265,7 +265,7 @@ func (r *reactor) lookupFacts(ctx context.Context, id string) (reaction.RunFacts
 func (r *reactor) claim(fr *findingv1alpha1.FindingRecord, run reaction.RunFacts, now time.Time) (reaction.StopClaim, bool) {
 	proc, f := fr.GetProcedure(), fr.GetFinding()
 	c := reaction.StopClaim{
-		TenantID: fr.GetTenantId(), ProjectID: projectOf(r.route, fr), ProcedureID: proc.GetProcedureId(), ProcedureVersion: proc.GetVersion(),
+		TenantID: fr.GetTenantId(), ProjectID: fr.GetProjectId(), ProcedureID: proc.GetProcedureId(), ProcedureVersion: proc.GetVersion(),
 		ProcedureDigest: proc.GetDigest(), RuleID: f.GetRuleId(), RuleVersion: f.GetRuleVersion(), CreatedAt: now,
 	}
 	for _, rule := range r.route.Rules() {
@@ -299,7 +299,7 @@ func (r *reactor) write(fr *findingv1alpha1.FindingRecord) error {
 		if !ok {
 			return reaction.Stop{}, errNotStopping
 		}
-		subject, err := subjectOf(r.route, c.Scope, run)
+		subject, err := reaction.SubjectOf(c.Scope, run)
 		if err != nil {
 			return reaction.Stop{}, fmt.Errorf("%w: %w", errUnbuilt, err)
 		}
@@ -348,27 +348,6 @@ func (r *reactor) write(fr *findingv1alpha1.FindingRecord) error {
 	r.written = append(r.written, fmt.Sprintf("stop line %d %srun %s finding %s rule %s expires_at %s",
 		n, whom, oneLine(runID), oneLine(id), oneLine(s.RuleID), policy.FormatIssuedAt(s.ExpiresAt)))
 	return nil
-}
-
-// projectOf is the project a stop of fr names under route: the finding's
-// under a v1alpha3 route, and none under a v1alpha1 route, whose lines name
-// no project. Under any other route the writer refuses the stop.
-func projectOf(route reaction.Route, fr *findingv1alpha1.FindingRecord) string {
-	if route.Format() != reaction.FormatV1Alpha3 {
-		return ""
-	}
-	return fr.GetProjectId()
-}
-
-// subjectOf is the subject a stop of scope names under route: the run's,
-// or its agent's or principal's, as the judged run record holds them, under
-// a v1alpha3 route, whose stops name a subject, and none under any other.
-// The finding is never asked: it carries no identity of its own.
-func subjectOf(route reaction.Route, scope string, run reaction.RunFacts) (string, error) {
-	if route.Format() != reaction.FormatV1Alpha3 {
-		return "", nil
-	}
-	return reaction.SubjectOf(scope, run)
 }
 
 // reactPlaneAccount is react's guard against running as the plane's account,

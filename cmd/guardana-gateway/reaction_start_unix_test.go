@@ -289,8 +289,8 @@ func TestARouteNamingARuleThatMayNotStopRefusesTheStart(t *testing.T) {
 }
 
 // TestAStopListThatCannotBeServedRefusesTheStart: a list that is not there,
-// and one whose header names another route, are refused at the first read,
-// and leave the route floor as it was.
+// one whose header names another route, and a 1.0 list, refused naming stops
+// init, are refused at the first read, and leave the route floor as it was.
 func TestAStopListThatCannotBeServedRefusesTheStart(t *testing.T) {
 	t.Run("missing", func(t *testing.T) {
 		tr := newTree(t)
@@ -312,6 +312,17 @@ func TestAStopListThatCannotBeServedRefusesTheStart(t *testing.T) {
 			t.Fatal(err)
 		}
 		refusesStart(t, tr, stoplist.ErrNotServable, "reaction.stops")
+		unraised(t, tr)
+	})
+	t.Run("a 1.0 list", func(t *testing.T) {
+		tr := newTree(t)
+		route := tr.withReaction(t)
+		header := `{"kind":"header","list_id":"lst-0123456789abcdef0123456789abcdef","route_digest":"` + route.Digest() +
+			`","route_id":"` + route.ID() + `","route_serial":1,"version":"1.0"}` + "\n"
+		if err := os.WriteFile(filepath.Join(tr.dir, "stops", stoplist.FileName), []byte(header), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		refusesStart(t, tr, stoplist.ErrNotServable, "stops init")
 		unraised(t, tr)
 	})
 }

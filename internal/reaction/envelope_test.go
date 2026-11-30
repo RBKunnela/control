@@ -88,7 +88,7 @@ func TestVerifyRouteRefuses(t *testing.T) {
 			e.Signatures[0].Signature[0] ^= 1
 		}), pubOf(routeKey()), reaction.ErrRouteSignature},
 		{"a signed body that is not canonical", signedBody(withLift(routeTemplate)), pubOf(routeKey()), reaction.ErrRouteNotCanonical},
-		{"a signed body that is no route", signedBody(`{"kind":"reaction-route/v1alpha1"}`), pubOf(routeKey()), reaction.ErrRouteMember},
+		{"a signed body that is no route", signedBody(`{"kind":"reaction-route/v1alpha4"}`), pubOf(routeKey()), reaction.ErrRouteMember},
 	} {
 		_, err := reaction.VerifyRoute(c.env, c.pub)
 		expectOnly(t, c.name, err, c.want, append(envelopeRefusals(), reaction.ErrRouteMember))

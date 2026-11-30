@@ -28,7 +28,7 @@ const (
 	ErrRouteTooLarge     Error = "reaction: the route is over its bound"
 	ErrRouteJSON         Error = "reaction: the route is not one strict JSON object"
 	ErrRouteRepeated     Error = "reaction: the route names a member twice"
-	ErrRouteKind         Error = "reaction: the route's kind is not " + RouteKind + ", " + SignedRouteKind + " or " + SignedRouteKindV3
+	ErrRouteKind         Error = "reaction: the route's kind is not " + RouteKind + ", " + SignedRouteKindV3 + " or " + SignedRouteKind
 	ErrRouteMember       Error = "reaction: the route holds a member its format does not have, or lacks one it requires"
 	ErrRouteValue        Error = "reaction: a route member holds a value of the wrong type, form or length"
 	ErrRouteSerial       Error = "reaction: the route's serial is not an integer from 1 to 2^53-1"
@@ -48,7 +48,6 @@ const (
 	ErrLiftKind         Error = "reaction: the lift's kind is not " + LiftKind
 	ErrLiftMember       Error = "reaction: the lift holds a member its format does not have, or lacks one it requires"
 	ErrLiftValue        Error = "reaction: a lift member holds a value of the wrong type, form or length"
-	ErrLiftVersion      Error = "reaction: the lift's version is not one this build reads"
 	ErrLiftLine         Error = "reaction: the lift's through_line is not an integer from 1 to 2^53-1"
 	ErrLiftNotCanonical Error = "reaction: the signed lift is not its own canonical form"
 )

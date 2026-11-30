@@ -340,7 +340,8 @@ func fillList(t *testing.T, path string, lines int) {
 	created := time.Now().UTC().Truncate(time.Second)
 	var b bytes.Buffer
 	for i := 1; i < lines; i++ {
-		raw, err := reaction.Covered{FindingID: fmt.Sprintf("f-%05d", i), TenantID: "acme", RunID: unheldRun, CreatedAt: created}.Marshal()
+		raw, err := reaction.Covered{FindingID: fmt.Sprintf("f-%05d", i), TenantID: "acme", ProjectID: runsProject,
+			Scope: reaction.ScopeRun, Subject: "r-f", RunID: "r-f", CreatedAt: created}.MarshalFor(reaction.FormatV1Alpha4)
 		if err != nil {
 			t.Fatal(err)
 		}

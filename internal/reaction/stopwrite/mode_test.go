@@ -22,7 +22,7 @@ func listMode(t *testing.T, dir string) os.FileMode {
 
 // TestANewListsModeFollowsItsRoute: a list started or carried under a
 // v1alpha3 route, which a plane on another account serves, is 0640; one
-// started or carried under a v1alpha1 route is 0600. A signed carry leaves
+// started or carried under a v1alpha4 route is 0600. A signed carry leaves
 // the list it carried from 0440, and an unsigned one leaves it as it was.
 func TestANewListsModeFollowsItsRoute(t *testing.T) {
 	signed := emptyDir(t)
@@ -49,8 +49,8 @@ func TestANewListsModeFollowsItsRoute(t *testing.T) {
 	}{
 		{"CarrySigned from a v1alpha3 route", signed, 0o440},
 		{"CarrySigned into a v1alpha3 route", carried, 0o640},
-		{"Carry from a v1alpha1 route", keyed, 0o600},
-		{"Carry into a v1alpha1 route", restored, 0o600},
+		{"Carry from a v1alpha4 route", keyed, 0o600},
+		{"Carry into a v1alpha4 route", restored, 0o600},
 	} {
 		if got := listMode(t, c.dir); got != c.want {
 			t.Errorf("%s left the list %04o, want %04o", c.name, got, c.want)

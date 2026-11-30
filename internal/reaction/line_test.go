@@ -17,18 +17,19 @@ const bareDigest = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789ab
 // The four lines as a writer spells them, written out by hand.
 const (
 	headerGolden = `{"kind":"header","list_id":"list-1","route_digest":"sha256:` + bareDigest +
-		`","route_id":"refunds","route_serial":3,"version":"1.0"}`
+		`","route_id":"refunds","route_serial":3,"version":"4.0"}`
 	stopGolden = `{"created_at":"2026-10-06T12:00:00Z","entry_id":"stp-18d65886e405ee7044097d29ec8a59c2",` +
 		`"expires_at":"2026-10-06T13:00:00Z","finding_id":"fnd-0001","kind":"stop","procedure_digest":"` + bareDigest +
-		`","procedure_id":"refund","procedure_version":"1","rule_id":"STEP_OUTSIDE_PROCEDURE","rule_version":"1",` +
-		`"run_id":"run-a","tenant_id":"acme","version":"1.0"}`
-	coveredGolden = `{"created_at":"2026-10-06T12:05:00Z","finding_id":"fnd-0002","kind":"covered","run_id":"run-a",` +
-		`"tenant_id":"acme","version":"1.0"}`
+		`","procedure_id":"refund","procedure_version":"1","project_id":"orders","rule_id":"STEP_OUTSIDE_PROCEDURE","rule_version":"1",` +
+		`"run_id":"run-a","scope":"run","subject":"run-a","tenant_id":"acme","version":"4.0"}`
+	coveredGolden = `{"created_at":"2026-10-06T12:05:00Z","finding_id":"fnd-0002","kind":"covered","project_id":"orders",` +
+		`"run_id":"run-a","scope":"agent","subject":"agent-7","tenant_id":"acme","version":"4.0"}`
 )
 
 func goldenStop() reaction.Stop {
 	return reaction.Stop{
-		EntryID: "stp-18d65886e405ee7044097d29ec8a59c2", TenantID: "acme", RunID: "run-a", FindingID: "fnd-0001",
+		EntryID: "stp-18d65886e405ee7044097d29ec8a59c2", TenantID: "acme", ProjectID: "orders", Scope: "run", Subject: "run-a",
+		RunID: "run-a", FindingID: "fnd-0001",
 		ProcedureID: "refund", ProcedureVersion: "1", ProcedureDigest: bareDigest,
 		RuleID: "STEP_OUTSIDE_PROCEDURE", RuleVersion: "1",
 		CreatedAt: time.Date(2026, 10, 6, 12, 0, 0, 0, time.UTC), ExpiresAt: time.Date(2026, 10, 6, 13, 0, 0, 0, time.UTC),
@@ -50,15 +51,16 @@ func TestEntryIDIsTheFindingsUnderItsOwnDomain(t *testing.T) {
 
 func TestLinesMarshalAsWritten(t *testing.T) {
 	h := reaction.Header{ListID: "list-1", RouteID: "refunds", RouteSerial: 3, RouteDigest: "sha256:" + bareDigest}
-	c := reaction.Covered{FindingID: "fnd-0002", TenantID: "acme", RunID: "run-a", CreatedAt: time.Date(2026, 10, 6, 12, 5, 0, 0, time.UTC)}
+	c := reaction.Covered{FindingID: "fnd-0002", TenantID: "acme", ProjectID: "orders", Scope: "agent", Subject: "agent-7",
+		RunID: "run-a", CreatedAt: time.Date(2026, 10, 6, 12, 5, 0, 0, time.UTC)}
 	for _, tc := range []struct {
 		name string
 		got  func() ([]byte, error)
 		want string
 	}{
 		{"header", h.Marshal, headerGolden},
-		{"stop", goldenStop().Marshal, stopGolden},
-		{"covered", c.Marshal, coveredGolden},
+		{"stop", func() ([]byte, error) { return goldenStop().MarshalFor(reaction.FormatV1Alpha4) }, stopGolden},
+		{"covered", func() ([]byte, error) { return c.MarshalFor(reaction.FormatV1Alpha4) }, coveredGolden},
 	} {
 		got, err := tc.got()
 		if err != nil || string(got) != tc.want {
@@ -82,11 +84,11 @@ func TestLiftLineCarriesItsEnvelope(t *testing.T) {
 	}
 	checkLiftShape(t, raw)
 	l, err := reaction.ParseLine(raw)
-	if err != nil || l.Kind != reaction.KindLift || l.Lift.RunID != "run-a" || l.Lift.ThroughLine != 4 {
+	if err != nil || l.Kind != reaction.KindLift || l.Lift.Subject != "run-a" || l.Lift.Scope != "run" || l.Lift.ThroughLine != 4 {
 		t.Fatalf("ParseLine = %+v, %v", l, err)
 	}
 	signed, err := reaction.VerifyLift(l.Lift.Envelope, pubOf(liftKey()))
-	if err != nil || signed.RunID != "run-a" || signed.ThroughLine != 4 {
+	if err != nil || signed.Subject != "run-a" || signed.ThroughLine != 4 {
 		t.Fatalf("the carried lift: %+v, %v", signed, err)
 	}
 }
@@ -107,7 +109,7 @@ func checkLiftShape(t *testing.T, raw []byte) {
 	if err := json.Unmarshal(raw, &shape); err != nil {
 		t.Fatalf("not JSON: %v", err)
 	}
-	if shape.Kind != "lift" || shape.Version != "1.0" || shape.Through != 4 ||
+	if shape.Kind != "lift" || shape.Version != "4.0" || shape.Through != 4 ||
 		shape.Envelope.PayloadType != "application/vnd.agent-reaction-lift+json" ||
 		len(shape.Envelope.Signatures) != 1 || shape.Envelope.Signatures[0].KeyID != keyIDOf(liftKey()) {
 		t.Fatalf("lift line %s", raw)
@@ -121,7 +123,7 @@ func lineRefusals() []error {
 	return []error{
 		reaction.ErrLineTooLong, reaction.ErrLineJSON, reaction.ErrLineRepeat, reaction.ErrLineKind,
 		reaction.ErrLineMember, reaction.ErrLineVersion, reaction.ErrLineValue, reaction.ErrLineTime, reaction.ErrEntryID,
-		reaction.ErrLineCanonical,
+		reaction.ErrLineCanonical, reaction.ErrListRetired,
 	}
 }
 
@@ -138,13 +140,22 @@ func TestParseLineRefusesEachKindMalformed(t *testing.T) {
 		{"no kind", r(headerGolden, `"kind":"header",`, ``, 1), reaction.ErrLineKind},
 		{"an unknown kind", r(headerGolden, `"kind":"header"`, `"kind":"pause"`, 1), reaction.ErrLineKind},
 		{"a kind in capitals", r(headerGolden, `"kind":"header"`, `"kind":"HEADER"`, 1), reaction.ErrLineKind},
-		{"version 4.0", r(headerGolden, `"1.0"`, `"4.0"`, 1), reaction.ErrLineVersion},
-		{"version 1.1", r(headerGolden, `"1.0"`, `"1.1"`, 1), reaction.ErrLineVersion},
-		{"version 1", r(headerGolden, `"1.0"`, `"1"`, 1), reaction.ErrLineVersion},
-		{"version 01.0", r(headerGolden, `"1.0"`, `"01.0"`, 1), reaction.ErrLineVersion},
-		{"a stop of version 1.1", r(stopGolden, `"version":"1.0"`, `"version":"1.1"`, 1), reaction.ErrLineVersion},
-		{"version as a number", r(headerGolden, `"1.0"`, `1.0`, 1), reaction.ErrLineVersion},
-		{"no version", r(headerGolden, `,"version":"1.0"`, ``, 1), reaction.ErrLineMember},
+		{"version 5.0", r(headerGolden, `"4.0"`, `"5.0"`, 1), reaction.ErrLineVersion},
+		{"version 1.0, which is retired", r(headerGolden, `"4.0"`, `"1.0"`, 1), reaction.ErrListRetired},
+		{"a stop of version 1.0", r(stopGolden, `"version":"4.0"`, `"version":"1.0"`, 1), reaction.ErrListRetired},
+		{"version 4.1", r(headerGolden, `"4.0"`, `"4.1"`, 1), reaction.ErrLineVersion},
+		{"version 4", r(headerGolden, `"4.0"`, `"4"`, 1), reaction.ErrLineVersion},
+		{"version 04.0", r(headerGolden, `"4.0"`, `"04.0"`, 1), reaction.ErrLineVersion},
+		{"a stop of version 4.1", r(stopGolden, `"version":"4.0"`, `"version":"4.1"`, 1), reaction.ErrLineVersion},
+		{"version as a number", r(headerGolden, `"4.0"`, `4.0`, 1), reaction.ErrLineVersion},
+		{"no version", r(headerGolden, `,"version":"4.0"`, ``, 1), reaction.ErrLineMember},
+		{"stop: no project", r(stopGolden, `"project_id":"orders",`, ``, 1), reaction.ErrLineMember},
+		{"stop: no subject", r(stopGolden, `"subject":"run-a",`, ``, 1), reaction.ErrLineMember},
+		{"stop: an empty project", r(stopGolden, `"orders"`, `""`, 1), reaction.ErrLineValue},
+		{"stop: a tenant scope", r(stopGolden, `"scope":"run"`, `"scope":"tenant"`, 1), reaction.ErrLineValue},
+		{"stop: a run subject that is not its run", r(stopGolden, `"subject":"run-a"`, `"subject":"run-b"`, 1), reaction.ErrLineValue},
+		{"covered: no subject", r(coveredGolden, `"subject":"agent-7",`, ``, 1), reaction.ErrLineMember},
+		{"covered: an agent subject of 257 bytes", r(coveredGolden, `"agent-7"`, `"`+strings.Repeat("a", 257)+`"`, 1), reaction.ErrLineValue},
 		{"header: an unknown member", r(headerGolden, `"kind"`, `"extra":1,"kind"`, 1), reaction.ErrLineMember},
 		{"header: no list id", r(headerGolden, `"list_id":"list-1",`, ``, 1), reaction.ErrLineMember},
 		{"header: an empty list id", r(headerGolden, `"list-1"`, `""`, 1), reaction.ErrLineValue},
@@ -196,7 +207,9 @@ func liftLineRefusals(t *testing.T) []struct {
 		want       error
 	}{
 		{"lift: no envelope", r(lift, lift[strings.Index(lift, `"envelope"`):strings.Index(lift, `"kind"`)], ``, 1), reaction.ErrLineMember},
-		{"lift: an envelope as a string", `{"envelope":"e","kind":"lift","run_id":"run-a","through_line":4,"version":"1.0"}`, reaction.ErrLineValue},
+		{"lift: an envelope as a string", `{"envelope":"e","kind":"lift","scope":"run","subject":"run-a","through_line":4,"version":"4.0"}`, reaction.ErrLineValue},
+		{"lift: a run beside its scope", r(lift, `"scope":"run"`, `"run_id":"run-a","scope":"run"`, 1), reaction.ErrLineMember},
+		{"lift: no subject", r(lift, `,"subject":"run-a"`, ``, 1), reaction.ErrLineMember},
 		{"lift: an envelope with a member DSSE lacks", r(lift, `"envelope":{`, `"envelope":{"extra":1,`, 1), reaction.ErrLineValue},
 		{"lift: a payload not base64", r(lift, `"payload":"`, `"payload":"*`, 1), reaction.ErrLineValue},
 		{"lift: through_line 0", r(lift, `"through_line":4`, `"through_line":0`, 1), reaction.ErrLineValue},

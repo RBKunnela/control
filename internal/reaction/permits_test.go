@@ -14,7 +14,7 @@ var created = time.Date(2026, 10, 6, 12, 0, 0, 0, time.UTC)
 // a lifetime of an hour, lasting span.
 func claimOf(span time.Duration) reaction.StopClaim {
 	return reaction.StopClaim{
-		TenantID: "acme", ProcedureID: "refund", ProcedureVersion: "3", ProcedureDigest: procDigest,
+		TenantID: "acme", ProjectID: "orders", Scope: reaction.ScopeRun, ProcedureID: "refund", ProcedureVersion: "3", ProcedureDigest: procDigest,
 		RuleID: "STEP_OUTSIDE_PROCEDURE", RuleVersion: "1", CreatedAt: created, ExpiresAt: created.Add(span),
 	}
 }

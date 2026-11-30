@@ -141,6 +141,12 @@ Amends <a href="/docs/adr/0083-a-finding-may-stop-an-agent-or-a-principal">ADR-0
 on agent and principal scopes, which it opens outside <code>signed</code>.
 Amends <a href="/docs/adr/0019-an-operator-can-pause-calls">ADR-0019</a> on the unsigned pause
 file.</p>
+<p>Amended in implementation: the compatibility section says a <code>1.0</code> list leaves
+stop state unknown. With a <code>v1alpha4</code> route and a <code>1.0</code> list, the plane
+refuses to start, naming <code>stops init</code>, since it never starts on a list whose
+first read it cannot serve. Outside <code>signed</code>, a <code>v1alpha1</code> route starts the
+plane with every call blocked with <code>STOP_STATE_UNAVAILABLE</code>. Under <code>signed</code>, a
+<code>v1alpha1</code> route file is refused as a wrong kind and the plane does not start.</p>
 <h2 id="context">Context</h2>
 <p>Under <code>approvals.authority: signed</code> each file or answer a plane accepts is
 held to the plane's tenant and project (contracts.md &quot;Signed files and their

@@ -192,10 +192,10 @@ func TestReactRefusesARouteNamingARuleThatMayNotStop(t *testing.T) {
 	lift := base64.StdEncoding.EncodeToString(seeded(0x4c).Public().(ed25519.PublicKey))
 	rule := func(id, version string) string {
 		return `{"procedure_id":"refund","version":"1","digest":"` + stopProcDigest + `","rule_id":"` + id +
-			`","rule_version":"` + version + `"}`
+			`","rule_version":"` + version + `","scope":"run"}`
 	}
 	doc := func(rules ...string) string {
-		return `{"kind":"reaction-route/v1alpha1","route_id":"direct","serial":1,"tenant_id":"acme","scope":"run",` +
+		return `{"kind":"reaction-route/v1alpha4","route_id":"direct","serial":1,"tenant_id":"acme","project_id":"orders",` +
 			`"lift_public_key":"` + lift + `","rules":[` + strings.Join(rules, ",") + `]}`
 	}
 	setUp := func(name, body string) reactArgs {

@@ -28,6 +28,9 @@ func FuzzParseRoute(f *testing.F) {
 	f.Add([]byte(strings.Replace(doc, `"scope": "run"`, `"scope": "agent"`, 1)))
 	f.Add([]byte(strings.Replace(doc, `3600`, `2592001`, 1)))
 	f.Add([]byte(strings.Replace(doc, `"refunds"`, `"ref\ud800unds"`, 1)))
+	f.Add([]byte(retiredRouteDoc()))
+	f.Add([]byte(route4Doc("acme", "orders", `{"procedure_id":"refund","version":"1","digest":"`+procDigest+
+		`","rule_id":"REPEATED_DENIAL","rule_version":"2","scope":"agent","expires_seconds":3600}`)))
 	signed := routeEnvelope(f, sProject, sRouteFile, operatorKey()).Payload
 	f.Add(signed)
 	f.Add(editedBody(f, signed, map[string]any{"kind": reaction.SignedRouteKind, "plane_id": nil}))
@@ -94,7 +97,7 @@ func checkSignedAndPermits(t *testing.T, r reaction.Route) {
 	}
 	for _, rule := range r.Rules() {
 		claim := reaction.StopClaim{
-			TenantID: r.TenantID(), ProcedureID: rule.ProcedureID, ProcedureVersion: rule.ProcedureVersion,
+			TenantID: r.TenantID(), ProjectID: r.ProjectID(), Scope: rule.Scope, ProcedureID: rule.ProcedureID, ProcedureVersion: rule.ProcedureVersion,
 			ProcedureDigest: rule.ProcedureDigest, RuleID: rule.RuleID, RuleVersion: rule.RuleVersion,
 			CreatedAt: created, ExpiresAt: created.Add(reaction.MinLifetime),
 		}
@@ -110,8 +113,11 @@ func checkSignedAndPermits(t *testing.T, r reaction.Route) {
 func FuzzVerifyLift(f *testing.F) {
 	f.Add([]byte(liftCanonical))
 	f.Add([]byte(strings.Replace(liftCanonical, `"through_line":12`, `"through_line":9007199254740991`, 1)))
-	f.Add([]byte(strings.Replace(liftCanonical, `"1.0"`, `"1.7"`, 1)))
-	f.Add([]byte(strings.Replace(liftCanonical, `,"version"`, `, "version"`, 1)))
+	f.Add([]byte(strings.Replace(liftCanonical, `"scope":"agent"`, `"scope":"principal"`, 1)))
+	f.Add([]byte(strings.Replace(liftCanonical, `"scope":"agent","subject":"`+agentID+`"`, `"scope":"run","subject":"`+runID+`"`, 1)))
+	f.Add([]byte(strings.Replace(liftCanonical, `,"through_line"`, `, "through_line"`, 1)))
+	f.Add([]byte(`{"kind":"reaction-lift/v1alpha1","list_id":"list-1","route_digest":"` + docDigest + `","run_id":"` + runID +
+		`","through_line":12,"version":"1.0"}`))
 	f.Add([]byte(`{}`))
 	key := liftKey()
 	f.Fuzz(func(t *testing.T, body []byte) {

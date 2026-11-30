@@ -20,7 +20,7 @@ func v2ListOf(t *testing.T, dir string, r reaction.Route, serial int64, stop rea
 	noErr(t, err)
 	header, err := reaction.SignedHeaderLine(envelopeBy(t, operatorKey(), reaction.SignedHeaderPayloadType, body))
 	noErr(t, err)
-	stop.ProjectID, stop.Scope = "shop", reaction.ScopeRun
+	stop.ProjectID, stop.Scope, stop.Subject = "shop", reaction.ScopeRun, ""
 	line, err := stop.Marshal()
 	noErr(t, err)
 	appendRaw(t, dir, header)

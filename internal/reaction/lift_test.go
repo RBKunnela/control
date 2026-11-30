@@ -9,15 +9,18 @@ import (
 	"github.com/guardana/control/internal/reaction"
 )
 
-const runID = "run-0123456789abcdef0123456789abcdef"
+const (
+	runID   = "run-0123456789abcdef0123456789abcdef"
+	agentID = "agent-0123456789abcdef"
+)
 
 func validLift() reaction.Lift {
-	return reaction.Lift{Version: "1.0", ListID: "list-1", RouteDigest: docDigest, RunID: runID, ThroughLine: 12}
+	return reaction.Lift{ListID: "list-1", RouteDigest: docDigest, Scope: "agent", Subject: agentID, ThroughLine: 12}
 }
 
 // liftCanonical is validLift's payload, written out by hand.
-const liftCanonical = `{"kind":"reaction-lift/v1alpha1","list_id":"list-1","route_digest":"` + docDigest +
-	`","run_id":"` + runID + `","through_line":12,"version":"1.0"}`
+const liftCanonical = `{"kind":"reaction-lift/v1alpha4","list_id":"list-1","route_digest":"` + docDigest +
+	`","scope":"agent","subject":"` + agentID + `","through_line":12}`
 
 func TestLiftPayloadIsCanonical(t *testing.T) {
 	body, err := validLift().Payload()
@@ -70,28 +73,30 @@ func TestVerifyLiftRefuses(t *testing.T) {
 	}{
 		{"an array", `[]`, reaction.ErrLiftJSON},
 		{"a member twice", edit(`"through_line":12`, `"through_line":12,"through_line":12`), reaction.ErrLiftRepeated},
-		{"another kind", edit(`reaction-lift/v1alpha1`, `reaction-route/v1alpha1`), reaction.ErrLiftKind},
+		{"another kind", edit(`reaction-lift/v1alpha4`, `reaction-route/v1alpha4`), reaction.ErrLiftKind},
+		{"the v1alpha1 kind", edit(`reaction-lift/v1alpha4`, `reaction-lift/v1alpha1`), reaction.ErrLiftKind},
 		{"an unknown member", edit(`"through_line":12`, `"through_line":12,"x":1`), reaction.ErrLiftMember},
-		{"no run", edit(`"run_id":"`+runID+`",`, ``), reaction.ErrLiftMember},
-		{"version 2.0", edit(`"1.0"`, `"2.0"`), reaction.ErrLiftVersion},
-		{"version 1", edit(`"1.0"`, `"1"`), reaction.ErrLiftVersion},
-		{"version 1.00", edit(`"1.0"`, `"1.00"`), reaction.ErrLiftVersion},
-		{"version 1.01", edit(`"1.0"`, `"1.01"`), reaction.ErrLiftVersion},
-		{"version 1.1", edit(`"1.0"`, `"1.1"`), reaction.ErrLiftVersion},
-		{"a version that is a number", edit(`"1.0"`, `1`), reaction.ErrLiftVersion},
+		{"a version, as a v1alpha1 lift named", edit(`"through_line":12`, `"through_line":12,"version":"1.0"`), reaction.ErrLiftMember},
+		{"a run in place of the subject", edit(`"subject":"`+agentID+`"`, `"run_id":"`+agentID+`"`), reaction.ErrLiftMember},
+		{"no subject", edit(`"subject":"`+agentID+`",`, ``), reaction.ErrLiftMember},
+		{"no scope", edit(`"scope":"agent",`, ``), reaction.ErrLiftMember},
+		{"a tenant scope", edit(`"scope":"agent"`, `"scope":"tenant"`), reaction.ErrLiftValue},
+		{"an empty scope", edit(`"scope":"agent"`, `"scope":""`), reaction.ErrLiftValue},
+		{"a scope in capitals", edit(`"scope":"agent"`, `"scope":"AGENT"`), reaction.ErrLiftValue},
 		{"an empty list id", edit(`"list-1"`, `""`), reaction.ErrLiftValue},
 		{"a list id with a line break", edit(`"list-1"`, `"list\n1"`), reaction.ErrLiftValue},
 		{"a route digest with no algorithm prefix", edit(docDigest, procDigest), reaction.ErrLiftValue},
 		{"a route digest in capitals", edit(docDigest, strings.ToUpper(docDigest)), reaction.ErrLiftValue},
-		{"an empty run", edit(`"`+runID+`"`, `""`), reaction.ErrLiftValue},
+		{"an empty subject", edit(`"`+agentID+`"`, `""`), reaction.ErrLiftValue},
+		{"a subject with a line break", edit(`"`+agentID+`"`, `"agent\n7"`), reaction.ErrLiftValue},
 		{"through line 0", edit(`"through_line":12`, `"through_line":0`), reaction.ErrLiftLine},
 		{"a negative through line", edit(`"through_line":12`, `"through_line":-12`), reaction.ErrLiftLine},
 		{"through line 2^53", edit(`"through_line":12`, `"through_line":9007199254740992`), reaction.ErrLiftLine},
 		{"a through line with a fraction", edit(`"through_line":12`, `"through_line":12.0`), reaction.ErrLiftLine},
 		{"a through line as a string", edit(`"through_line":12`, `"through_line":"12"`), reaction.ErrLiftLine},
-		{"members out of order", `{"list_id":"list-1","kind":"reaction-lift/v1alpha1","route_digest":"` + docDigest +
-			`","run_id":"` + runID + `","through_line":12,"version":"1.0"}`, reaction.ErrLiftNotCanonical},
-		{"white space", edit(`,"version"`, `, "version"`), reaction.ErrLiftNotCanonical},
+		{"members out of order", `{"list_id":"list-1","kind":"reaction-lift/v1alpha4","route_digest":"` + docDigest +
+			`","scope":"agent","subject":"` + agentID + `","through_line":12}`, reaction.ErrLiftNotCanonical},
+		{"white space", edit(`,"through_line"`, `, "through_line"`), reaction.ErrLiftNotCanonical},
 		{"an unpaired surrogate", edit(`"list-1"`, `"list\ud8001"`), reaction.ErrLiftJSON},
 	} {
 		_, err := reaction.VerifyLift(liftSigned(t, c.body), pubOf(liftKey()))
@@ -106,12 +111,12 @@ func TestLiftBounds(t *testing.T) {
 		at   int
 	}{
 		{"list_id", func(n int) reaction.Lift { l := validLift(); l.ListID = strings.Repeat("l", n); return l }, 128},
-		{"run_id", func(n int) reaction.Lift { l := validLift(); l.RunID = strings.Repeat("r", n); return l }, 64},
+		{"an agent subject", func(n int) reaction.Lift { l := validLift(); l.Subject = strings.Repeat("a", n); return l }, 256},
 	} {
 		if _, err := c.with(c.at).Payload(); err != nil {
 			t.Errorf("%s of %d bytes: %v", c.name, c.at, err)
 		}
-		body := strings.Replace(liftCanonical, map[string]string{"list_id": `"list-1"`, "run_id": `"` + runID + `"`}[c.name],
+		body := strings.Replace(liftCanonical, map[string]string{"list_id": `"list-1"`, "an agent subject": `"` + agentID + `"`}[c.name],
 			`"`+strings.Repeat("x", c.at+1)+`"`, 1)
 		_, err := reaction.VerifyLift(liftSigned(t, body), pubOf(liftKey()))
 		expectOnly(t, c.name+" one byte over", err, reaction.ErrLiftValue, liftRefusals())
@@ -145,7 +150,9 @@ func TestPayloadRefusesALiftNoReaderTakes(t *testing.T) {
 		edit func(*reaction.Lift)
 	}{
 		{"the zero lift", func(l *reaction.Lift) { *l = reaction.Lift{} }},
-		{"no version", func(l *reaction.Lift) { l.Version = "" }},
+		{"no scope", func(l *reaction.Lift) { l.Scope = "" }},
+		{"no subject", func(l *reaction.Lift) { l.Subject = "" }},
+		{"a run subject over a run id's bound", func(l *reaction.Lift) { l.Scope, l.Subject = "run", strings.Repeat("r", 65) }},
 		{"through line 0", func(l *reaction.Lift) { l.ThroughLine = 0 }},
 		{"through line 2^53", func(l *reaction.Lift) { l.ThroughLine = 1 << 53 }},
 		{"invalid UTF-8 in the list id", func(l *reaction.Lift) { l.ListID = "list\xff" }},

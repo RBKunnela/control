@@ -48,13 +48,14 @@ func refundDigest(t testing.TB) string {
 	return refundOnce.digest
 }
 
-// listRouteDoc is a route for the refund procedure: STEP_OUTSIDE_PROCEDURE
-// stops for at most an hour, RESOURCE_OUTSIDE_RUN as long as its run.
+// listRouteDoc is a v1alpha4 route of project orders for the refund
+// procedure: STEP_OUTSIDE_PROCEDURE stops a run for at most an hour,
+// RESOURCE_OUTSIDE_RUN as long as its run.
 func listRouteDoc(digest string) string {
-	return withLift(`{"kind":"reaction-route/v1alpha1","route_id":"refunds","serial":3,"tenant_id":"acme","scope":"run",` +
+	return withLift(`{"kind":"reaction-route/v1alpha4","route_id":"refunds","serial":3,"tenant_id":"acme","project_id":"orders",` +
 		`"lift_public_key":"LIFTKEY","rules":[` +
-		`{"procedure_id":"refund","version":"1","digest":"` + digest + `","rule_id":"STEP_OUTSIDE_PROCEDURE","rule_version":"1","expires_seconds":3600},` +
-		`{"procedure_id":"refund","version":"1","digest":"` + digest + `","rule_id":"RESOURCE_OUTSIDE_RUN","rule_version":"1"}]}`)
+		`{"procedure_id":"refund","version":"1","digest":"` + digest + `","rule_id":"STEP_OUTSIDE_PROCEDURE","rule_version":"1","scope":"run","expires_seconds":3600},` +
+		`{"procedure_id":"refund","version":"1","digest":"` + digest + `","rule_id":"RESOURCE_OUTSIDE_RUN","rule_version":"1","scope":"run"}]}`)
 }
 
 // listRoute is the route stop lists are judged against.
@@ -97,8 +98,8 @@ func (b *listBuilder) raw(line string) { b.add([]byte(line), nil) }
 
 func stopOf(t testing.TB, finding, run string, created time.Time, life time.Duration) reaction.Stop {
 	return reaction.Stop{
-		EntryID: reaction.EntryID(finding), TenantID: "acme", RunID: run, FindingID: finding,
-		ProcedureID: "refund", ProcedureVersion: "1", ProcedureDigest: refundDigest(t),
+		EntryID: reaction.EntryID(finding), TenantID: "acme", ProjectID: "orders", Scope: reaction.ScopeRun, Subject: run,
+		RunID: run, FindingID: finding, ProcedureID: "refund", ProcedureVersion: "1", ProcedureDigest: refundDigest(t),
 		RuleID: "STEP_OUTSIDE_PROCEDURE", RuleVersion: "1", CreatedAt: created, ExpiresAt: created.Add(life),
 	}
 }
@@ -107,12 +108,13 @@ func stopOf(t testing.TB, finding, run string, created time.Time, life time.Dura
 // life, and returns its line number.
 func (b *listBuilder) stop(finding, run string, created time.Time, life time.Duration) int64 {
 	b.t.Helper()
-	return b.add(stopOf(b.t, finding, run, created, life).Marshal())
+	return b.add(stopOf(b.t, finding, run, created, life).MarshalFor(b.route.Format()))
 }
 
 func (b *listBuilder) covered(finding, run string, created time.Time) {
 	b.t.Helper()
-	b.add(reaction.Covered{FindingID: finding, TenantID: "acme", RunID: run, CreatedAt: created}.Marshal())
+	b.add(reaction.Covered{FindingID: finding, TenantID: "acme", ProjectID: "orders", Scope: reaction.ScopeRun, Subject: run,
+		RunID: run, CreatedAt: created}.MarshalFor(b.route.Format()))
 }
 
 // lift appends a lift of run through line, signed under the route's lift
@@ -127,12 +129,12 @@ func (b *listBuilder) lift(run string, through int64) {
 func liftLineOf(t testing.TB, key []byte, list, routeDigest, run string, line, signedLine int64) reaction.LiftLine {
 	t.Helper()
 	env, err := reaction.SignLift(reaction.Lift{
-		Version: "1.0", ListID: list, RouteDigest: routeDigest, RunID: run, ThroughLine: signedLine,
+		ListID: list, RouteDigest: routeDigest, Scope: reaction.ScopeRun, Subject: run, ThroughLine: signedLine,
 	}, key)
 	if err != nil {
 		t.Fatalf("SignLift: %v", err)
 	}
-	return reaction.LiftLine{RunID: run, ThroughLine: line, Envelope: env}
+	return reaction.LiftLine{Scope: reaction.ScopeRun, Subject: run, ThroughLine: line, Envelope: env}
 }
 
 func (b *listBuilder) bytes() []byte { return b.prefixOf(len(b.lines)) }
@@ -172,7 +174,7 @@ func judgeRefusals() []error {
 		reaction.ErrLiftAgain, reaction.ErrLiftUnsigned, reaction.ErrLiftMismatch, reaction.ErrJudgeClock,
 		reaction.ErrLineTooLong, reaction.ErrLineJSON, reaction.ErrLineRepeat, reaction.ErrLineKind,
 		reaction.ErrLineMember, reaction.ErrLineVersion, reaction.ErrLineValue, reaction.ErrLineTime,
-		reaction.ErrEntryID, reaction.ErrLineCanonical,
+		reaction.ErrEntryID, reaction.ErrLineCanonical, reaction.ErrListRetired,
 	}
 }
 

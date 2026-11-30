@@ -232,7 +232,7 @@ func (s *seen) took(d vouchedDoc) {
 // route's or the line's refusal when it was first judged.
 func vouchAgain(ctx context.Context, route Route, s *seen) error {
 	switch route.format {
-	case FormatV1Alpha1:
+	case FormatV1Alpha4:
 		return nil
 	case FormatV1Alpha2Carry, FormatV1Alpha3:
 	default:

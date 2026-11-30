@@ -25,10 +25,10 @@ func rotate(t *testing.T, p *plane) (reaction.Route, []byte) {
 	t.Helper()
 	old := readOrFail(t, p.path("route/route.json"))
 	rule := stopRoute.Rules()[0]
-	doc := `{"kind":"reaction-route/v1alpha1","route_id":"refunds","serial":2,"tenant_id":"acme","scope":"run","lift_public_key":"` +
+	doc := `{"kind":"reaction-route/v1alpha4","route_id":"refunds","serial":2,"tenant_id":"acme","project_id":"orders","lift_public_key":"` +
 		base64.StdEncoding.EncodeToString(liftKey.Public().(ed25519.PublicKey)) +
 		`","rules":[{"procedure_id":"refund","version":"1","digest":"` + rule.ProcedureDigest +
-		`","rule_id":"STEP_OUTSIDE_PROCEDURE","rule_version":"1","expires_seconds":3600}]}`
+		`","rule_id":"STEP_OUTSIDE_PROCEDURE","rule_version":"1","scope":"run","expires_seconds":3600}]}`
 	r, err := reaction.ParseRoute([]byte(doc))
 	if err != nil {
 		t.Fatal(err)

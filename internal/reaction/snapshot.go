@@ -59,8 +59,10 @@ const (
 	CauseClock        Cause = "clock unusable"
 	CauseStale        Cause = "stale"
 	CauseAhead        Cause = "read ahead"
+	// CauseVersion is a route or a list of a format no reader serves, or a
+	// list of another version than its route's.
+	CauseVersion Cause = "another format version"
 	// The causes only a list an operator signed can have.
-	CauseVersion        Cause = "another format version"
 	CauseUnsigned       Cause = "a header that does not verify"
 	CauseOtherPlane     Cause = "another plane's"
 	CauseUnanswered     Cause = "operator ports unavailable"
@@ -92,7 +94,8 @@ func CauseOf(err error) Cause {
 		{ErrLiftUnsigned, CauseLift}, {ErrLiftMismatch, CauseLift}, {ErrJudgeClock, CauseClock},
 		{ErrSignedLiftUnvouched, CauseLift}, {ErrSignedLiftMismatch, CauseLift},
 		{ErrListVersion, CauseVersion}, {ErrRouteUpgrade, CauseVersion}, {ErrListUpgrade, CauseVersion},
-		{ErrLiftUpgrade, CauseVersion}, {ErrHeaderOther, CauseOtherPlane}, {ErrOtherPlane, CauseOtherPlane},
+		{ErrLiftUpgrade, CauseVersion}, {ErrRouteRetired, CauseVersion}, {ErrListRetired, CauseVersion},
+		{ErrHeaderOther, CauseOtherPlane}, {ErrOtherPlane, CauseOtherPlane},
 		{ErrOtherFile, CauseOtherPlane}, {ErrHeaderUnsigned, CauseUnsigned},
 		{ErrNoVoucher, CauseUnsigned}, {ErrRouteUnvouched, CauseRouteUnvouched},
 	} {

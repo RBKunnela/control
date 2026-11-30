@@ -17,10 +17,11 @@ import (
 )
 
 const (
-	// RouteKind is the one kind a route may name.
-	RouteKind = "reaction-route/v1alpha1"
+	// RouteKind is the kind of a route signed with the route key, the one
+	// kind a plane outside the signed authority reads.
+	RouteKind = "reaction-route/v1alpha4"
 	// ScopeRun is the scope of a stop that holds one opened run's later
-	// calls, the one scope a v1alpha1 or v1alpha2 route may name.
+	// calls, the one scope a v1alpha2 route may name.
 	ScopeRun = "run"
 	// MaxRouteBytes bounds a route document, signed or not.
 	MaxRouteBytes = 65536
@@ -60,8 +61,7 @@ type Rule struct {
 	ProcedureID, ProcedureVersion, ProcedureDigest string
 	RuleID, RuleVersion                            string
 	// Scope is what a stop under the rule holds: one run, or under v1alpha3
-	// an agent or a principal. A v1alpha1 route names it once for every
-	// rule, and v1alpha2 and v1alpha3 per rule.
+	// and v1alpha4 an agent or a principal.
 	Scope string
 	// Lifetime is the longest a stop under the rule may last. Zero sets no
 	// bound of its own: the stop lasts as long as its run, and never longer
@@ -85,18 +85,19 @@ type Route struct {
 	canonical []byte
 	digest    string
 	format    RouteFormat
-	// The members of a route an operator signed, zero in a v1alpha1 one: the
-	// plane, which a v1alpha2 route does not name, the project, the bound
-	// route file, the signing key, and, once a voucher took it, the voucher
-	// its list's signatures are judged by, its signer and the envelope that
-	// voucher is asked about again.
-	planeID   string
+	// The project every route names.
 	projectID string
-	file      string
-	keyID     string
-	voucher   Voucher
-	signer    Signer
-	env       Envelope
+	// The members of a route an operator signed, zero in a v1alpha4 one: the
+	// plane, which a v1alpha2 route does not name, the bound route file, the
+	// signing key, and, once a voucher took it, the voucher its list's
+	// signatures are judged by, its signer and the envelope that voucher is
+	// asked about again.
+	planeID string
+	file    string
+	keyID   string
+	voucher Voucher
+	signer  Signer
+	env     Envelope
 }
 
 // Format is the format the route was read in; FormatNone for the zero Route.
@@ -105,8 +106,8 @@ func (r Route) Format() RouteFormat { return r.format }
 // PlaneID is the plane a v1alpha3 route names, and empty in any other.
 func (r Route) PlaneID() string { return r.planeID }
 
-// ProjectID is the project a route an operator signed names, and empty in a
-// v1alpha1 one.
+// ProjectID is the one project whose runs, agents and principals the route
+// may stop.
 func (r Route) ProjectID() string { return r.projectID }
 
 // File is the route file a route an operator signed is bound to.
@@ -137,8 +138,8 @@ func (r Route) Serial() int64 { return r.serial }
 // TenantID is the one tenant whose runs the route may stop.
 func (r Route) TenantID() string { return r.tenantID }
 
-// LiftKey is a copy of the public key every lift under the route is signed
-// with.
+// LiftKey is a copy of the public key every lift under a v1alpha4 route is
+// signed with, and empty for a route an operator signed.
 func (r Route) LiftKey() ed25519.PublicKey { return bytes.Clone(r.liftKey) }
 
 // Rules is a copy of the route's rules, in the order the document lists them.
@@ -151,12 +152,10 @@ func (r Route) Canonical() []byte { return bytes.Clone(r.canonical) }
 // Digest is "sha256:" and the hex SHA-256 of the canonical bytes.
 func (r Route) Digest() string { return r.digest }
 
-// ParseRoute reads a route document, a v1alpha2 or v1alpha3 one as
-// parseSignedRoute says, and a v1alpha1 one as follows: one strict JSON object of at most
-// MaxRouteBytes holding kind RouteKind, route_id, serial, tenant_id, scope
-// ScopeRun, lift_public_key in the one spelling policy.public_key takes and
-// not of small order, and from one to MaxRules rules, no two alike. It reads
-// no signature; VerifyRoute reads a signed one.
+// ParseRoute reads a route document of at most MaxRouteBytes: a v1alpha2
+// or v1alpha3 one as parseSignedRoute says, and any other as parseRouteV4
+// does. A v1alpha1 route is ErrRouteRetired. It reads no signature;
+// VerifyRoute reads a signed one.
 func ParseRoute(raw []byte) (Route, error) {
 	if n := len(raw); n > MaxRouteBytes {
 		return Route{}, fmt.Errorf("%w: %d bytes, limit %d", ErrRouteTooLarge, n, MaxRouteBytes)
@@ -167,29 +166,17 @@ func ParseRoute(raw []byte) (Route, error) {
 			return parseSignedRoute(raw, FormatV1Alpha2Carry)
 		case SignedRouteKindV3:
 			return parseSignedRoute(raw, FormatV1Alpha3)
+		case RetiredRouteKind:
+			return Route{}, ErrRouteRetired
 		}
 	}
-	names := []string{memberKind, memberRouteID, memberSerial, memberTenantID, memberScope, memberLiftKey, memberRules}
-	o, err := readDoc(raw, RouteKind, routeRefusals(), names, names)
-	if err != nil {
-		return Route{}, err
-	}
-	r, err := routeValues(o)
-	if err != nil {
-		return Route{}, err
-	}
-	if r.rules, err = readRules(o[memberRules], FormatV1Alpha1); err != nil {
-		return Route{}, err
-	}
-	if r.canonical, err = canonicalOf(raw, ErrRouteJSON); err != nil {
-		return Route{}, err
-	}
-	r.digest = bundle.Digest(r.canonical)
-	return r, nil
+	return parseRouteV4(raw)
 }
 
+// routeValues reads the id, serial, tenant and lift key of a v1alpha4
+// route.
 func routeValues(o strictjson.Object) (Route, error) {
-	r := Route{format: FormatV1Alpha1}
+	r := Route{format: FormatV1Alpha4}
 	var ok bool
 	if r.id, ok = strictjson.String(o[memberRouteID]); !ok || !policy.ValidID(r.id) {
 		return Route{}, fmt.Errorf("%w: %s", ErrRouteValue, memberRouteID)
@@ -199,9 +186,6 @@ func routeValues(o strictjson.Object) (Route, error) {
 	}
 	if r.tenantID, ok = identifier(o[memberTenantID], MaxTenantIDBytes); !ok {
 		return Route{}, fmt.Errorf("%w: %s", ErrRouteValue, memberTenantID)
-	}
-	if scope, isString := strictjson.String(o[memberScope]); !isString || scope != ScopeRun {
-		return Route{}, ErrRouteScope
 	}
 	line, isString := strictjson.String(o[memberLiftKey])
 	key, err := policykey.ParsePublic(line)
@@ -217,8 +201,7 @@ func routeValues(o strictjson.Object) (Route, error) {
 	return r, nil
 }
 
-// readRules reads the rules of a route of format f, each naming its scope
-// unless f is FormatV1Alpha1.
+// readRules reads the rules of a route of format f, each naming its scope.
 func readRules(raw json.RawMessage, f RouteFormat) ([]Rule, error) {
 	var items []json.RawMessage
 	if len(raw) == 0 || raw[0] != '[' || json.Unmarshal(raw, &items) != nil {
@@ -262,11 +245,7 @@ func readRuleIDs(o strictjson.Object, r *Rule) error {
 }
 
 func readRule(raw json.RawMessage, f RouteFormat) (Rule, error) {
-	required := []string{memberProcedure, memberVersion, memberDigest, memberRuleID, memberRuleVer}
-	perRule := f != FormatV1Alpha1
-	if perRule {
-		required = append(required, memberScope)
-	}
+	required := []string{memberProcedure, memberVersion, memberDigest, memberRuleID, memberRuleVer, memberScope}
 	o, err := readObject(raw, routeRefusals())
 	if err != nil {
 		return Rule{}, err
@@ -275,10 +254,8 @@ func readRule(raw json.RawMessage, f RouteFormat) (Rule, error) {
 		return Rule{}, err
 	}
 	var r Rule
-	if perRule {
-		if r.Scope, err = ruleScope(o[memberScope], f); err != nil {
-			return Rule{}, err
-		}
+	if r.Scope, err = ruleScope(o[memberScope], f); err != nil {
+		return Rule{}, err
 	}
 	if err := readRuleIDs(o, &r); err != nil {
 		return Rule{}, err
@@ -309,14 +286,14 @@ func procedureDigest(s string) bool {
 }
 
 // ruleScope reads the scope of a rule of a route of format f: run alone in
-// v1alpha2, and in v1alpha3 any scope the grammar names, which readRule
-// holds to checkRuleScope once it read the rule.
+// v1alpha2, and in v1alpha3 and v1alpha4 any scope the grammar names, which
+// readRule holds to checkRuleScope once it read the rule.
 func ruleScope(raw json.RawMessage, f RouteFormat) (string, error) {
 	scope, ok := readScope(raw)
 	switch {
 	case !ok:
 		return "", ErrRouteScope
-	case f == FormatV1Alpha3, f == FormatV1Alpha2Carry && scope == ScopeRun:
+	case f == FormatV1Alpha3, f == FormatV1Alpha4, f == FormatV1Alpha2Carry && scope == ScopeRun:
 		return scope, nil
 	}
 	return "", ErrRouteScope

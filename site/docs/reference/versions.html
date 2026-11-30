@@ -381,21 +381,21 @@ version. <a href="/docs/status">status.md</a> is the inventory.</p>
 <tr>
 <td>Reaction route (<code>kind</code>)</td>
 <td>—</td>
-<td><code>reaction-route/<wbr/>v1alpha1</code>, <code>reaction-route/<wbr/>v1alpha2</code>, <code>reaction-route/<wbr/>v1alpha3</code></td>
+<td><code>reaction-route/<wbr/>v1alpha2</code>, <code>reaction-route/<wbr/>v1alpha3</code>, <code>reaction-route/<wbr/>v1alpha4</code></td>
 <td><code>experimental</code></td>
 <td><a href="/docs/contracts#the-route">contracts.md</a></td>
 </tr>
 <tr>
 <td>Stop list (<code>version</code>)</td>
-<td><code>1.0</code>, <code>3.0</code></td>
-<td><code>1.0</code>, <code>2.0</code>, <code>3.0</code></td>
+<td><code>3.0</code>, <code>4.0</code></td>
+<td><code>2.0</code>, <code>3.0</code>, <code>4.0</code></td>
 <td><code>experimental</code></td>
 <td><a href="/docs/contracts#the-stop-list">contracts.md</a></td>
 </tr>
 <tr>
-<td>Lift (<code>kind</code>, <code>version</code>)</td>
-<td><code>reaction-lift/<wbr/>v1alpha1</code>, <code>1.0</code>, <code>reaction-lift/<wbr/>v1alpha3</code></td>
-<td><code>reaction-lift/<wbr/>v1alpha1</code>, <code>1.0</code>, <code>reaction-lift/<wbr/>v1alpha2</code>, <code>reaction-lift/<wbr/>v1alpha3</code></td>
+<td>Lift (<code>kind</code>)</td>
+<td><code>reaction-lift/<wbr/>v1alpha3</code>, <code>reaction-lift/<wbr/>v1alpha4</code></td>
+<td><code>reaction-lift/<wbr/>v1alpha2</code>, <code>reaction-lift/<wbr/>v1alpha3</code>, <code>reaction-lift/<wbr/>v1alpha4</code></td>
 <td><code>experimental</code></td>
 <td><a href="/docs/contracts#the-lift">contracts.md</a></td>
 </tr>
@@ -445,14 +445,14 @@ any <code>0.x</code> is read, and a signed restore of a <code>0.1</code> manifes
 plane, says <code>plane not checked</code>. 0.17 restores <code>0.2</code> only where it names no
 plane, outside <code>signed</code>.</li>
 <li>Route: <code>reaction-route/v1alpha3</code>, naming <code>plane_id</code>, under <code>signed</code>;
-<code>v1alpha1</code> elsewhere. A <code>v1alpha2</code> route names no plane: the plane, <code>react</code>,
+<code>v1alpha4</code> elsewhere. A <code>v1alpha2</code> route names no plane: the plane, <code>react</code>,
 <code>stops lift</code> and <code>stops list</code> refuse it, naming <code>route sign</code>, which refuses
 a <code>v1alpha2</code> document; <code>stops init --carry</code> reads one only as the route the
 list it carries was judged under.</li>
 <li>Stop list: <code>3.0</code> under <code>signed</code>, whose header <code>reaction-list-header/3.0</code>
-names <code>plane_id</code>; <code>1.0</code> elsewhere. A <code>2.0</code> list is refused, naming <code>stops init --carry</code>, which alone reads it and carries it into <code>3.0</code>.</li>
+names <code>plane_id</code>; <code>4.0</code> elsewhere. A <code>2.0</code> list is refused, naming <code>stops init --carry</code>, which alone reads it and carries it into <code>3.0</code>.</li>
 <li>Lift: <code>reaction-lift/v1alpha3</code>, naming <code>plane_id</code>, scope and subject, under
-<code>signed</code>; <code>reaction-lift/v1alpha1</code> elsewhere. A <code>v1alpha2</code> lift is read only
+<code>signed</code>; <code>reaction-lift/v1alpha4</code> elsewhere. A <code>v1alpha2</code> lift is read only
 by a carry.</li>
 <li>Health answer: schema <code>3</code> under every authority. Under <code>stops</code>,
 <code>health.socket</code> names <code>unheld_entries</code> and <code>unread_entries</code> where 0.17's

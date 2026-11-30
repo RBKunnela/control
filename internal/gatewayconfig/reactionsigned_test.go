@@ -75,7 +75,7 @@ func routeDocFor(t *testing.T, kind, plane, project string) reaction.Route {
 
 // TestARouteIsOfTheAuthoritysFormatAndThePlanesProject: under signed a
 // v1alpha3 route of the plane's id and project is taken and one of another
-// id or project, a v1alpha1 route or the zero route refused; a v1alpha2
+// id or project, a v1alpha4 route or the zero route refused; a v1alpha2
 // route is refused under any authority, naming the command that upgrades
 // it; elsewhere a v1alpha3 route is refused.
 func TestARouteIsOfTheAuthoritysFormatAndThePlanesProject(t *testing.T) {
@@ -100,7 +100,7 @@ func TestARouteIsOfTheAuthoritysFormatAndThePlanesProject(t *testing.T) {
 	}{
 		{"another project", signed, routeDocFor(t, v3, "plane-a", "billing"), "project_id"},
 		{"another plane_id", signed, routeDocFor(t, v3, "plane-b", "orders"), "plane_id"},
-		{"a v1alpha1 route under signed", signed, routeFor(t, "acme", seeded(4)), "v1alpha1 route under the signed authority"},
+		{"a v1alpha4 route under signed", signed, routeFor(t, "acme", seeded(4)), "v1alpha4 route under the signed authority"},
 		{"a v1alpha2 route under signed", signed, routeDocFor(t, v2, "", "orders"), "route sign"},
 		{"the zero route under signed", &untenanted, reaction.Route{}, "no route was read"},
 		{"a v1alpha3 route under memory", other, routeDocFor(t, v3, "plane-a", "orders"), "v1alpha3 route under the memory authority"},

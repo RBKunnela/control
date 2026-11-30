@@ -23,21 +23,19 @@ below describes what the alpha can actually do.
 
 In short:
 
-- What you can do today: put the gateway between an MCP client and its
-  servers and decide each tool call from a signed policy, allowing it,
-  blocking it or holding it for one approval of that exact call. Each decision
-  is recorded with the policy version that made it. An external AuthZEN
-  decision point can veto configured calls without granting authority. A tool
-  outside MCP can ask a plane serving the enforcement API before it acts and
-  enforce the answer itself. You
-  can import runtime traces and an egress proxy's access log as observations,
-  inspect coverage, and check one
-  opened run against its procedure, draw it as a page, hand its findings to a
-  program, and stop that run, or under `signed` its agent or principal, where
-  a signed route allows it. You can compare a candidate policy with the
-  current one over test cases and a plane's recorded requests, every result
-  simulated, and run scripted attempts against the demo's victims, counted
-  at the victims.
+- What you can do today: put the gateway between an MCP client and its servers
+  and decide each tool call from a signed policy, allowing it, blocking it or
+  holding it for one approval of that exact call. Each decision is recorded with
+  the policy version that made it. An external AuthZEN decision point can veto
+  configured calls without granting authority. A tool outside MCP can ask a
+  plane serving the enforcement API before it acts and enforce the answer
+  itself. You can import runtime traces and an egress proxy's access log as
+  observations, inspect coverage, and check one opened run against its
+  procedure, draw it as a page, hand its findings to a program, and stop that
+  run, or its agent or principal, where a signed route allows it. You can
+  compare a candidate policy with the current one over test cases and a plane's
+  recorded requests, every result simulated, and run scripted attempts against
+  the demo's victims, counted at the victims.
 - The limits: the gateway sees only the calls routed through it, the caller's
   identity comes from its configuration rather than a login, and the evidence
   trail is not tamper-evident. It is not a security boundary.
@@ -116,7 +114,7 @@ Nothing here is a security boundary. Do not deploy it as one.
 | --- | --- | --- | --- |
 | operator-runs | Runs an operator opens | `experimental` | An operator opens a run with its own token and durable flow state, and a plane with a runs directory admits a call only under a live run's token. [details](#operator-runs) |
 | run-supervision | Supervision of a run against its procedure | `experimental` | Checks one opened run, or a root and its tree, against its procedure when an operator asks, reports findings, draws the run as a page and alerts a notifier. [details](#run-supervision) |
-| run-stop | Stopping a run through a signed route | `experimental` | A confirmed finding stops one opened run's later calls, or under `signed` its agent or principal, where a signed route allows it; a call already running is not cut. [details](#run-stop) |
+| run-stop | Stopping a run through a signed route | `experimental` | A confirmed finding stops one opened run's later calls, or its agent or principal, where a signed route allows it; a call already running is not cut. [details](#run-stop) |
 | finding-review | Finding review and an incident package | `planned` | Reviewing findings with a case history and exporting a joined incident package; findings export exists, and neither of these is built. [details](#finding-review) |
 | web-ui | Web UI | `planned` | A web interface; no path is chosen, and one run is drawn as a static page by `supervise --view`. [details](#web-ui) |
 | graph-api | Graph API | `planned` | A graph API; no path is chosen and no milestone names it. [details](#graph-api) |
@@ -930,13 +928,13 @@ route reads only a signed runs directory. A carried stop of a rule no route
 may name any more stands only within what the new route grants
 ([ADR-0088](adr/0088-a-verdict-that-compares-two-events-times-is-at-most-suspected.md)).
 
-Under `signed` a route may stop the agent or principal of the finding's run
-instead, for `REPEATED_DENIAL` alone and for the rule's
-lifetime; matched against the listener's configured identity, such a stop
-refuses every call of the plane `AGENT_OR_PRINCIPAL_STOPPED`, runless calls and
-later runs included, and only a lift of that agent or principal ends it. No
-configuration wires a listener authenticator, so such a stop matches the
-configured agent and principal, never an authenticated end user.
+A route may stop the agent or principal of the finding's run instead, for
+`REPEATED_DENIAL` alone and for the rule's lifetime; matched against the
+listener's configured identity, such a stop refuses every call of the plane
+`AGENT_OR_PRINCIPAL_STOPPED`, runless calls and later runs included, and only a
+lift of that agent or principal ends it. No configuration wires a listener
+authenticator, so such a stop matches the configured agent and principal, never
+an authenticated end user.
 
 ### finding-review
 
@@ -1235,7 +1233,7 @@ this:
 | Attempts to gain access | Each refusal the pipeline decides is counted in `/metrics`, and recorded with its reason codes unless the call's identifiers name no trail, its request id already has an open trail, or the sink refuses one of its events; a request the listener refuses for its origin or its run token is not recorded, and only run token refusals are counted; within one run, `supervise` reports repeated denials of a tool and, under a `0.2` procedure, a denied action retried with other arguments, through another tool or upstream on the same resource, or around the plane as a source reports it, and the calls of one resource binding that reach more than one resource |
 | Quality: finished, not degraded, nothing skipped | A result's status and hash; within one run, `supervise` reports a skipped step, an order broken and a run that carried on after a failure |
 | Running beside the agents, reporting deviations | The plane writes evidence to a spool for export; `supervise` reads an export when an operator runs it, `notify` hands its alerts to a program, and `findings export` writes the findings out for a program that resumes from a cursor; nothing runs on its own |
-| Stopping an agent | A pause of every call, of one upstream, of one tool, of one opened run or every run under a root, of one agent or of one principal, for calls not yet running; a stop of one opened run's later calls, a root's or a child's, from a confirmed finding a signed route allows, when the operator runs `react`, and under `signed` of the plane's configured agent or principal, which stops every call of the plane for the rule's lifetime; a stop not of a whole tree |
+| Stopping an agent | A pause of every call, of one upstream, of one tool, of one opened run or every run under a root, of one agent or of one principal, for calls not yet running; a stop of one opened run's later calls, a root's or a child's, from a confirmed finding a signed route allows, when the operator runs `react`, and of the plane's configured agent or principal, which stops every call of the plane for the rule's lifetime; a stop not of a whole tree |
 | A run drawn as a graph | A static page per run from `supervise --view`: the expected steps beside the calls observed, each marked by shape and line as well as colour; a table, not a graph, and not live |
 
 ## Open source, and what may be commercial

@@ -130,13 +130,14 @@ func stepsList(t *testing.T, r reaction.Route, ends []int, content []byte) react
 // and whole, and then judges content from the refused read.
 func checkRefusedAlike(t *testing.T, seed uint64, r reaction.Route, step reaction.Snapshot, content []byte, findings []string) {
 	t.Helper()
-	bad := reaction.Covered{FindingID: "fnd-other", TenantID: "other", RunID: "run-0", CreatedAt: clock0}
+	bad := reaction.Covered{FindingID: "fnd-other", TenantID: "other", ProjectID: "orders", Scope: reaction.ScopeRun, Subject: "run-0",
+		RunID: "run-0", CreatedAt: clock0}
 	wantErr := reaction.ErrCoveredRun
 	if len(findings) > 0 {
 		bad.FindingID, bad.TenantID = findings[len(findings)-1], "acme"
 		wantErr = reaction.ErrFindingAgain
 	}
-	line, err := bad.Marshal()
+	line, err := bad.MarshalFor(reaction.FormatV1Alpha4)
 	if err != nil {
 		t.Fatal(err)
 	}

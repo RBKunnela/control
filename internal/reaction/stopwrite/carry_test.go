@@ -239,7 +239,7 @@ func TestCarryRepairsAListBrokenAtALine(t *testing.T) {
 		t.Helper()
 		return string(must(t)(raw, err)) + "\n"
 	}
-	refusedStop := line(stranger.Marshal())
+	refusedStop := line(stranger.MarshalFor(reaction.FormatV1Alpha4))
 	for _, c := range []struct {
 		name    string
 		tail    string
@@ -248,11 +248,11 @@ func TestCarryRepairsAListBrokenAtALine(t *testing.T) {
 	}{
 		{"a stop the route refuses at the end", refusedStop, 1, nil},
 		{"junk after it", refusedStop + "{}\nnot json\n", 3, nil},
-		{"a stop after it", refusedStop + line(stopOf(t, "f-after", "run-2", clock0).Marshal()), 0,
+		{"a stop after it", refusedStop + line(stopOf(t, "f-after", "run-2", clock0).MarshalFor(reaction.FormatV1Alpha4)), 0,
 			[]error{stopwrite.ErrRefused}},
-		{"a covered line after it", refusedStop + line(coveredOf("f-after", "run-2", clock0).Marshal()), 0,
+		{"a covered line after it", refusedStop + line(coveredOf("f-after", "run-2", clock0).MarshalFor(reaction.FormatV1Alpha4)), 0,
 			[]error{stopwrite.ErrRefused}},
-		{"a stop dated past the writer's clock", line(stopOf(t, "f-ahead", "run-2", clock0.Add(time.Hour)).Marshal()), 0,
+		{"a stop dated past the writer's clock", line(stopOf(t, "f-ahead", "run-2", clock0.Add(time.Hour)).MarshalFor(reaction.FormatV1Alpha4)), 0,
 			[]error{stopwrite.ErrRefused, reaction.ErrDatedAhead}},
 	} {
 		t.Run(c.name, func(t *testing.T) {

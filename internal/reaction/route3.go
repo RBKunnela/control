@@ -13,8 +13,8 @@ import (
 // it is signed for, with a scope per rule.
 const SignedRouteKindV3 = "reaction-route/v1alpha3"
 
-// The scopes a v1alpha3 rule, a 3.0 line and a v1alpha3 lift may name
-// besides ScopeRun.
+// The scopes a v1alpha3 or v1alpha4 rule, a 3.0 or 4.0 line and a v1alpha3
+// or v1alpha4 lift may name besides ScopeRun.
 const (
 	ScopeAgent     = "agent"
 	ScopePrincipal = "principal"
@@ -37,8 +37,9 @@ type RouteFormat uint8
 // The route formats.
 const (
 	FormatNone RouteFormat = iota
-	// FormatV1Alpha1 is a route signed with a route key, whose lists are 1.0.
-	FormatV1Alpha1
+	// FormatV1Alpha4 is a route signed with the route key outside the signed
+	// authority, whose lists are 4.0 and whose lifts its lift key signs.
+	FormatV1Alpha4
 	// FormatV1Alpha2Carry is a route an operator signed that names no plane,
 	// whose lists are 2.0: read only as the route a list is carried from.
 	FormatV1Alpha2Carry
@@ -61,7 +62,7 @@ const (
 // route of format f.
 func listVersion(f RouteFormat) (string, error) {
 	switch f {
-	case FormatV1Alpha1:
+	case FormatV1Alpha4:
 		return ListVersion, nil
 	case FormatV1Alpha2Carry:
 		return SignedListVersion, nil

@@ -30,8 +30,7 @@ Guardana Control puts your rules between an AI agent and its tools. Each call th
 - Let a tool of your own ask before it acts, through the enforcement API or
   a coding agent's hooks. Your client enforces the answer (`experimental`).
 - Check a recorded run against its procedure, and stop that run's later calls,
-  or under signed authority its agent's or principal's, through a signed route
-  (`experimental`).
+  or its agent's or principal's, through a signed route (`experimental`).
 - Compare current and candidate policies on test cases and recorded evidence
   with kernel evaluation. Changed decisions are marked simulated, unjudged
   cases are counted apart, and no policy activates (`experimental`).

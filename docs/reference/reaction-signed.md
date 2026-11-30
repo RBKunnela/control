@@ -33,36 +33,37 @@ header's digest; a lift names the digest of the header it lifts from,
 made against one list never verifies against a list carried or restored
 after it.
 
-A plane reads the route, the header and each lift through its operator ports
-and refuses a document no operator with the act's grant over its tenant and
-project signed; ports that cannot answer read as `operator ports
-unavailable`, never as a refusal or a pass. At every read of the list it
-asks its ports again, within one poll interval, about the route, the header
-and one lift of each operator who signed one, so revoking any of them,
-taking the route's admin grant away, or ports that do not answer in time
-make the stop state unknown until they answer again; a route refused then
-reads as `a route no operator vouches for`. The stop list floor, which `stops
-floor init --tenant --project` makes and `reaction.stops_floor_dir` names, is
-kept for the plane's tenant and project. It keeps the highest header serial the
-plane took, that header's digest, and the length and SHA-256 of the part of
-that list the plane accepted, held to at every read and raised under the
-floor's lock each time that part grows. A plane
-refuses a list below the floor's serial, one at that serial with another head,
-one above it whose `previous` is not the floor's head, and, as a broken chain,
-one at that serial shorter than the part the floor holds or beginning with
-other bytes. It refuses `reaction.route`, `reaction.stops`, its list or the
-directory of either when its own account may write them, and a route file,
-stop list or their directory its own account owns; only `dev`, on one
-account, reads them. The stop writers' account owns the list and its
-directory, mode `2750` in a group of the plane's account alone, since an
-account that opens the directory can hold the writers' lock: `stops init
---key` writes a new list `0640`, which takes that group, `react` and `stops
-lift` append as that account and keep the mode, and the plane reads the list
-through the group. A `v1alpha1` route, `reaction.public_key` and a `1.0`
-list are refused. A `reaction-route/v1alpha2` route, a `2.0` list and a
-`reaction-lift/v1alpha2` lift, which 0.17 signed without `plane_id`, are
-refused at start and at every read, naming `route sign` or `stops init
---carry`, and raise no floor.
+A plane reads the route, header and each lift through its operator ports. Each
+document must carry the signature of an operator whose grant covers the act,
+tenant and project. If a port cannot answer, the read reports
+`operator ports unavailable` and leaves the document unjudged. On every list
+read, the plane rechecks the route, header and one lift per signing operator
+through its ports within one poll interval. Revoking any of those operators,
+withdrawing the route's admin grant or hitting a port timeout makes the stop
+state unknown until the ports answer again. A route refusal during that check
+reads as `a route no operator vouches for`. The plane's stop list floor, created
+by `stops floor init --tenant --project` and named by
+`reaction.stops_floor_dir`, applies to its tenant and project. It records the
+highest accepted header serial, that header's digest, and the accepted list
+prefix's length and SHA-256. Every read checks the floor, which rises under its
+lock whenever the prefix grows. The plane refuses lists below the floor's
+serial, at that serial with a different header digest, or above it with a
+`previous` that differs from the floor's head. At the floor's serial, truncating
+or changing accepted bytes breaks the chain and the plane refuses the list. The
+plane refuses the `reaction.route` and `reaction.stops` paths, the list and
+their directories if its account can write them. It also refuses route files,
+lists and their directories if its account owns them. Only `dev` permits one
+account for reading and writing. The stop writers' account owns the list and its
+directory. The directory has mode `2750` and only the plane's account belongs to
+its group, since opening the directory lets an account hold the writers' lock.
+`stops init --key` creates a list at mode `0640` in that group. `react` and
+`stops lift` append as the writers' account and preserve the mode. The plane
+reads the list through the group. Under `signed`, the plane refuses
+`reaction.public_key`, routes of kind `v1alpha1` or `v1alpha4`, and lists of
+version `1.0` or `4.0`. Version `0.17` signed the `reaction-route/v1alpha2`
+route, `2.0` list and `reaction-lift/v1alpha2` lift without `plane_id`. The
+plane refuses them at start and at every read, naming `route sign` or
+`stops init --carry`, and raises no floor.
 
 `route sign --key`, `stops init --key` and `stops lift --key` take the
 operator's key; `route sign` refuses a `v1alpha2` document, naming
@@ -125,10 +126,10 @@ does not name reads as an unknown stop state, `STOP_STATE_UNAVAILABLE`, never
 as no stop; a plane with a stop list refuses to start unless its listener
 names a tenant, a principal and an agent.
 
-`stops lift` takes exactly one of `--run`, `--agent` and `--principal`, and
-the last two only under `signed`. A lift ends the stops of its scope and
-subject through its line alone: a lift of a run leaves a stop of its agent
-standing, and a lift of the agent ends that one.
+`stops lift` takes exactly one of `--run`, `--agent` and `--principal`, the last
+two with `--public-key` (`v1alpha4`) or `--roster` (`signed`). A lift ends the
+stops of its scope and subject through its line alone: a lift of a run leaves a
+stop of its agent standing, and a lift of the agent ends that one.
 
 `doctor` names each rule that stops an agent or a principal, and each such
 stop whose agent, principal or tenant is not the listener's, which matches

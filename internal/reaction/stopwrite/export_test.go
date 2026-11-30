@@ -14,13 +14,13 @@ func AppendStop(ctx context.Context, dir string, route reaction.Route, s reactio
 	if err := reaction.CheckCurrent(s); err != nil {
 		return 0, fmt.Errorf("%w: %w", ErrRefused, err)
 	}
-	return appendLine(ctx, dir, route, at(now), fixed(s.Marshal()), false, nil)
+	return appendLine(ctx, dir, route, at(now), fixed(s.MarshalFor(route.Format())), false, nil)
 }
 
 // AppendCovered appends c with no stop of its run behind it, which only a
 // test may write: the list's judge leaves that rule to AppendFinding.
 func AppendCovered(ctx context.Context, dir string, route reaction.Route, c reaction.Covered, now time.Time) (int64, error) {
-	return appendLine(ctx, dir, route, at(now), fixed(c.Marshal()), false, nil)
+	return appendLine(ctx, dir, route, at(now), fixed(c.MarshalFor(route.Format())), false, nil)
 }
 
 // SetJudged makes f run once the judge accepted an append and before it is

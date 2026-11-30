@@ -56,7 +56,7 @@ var afterCreate func(error) error
 // one of its lines is carried up to that line (acceptedPart). The old list
 // stays locked until the new one is written, whole or not at all, so no write
 // to it falls between the two; a dir that already holds a list is ErrExists.
-// Both routes are v1alpha1: a list an operator signed is carried by
+// Both routes are v1alpha4: a list an operator signed is carried by
 // CarrySigned, and the unsigned list Carry would write under another route is
 // refused by the judge every write passes.
 func Carry(ctx context.Context, from string, fromRoute reaction.Route, dir string, route reaction.Route, now time.Time) (Carried, error) {
@@ -195,7 +195,7 @@ func liftFirst(err error, entries []reaction.Entry, from reaction.RouteFormat, r
 func remedy(err error, e reaction.Entry, from reaction.RouteFormat, route reaction.Route) string {
 	target := e.Target()
 	fresh := "start a new list with stops init"
-	if from != reaction.FormatV1Alpha1 {
+	if from != reaction.FormatV1Alpha4 {
 		fresh += " under a new stop list floor (stops floor init)"
 	}
 	fresh += ", which keeps none of the old list's stops"
@@ -330,7 +330,7 @@ func carriedLines(p part, into reaction.RouteFormat) (stops, covered [][]byte, e
 		if into == reaction.FormatV1Alpha3 && e.Subject == "" {
 			e.Scope, e.Subject = reaction.ScopeRun, e.RunID
 		}
-		line, err := e.Marshal()
+		line, err := e.MarshalFor(into)
 		if err != nil {
 			return nil, nil, fmt.Errorf("%w: %w", ErrRefused, err)
 		}
@@ -425,7 +425,7 @@ func coveredLines(old []byte, kept map[string]bool, into reaction.RouteFormat) (
 		if into == reaction.FormatV1Alpha3 && c.Subject == "" {
 			c.Scope, c.Subject = reaction.ScopeRun, c.RunID
 		}
-		line, err := c.Marshal()
+		line, err := c.MarshalFor(into)
 		if err != nil {
 			return nil, fmt.Errorf("%w: %w", ErrRefused, err)
 		}

@@ -41,7 +41,7 @@ func TestTheAcceptedPrefixOnlyGrows(t *testing.T) {
 		t.Fatalf("the same read again: %v", err)
 	}
 
-	editedLine := bytes.Replace(content, []byte(`"run-a"`), []byte(`"run-x"`), 1)
+	editedLine := bytes.Replace(content, []byte(`"run-a"`), []byte(`"run-x"`), 2)
 	otherList := bytes.Replace(content, []byte(`"list-1"`), []byte(`"list-2"`), 1)
 	otherRoute := bytes.Replace(content, []byte(`"route_serial":3`), []byte(`"route_serial":4`), 1)
 	for _, c := range []judgeCase{
@@ -124,7 +124,7 @@ func paddedList(t *testing.T, size int) []byte {
 	line := func(i, idLen int) []byte {
 		id := "fnd-" + strconv.Itoa(i)
 		id += strings.Repeat("x", max(0, idLen-len(id)))
-		raw, err := stopOf(t, id, "run-"+strconv.Itoa(i%50), clock0, time.Hour).Marshal()
+		raw, err := stopOf(t, id, "run-"+strconv.Itoa(i%50), clock0, time.Hour).MarshalFor(reaction.FormatV1Alpha4)
 		if err != nil {
 			t.Fatal(err)
 		}

@@ -315,7 +315,7 @@ func versionSpecs() map[string]versionSpec {
 			},
 			refuses: func(v string) (bool, error) {
 				_, err := reaction.ParseRoute([]byte(`{"kind":` + strconv.Quote(v) + `}`))
-				return errors.Is(err, reaction.ErrRouteKind), nil
+				return errors.Is(err, reaction.ErrRouteKind) || errors.Is(err, reaction.ErrRouteRetired), nil
 			},
 		},
 		"Stop list": {
@@ -326,13 +326,12 @@ func versionSpecs() map[string]versionSpec {
 			},
 			refuses: func(v string) (bool, error) {
 				_, err := reaction.ParseLine([]byte(`{"kind":"header","version":` + strconv.Quote(v) + `}`))
-				return errors.Is(err, reaction.ErrLineVersion), nil
+				return errors.Is(err, reaction.ErrLineVersion) || errors.Is(err, reaction.ErrListRetired), nil
 			},
 		},
 		"Lift": {
 			cites: []versionCite{
 				{"internal/reaction/lift.go#LiftKind", writes | reads},
-				{"internal/reaction/lift.go#LiftVersion", writes | reads},
 				{"internal/reaction/lift2.go#SignedLiftKind", reads},
 				{"internal/reaction/lift3.go#SignedLiftKindV3", writes | reads},
 			},

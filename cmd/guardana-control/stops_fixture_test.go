@@ -29,15 +29,16 @@ import (
 // stopProcDigest is the refund procedure's digest as a finding names it.
 const stopProcDigest = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
 
-// stopRouteDoc is a route for tenant acme's refund procedure: a repeated
-// denial stops a run for ten minutes, a step outside the procedure for as
-// long as the run lives. LIFTKEY and SERIAL are filled in.
-const stopRouteDoc = `{"kind":"reaction-route/v1alpha1","route_id":"refund-stops","serial":SERIAL,` +
-	`"tenant_id":"acme","scope":"run","lift_public_key":"LIFTKEY","rules":[` +
+// stopRouteDoc is a v1alpha4 route for project orders of tenant acme's
+// refund procedure: a repeated denial stops a run for ten minutes, a step
+// outside the procedure for as long as the run lives. LIFTKEY and SERIAL are
+// filled in.
+const stopRouteDoc = `{"kind":"reaction-route/v1alpha4","route_id":"refund-stops","serial":SERIAL,` +
+	`"tenant_id":"acme","project_id":"orders","lift_public_key":"LIFTKEY","rules":[` +
 	`{"procedure_id":"refund","version":"1","digest":"` + stopProcDigest + `",` +
-	`"rule_id":"REPEATED_DENIAL","rule_version":"2","expires_seconds":600},` +
+	`"rule_id":"REPEATED_DENIAL","rule_version":"2","scope":"run","expires_seconds":600},` +
 	`{"procedure_id":"refund","version":"1","digest":"` + stopProcDigest + `",` +
-	`"rule_id":"STEP_OUTSIDE_PROCEDURE","rule_version":"1"}]}`
+	`"rule_id":"STEP_OUTSIDE_PROCEDURE","rule_version":"1","scope":"run"}]}`
 
 // otherTenant opens the run of a tenant the route does not name.
 var otherTenant = runs.Identity{ProjectID: "orders", TenantID: "globex", PrincipalType: "user", PrincipalID: "bob", AgentID: "planner"}
@@ -163,6 +164,12 @@ func (tr stopTree) judged(t *testing.T, now time.Time) reaction.List {
 	}
 	return l
 }
+
+// fillerRun and fillerFinding name the covered lines that fill a list to its
+// bound of lines: short, so the list stays within its bound of bytes.
+const fillerRun = "r-f"
+
+func fillerFinding(i int) string { return fmt.Sprintf("f-%05d", i) }
 
 // fid is the finding id numbered n.
 func fid(n int) string { return fmt.Sprintf("fnd-%032x", n) }

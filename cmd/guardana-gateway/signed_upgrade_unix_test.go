@@ -77,7 +77,7 @@ func write20List(t *testing.T, doc trust.Document, routePath, stops string) reac
 	header, err := reaction.SignedHeaderLine(operatorEnvelope(t, "alice", reaction.SignedHeaderPayloadType, body))
 	noErr(t, err)
 	s := stopOf("run-1", fixtureFinding, time.Now())
-	s.ProjectID, s.Scope = "orders", reaction.ScopeRun
+	s.ProjectID, s.Scope, s.Subject = "orders", reaction.ScopeRun, ""
 	stop, err := s.Marshal()
 	noErr(t, err)
 	writeTestFile(t, filepath.Join(stops, stoplist.FileName), append(append(append(header, '\n'), stop...), '\n'))

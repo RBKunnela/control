@@ -67,14 +67,15 @@ func TestJudgeRefusesALineOutOfPlace(t *testing.T) {
 	r := listRoute(t)
 	header := string(newList(t, r).bytes())
 	stop := func(finding, run string) string {
-		raw, err := stopOf(t, finding, run, clock0, time.Hour).Marshal()
+		raw, err := stopOf(t, finding, run, clock0, time.Hour).MarshalFor(reaction.FormatV1Alpha4)
 		if err != nil {
 			t.Fatal(err)
 		}
 		return string(raw) + "\n"
 	}
 	covered := func(finding, run, tenant string) string {
-		raw, err := reaction.Covered{FindingID: finding, TenantID: tenant, RunID: run, CreatedAt: clock0}.Marshal()
+		raw, err := reaction.Covered{FindingID: finding, TenantID: tenant, ProjectID: "orders", Scope: reaction.ScopeRun,
+			Subject: run, RunID: run, CreatedAt: clock0}.MarshalFor(reaction.FormatV1Alpha4)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -104,6 +105,7 @@ func TestJudgeRefusesALineOutOfPlace(t *testing.T) {
 		{"a finding covered twice", []byte(header + stop("fnd-1", "run-a") + covered("fnd-2", "run-a", "acme") + covered("fnd-2", "run-a", "acme")), reaction.ErrFindingAgain},
 		{"a covered run of another tenant", []byte(header + stop("fnd-1", "run-a") + covered("fnd-2", "run-a", "other")), reaction.ErrCoveredRun},
 		{"a covered run of another tenant and no stop", []byte(header + covered("fnd-2", "run-b", "other")), reaction.ErrCoveredRun},
+		{"a covered run of another project", []byte(header + strings.Replace(covered("fnd-2", "run-b", "acme"), `"orders"`, `"billing"`, 1)), reaction.ErrCoveredRun},
 		{"a stop with another finding's entry id", []byte(header + strings.Replace(stop("fnd-1", "run-a"), reaction.EntryID("fnd-1"), reaction.EntryID("fnd-2"), 1)), reaction.ErrEntryID},
 	} {
 		_, err := judge(t, c.content)
@@ -118,6 +120,8 @@ func TestJudgeHoldsEveryStopToTheRoute(t *testing.T) {
 		edit func(*reaction.Stop)
 	}{
 		{"another tenant", func(s *reaction.Stop) { s.TenantID = "other" }},
+		{"another project", func(s *reaction.Stop) { s.ProjectID = "billing" }},
+		{"the agent scope under a rule of runs", func(s *reaction.Stop) { s.Scope, s.Subject = reaction.ScopeAgent, "agent-7" }},
 		{"another rule", func(s *reaction.Stop) { s.RuleID = "REPEATED_DENIAL" }},
 		{"another rule version", func(s *reaction.Stop) { s.RuleVersion = "2" }},
 		{"another procedure version", func(s *reaction.Stop) { s.ProcedureVersion = "2" }},
@@ -128,7 +132,7 @@ func TestJudgeHoldsEveryStopToTheRoute(t *testing.T) {
 		b := newList(t, r)
 		s := stopOf(t, "fnd-1", "run-a", clock0, time.Hour)
 		tc.edit(&s)
-		b.add(s.Marshal())
+		b.add(s.MarshalFor(reaction.FormatV1Alpha4))
 		_, err := judge(t, b.bytes())
 		expectOnly(t, tc.name, err, reaction.ErrStopRefused, judgeRefusals())
 	}
@@ -136,7 +140,7 @@ func TestJudgeHoldsEveryStopToTheRoute(t *testing.T) {
 	b.stop("fnd-1", "run-a", clock0, time.Hour)
 	unbounded := stopOf(t, "fnd-2", "run-b", clock0, 720*time.Hour)
 	unbounded.RuleID = "RESOURCE_OUTSIDE_RUN"
-	b.add(unbounded.Marshal())
+	b.add(unbounded.MarshalFor(reaction.FormatV1Alpha4))
 	if _, err := judge(t, b.bytes()); err != nil {
 		t.Fatalf("a stop of the rule's whole lifetime and one of a rule with none: %v", err)
 	}
@@ -248,7 +252,8 @@ func TestJudgeRefusesALiftThatIsNotTheListsOwn(t *testing.T) {
 		{"under the route's payload type", tamper(`"payloadType":"application/vnd.agent-reaction-lift+json"`, `"payloadType":"application/vnd.agent-reaction-route+json"`), reaction.ErrLiftUnsigned},
 		{"of another list", signedFor(liftKey(), "list-2", r.Digest(), "run-a", 2, 2), reaction.ErrLiftMismatch},
 		{"of another route", signedFor(liftKey(), "list-1", "sha256:"+bareDigest, "run-a", 2, 2), reaction.ErrLiftMismatch},
-		{"signed for another run", tamper(`"run_id":"run-a","through_line":2`, `"run_id":"run-b","through_line":2`), reaction.ErrLiftMismatch},
+		{"signed for another run", tamper(`"subject":"run-a","through_line":2`, `"subject":"run-b","through_line":2`), reaction.ErrLiftMismatch},
+		{"signed for the run's agent scope", tamper(`"scope":"run","subject":"run-a","through_line":2`, `"scope":"agent","subject":"run-a","through_line":2`), reaction.ErrLiftMismatch},
 		{"signed for another line", signedFor(liftKey(), "list-1", r.Digest(), "run-a", 3, 2), reaction.ErrLiftMismatch},
 	} {
 		_, err := judge(t, c.content)
@@ -273,7 +278,7 @@ func TestVerifyLiftLineTiesTheLiftToItsList(t *testing.T) {
 	r := listRoute(t)
 	h := reaction.HeaderFor(r, "list-1")
 	line := liftLineOf(t, liftKey(), "list-1", r.Digest(), "run-a", 2, 2)
-	if l, err := reaction.VerifyLiftLine(line, h, r); err != nil || l.RunID != "run-a" || l.ThroughLine != 2 {
+	if l, err := reaction.VerifyLiftLine(line, h, r); err != nil || l.Subject != "run-a" || l.ThroughLine != 2 {
 		t.Fatalf("VerifyLiftLine = %+v, %v", l, err)
 	}
 	otherHeader := h

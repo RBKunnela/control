@@ -55,6 +55,9 @@ type PollStats struct {
 type Poller struct {
 	opts    Options
 	current atomic.Pointer[reaction.Snapshot]
+	// refused, when set, is why no route is served: every read is Unknown
+	// for it and the list is never read.
+	refused error
 
 	// mu serialises the polls, so each judges from the one before, and
 	// guards what they count.
@@ -76,6 +79,19 @@ func Open(o Options) (*Poller, error) {
 	if first := p.Poll(); first.State() == reaction.Unknown {
 		return nil, fmt.Errorf("%w: %s: %s", ErrNotServable, first.Cause(), first.Detail())
 	}
+	return p, nil
+}
+
+// Refused returns a poller that never reads the list and serves Unknown for
+// why on every read, so a plane over a route no reader takes blocks every
+// call rather than refusing to start. It refuses with ErrOptions for no why,
+// an empty directory, a nil clock or an interval that is not positive.
+func Refused(o Options, why error) (*Poller, error) {
+	if why == nil || o.Dir == "" || o.Clock == nil || o.Interval <= 0 {
+		return nil, ErrOptions
+	}
+	p := &Poller{opts: o, refused: why, stats: PollStats{Failed: map[reaction.Cause]uint64{}}}
+	p.Poll()
 	return p, nil
 }
 
@@ -105,8 +121,11 @@ func (p *Poller) Poll() reaction.Snapshot {
 	now := p.opts.Clock()
 	prev := p.Current()
 	var next reaction.Snapshot
-	raw, err := ReadAs(p.opts.Dir, p.opts.Owner)
-	if err != nil {
+	var raw []byte
+	var err error
+	if p.refused != nil {
+		next = prev.Unknown(reaction.CauseOf(p.refused), p.refused.Error(), now, p.opts.Interval)
+	} else if raw, err = ReadAs(p.opts.Dir, p.opts.Owner); err != nil {
 		next = prev.Unknown(CauseOf(err), err.Error(), now, p.opts.Interval)
 	} else {
 		ctx, cancel := context.WithTimeout(context.Background(), p.opts.Interval)

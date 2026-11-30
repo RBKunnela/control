@@ -209,10 +209,10 @@ func readSignedRoute(routeFlag, path, publicKey string, verify func(reaction.Env
 }
 
 // routeEnvelope signs route, read from doc: a v1alpha3 route for the file at
-// out, saying on stderr what it signed, and a v1alpha1 route as it is.
+// out, saying on stderr what it signed, and a v1alpha4 route as it is.
 func routeEnvelope(doc []byte, route reaction.Route, out string, key ed25519.PrivateKey, stderr io.Writer) (reaction.Envelope, reaction.Route, error) {
 	switch route.Format() {
-	case reaction.FormatV1Alpha1:
+	case reaction.FormatV1Alpha4:
 		env, err := reaction.SignRoute(route, key)
 		return env, route, err
 	case reaction.FormatV1Alpha3:

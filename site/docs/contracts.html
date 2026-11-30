@@ -1742,7 +1742,7 @@ given twice, a <code>null</code> and a value of another type are refused.</p>
 <tbody>
 <tr>
 <td><code>kind</code></td>
-<td><code>reaction-route/<wbr/>v1alpha1</code></td>
+<td><code>reaction-route/<wbr/>v1alpha4</code></td>
 </tr>
 <tr>
 <td><code>route_id</code></td>
@@ -1754,11 +1754,11 @@ given twice, a <code>null</code> and a value of another type are refused.</p>
 </tr>
 <tr>
 <td><code>tenant_id</code></td>
-<td>the one tenant whose runs the route may stop</td>
+<td>the one tenant whose runs, agents or principals the route may stop</td>
 </tr>
 <tr>
-<td><code>scope</code></td>
-<td><code>run</code></td>
+<td><code>project_id</code></td>
+<td>the one project whose runs, agents or principals the route may stop</td>
 </tr>
 <tr>
 <td><code>lift_public_key</code></td>
@@ -1766,7 +1766,7 @@ given twice, a <code>null</code> and a value of another type are refused.</p>
 </tr>
 <tr>
 <td><code>rules</code></td>
-<td>1 to 256 rules, no two alike: each a <code>procedure_id</code>, <code>version</code> and <code>digest</code>, as a finding record names its procedure, a supervise <code>rule_id</code> and <code>rule_version</code>, and an optional <code>expires_seconds</code> from 60 to 2592000, the longest a run lives</td>
+<td>1 to 256 rules, no two alike: each a <code>procedure_id</code>, <code>version</code> and <code>digest</code>, as a finding record names its procedure, a supervise <code>rule_id</code> and <code>rule_version</code>, a <code>scope</code> (<code>run</code>, <code>agent</code> or <code>principal</code>), and an <code>expires_seconds</code> from 60 to 2592000, optional for <code>run</code> and required for <code>agent</code> and <code>principal</code>, which are taken only for <code>REPEATED_DENIAL</code> version <code>2</code></td>
 </tr>
 </tbody>
 </table>
@@ -1781,7 +1781,7 @@ freshness key and the lift key.</p>
 <p><code>stops.jsonl</code>, in the directory <code>reaction.stops</code> names: JSON Lines of at most
 4 MiB and 20 000 lines, the header included, each line at most 64 KiB. A line
 is one object in its RFC 8785 canonical spelling, with <code>kind</code> and <code>version</code>
-<code>1.0</code>; every time is spelled <code>YYYY-MM-DDTHH:MM:SSZ</code>. Bytes after the last
+<code>4.0</code>; every time is spelled <code>YYYY-MM-DDTHH:MM:SSZ</code>. Bytes after the last
 newline are a line being written, and no reader takes them. Lines are
 appended and never rewritten.</p>
 <div class="tbl">
@@ -1799,40 +1799,45 @@ appended and never rewritten.</p>
 </tr>
 <tr>
 <td><code>stop</code></td>
-<td><code>entry_id</code>, <code>tenant_id</code>, <code>run_id</code>, <code>finding_id</code>, <code>procedure_id</code>, <code>procedure_version</code>, <code>procedure_digest</code>, <code>rule_id</code>, <code>rule_version</code>, <code>created_at</code>, <code>expires_at</code></td>
+<td><code>entry_id</code>, <code>tenant_id</code>, <code>project_id</code>, <code>run_id</code>, <code>scope</code>, <code>subject</code>, <code>finding_id</code>, <code>procedure_id</code>, <code>procedure_version</code>, <code>procedure_digest</code>, <code>rule_id</code>, <code>rule_version</code>, <code>created_at</code>, <code>expires_at</code></td>
 </tr>
 <tr>
 <td><code>covered</code></td>
-<td><code>finding_id</code>, <code>tenant_id</code>, <code>run_id</code>, <code>created_at</code>: a finding the list names and will not stop again</td>
+<td><code>finding_id</code>, <code>tenant_id</code>, <code>project_id</code>, <code>run_id</code>, <code>scope</code>, <code>subject</code>, <code>created_at</code>: a finding the list names and will not stop again</td>
 </tr>
 <tr>
 <td><code>lift</code></td>
-<td><code>run_id</code>, <code>through_line</code>, and <code>envelope</code>, the signed lift below, of at most 8 KiB</td>
+<td><code>scope</code>, <code>subject</code>, <code>through_line</code>, and <code>envelope</code>, the signed lift below, of at most 8 KiB</td>
 </tr>
 </tbody>
 </table>
 </div>
 <p><code>entry_id</code> is <code>stp-</code> and the first 32 lowercase hex digits of the SHA-256 of
-<code>agent-reaction-stop-entry/v1</code>, a newline and the finding id. A stop ends at
-its <code>expires_at</code>, or at a lift of its run whose <code>through_line</code> is its line or
-a later one; lines are counted from 1, the header's.</p>
+<code>agent-reaction-stop-entry/v1</code>, a newline and the finding id. On a <code>stop</code> or
+<code>covered</code> line, <code>run_id</code> is the finding's run; under scope <code>run</code> the <code>subject</code>
+is that run's id, while under <code>agent</code> or <code>principal</code> it is that agent or
+principal id. An <code>agent</code> or <code>principal</code> stop matches only in the plane's
+project, until its <code>expires_at</code> or a valid lift of its <code>scope</code> and <code>subject</code>
+through its line; a lift of a run ends no agent stop. A stop ends at its
+<code>expires_at</code>, or at a lift of its <code>scope</code> and <code>subject</code> whose <code>through_line</code> is
+its line or a later one; lines are counted from 1, the header's.</p>
 <p>A list is taken whole or not at all. A reader refuses a header that is not
-line 1 alone or names another route; a finding id two lines name; a stop the
-route does not permit, whose tenant is not the route's, whose procedure and
-rule are no rule of it, or whose expiry passes the rule's lifetime; a stop
-that names a superseded version of a rule the route names at its current
-version is judged as that rule, and one that names <code>DEADLINE_EXCEEDED</code>,
+line 1 alone or names another route; a finding id two lines name; a <code>stop</code> or
+<code>covered</code> line of another tenant or project; a stop the route does not permit,
+whose procedure and rule match no rule of the route at its scope, whose expiry
+passes the rule's lifetime, or whose scope is <code>agent</code> or <code>principal</code> for any
+rule other than <code>REPEATED_DENIAL</code> version <code>2</code>; a <code>run</code> stop that names a
+superseded version of a rule the route names at its current version is judged
+as that rule, and one that names <code>DEADLINE_EXCEEDED</code>,
 <code>DENIED_ACTION_RETRIED_ARGUMENTS</code> or <code>DENIED_ACTION_RETRIED_RESOURCE</code> at <code>1</code>,
-which no route may name any more, stands only if a rule of the route names
-its procedure at its scope, an agent or a principal only for a retry rule,
-and its span is within that rule's lifetime; only a carried list holds
-either; a covered
-line of another tenant; a <code>created_at</code> later than the reader's clock and its
-tolerance; and a lift that names a line at or after its own, names a run and
-line an earlier lift named, does not verify under the route's lift key, or
-whose signed run, line, list id and route digest are not its line's and the
-header's. A plane also refuses a list that no longer begins with the bytes it
-accepted before.</p>
+which no route may name any more, stands only if a rule of the route names its
+procedure at <code>run</code> scope and its span is within that rule's lifetime; only a
+carried list holds either; a <code>created_at</code> later than the reader's clock and
+its tolerance; and a lift that names a line at or after its own, names a
+<code>scope</code>, <code>subject</code> and line an earlier lift named, does not verify under the
+route's lift key, or whose signed <code>scope</code>, <code>subject</code>, <code>through_line</code>, <code>list_id</code>
+and <code>route_digest</code> are not its line's and the header's. A plane also refuses a
+list that no longer begins with the bytes it accepted before.</p>
 <h3 id="the-lift">The lift</h3>
 <p>The payload a lift line's envelope signs, payload type
 <code>application/vnd.agent-reaction-lift+json</code>: one object in its canonical form,
@@ -1848,11 +1853,7 @@ of at most 4 KiB.</p>
 <tbody>
 <tr>
 <td><code>kind</code></td>
-<td><code>reaction-lift/<wbr/>v1alpha1</code></td>
-</tr>
-<tr>
-<td><code>version</code></td>
-<td><code>1.0</code></td>
+<td><code>reaction-lift/<wbr/>v1alpha4</code></td>
 </tr>
 <tr>
 <td><code>list_id</code></td>
@@ -1863,12 +1864,16 @@ of at most 4 KiB.</p>
 <td>the header's, and the route's</td>
 </tr>
 <tr>
-<td><code>run_id</code></td>
+<td><code>scope</code></td>
+<td>the lift line's</td>
+</tr>
+<tr>
+<td><code>subject</code></td>
 <td>the lift line's</td>
 </tr>
 <tr>
 <td><code>through_line</code></td>
-<td>the lift line's: the last line whose stops of that run it ends</td>
+<td>the lift line's: the last line whose stops of that scope and subject it ends</td>
 </tr>
 </tbody>
 </table>
@@ -1923,20 +1928,20 @@ plane refuses each, naming <code>route sign</code> or <code>stops init --carry</
 <code>stops init --carry</code> reads them, as the list it carries from; see
 <a href="/docs/guides/upgrade-a-plane-from-0-17">upgrade a plane from 0.17</a>.</p>
 <p>A list under a <code>v1alpha3</code> route is version <code>3.0</code>: its header line is
-<code>{&quot;envelope&quot;:…,&quot;kind&quot;:&quot;header&quot;,&quot;version&quot;:&quot;3.0&quot;}</code>, a <code>stop</code> and a <code>covered</code>
-line add <code>project_id</code>, <code>scope</code> and <code>subject</code>, and a <code>lift</code> line names <code>scope</code>
-and <code>subject</code> in place of <code>run_id</code> and holds a <code>v1alpha3</code> lift. Under scope
-<code>run</code> the subject is the line's <code>run_id</code>. Scope <code>agent</code> or <code>principal</code> is
-taken on a rule only for <code>REPEATED_DENIAL</code> <code>2</code>, with <code>expires_seconds</code>, and
-in the route a list is carried from for <code>DENIED_ACTION_RETRIED_ARGUMENTS</code> <code>1</code>
-and <code>DENIED_ACTION_RETRIED_RESOURCE</code> <code>1</code>, which may stop nothing new
-(<a href="/docs/adr/0088-a-verdict-that-compares-two-events-times-is-at-most-suspected">ADR-0088</a>); on a line its subject is the agent or the
-principal, at most 256 bytes, and <code>run_id</code> is the finding's run
-(<a href="/docs/adr/0083-a-finding-may-stop-an-agent-or-a-principal">ADR-0083</a>). A
-header's digest is <code>sha256:</code> and the lowercase hex SHA-256 of its signed
-body. Every line of a list is of one version, and a <code>3.0</code> line is refused
-under a <code>v1alpha1</code> route, as a <code>1.0</code> or a <code>2.0</code> one is under a <code>v1alpha3</code>
-route.</p>
+<code>{&quot;envelope&quot;:…,&quot;kind&quot;:&quot;header&quot;,&quot;version&quot;:&quot;3.0&quot;}</code>, a <code>stop</code> and a <code>covered</code> line
+add <code>project_id</code>, <code>scope</code> and <code>subject</code>, and a <code>lift</code> line names <code>scope</code> and
+<code>subject</code> in place of <code>run_id</code> and holds a <code>v1alpha3</code> lift. Under scope <code>run</code>
+the subject is the line's <code>run_id</code>. Scope <code>agent</code> or <code>principal</code> is taken on a
+rule only for <code>REPEATED_DENIAL</code> <code>2</code>, with <code>expires_seconds</code>, and in the route a
+list is carried from for <code>DENIED_ACTION_RETRIED_ARGUMENTS</code> <code>1</code> and
+<code>DENIED_ACTION_RETRIED_RESOURCE</code> <code>1</code>, which may stop nothing new
+(<a href="/docs/adr/0088-a-verdict-that-compares-two-events-times-is-at-most-suspected">ADR-0088</a>);
+on a line its subject is the agent or the principal, at most 256 bytes, and
+<code>run_id</code> is the finding's run
+(<a href="/docs/adr/0083-a-finding-may-stop-an-agent-or-a-principal">ADR-0083</a>). A header's
+digest is <code>sha256:</code> and the lowercase hex SHA-256 of its signed body. Every line
+of a list is of one version, and a <code>3.0</code> line is refused under a <code>v1alpha4</code>
+route, as a <code>1.0</code>, <code>2.0</code> or <code>4.0</code> one is under a <code>v1alpha3</code> route.</p>
 <h3 id="the-codes">The codes</h3>
 <div class="tbl">
 <table>
@@ -2000,7 +2005,7 @@ cited here is gone.</p>
 <li><p class="rt">Stop and covered lines</p><dl><dt>What it takes</dt><dd>each line of that list</dd><dt>Tenant and project check</dt><dd>a stop's project, and a covered line's tenant and project, are the route's</dd><dt>Where</dt><dd><code>internal/<wbr/>reaction/<wbr/>permits.go</code> <code>Route.Permits</code> <code>internal/<wbr/>reaction/<wbr/>judge.go</code> <code>judging.coveredLine</code></dd><dt>Pinned by</dt><dd><code>internal/<wbr/>reaction</code> <code>TestASignedRoutePermitsOnlyAStopOfItsProjectAndScope</code> <code>TestASignedListIsRefusedAndNeverReadAsNoStops</code></dd></dl></li>
 <li><p class="rt">Lift</p><dl><dt>What it takes</dt><dd>a <code>v1alpha3</code> lift line</dd><dt>Tenant and project check</dt><dd>its tenant and project are the route's, and its <code>plane_id</code> and file the plane's</dd><dt>Where</dt><dd><code>internal/<wbr/>reaction/<wbr/>lift3.go</code> <code>verifySignedLiftLineV3</code></dd><dt>Pinned by</dt><dd><code>internal/<wbr/>reaction</code> <code>TestASignedListIsRefusedAndNeverReadAsNoStops</code> <code>TestEachSignedKindIsBoundToItsPlane</code></dd></dl></li>
 <li><p class="rt">Policy bundle and statement</p><dl><dt>What it takes</dt><dd><code>policy.bundle_file</code> and <code>policy.statement_file</code>, signed by the pinned policy and freshness keys</dd><dt>Tenant and project check</dt><dd>none: a bundle names no tenant or project; its id has to be <code>policy.bundle_id</code></dd><dt>Where</dt><dd><code>internal/<wbr/>policy/<wbr/>holder.go</code> <code>Holder.loadPinned</code></dd><dt>Pinned by</dt><dd><code>internal/<wbr/>policy</code> <code>TestInstallUnconfirmedHoldsToTheFloor</code></dd></dl></li>
-<li><p class="rt">Route under a route key</p><dl><dt>What it takes</dt><dd>outside <code>signed</code>, a <code>v1alpha1</code> route signed by <code>reaction.public_key</code>, and its lifts</dd><dt>Tenant and project check</dt><dd>tenant only: the route's tenant is the listener's, and a stop's the route's; such a route names no project</dd><dt>Where</dt><dd><code>internal/<wbr/>gatewayconfig/<wbr/>reaction.go</code> <code>Config.CheckRoute</code> <code>internal/<wbr/>reaction/<wbr/>permits.go</code> <code>Route.Permits</code></dd><dt>Pinned by</dt><dd><code>internal/<wbr/>gatewayconfig</code> <code>TestARouteIsOfTheListenersTenant</code> <code>internal/<wbr/>reaction</code> <code>TestJudgeHoldsEveryStopToTheRoute</code></dd></dl></li>
+<li><p class="rt">Route under a route key</p><dl><dt>What it takes</dt><dd>outside <code>signed</code>, a <code>v1alpha4</code> route signed by the key at <code>reaction.public_key</code>, and its lifts</dd><dt>Tenant and project check</dt><dd>the route's tenant is the listener's and its project the plane's, and a stop's and a covered line's tenant and project are the route's</dd><dt>Where</dt><dd><code>internal/<wbr/>gatewayconfig/<wbr/>reaction.go</code> <code>Config.CheckRoute</code> <code>internal/<wbr/>reaction/<wbr/>permits.go</code> <code>Route.Permits</code></dd><dt>Pinned by</dt><dd><code>internal/<wbr/>gatewayconfig</code> <code>TestARouteIsOfTheListenersTenant</code> <code>TestARouteIsOfThePlanesProject</code> <code>internal/<wbr/>reaction</code> <code>TestAV1Alpha4StopOfAnotherProjectsAgentIsRefused</code> <code>TestAV1Alpha4CoveredLineOfAnotherProjectIsRefused</code> <code>TestAV1Alpha4LiftIsTheLiftKeysForItsScopeSubjectListAndLine</code></dd></dl></li>
 <li><p class="rt">Directory claim</p><dl><dt>What it takes</dt><dd>outside <code>signed</code>, an answered <code>2.1</code> record in <code>approvals.dir</code></dd><dt>Tenant and project check</dt><dd>its <code>authority</code> is <code>directory</code>, its tenant the hold's <code>tenant_id</code> and its project the hold's; a <code>2.0</code> record names none and is unreadable</dd><dt>Where</dt><dd><code>internal/<wbr/>gateway/<wbr/>authority.go</code> <code>claimed</code> <code>cmd/<wbr/>guardana-gateway/<wbr/>authority.go</code> <code>claimAuthority.Answers</code></dd><dt>Pinned by</dt><dd><code>cmd/<wbr/>guardana-gateway</code> <code>TestADirectoryClaimOfAnotherHoldIsUnreadable</code> <code>internal/<wbr/>gateway</code> <code>TestAClaimOfAnotherHoldIsUnreadable</code></dd></dl></li>
 <li><p class="rt">Memory claim</p><dl><dt>What it takes</dt><dd>under <code>memory</code>, an answer the store holds</dd><dt>Tenant and project check</dt><dd>the held envelope's tenant and project are the hold's</dd><dt>Where</dt><dd><code>internal/<wbr/>gateway/<wbr/>approvals.go</code> <code>MemoryApprovals.Answers</code> <code>internal/<wbr/>gateway/<wbr/>authority.go</code> <code>claimed</code></dd><dt>Pinned by</dt><dd><code>internal/<wbr/>gateway</code> <code>TestAMemoryClaimOfAnotherHoldIsUnreadable</code></dd></dl></li>
 <li><p class="rt">Unsigned pause file</p><dl><dt>What it takes</dt><dd>outside <code>signed</code>, <code>pause.file</code> of version <code>5</code>; <code>1</code> and <code>2</code> are refused, naming <code>pause init --tenant --project</code></dd><dt>Tenant and project check</dt><dd>its tenant is <code>tenant_id</code> and its project the plane's</dd><dt>Where</dt><dd><code>internal/<wbr/>pause/<wbr/>snapshot.go</code> <code>Read</code> <code>internal/<wbr/>pause/<wbr/>document.go</code> <code>Parse</code></dd><dt>Pinned by</dt><dd><code>internal/<wbr/>pause</code> <code>TestAPauseFileOfAnotherTenantOrProjectIsUnknown</code> <code>TestAVersion1Or2FileIsRefusedNamingPauseInit</code> <code>internal/<wbr/>recovery</code> <code>TestARestoreCarriesAVersion2PauseFileAsThePlanes</code></dd></dl></li>

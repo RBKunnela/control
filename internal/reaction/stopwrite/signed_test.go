@@ -120,7 +120,7 @@ func TestInitSignedRefusesWhatItCannotSign(t *testing.T) {
 		serial int64
 		want   error
 	}{
-		{"a v1alpha1 route", testRoute(t), signer(), 1, stopwrite.ErrRefused},
+		{"a v1alpha4 route", testRoute(t), signer(), 1, stopwrite.ErrRefused},
 		{"no signing function", reaction.Route{}, stopwrite.Signer{KeyID: signer().KeyID}, 1, stopwrite.ErrSigner},
 		{"no key id", reaction.Route{}, stopwrite.Signer{Sign: signer().Sign}, 1, stopwrite.ErrSigner},
 		{"a key that cannot sign", reaction.Route{}, failing, 1, stopwrite.ErrSigner},
@@ -183,7 +183,7 @@ func TestACarryBetweenTheFormatsOrPastTheLastSerialIsRefused(t *testing.T) {
 				_, err := stopwrite.Carry(bg, f, fr, i, ir, clock0)
 				return err
 			}},
-		{"CarrySigned between v1alpha1 routes", func(string) reaction.Route { return testRoute(t) }, func(string) reaction.Route { return routeOf(t, 4, false) },
+		{"CarrySigned between v1alpha4 routes", func(string) reaction.Route { return testRoute(t) }, func(string) reaction.Route { return routeOf(t, 4, false) },
 			func(f string, fr reaction.Route, i string, ir reaction.Route) error {
 				_, err := stopwrite.CarrySigned(bg, f, fr, i, ir, clock0, signer(), nil)
 				return err
@@ -222,7 +222,7 @@ func TestACarryByRouteKeyTakesNoSignedList(t *testing.T) {
 	_, _, err = appendFinding(bg, from, fromRoute, signedStop(t, "f-1", "run-1", "shop", clock0), clock0)
 	noErr(t, err)
 	for name, into := range map[string]func(string) reaction.Route{
-		"a v1alpha1 route": func(string) reaction.Route { return routeOf(t, 4, false) },
+		"a v1alpha4 route": func(string) reaction.Route { return routeOf(t, 4, false) },
 		"a v1alpha3 route": func(d string) reaction.Route { return signedRouteIn(t, d, 4) },
 	} {
 		dir := emptyDir(t)

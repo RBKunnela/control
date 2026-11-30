@@ -128,14 +128,12 @@ and is never automatically retried.
 
 ## From the alpha to 1.0
 
-The alpha already joins an MCP enforcement path, a cooperative enforcement
-API for custom tools, imported runtime traces, coverage, procedure checks and
-reactions that stop a run or, under `signed`, its agent or principal, with the
-limits above.
-It uses configured principals and operator-issued run capabilities rather
-than authenticated end users. Its append-only evidence trail is not
-tamper-evident. These limits stay visible until their controls are built and
-verified.
+The alpha already joins an MCP enforcement path, a cooperative enforcement API
+for custom tools, imported runtime traces, coverage, procedure checks and
+reactions that stop a run or its agent or principal, with the limits above. It
+uses configured principals and operator-issued run capabilities rather than
+authenticated end users. Its append-only evidence trail is not tamper-evident.
+These limits stay visible until their controls are built and verified.
 
 1.0 needs supported contracts and integrations, declared coverage per channel,
 authenticated scopes, exercised recovery and adversarial tests for reactions.

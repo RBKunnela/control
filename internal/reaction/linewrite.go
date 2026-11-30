@@ -21,8 +21,8 @@ const (
 // ErrLineMarshal is a line its writer would not read back as itself.
 const ErrLineMarshal Error = "reaction: the line would not read back as itself"
 
-// Marshal is the header's line, its newline left out, refused unless
-// ParseLine reads it back as h.
+// Marshal is the header's line in a 4.0 list, its newline left out,
+// refused unless ParseLine reads it back as h.
 func (h Header) Marshal() ([]byte, error) {
 	if h.Signed != (HeaderSigned{}) {
 		return nil, fmt.Errorf("%w: a signed header is the line of its signed envelope (SignedHeaderLine)", ErrLineMarshal)
@@ -33,40 +33,67 @@ func (h Header) Marshal() ([]byte, error) {
 	})
 }
 
-// Marshal is the stop's line, its newline left out, refused unless ParseLine
-// reads it back as s: an entry id that is not EntryID's of the finding id,
-// or a time that is not a whole second, among the rest.
-func (s Stop) Marshal() ([]byte, error) {
+// Marshal is the stop's line in a list an operator signed, its newline left
+// out: 3.0 when it names a subject, 2.0 when it does not. MarshalFor writes
+// the line of a list of any route.
+func (s Stop) Marshal() ([]byte, error) { return s.marshalAt(signedVersion(s.Subject)) }
+
+// MarshalFor is the stop's line in a list judged against a route of format
+// f, its newline left out, refused unless ParseLine reads it back as s: an
+// entry id that is not EntryID's of the finding id, or a time that is not a
+// whole second, among the rest.
+func (s Stop) MarshalFor(f RouteFormat) ([]byte, error) {
+	v, err := listVersion(f)
+	if err != nil {
+		return nil, fmt.Errorf("%w: %w", ErrLineMarshal, err)
+	}
+	return s.marshalAt(v)
+}
+
+func (s Stop) marshalAt(v string) ([]byte, error) {
 	members := map[string]any{
-		memberKind: kindStop, memberVersion: ListVersion, memberEntryID: s.EntryID, memberTenantID: s.TenantID,
+		memberKind: kindStop, memberVersion: v, memberEntryID: s.EntryID, memberTenantID: s.TenantID,
 		memberRunID: s.RunID, memberFindingID: s.FindingID, memberProcedure: s.ProcedureID,
 		memberProcVersion: s.ProcedureVersion, memberProcDigest: s.ProcedureDigest, memberRuleID: s.RuleID,
 		memberRuleVer: s.RuleVersion, memberCreatedAt: policy.FormatIssuedAt(s.CreatedAt),
-		memberExpiresAt: policy.FormatIssuedAt(s.ExpiresAt),
+		memberExpiresAt: policy.FormatIssuedAt(s.ExpiresAt), memberProjectID: s.ProjectID, memberScope: s.Scope,
 	}
-	// A 3.0 stop names its project, scope and subject, a 2.0 stop the first
-	// two, and a 1.0 stop none.
-	if s.ProjectID != "" || s.Scope != "" || s.Subject != "" {
-		members[memberVersion], members[memberProjectID], members[memberScope] = SignedListVersion, s.ProjectID, s.Scope
-	}
-	if s.Subject != "" {
-		members[memberVersion], members[memberSubject] = SignedListVersionV3, s.Subject
+	if scoped(v) {
+		members[memberSubject] = s.Subject
 	}
 	return marshalLine(Line{Kind: KindStop, Stop: s}, members)
 }
 
-// Marshal is the covered line, its newline left out, refused unless
-// ParseLine reads it back as c.
-func (c Covered) Marshal() ([]byte, error) {
+// signedVersion is the version of a line an operator signed: 3.0 for a
+// line naming subject, 2.0 for one that names none.
+func signedVersion(subject string) string {
+	if subject != "" {
+		return SignedListVersionV3
+	}
+	return SignedListVersion
+}
+
+// Marshal is the covered line in a list an operator signed, as Stop.Marshal
+// picks its version.
+func (c Covered) Marshal() ([]byte, error) { return c.marshalAt(signedVersion(c.Subject)) }
+
+// MarshalFor is the covered line in a list judged against a route of format
+// f, its newline left out, refused unless ParseLine reads it back as c.
+func (c Covered) MarshalFor(f RouteFormat) ([]byte, error) {
+	v, err := listVersion(f)
+	if err != nil {
+		return nil, fmt.Errorf("%w: %w", ErrLineMarshal, err)
+	}
+	return c.marshalAt(v)
+}
+
+func (c Covered) marshalAt(v string) ([]byte, error) {
 	members := map[string]any{
-		memberKind: kindCovered, memberVersion: ListVersion, memberFindingID: c.FindingID,
-		memberTenantID: c.TenantID, memberRunID: c.RunID, memberCreatedAt: policy.FormatIssuedAt(c.CreatedAt),
+		memberKind: kindCovered, memberVersion: v, memberFindingID: c.FindingID, memberTenantID: c.TenantID,
+		memberRunID: c.RunID, memberCreatedAt: policy.FormatIssuedAt(c.CreatedAt), memberProjectID: c.ProjectID,
 	}
-	if c.ProjectID != "" || c.Scope != "" || c.Subject != "" {
-		members[memberVersion], members[memberProjectID] = SignedListVersion, c.ProjectID
-	}
-	if c.Subject != "" {
-		members[memberVersion], members[memberScope], members[memberSubject] = SignedListVersionV3, c.Scope, c.Subject
+	if scoped(v) {
+		members[memberScope], members[memberSubject] = c.Scope, c.Subject
 	}
 	return marshalLine(Line{Kind: KindCovered, Covered: c}, members)
 }
@@ -75,17 +102,18 @@ func (c Covered) Marshal() ([]byte, error) {
 // reads it back as l. It checks no signature: Judge does.
 func (l LiftLine) Marshal() ([]byte, error) {
 	members := map[string]any{
-		memberKind: kindLift, memberVersion: ListVersion, memberRunID: l.RunID, memberThrough: l.ThroughLine,
+		memberKind: kindLift, memberVersion: SignedListVersion, memberRunID: l.RunID, memberThrough: l.ThroughLine,
 		memberEnvelope: envelopeMembers(l.Envelope),
 	}
-	// A lift naming a scope goes in a 3.0 list, one an operator signed for
-	// a run in a 2.0 list, and a lift key's in 1.0.
-	switch {
-	case l.Scope != "" || l.Subject != "":
+	// A lift naming a scope goes in a 4.0 list when the lift key signed it
+	// and in a 3.0 list when an operator did; a lift of a run alone is an
+	// operator's in a 2.0 list.
+	if l.Scope != "" || l.Subject != "" {
 		delete(members, memberRunID)
 		members[memberVersion], members[memberScope], members[memberSubject] = SignedListVersionV3, l.Scope, l.Subject
-	case l.Envelope.PayloadType == SignedLiftPayloadType:
-		members[memberVersion] = SignedListVersion
+		if l.Envelope.PayloadType == LiftPayloadType {
+			members[memberVersion] = ListVersion
+		}
 	}
 	return marshalLine(Line{Kind: KindLift, Lift: l}, members)
 }

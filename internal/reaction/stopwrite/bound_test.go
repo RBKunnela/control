@@ -26,7 +26,7 @@ func stoppedList(t *testing.T, r reaction.Route) (string, *bytes.Buffer) {
 
 func coveredLine(t *testing.T, finding string) []byte {
 	t.Helper()
-	return must(t)(coveredOf(finding, "run-1", clock0).Marshal())
+	return must(t)(coveredOf(finding, "run-1", clock0).MarshalFor(reaction.FormatV1Alpha4))
 }
 
 // expectFull fails unless a covered line naming finding is refused as past
@@ -114,7 +114,7 @@ func TestAListPastItsByteBoundIsLeftAsItIs(t *testing.T) {
 	dir, list := stoppedList(t, r)
 	list.WriteString(strings.Repeat("x", reaction.MaxListBytes))
 	list.WriteByte('\n')
-	list.Write(must(t)(stopOf(t, "f-past", "run-2", clock0).Marshal()))
+	list.Write(must(t)(stopOf(t, "f-past", "run-2", clock0).MarshalFor(reaction.FormatV1Alpha4)))
 	list.WriteByte('\n')
 	setContent(t, dir, list.Bytes())
 	before := content(t, dir)

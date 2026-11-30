@@ -51,7 +51,7 @@ func TestAListUnderARouteThatNoLongerNamesARetiredRuleKeepsItsStop(t *testing.T)
 	r := listRoute(t)
 	for _, rule := range retiredVersions {
 		b := newList(t, r)
-		b.add(retiredStop(t, "f-1", rule.ID, rule.Version, reaction.MaxLifetime).Marshal())
+		b.add(retiredStop(t, "f-1", rule.ID, rule.Version, reaction.MaxLifetime).MarshalFor(reaction.FormatV1Alpha4))
 		l, err := reaction.Judge(r, reaction.Prefix{}, b.bytes(), clock0, poll)
 		if err != nil || entryRuns(l.Entries()) != "run-1@2" {
 			t.Fatalf("a stop of %s %s: %q, %v", rule.ID, rule.Version, entryRuns(l.Entries()), err)
@@ -72,7 +72,7 @@ func TestAListUnderARouteThatNoLongerNamesARetiredRuleKeepsItsStop(t *testing.T)
 		"past MaxLifetime":        retiredStop(t, "f-2", "DEADLINE_EXCEEDED", "1", reaction.MaxLifetime+time.Second),
 	} {
 		b := newList(t, r)
-		b.add(stop.Marshal())
+		b.add(stop.MarshalFor(reaction.FormatV1Alpha4))
 		_, err := reaction.Judge(r, reaction.Prefix{}, b.bytes(), clock0, poll)
 		expectOnly(t, name, err, reaction.ErrStopRefused, judgeRefusals())
 	}

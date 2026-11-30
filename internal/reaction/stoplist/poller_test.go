@@ -92,7 +92,8 @@ func TestOpenRefusesWhatItCannotServe(t *testing.T) {
 // again; a read that does is served.
 func TestTheAcceptedPrefixOnlyGrowsAcrossPolls(t *testing.T) {
 	first := stoppingList(t)
-	covered := lines(must(t)(reaction.Covered{FindingID: "f-2", TenantID: "acme", RunID: "run-1", CreatedAt: clock0}.Marshal()))
+	covered := lines(must(t)(reaction.Covered{FindingID: "f-2", TenantID: "acme", ProjectID: "orders", Scope: reaction.ScopeRun, Subject: "run-1",
+		RunID: "run-1", CreatedAt: clock0}.MarshalFor(reaction.FormatV1Alpha4)))
 	edited := bytes.Replace(covered, []byte("f-2"), []byte("f-9"), 1)
 	second := lines(stopLine(t, "f-3", "run-2", clock0))
 	fresh := lines(headerLine(t, testRoute(t), "list-2"), stopLine(t, "f-1", "run-1", clock0))

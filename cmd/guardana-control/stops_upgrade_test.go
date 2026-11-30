@@ -22,22 +22,26 @@ func oldListLines(t *testing.T, tr stopTree, route reaction.Route, created time.
 	t.Helper()
 	h := reaction.HeaderFor(route, "lst-00000000000000000000000000000001")
 	stop := func(n int, run, rule string, lasts time.Duration) reaction.Stop {
-		return reaction.Stop{EntryID: reaction.EntryID(fid(n)), TenantID: "acme", RunID: run, FindingID: fid(n),
+		return reaction.Stop{EntryID: reaction.EntryID(fid(n)), TenantID: "acme", ProjectID: "orders", Scope: reaction.ScopeRun,
+			Subject: run, RunID: run, FindingID: fid(n),
 			ProcedureID: "refund", ProcedureVersion: "1", ProcedureDigest: stopProcDigest,
 			RuleID: rule, RuleVersion: "1", CreatedAt: created, ExpiresAt: created.Add(lasts)}
 	}
-	env, err := reaction.SignLift(reaction.Lift{Version: reaction.LiftVersion, ListID: h.ListID,
-		RouteDigest: route.Digest(), RunID: tr.second, ThroughLine: 4}, seeded(0x4c))
+	env, err := reaction.SignLift(reaction.Lift{ListID: h.ListID, RouteDigest: route.Digest(), Scope: reaction.ScopeRun,
+		Subject: tr.second, ThroughLine: 4}, seeded(0x4c))
 	if err != nil {
 		t.Fatal(err)
 	}
 	var body []byte
+	v4 := func(s reaction.Stop) func() ([]byte, error) {
+		return func() ([]byte, error) { return s.MarshalFor(reaction.FormatV1Alpha4) }
+	}
 	for _, line := range []func() ([]byte, error){
 		h.Marshal,
-		stop(80, tr.open, denial, 5*time.Minute).Marshal,
-		stop(81, tr.second, denial, 5*time.Minute).Marshal,
-		stop(82, tr.second, outside, time.Hour).Marshal,
-		reaction.LiftLine{RunID: tr.second, ThroughLine: 4, Envelope: env}.Marshal,
+		v4(stop(80, tr.open, denial, 5*time.Minute)),
+		v4(stop(81, tr.second, denial, 5*time.Minute)),
+		v4(stop(82, tr.second, outside, time.Hour)),
+		reaction.LiftLine{Scope: reaction.ScopeRun, Subject: tr.second, ThroughLine: 4, Envelope: env}.Marshal,
 	} {
 		raw, err := line()
 		if err != nil {

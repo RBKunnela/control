@@ -15,9 +15,11 @@ import (
 )
 
 const (
-	// ListVersion is the one version a stop list line may name, in this one
-	// spelling, as a lift's.
-	ListVersion = "1.0"
+	// ListVersion is the version of every line of a stop list judged against
+	// a v1alpha4 route: its header names the route alone, its stops and
+	// covered lines a project, scope and subject, and its lifts are v1alpha4,
+	// signed by the route's lift key.
+	ListVersion = "4.0"
 	// SignedListVersion is the version of every line of a stop list judged
 	// against a v1alpha2 route: its header signed by an operator, its stops
 	// and covered lines naming the project, and its lifts v1alpha2. Only a
@@ -103,14 +105,14 @@ func HeaderFor(r Route, listID string) Header {
 	return Header{ListID: listID, RouteID: r.id, RouteSerial: r.serial, RouteDigest: r.digest}
 }
 
-// Stop is a stop line: one finding stops one run, or under a 3.0 line one
-// agent or principal, of one tenant from CreatedAt until ExpiresAt, unless a
-// lift ends it first.
+// Stop is a stop line: one finding stops one run, or under a 3.0 or 4.0
+// line one agent or principal, of one tenant's one project from CreatedAt
+// until ExpiresAt, unless a lift ends it first.
 type Stop struct {
 	EntryID, TenantID, RunID, FindingID string
-	// ProjectID and Scope are set in a 2.0 and a 3.0 line and empty in a 1.0
-	// one; Subject is set in a 3.0 line alone, and under ScopeRun is RunID.
-	// RunID is always the run of the finding behind the stop.
+	// ProjectID and Scope are set in every line a judge takes; Subject is
+	// set in a 3.0 and a 4.0 line, and under ScopeRun is RunID. RunID is
+	// always the run of the finding behind the stop.
 	ProjectID, Scope, Subject                      string
 	ProcedureID, ProcedureVersion, ProcedureDigest string
 	RuleID, RuleVersion                            string
@@ -130,15 +132,15 @@ func (s Stop) Claim() StopClaim {
 // written so the finding is named and never becomes a stop of its own.
 type Covered struct {
 	FindingID, TenantID, RunID string
-	// ProjectID is set in a 2.0 and a 3.0 line and empty in a 1.0 one; Scope
-	// and Subject are set in a 3.0 line alone.
+	// ProjectID is set in every line a judge takes; Scope and Subject are
+	// set in a 3.0 and a 4.0 line.
 	ProjectID, Scope, Subject string
 	CreatedAt                 time.Time
 }
 
-// LiftLine is a lift line: the run, or in a 3.0 line the scope and subject,
-// and the line its clear fields name, and the signed lift that must name the
-// same.
+// LiftLine is a lift line: the run, or in a 3.0 or 4.0 line the scope and
+// subject, and the line its clear fields name, and the signed lift that must
+// name the same.
 type LiftLine struct {
 	RunID          string
 	Scope, Subject string
@@ -173,8 +175,9 @@ func lineRefusals() docRefusals {
 // ParseLine reads one stop list line, its newline left out: one strict JSON
 // object of at most MaxLineBytes, of one of the four kinds, with version
 // ListVersion, SignedListVersion or SignedListVersionV3 and exactly the
-// members its kind has at that version. It judges the line alone;
-// Judge judges its place in the list.
+// members its kind has at that version. A line of RetiredListVersion is
+// ErrListRetired. It judges the line alone; Judge judges its place in the
+// list.
 func ParseLine(raw []byte) (Line, error) {
 	if n := len(raw); n > MaxLineBytes {
 		return Line{}, fmt.Errorf("%w: %d bytes, limit %d", ErrLineTooLong, n, MaxLineBytes)
@@ -185,7 +188,10 @@ func ParseLine(raw []byte) (Line, error) {
 	}
 	kind, _ := strictjson.String(o[memberKind])
 	v, ok := strictjson.String(o[memberVersion])
-	if ok && v != ListVersion && v != SignedListVersion && v != SignedListVersionV3 {
+	switch {
+	case ok && v == RetiredListVersion:
+		return Line{}, ErrListRetired
+	case ok && v != ListVersion && v != SignedListVersion && v != SignedListVersionV3:
 		return Line{}, ErrLineVersion
 	}
 	l, err := readKind(o, kind, v)
@@ -266,14 +272,12 @@ func readStop(o strictjson.Object, v string, s *Stop) error {
 	if err := readRunFields(o, &s.FindingID, &s.TenantID, &s.RunID); err != nil {
 		return err
 	}
-	if v != ListVersion {
-		if err := identifierOf(o, memberProjectID, MaxProjectIDBytes, &s.ProjectID); err != nil {
-			return err
-		}
-		var err error
-		if s.Scope, s.Subject, err = lineScope(o, v, s.RunID); err != nil {
-			return err
-		}
+	if err := identifierOf(o, memberProjectID, MaxProjectIDBytes, &s.ProjectID); err != nil {
+		return err
+	}
+	var err error
+	if s.Scope, s.Subject, err = lineScope(o, v, s.RunID); err != nil {
+		return err
 	}
 	if err := readStopRule(o, s); err != nil {
 		return err
@@ -313,28 +317,27 @@ func readStopRule(o strictjson.Object, s *Stop) error {
 	return nil
 }
 
-// scopeMembers is the members a stop line of version v has besides a 1.0
-// stop's: a 2.0 stop's project and scope, a 3.0 stop's subject too.
+// scopeMembers is the members a stop line of version v has besides its run,
+// finding, rule and times: a 2.0 stop's project and scope, a 3.0 or 4.0
+// stop's subject too.
 func scopeMembers(v string) []string {
-	switch v {
-	case SignedListVersion:
-		return []string{memberProjectID, memberScope}
-	case SignedListVersionV3:
+	if scoped(v) {
 		return []string{memberProjectID, memberScope, memberSubject}
 	}
-	return nil
+	return []string{memberProjectID, memberScope}
 }
 
-// lineScope reads the scope, and in 3.0 the subject, a stop or covered line
-// of version v and run runID names: in 2.0 scope run alone and no subject;
-// in 3.0 any scope the grammar names, whose subject under run is runID and
-// otherwise the agent or principal, while run_id stays the finding's run.
+// lineScope reads the scope, and in 3.0 and 4.0 the subject, a stop or
+// covered line of version v and run runID names: in 2.0 scope run alone and
+// no subject; in 3.0 and 4.0 any scope the grammar names, whose subject under
+// run is runID and otherwise the agent or principal, while run_id stays the
+// finding's run.
 func lineScope(o strictjson.Object, v, runID string) (scope, subject string, err error) {
 	scope, ok := readScope(o[memberScope])
 	if !ok || (v == SignedListVersion && scope != ScopeRun) {
 		return "", "", fmt.Errorf("%w: %s", ErrLineValue, memberScope)
 	}
-	if v != SignedListVersionV3 {
+	if !scoped(v) {
 		return scope, "", nil
 	}
 	if err := identifierOf(o, memberSubject, subjectBound(scope), &subject); err != nil {
@@ -347,12 +350,9 @@ func lineScope(o strictjson.Object, v, runID string) (scope, subject string, err
 }
 
 func readCovered(o strictjson.Object, v string, c *Covered) error {
-	names := []string{memberFindingID, memberTenantID, memberRunID, memberCreatedAt}
-	switch v {
-	case SignedListVersion:
-		names = append(names, memberProjectID)
-	case SignedListVersionV3:
-		names = append(names, memberProjectID, memberScope, memberSubject)
+	names := []string{memberFindingID, memberTenantID, memberRunID, memberCreatedAt, memberProjectID}
+	if scoped(v) {
+		names = append(names, memberScope, memberSubject)
 	}
 	if err := lineMembers(o, names...); err != nil {
 		return err
@@ -360,12 +360,10 @@ func readCovered(o strictjson.Object, v string, c *Covered) error {
 	if err := readRunFields(o, &c.FindingID, &c.TenantID, &c.RunID); err != nil {
 		return err
 	}
-	if v != ListVersion {
-		if err := identifierOf(o, memberProjectID, MaxProjectIDBytes, &c.ProjectID); err != nil {
-			return err
-		}
+	if err := identifierOf(o, memberProjectID, MaxProjectIDBytes, &c.ProjectID); err != nil {
+		return err
 	}
-	if v == SignedListVersionV3 {
+	if scoped(v) {
 		var err error
 		if c.Scope, c.Subject, err = lineScope(o, v, c.RunID); err != nil {
 			return err
@@ -375,12 +373,14 @@ func readCovered(o strictjson.Object, v string, c *Covered) error {
 }
 
 // readLiftLine reads a lift line of version v: the run it names, or in 3.0
-// the scope and subject, with no run, and a signed envelope within the bound
-// its version's body needs.
+// and 4.0 the scope and subject, with no run, and a signed envelope within
+// the bound its version's body needs.
 func readLiftLine(o strictjson.Object, v string, l *LiftLine) error {
 	bound := MaxLiftEnvelopeBytes
 	if v == SignedListVersionV3 {
 		bound = MaxHeaderEnvelopeBytes
+	}
+	if scoped(v) {
 		if err := lineMembers(o, memberScope, memberSubject, memberThrough, memberEnvelope); err != nil {
 			return err
 		}

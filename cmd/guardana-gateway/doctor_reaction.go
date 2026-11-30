@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"path/filepath"
 	"time"
@@ -19,7 +20,8 @@ import (
 // list's id and state, each active stop up to reaction.MaxListedEntries, each
 // of those that matches no call of the plane, and each rule whose
 // lifetime ends a stop before its run can end. A route, a floor or a list the
-// start would refuse fails here, naming the cause.
+// start would refuse fails here, naming the cause, and so does a route the
+// start serves with every call blocked, saying so.
 func (d *examination) reaction(context.Context) (string, string, string) {
 	if !d.cfg.Reaction.Configured() {
 		return verdictOK, "reaction", "disabled: reaction.route is not set, so no finding stops a run"
@@ -33,6 +35,9 @@ func (d *examination) reaction(context.Context) (string, string, string) {
 		route, read, err = d.signedRoute()
 	} else {
 		route, err = readRoute(d.cfg)
+	}
+	if errors.Is(err, reaction.ErrRouteRetired) {
+		return verdictFail, "reaction", err.Error() + "; run starts on it with every call blocked"
 	}
 	if err != nil {
 		return verdictFail, "reaction", err.Error() + "; run refuses to start on it"

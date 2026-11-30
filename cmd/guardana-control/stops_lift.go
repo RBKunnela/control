@@ -36,9 +36,8 @@ func (a stopsLiftArgs) target() reaction.Target {
 }
 
 // usable reports whether the flags name a route and its check, a key,
-// exactly one of --run, --agent and --principal, --agent or --principal only
-// under a route an operator signed, since a v1alpha1 route stops runs alone,
-// and a --through above zero if given.
+// exactly one of --run, --agent and --principal, and a --through above zero
+// if given.
 func (a stopsLiftArgs) usable(throughGiven bool) bool {
 	named := 0
 	for _, v := range []string{a.run, a.agent, a.principal} {
@@ -46,7 +45,7 @@ func (a stopsLiftArgs) usable(throughGiven bool) bool {
 			named++
 		}
 	}
-	return a.set() && a.key != "" && named == 1 && (a.run != "" || a.signed()) && (!throughGiven || a.through > 0)
+	return a.set() && a.key != "" && named == 1 && (!throughGiven || a.through > 0)
 }
 
 // endsAStop refuses a lift of target through line through that would end
@@ -64,8 +63,8 @@ func stopsLiftFlags(command string, out io.Writer) (*flag.FlagSet, *stopsLiftArg
 	a.declare(flags)
 	flags.StringVar(&a.key, "key", "", "the private key file of the route's lift key, or the operator's for a v1alpha3 route")
 	flags.StringVar(&a.run, "run", "", "the opened run whose stops the lift ends")
-	flags.StringVar(&a.agent, "agent", "", "the agent whose stops the lift ends, under a v1alpha3 route")
-	flags.StringVar(&a.principal, "principal", "", "the principal whose stops the lift ends, under a v1alpha3 route")
+	flags.StringVar(&a.agent, "agent", "", "the agent whose stops the lift ends")
+	flags.StringVar(&a.principal, "principal", "", "the principal whose stops the lift ends")
 	flags.Int64Var(&a.through, "through", 0, "the last line the lift ends; the list's last complete line when left out")
 	return flags, a
 }
@@ -88,7 +87,7 @@ func stopsLiftCommand(args []string, stdout, stderr io.Writer) int {
 	if err != nil || flags.NArg() != 1 || !a.usable(throughGiven) {
 		return usageError(stderr, stopsLiftName,
 			"takes --route with --public-key or with --roster and --root-key, --key, exactly one of --run, --agent and --principal, "+
-				"--agent or --principal only with --roster, a --through above zero if any, then the stops directory")
+				"a --through above zero if any, then the stops directory")
 	}
 	if a.signed() {
 		return stopsLiftSigned(*a, flags.Arg(0), time.Now(), stdout, stderr)
@@ -98,7 +97,8 @@ func stopsLiftCommand(args []string, stdout, stderr io.Writer) int {
 
 // stopsLift refuses in a fixed order and writes nothing on any refusal: the
 // route, the key, which must be the route's lift key, the list, a lift that
-// would end no stop, then the lift as the plane's judge reads it.
+// would end no stop of the run, agent or principal named, then the lift as
+// the plane's judge reads it.
 func stopsLift(a stopsLiftArgs, dir string, now time.Time, stdout, stderr io.Writer) int {
 	route, err := a.liftable(dir, &rosterNote{w: stderr, command: stopsLiftName})
 	if err != nil {
@@ -120,23 +120,25 @@ func stopsLift(a stopsLiftArgs, dir string, now time.Time, stdout, stderr io.Wri
 	if through == 0 {
 		through = list.Usage().Lines
 	}
-	if err := endsAStop(list, a.target(), through); err != nil {
+	target := a.target()
+	if err := endsAStop(list, target, through); err != nil {
 		return fail(stderr, stopsLiftName, err)
 	}
-	lift := reaction.Lift{Version: reaction.LiftVersion, ListID: list.Header().ListID, RouteDigest: route.Digest(),
-		RunID: a.run, ThroughLine: through}
+	lift := reaction.Lift{ListID: list.Header().ListID, RouteDigest: route.Digest(),
+		Scope: target.Scope, Subject: target.Subject, ThroughLine: through}
 	env, err := reaction.SignLift(lift, key)
 	if err != nil {
 		return fail(stderr, stopsLiftName, err)
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), stopsLockWait)
 	defer cancel()
-	n, err := stopwrite.AppendLift(ctx, dir, route, reaction.LiftLine{RunID: a.run, ThroughLine: through, Envelope: env}, now)
+	n, err := stopwrite.AppendLift(ctx, dir, route,
+		reaction.LiftLine{Scope: target.Scope, Subject: target.Subject, ThroughLine: through, Envelope: env}, now)
 	if err != nil {
 		return fail(stderr, stopsLiftName, err)
 	}
 	return emit(stdout, stderr, stopsLiftName,
-		[]string{fmt.Sprintf("lift line %d run %s through line %d", n, oneLine(a.run), through)}, dir)
+		[]string{fmt.Sprintf("lift line %d %s %s through line %d", n, target.Scope, oneLine(target.Subject), through)}, dir)
 }
 
 // stopsLiftSigned refuses in a fixed order and writes nothing on any

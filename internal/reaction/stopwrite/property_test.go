@@ -99,7 +99,7 @@ func (p *propertyRun) step() outcome {
 
 // tear leaves part of a line at the list's end, as a writer that died would.
 func (p *propertyRun) tear() {
-	line := must(p.t)(stopOf(p.t, "f-torn", "run-0", clock0).Marshal())
+	line := must(p.t)(stopOf(p.t, "f-torn", "run-0", clock0).MarshalFor(reaction.FormatV1Alpha4))
 	setContent(p.t, p.dir, append(content(p.t, p.dir), line[:1+p.rng.IntN(len(line))]...))
 }
 

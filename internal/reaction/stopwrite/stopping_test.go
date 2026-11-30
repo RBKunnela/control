@@ -18,9 +18,9 @@ func routeNamingAlso(t *testing.T, id, version string) reaction.Route {
 	pub := base64.StdEncoding.EncodeToString(liftKey().Public().(ed25519.PublicKey))
 	rule := func(id, version, extra string) string {
 		return `{"procedure_id":"refund","version":"1","digest":"` + refundDigest(t) + `","rule_id":"` + id +
-			`","rule_version":"` + version + `"` + extra + `}`
+			`","rule_version":"` + version + `","scope":"run"` + extra + `}`
 	}
-	doc := `{"kind":"reaction-route/v1alpha1","route_id":"refunds","serial":3,"tenant_id":"acme","scope":"run",` +
+	doc := `{"kind":"reaction-route/v1alpha4","route_id":"refunds","serial":3,"tenant_id":"acme","project_id":"orders",` +
 		`"lift_public_key":"` + pub + `","rules":[` + rule("STEP_OUTSIDE_PROCEDURE", "1", `,"expires_seconds":3600`) +
 		`,` + rule(id, version, "") + `]}`
 	r, err := reaction.ParseRoute([]byte(doc))

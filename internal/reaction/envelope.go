@@ -51,7 +51,7 @@ func SignRoute(r Route, key ed25519.PrivateKey) (Envelope, error) {
 	if err != nil {
 		return Envelope{}, err
 	}
-	if checked.format != FormatV1Alpha1 {
+	if checked.format != FormatV1Alpha4 {
 		return Envelope{}, fmt.Errorf("%w: a route of this kind is signed with an operator's key", ErrRouteKind)
 	}
 	env, pub, err := sign(RoutePayloadType, checked.canonical, key)
@@ -110,7 +110,7 @@ func openRoute(env Envelope, pub ed25519.PublicKey) (Route, error) {
 	if err != nil {
 		return Route{}, err
 	}
-	if r.format != FormatV1Alpha1 {
+	if r.format != FormatV1Alpha4 {
 		return Route{}, fmt.Errorf("%w: a route an operator signed is verified through the roster", ErrRouteKind)
 	}
 	if !bytes.Equal(body, r.canonical) {
@@ -134,16 +134,21 @@ func SignLift(l Lift, key ed25519.PrivateKey) (Envelope, error) {
 }
 
 // VerifyLift verifies env under the lift key pub, in VerifyRoute's order,
-// and reads its body as a lift that is its own canonical form.
+// and reads its body as a v1alpha4 lift that is its own canonical form.
 func VerifyLift(env Envelope, pub ed25519.PublicKey) (Lift, error) {
-	body, err := open(env, pub, envelopeRefusals{
-		payloadType: LiftPayloadType, limit: MaxLiftBytes, wrongType: ErrLiftPayloadType,
-		signatures: ErrLiftSignatures, tooLarge: ErrLiftTooLarge, key: ErrLiftKey, signature: ErrLiftSignature,
-	})
+	body, err := open(env, pub, liftEnvelope())
 	if err != nil {
 		return Lift{}, err
 	}
 	return readLift(body)
+}
+
+// liftEnvelope is what open checks a lift's envelope against.
+func liftEnvelope() envelopeRefusals {
+	return envelopeRefusals{
+		payloadType: LiftPayloadType, limit: MaxLiftBytes, wrongType: ErrLiftPayloadType,
+		signatures: ErrLiftSignatures, tooLarge: ErrLiftTooLarge, key: ErrLiftKey, signature: ErrLiftSignature,
+	}
 }
 
 // DistinctKeys refuses, with ErrKeysEqual, any two of keys equal by bytes but

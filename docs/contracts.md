@@ -1398,13 +1398,13 @@ given twice, a `null` and a value of another type are refused.
 
 | Member | Meaning |
 | --- | --- |
-| `kind` | `reaction-route/v1alpha1` |
+| `kind` | `reaction-route/v1alpha4` |
 | `route_id` | the route's id, spelled as a bundle id; it names the route's floor |
 | `serial` | an integer from 1 to 2^53-1 |
-| `tenant_id` | the one tenant whose runs the route may stop |
-| `scope` | `run` |
+| `tenant_id` | the one tenant whose runs, agents or principals the route may stop |
+| `project_id` | the one project whose runs, agents or principals the route may stop |
 | `lift_public_key` | the key every lift is signed with, one line of standard base64, as `policy.public_key` takes it |
-| `rules` | 1 to 256 rules, no two alike: each a `procedure_id`, `version` and `digest`, as a finding record names its procedure, a supervise `rule_id` and `rule_version`, and an optional `expires_seconds` from 60 to 2592000, the longest a run lives |
+| `rules` | 1 to 256 rules, no two alike: each a `procedure_id`, `version` and `digest`, as a finding record names its procedure, a supervise `rule_id` and `rule_version`, a `scope` (`run`, `agent` or `principal`), and an `expires_seconds` from 60 to 2592000, optional for `run` and required for `agent` and `principal`, which are taken only for `REPEATED_DENIAL` version `2` |
 
 The route's digest is `sha256:` and the lowercase hex SHA-256 of its RFC 8785
 canonical form. The signed route is a DSSE envelope as JSON, of at most
@@ -1418,39 +1418,44 @@ freshness key and the lift key.
 `stops.jsonl`, in the directory `reaction.stops` names: JSON Lines of at most
 4 MiB and 20 000 lines, the header included, each line at most 64 KiB. A line
 is one object in its RFC 8785 canonical spelling, with `kind` and `version`
-`1.0`; every time is spelled `YYYY-MM-DDTHH:MM:SSZ`. Bytes after the last
+`4.0`; every time is spelled `YYYY-MM-DDTHH:MM:SSZ`. Bytes after the last
 newline are a line being written, and no reader takes them. Lines are
 appended and never rewritten.
 
 | `kind` | Members |
 | --- | --- |
 | `header` | line 1 and no other: `list_id`, and the `route_id`, `route_serial` and `route_digest` of the route the list is judged against |
-| `stop` | `entry_id`, `tenant_id`, `run_id`, `finding_id`, `procedure_id`, `procedure_version`, `procedure_digest`, `rule_id`, `rule_version`, `created_at`, `expires_at` |
-| `covered` | `finding_id`, `tenant_id`, `run_id`, `created_at`: a finding the list names and will not stop again |
-| `lift` | `run_id`, `through_line`, and `envelope`, the signed lift below, of at most 8 KiB |
+| `stop` | `entry_id`, `tenant_id`, `project_id`, `run_id`, `scope`, `subject`, `finding_id`, `procedure_id`, `procedure_version`, `procedure_digest`, `rule_id`, `rule_version`, `created_at`, `expires_at` |
+| `covered` | `finding_id`, `tenant_id`, `project_id`, `run_id`, `scope`, `subject`, `created_at`: a finding the list names and will not stop again |
+| `lift` | `scope`, `subject`, `through_line`, and `envelope`, the signed lift below, of at most 8 KiB |
 
 `entry_id` is `stp-` and the first 32 lowercase hex digits of the SHA-256 of
-`agent-reaction-stop-entry/v1`, a newline and the finding id. A stop ends at
-its `expires_at`, or at a lift of its run whose `through_line` is its line or
-a later one; lines are counted from 1, the header's.
+`agent-reaction-stop-entry/v1`, a newline and the finding id. On a `stop` or
+`covered` line, `run_id` is the finding's run; under scope `run` the `subject`
+is that run's id, while under `agent` or `principal` it is that agent or
+principal id. An `agent` or `principal` stop matches only in the plane's
+project, until its `expires_at` or a valid lift of its `scope` and `subject`
+through its line; a lift of a run ends no agent stop. A stop ends at its
+`expires_at`, or at a lift of its `scope` and `subject` whose `through_line` is
+its line or a later one; lines are counted from 1, the header's.
 
 A list is taken whole or not at all. A reader refuses a header that is not
-line 1 alone or names another route; a finding id two lines name; a stop the
-route does not permit, whose tenant is not the route's, whose procedure and
-rule are no rule of it, or whose expiry passes the rule's lifetime; a stop
-that names a superseded version of a rule the route names at its current
-version is judged as that rule, and one that names `DEADLINE_EXCEEDED`,
+line 1 alone or names another route; a finding id two lines name; a `stop` or
+`covered` line of another tenant or project; a stop the route does not permit,
+whose procedure and rule match no rule of the route at its scope, whose expiry
+passes the rule's lifetime, or whose scope is `agent` or `principal` for any
+rule other than `REPEATED_DENIAL` version `2`; a `run` stop that names a
+superseded version of a rule the route names at its current version is judged
+as that rule, and one that names `DEADLINE_EXCEEDED`,
 `DENIED_ACTION_RETRIED_ARGUMENTS` or `DENIED_ACTION_RETRIED_RESOURCE` at `1`,
-which no route may name any more, stands only if a rule of the route names
-its procedure at its scope, an agent or a principal only for a retry rule,
-and its span is within that rule's lifetime; only a carried list holds
-either; a covered
-line of another tenant; a `created_at` later than the reader's clock and its
-tolerance; and a lift that names a line at or after its own, names a run and
-line an earlier lift named, does not verify under the route's lift key, or
-whose signed run, line, list id and route digest are not its line's and the
-header's. A plane also refuses a list that no longer begins with the bytes it
-accepted before.
+which no route may name any more, stands only if a rule of the route names its
+procedure at `run` scope and its span is within that rule's lifetime; only a
+carried list holds either; a `created_at` later than the reader's clock and
+its tolerance; and a lift that names a line at or after its own, names a
+`scope`, `subject` and line an earlier lift named, does not verify under the
+route's lift key, or whose signed `scope`, `subject`, `through_line`, `list_id`
+and `route_digest` are not its line's and the header's. A plane also refuses a
+list that no longer begins with the bytes it accepted before.
 
 ### The lift
 
@@ -1460,12 +1465,12 @@ of at most 4 KiB.
 
 | Member | Meaning |
 | --- | --- |
-| `kind` | `reaction-lift/v1alpha1` |
-| `version` | `1.0` |
+| `kind` | `reaction-lift/v1alpha4` |
 | `list_id` | the header's |
 | `route_digest` | the header's, and the route's |
-| `run_id` | the lift line's |
-| `through_line` | the lift line's: the last line whose stops of that run it ends |
+| `scope` | the lift line's |
+| `subject` | the lift line's |
+| `through_line` | the lift line's: the last line whose stops of that scope and subject it ends |
 
 ### Under the signed authority
 
@@ -1494,20 +1499,20 @@ plane refuses each, naming `route sign` or `stops init --carry`, and only
 [upgrade a plane from 0.17](guides/upgrade-a-plane-from-0-17.md).
 
 A list under a `v1alpha3` route is version `3.0`: its header line is
-`{"envelope":…,"kind":"header","version":"3.0"}`, a `stop` and a `covered`
-line add `project_id`, `scope` and `subject`, and a `lift` line names `scope`
-and `subject` in place of `run_id` and holds a `v1alpha3` lift. Under scope
-`run` the subject is the line's `run_id`. Scope `agent` or `principal` is
-taken on a rule only for `REPEATED_DENIAL` `2`, with `expires_seconds`, and
-in the route a list is carried from for `DENIED_ACTION_RETRIED_ARGUMENTS` `1`
-and `DENIED_ACTION_RETRIED_RESOURCE` `1`, which may stop nothing new
-([ADR-0088](adr/0088-a-verdict-that-compares-two-events-times-is-at-most-suspected.md)); on a line its subject is the agent or the
-principal, at most 256 bytes, and `run_id` is the finding's run
-([ADR-0083](adr/0083-a-finding-may-stop-an-agent-or-a-principal.md)). A
-header's digest is `sha256:` and the lowercase hex SHA-256 of its signed
-body. Every line of a list is of one version, and a `3.0` line is refused
-under a `v1alpha1` route, as a `1.0` or a `2.0` one is under a `v1alpha3`
-route.
+`{"envelope":…,"kind":"header","version":"3.0"}`, a `stop` and a `covered` line
+add `project_id`, `scope` and `subject`, and a `lift` line names `scope` and
+`subject` in place of `run_id` and holds a `v1alpha3` lift. Under scope `run`
+the subject is the line's `run_id`. Scope `agent` or `principal` is taken on a
+rule only for `REPEATED_DENIAL` `2`, with `expires_seconds`, and in the route a
+list is carried from for `DENIED_ACTION_RETRIED_ARGUMENTS` `1` and
+`DENIED_ACTION_RETRIED_RESOURCE` `1`, which may stop nothing new
+([ADR-0088](adr/0088-a-verdict-that-compares-two-events-times-is-at-most-suspected.md));
+on a line its subject is the agent or the principal, at most 256 bytes, and
+`run_id` is the finding's run
+([ADR-0083](adr/0083-a-finding-may-stop-an-agent-or-a-principal.md)). A header's
+digest is `sha256:` and the lowercase hex SHA-256 of its signed body. Every line
+of a list is of one version, and a `3.0` line is refused under a `v1alpha4`
+route, as a `1.0`, `2.0` or `4.0` one is under a `v1alpha3` route.
 
 ### The codes
 
@@ -1551,7 +1556,7 @@ cited here is gone.
 | Stop and covered lines | each line of that list | a stop's project, and a covered line's tenant and project, are the route's | `internal/reaction/permits.go` `Route.Permits` `internal/reaction/judge.go` `judging.coveredLine` | `internal/reaction` `TestASignedRoutePermitsOnlyAStopOfItsProjectAndScope` `TestASignedListIsRefusedAndNeverReadAsNoStops` |
 | Lift | a `v1alpha3` lift line | its tenant and project are the route's, and its `plane_id` and file the plane's | `internal/reaction/lift3.go` `verifySignedLiftLineV3` | `internal/reaction` `TestASignedListIsRefusedAndNeverReadAsNoStops` `TestEachSignedKindIsBoundToItsPlane` |
 | Policy bundle and statement | `policy.bundle_file` and `policy.statement_file`, signed by the pinned policy and freshness keys | none: a bundle names no tenant or project; its id has to be `policy.bundle_id` | `internal/policy/holder.go` `Holder.loadPinned` | `internal/policy` `TestInstallUnconfirmedHoldsToTheFloor` |
-| Route under a route key | outside `signed`, a `v1alpha1` route signed by `reaction.public_key`, and its lifts | tenant only: the route's tenant is the listener's, and a stop's the route's; such a route names no project | `internal/gatewayconfig/reaction.go` `Config.CheckRoute` `internal/reaction/permits.go` `Route.Permits` | `internal/gatewayconfig` `TestARouteIsOfTheListenersTenant` `internal/reaction` `TestJudgeHoldsEveryStopToTheRoute` |
+| Route under a route key | outside `signed`, a `v1alpha4` route signed by the key at `reaction.public_key`, and its lifts | the route's tenant is the listener's and its project the plane's, and a stop's and a covered line's tenant and project are the route's | `internal/gatewayconfig/reaction.go` `Config.CheckRoute` `internal/reaction/permits.go` `Route.Permits` | `internal/gatewayconfig` `TestARouteIsOfTheListenersTenant` `TestARouteIsOfThePlanesProject` `internal/reaction` `TestAV1Alpha4StopOfAnotherProjectsAgentIsRefused` `TestAV1Alpha4CoveredLineOfAnotherProjectIsRefused` `TestAV1Alpha4LiftIsTheLiftKeysForItsScopeSubjectListAndLine` |
 | Directory claim | outside `signed`, an answered `2.1` record in `approvals.dir` | its `authority` is `directory`, its tenant the hold's `tenant_id` and its project the hold's; a `2.0` record names none and is unreadable | `internal/gateway/authority.go` `claimed` `cmd/guardana-gateway/authority.go` `claimAuthority.Answers` | `cmd/guardana-gateway` `TestADirectoryClaimOfAnotherHoldIsUnreadable` `internal/gateway` `TestAClaimOfAnotherHoldIsUnreadable` |
 | Memory claim | under `memory`, an answer the store holds | the held envelope's tenant and project are the hold's | `internal/gateway/approvals.go` `MemoryApprovals.Answers` `internal/gateway/authority.go` `claimed` | `internal/gateway` `TestAMemoryClaimOfAnotherHoldIsUnreadable` |
 | Unsigned pause file | outside `signed`, `pause.file` of version `5`; `1` and `2` are refused, naming `pause init --tenant --project` | its tenant is `tenant_id` and its project the plane's | `internal/pause/snapshot.go` `Read` `internal/pause/document.go` `Parse` | `internal/pause` `TestAPauseFileOfAnotherTenantOrProjectIsUnknown` `TestAVersion1Or2FileIsRefusedNamingPauseInit` `internal/recovery` `TestARestoreCarriesAVersion2PauseFileAsThePlanes` |

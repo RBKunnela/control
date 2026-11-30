@@ -23,26 +23,26 @@ const docDigest = "sha256:" + procDigest
 // routeTemplate is a route as an operator writes it, with LIFTKEY in place
 // of the lift key's line.
 const routeTemplate = `{
-  "kind": "reaction-route/v1alpha1",
+  "kind": "reaction-route/v1alpha4",
   "route_id": "refunds",
   "serial": 7,
   "tenant_id": "acme",
-  "scope": "run",
+  "project_id": "orders",
   "lift_public_key": "LIFTKEY",
   "rules": [
     {"procedure_id": "refund", "version": "3", "digest": "` + procDigest + `",
-     "rule_id": "STEP_OUTSIDE_PROCEDURE", "rule_version": "1", "expires_seconds": 3600},
+     "rule_id": "STEP_OUTSIDE_PROCEDURE", "rule_version": "1", "scope": "run", "expires_seconds": 3600},
     {"procedure_id": "refund", "version": "3", "digest": "` + procDigest + `",
-     "rule_id": "RESOURCE_OUTSIDE_RUN", "rule_version": "1"}
+     "rule_id": "RESOURCE_OUTSIDE_RUN", "rule_version": "1", "scope": "run"}
   ]
 }`
 
 // routeCanonical is routeTemplate's canonical form, written out by hand:
 // members sorted, no white space.
-const routeCanonical = `{"kind":"reaction-route/v1alpha1","lift_public_key":"LIFTKEY","route_id":"refunds",` +
-	`"rules":[{"digest":"` + procDigest + `","expires_seconds":3600,"procedure_id":"refund","rule_id":"STEP_OUTSIDE_PROCEDURE","rule_version":"1","version":"3"},` +
-	`{"digest":"` + procDigest + `","procedure_id":"refund","rule_id":"RESOURCE_OUTSIDE_RUN","rule_version":"1","version":"3"}],` +
-	`"scope":"run","serial":7,"tenant_id":"acme"}`
+const routeCanonical = `{"kind":"reaction-route/v1alpha4","lift_public_key":"LIFTKEY","project_id":"orders","route_id":"refunds",` +
+	`"rules":[{"digest":"` + procDigest + `","expires_seconds":3600,"procedure_id":"refund","rule_id":"STEP_OUTSIDE_PROCEDURE","rule_version":"1","scope":"run","version":"3"},` +
+	`{"digest":"` + procDigest + `","procedure_id":"refund","rule_id":"RESOURCE_OUTSIDE_RUN","rule_version":"1","scope":"run","version":"3"}],` +
+	`"serial":7,"tenant_id":"acme"}`
 
 // seededKey derives a key from a seed of one repeated byte at run time, so
 // no key text is in the tree.
@@ -103,13 +103,14 @@ func routeRefusals() []error {
 		reaction.ErrRouteTooLarge, reaction.ErrRouteJSON, reaction.ErrRouteRepeated, reaction.ErrRouteKind,
 		reaction.ErrRouteMember, reaction.ErrRouteValue, reaction.ErrRouteSerial, reaction.ErrRouteScope,
 		reaction.ErrRouteRules, reaction.ErrRouteRuleRepeated, reaction.ErrRouteLifetime, reaction.ErrRouteNotCanonical,
+		reaction.ErrRouteRetired,
 	}
 }
 
 func liftRefusals() []error {
 	return []error{
 		reaction.ErrLiftTooLarge, reaction.ErrLiftJSON, reaction.ErrLiftRepeated, reaction.ErrLiftKind,
-		reaction.ErrLiftMember, reaction.ErrLiftValue, reaction.ErrLiftVersion, reaction.ErrLiftLine,
+		reaction.ErrLiftMember, reaction.ErrLiftValue, reaction.ErrLiftLine,
 		reaction.ErrLiftNotCanonical,
 	}
 }

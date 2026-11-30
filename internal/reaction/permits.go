@@ -12,8 +12,7 @@ import (
 // the procedure and rule of the finding behind it, and its two times.
 type StopClaim struct {
 	TenantID string
-	// ProjectID and Scope are a stop's under a route an operator signed,
-	// and empty under a v1alpha1 one.
+	// ProjectID and Scope are the stop's project and scope.
 	ProjectID, Scope                               string
 	ProcedureID, ProcedureVersion, ProcedureDigest string
 	RuleID, RuleVersion                            string
@@ -51,10 +50,12 @@ func (r Route) Permits(c StopClaim) error {
 // permitsListed is Permits for a stop line of a list: a stop naming a rule
 // version StoppingRules superseded, which only a carry writes, is permitted
 // as a stop of the version that replaced it, with that rule's lifetime, and
-// one naming a retired version as permitsRetired says.
+// one naming a retired version as permitsRetired says. Under a v1alpha4
+// route only a stop of a run is: there an agent or a principal is stopped
+// only under REPEATED_DENIAL version 2, which a route names (ADR-0089).
 func (r Route) permitsListed(c StopClaim) error {
 	err := r.Permits(c)
-	if !errors.Is(err, ErrClaimRule) {
+	if !errors.Is(err, ErrClaimRule) || (r.format == FormatV1Alpha4 && c.Scope != ScopeRun) {
 		return err
 	}
 	if current, superseded := replacement(c.RuleID, c.RuleVersion); superseded {
@@ -70,16 +71,11 @@ func (r Route) permitsListed(c StopClaim) error {
 // permitsRetired permits a stop naming a retired rule version, which only a
 // carry writes and the route no longer names, only within what the route
 // grants now: a rule of the route names its procedure at its scope, which is
-// run (none under a v1alpha1 route) or, for a version a route could let stop
-// an agent or a principal, one of those, and the stop lasts no longer than
-// that rule's lifetime. Its tenant and project are the route's, as Permits
-// found.
+// run or, for a version a route could let stop an agent or a principal, one
+// of those, and the stop lasts no longer than that rule's lifetime. Its
+// tenant and project are the route's, as Permits found.
 func (r Route) permitsRetired(c StopClaim, mayWiden bool) error {
-	runScope := ScopeRun
-	if r.format == FormatV1Alpha1 {
-		runScope = ""
-	}
-	if c.Scope != runScope && (!mayWiden || !wider(c.Scope)) {
+	if c.Scope != ScopeRun && (!mayWiden || !wider(c.Scope)) {
 		return ErrClaimScope
 	}
 	var err error = ErrClaimRule

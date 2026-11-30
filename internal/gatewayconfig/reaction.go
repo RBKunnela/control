@@ -173,8 +173,8 @@ func (c *Config) ListenerTenant() string {
 // CheckRoute holds a route to this configuration: its tenant is the
 // listener's, and its format the authority's. A v1alpha3 route names the
 // plane's id and project; a v1alpha2 route is refused, naming the command
-// that upgrades it. For a v1alpha1 route, verified under routeKey, the route
-// key, the route's lift key, the policy key and the freshness key are four
+// that upgrades it. A v1alpha4 route names the plane's project, and, verified
+// under routeKey, the route key, the route's lift key, the policy key and the freshness key are four
 // keys, no two of them one as reaction.DistinctKeys compares them, since one
 // private key signs for a point and its negation and would then speak for
 // two authorities.
@@ -185,10 +185,14 @@ func (c *Config) CheckRoute(route reaction.Route, routeKey ed25519.PublicKey) er
 	}
 	signed := c.Approvals.Authority == AuthoritySigned
 	switch route.Format() {
-	case reaction.FormatV1Alpha1:
+	case reaction.FormatV1Alpha4:
 		if signed {
 			return fmt.Errorf("reaction.route: a %s route under the signed authority, which reads only a %s route an operator signed (ADR-0077)",
 				reaction.RouteKind, reaction.SignedRouteKindV3)
+		}
+		if route.ProjectID() != c.ProjectID {
+			return fmt.Errorf("reaction.route: its project_id is %s and the plane's project_id is %s; a plane stops runs, agents and principals of its own project only (ADR-0089)",
+				quoteValue(route.ProjectID()), quoteValue(c.ProjectID))
 		}
 		return c.checkRouteKeys(route, routeKey)
 	case reaction.FormatV1Alpha3:
@@ -217,7 +221,7 @@ func (c *Config) checkSignedRoute(route reaction.Route) error {
 	return nil
 }
 
-// checkRouteKeys holds a v1alpha1 route's four keys apart.
+// checkRouteKeys holds a v1alpha4 route's four keys apart.
 func (c *Config) checkRouteKeys(route reaction.Route, routeKey ed25519.PublicKey) error {
 	policyKey, err := policykey.ParsePublic(c.Policy.PublicKey)
 	if err != nil {

@@ -40,9 +40,9 @@ func writeLines(t *testing.T, lines ...[]byte) string {
 func TestACarryFromASupersededRouteKeepsItsStopsAndLifts(t *testing.T) {
 	from, to := routeNamingAlso(t, "REPEATED_DENIAL", "1"), routeNamingAlso(t, "REPEATED_DENIAL", "2")
 	h := reaction.HeaderFor(from, "lst-0123456789abcdef0123456789abcdef")
-	kept := must(t)(denialStopOf(t, "f-1", "run-1", "1", clock0.Add(-time.Minute)).Marshal())
+	kept := must(t)(denialStopOf(t, "f-1", "run-1", "1", clock0.Add(-time.Minute)).MarshalFor(reaction.FormatV1Alpha4))
 	old := writeLines(t, must(t)(h.Marshal()), kept,
-		must(t)(denialStopOf(t, "f-2", "run-2", "1", clock0.Add(-time.Minute)).Marshal()),
+		must(t)(denialStopOf(t, "f-2", "run-2", "1", clock0.Add(-time.Minute)).MarshalFor(reaction.FormatV1Alpha4)),
 		must(t)(liftOf(t, liftKey(), from, h.ListID, "run-2", 3).Marshal()))
 	dir := emptyDir(t)
 	got, err := stopwrite.Carry(bg, old, from, dir, to, clock0)
@@ -73,7 +73,7 @@ func TestACarryFromASupersededRouteKeepsItsStopsAndLifts(t *testing.T) {
 func TestNoWriterAppendsAStopOfASupersededVersion(t *testing.T) {
 	to := routeNamingAlso(t, "REPEATED_DENIAL", "2")
 	h := reaction.HeaderFor(to, "lst-0123456789abcdef0123456789abcdef")
-	dir := writeLines(t, must(t)(h.Marshal()), must(t)(denialStopOf(t, "f-1", "run-1", "1", clock0.Add(-time.Minute)).Marshal()))
+	dir := writeLines(t, must(t)(h.Marshal()), must(t)(denialStopOf(t, "f-1", "run-1", "1", clock0.Add(-time.Minute)).MarshalFor(reaction.FormatV1Alpha4)))
 	before := content(t, dir)
 	stale := denialStopOf(t, "f-2", "run-2", "1", clock0)
 	_, err := stopwrite.AppendStop(bg, dir, to, stale, clock0)

@@ -118,9 +118,9 @@ func AppendFinding(ctx context.Context, dir string, route reaction.Route, clock 
 		})
 		if covered {
 			return reaction.Covered{FindingID: s.FindingID, TenantID: s.TenantID, RunID: s.RunID, ProjectID: s.ProjectID,
-				Scope: s.Scope, Subject: s.Subject, CreatedAt: s.CreatedAt}.Marshal()
+				Scope: s.Scope, Subject: s.Subject, CreatedAt: s.CreatedAt}.MarshalFor(route.Format())
 		}
-		return s.Marshal()
+		return s.MarshalFor(route.Format())
 	}, false, nil)
 	if err != nil {
 		return 0, reaction.Stop{}, false, err

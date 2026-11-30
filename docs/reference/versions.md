@@ -56,9 +56,9 @@ version. [status.md](../status.md) is the inventory.
 | Finding records and log (`guardana.control.finding.v1alpha1`) | `0.1`, `0.2` | `0.1`, `0.2` | `experimental` | [supervision.md](supervision.md#the-finding-record-and-its-log) |
 | Findings export (`guardana.control.findings-export`) | `0.1` | — | `experimental` | [supervision.md](supervision.md#findings-export) |
 | Enforcement API (`guardana.control.enforce.v1alpha1`) | `v1alpha1` | `v1alpha1` | `experimental` | [contracts.md](../contracts.md#the-enforcement-api) |
-| Reaction route (`kind`) | — | `reaction-route/v1alpha1`, `reaction-route/v1alpha2`, `reaction-route/v1alpha3` | `experimental` | [contracts.md](../contracts.md#the-route) |
-| Stop list (`version`) | `1.0`, `3.0` | `1.0`, `2.0`, `3.0` | `experimental` | [contracts.md](../contracts.md#the-stop-list) |
-| Lift (`kind`, `version`) | `reaction-lift/v1alpha1`, `1.0`, `reaction-lift/v1alpha3` | `reaction-lift/v1alpha1`, `1.0`, `reaction-lift/v1alpha2`, `reaction-lift/v1alpha3` | `experimental` | [contracts.md](../contracts.md#the-lift) |
+| Reaction route (`kind`) | — | `reaction-route/v1alpha2`, `reaction-route/v1alpha3`, `reaction-route/v1alpha4` | `experimental` | [contracts.md](../contracts.md#the-route) |
+| Stop list (`version`) | `3.0`, `4.0` | `2.0`, `3.0`, `4.0` | `experimental` | [contracts.md](../contracts.md#the-stop-list) |
+| Lift (`kind`) | `reaction-lift/v1alpha3`, `reaction-lift/v1alpha4` | `reaction-lift/v1alpha2`, `reaction-lift/v1alpha3`, `reaction-lift/v1alpha4` | `experimental` | [contracts.md](../contracts.md#the-lift) |
 | Health answer (`schema`) | `3` | — | `experimental` | [run the gateway](../guides/run-the-gateway.md#6-read-the-health) |
 | Policy comparison report (`kind`) | `policy-comparison/v1alpha1` | — | `experimental` | [policy-compare.md](policy-compare.md#the-report) |
 | Policy case labels (`kind`) | — | `policy-case-labels/v1alpha1` | `experimental` | [policy-compare.md](policy-compare.md#the-labels-file) |
@@ -86,15 +86,15 @@ format 0.18 writes under `signed`
   plane, says `plane not checked`. 0.17 restores `0.2` only where it names no
   plane, outside `signed`.
 - Route: `reaction-route/v1alpha3`, naming `plane_id`, under `signed`;
-  `v1alpha1` elsewhere. A `v1alpha2` route names no plane: the plane, `react`,
+  `v1alpha4` elsewhere. A `v1alpha2` route names no plane: the plane, `react`,
   `stops lift` and `stops list` refuse it, naming `route sign`, which refuses
   a `v1alpha2` document; `stops init --carry` reads one only as the route the
   list it carries was judged under.
 - Stop list: `3.0` under `signed`, whose header `reaction-list-header/3.0`
-  names `plane_id`; `1.0` elsewhere. A `2.0` list is refused, naming `stops
+  names `plane_id`; `4.0` elsewhere. A `2.0` list is refused, naming `stops
   init --carry`, which alone reads it and carries it into `3.0`.
 - Lift: `reaction-lift/v1alpha3`, naming `plane_id`, scope and subject, under
-  `signed`; `reaction-lift/v1alpha1` elsewhere. A `v1alpha2` lift is read only
+  `signed`; `reaction-lift/v1alpha4` elsewhere. A `v1alpha2` lift is read only
   by a carry.
 - Health answer: schema `3` under every authority. Under `stops`,
   `health.socket` names `unheld_entries` and `unread_entries` where 0.17's
