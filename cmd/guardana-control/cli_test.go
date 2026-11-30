@@ -135,9 +135,11 @@ var ownRefusal = map[string]func(missing string) []string{
 	"approvals list":    func(m string) []string { return []string{m} },
 	"approvals approve": func(m string) []string { return []string{"--approver-id", "someone", m, "AP1"} },
 	"approvals reject":  func(m string) []string { return []string{"--approver-id", "someone", m, "AP1"} },
-	"pause init":        func(m string) []string { return []string{filepath.Join(m, "pause.json")} },
-	"pause add":         func(m string) []string { return []string{"--global", m} },
-	"pause remove":      func(m string) []string { return []string{m, "P1"} },
+	"pause init": func(m string) []string {
+		return []string{"--tenant", "acme", "--project", "orders", filepath.Join(m, "pause.json")}
+	},
+	"pause add":    func(m string) []string { return []string{"--global", m} },
+	"pause remove": func(m string) []string { return []string{m, "P1"} },
 	"pause sign": func(m string) []string {
 		return []string{"--key", m, "--roster", m, "--root-key", m, "--plane-id", "plane-a", m}
 	},

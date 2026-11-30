@@ -104,11 +104,15 @@ type Signer struct {
 	Accept func(Signed) error
 }
 
-// file is a pause file as read: its document, and for a signed one the
-// envelope and its body's header.
+// file is a pause file as read: its document, for an unsigned one the
+// tenant and project it names, and for a signed one the envelope and its
+// body's header. unsigned says the file is an unsigned document, read or
+// refused.
 type file struct {
-	doc    Document
-	signed *Signed
+	doc      Document
+	tenancy  Tenancy
+	signed   *Signed
+	unsigned bool
 }
 
 // Signed is a signed file as read: its envelope, and its body as ParseSigned
@@ -118,10 +122,10 @@ type Signed struct {
 	Body     SignedDocument
 }
 
-// decodeFile reads raw as a pause file of any version: one object naming a
-// schema_version is version 1 or 2, and one naming a payloadType is a signed
-// envelope, whose body is read with ParseSigned. The envelope's signature is
-// not checked here.
+// decodeFile reads raw as a pause file a plane reads: one object naming a
+// schema_version is read with Parse, and one naming a payloadType is a
+// signed envelope, whose body is read with ParseSigned. The envelope's
+// signature is not checked here.
 func decodeFile(raw []byte) (file, error) {
 	if len(raw) > MaxFileBytes {
 		return file{}, fmt.Errorf("%w: %d bytes, the bound is %d", ErrTooLarge, len(raw), MaxFileBytes)
@@ -131,8 +135,8 @@ func decodeFile(raw []byte) (file, error) {
 		return file{}, malformed("%v", err)
 	}
 	if _, signed := top["payloadType"]; !signed {
-		doc, err := Parse(raw)
-		return file{doc: doc}, err
+		u, err := Parse(raw)
+		return file{doc: u.Document, tenancy: u.Tenancy, unsigned: true}, err
 	}
 	f, err := decodeSigned(raw, SignedVersion)
 	if err != nil {
@@ -187,8 +191,8 @@ func decodeSigned(raw []byte, version string) (Signed, error) {
 // its own canonical JSON, every member of the format and no other,
 // schema_version SignedVersion, alg ed25519, a key id, the tenant and the
 // project within the identifier rule, a plane id within the contract's, the
-// file, a serial from 1 to policy.MaxSerial, and entries by the rules of a
-// version 2 file. A version upgradeVersion body is ErrVersion naming the
+// file, a serial from 1 to policy.MaxSerial, and entries by the rules of an
+// unsigned file. A version upgradeVersion body is ErrVersion naming the
 // command that signs it again.
 func ParseSigned(body []byte) (SignedDocument, error) {
 	return parseSigned(body, SignedVersion)
@@ -321,11 +325,8 @@ func (h Header) checkUnbound() error {
 	if err := checkName("keyId", h.KeyID, MaxIDBytes); err != nil {
 		return malformed("%v", err)
 	}
-	if err := checkName("tenant", h.Tenant, MaxNameBytes); err != nil {
-		return malformed("%v", err)
-	}
-	if err := checkName("project", h.Project, MaxNameBytes); err != nil {
-		return malformed("%v", err)
+	if err := (Tenancy{Tenant: h.Tenant, Project: h.Project}).Check(); err != nil {
+		return err
 	}
 	if err := checkFile(h.File); err != nil {
 		return err

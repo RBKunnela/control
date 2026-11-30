@@ -1,6 +1,7 @@
 package pause_test
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"strings"
@@ -16,7 +17,7 @@ func entryJSON(id, scope, reason string) string {
 }
 
 func docJSON(entries ...string) string {
-	return `{"schema_version":"2","entries":[` + strings.Join(entries, ",") + `]}`
+	return `{"schema_version":"5","tenant":"acme","project":"orders","entries":[` + strings.Join(entries, ",") + `]}`
 }
 
 const (
@@ -68,20 +69,27 @@ func TestParseReadsEveryScope(t *testing.T) {
 	}
 }
 
-// TestAVersion1FileReadsAsBefore: a file of the version before names only the
-// scopes that version had, and reads as it did, so no upgrade lifts a pause.
-func TestAVersion1FileReadsAsBefore(t *testing.T) {
-	doc, err := pause.Parse([]byte(`{"schema_version":"1","entries":[` +
-		entryJSON("a", globalScope, "") + "," + entryJSON("b", providerScope, "") + "," + entryJSON("c", toolScope, "") + `]}`))
-	if err != nil || len(doc.Entries) != 3 {
-		t.Fatalf("a version 1 file: %+v, %v", doc, err)
+// TestAVersion1FileIsCarriedAsWritten: a file of version 1 names only the
+// scopes that version had; pause init carries every one of them into version
+// 5, so no upgrade lifts a pause, and a scope version 1 could not name keeps
+// the file from being carried.
+func TestAVersion1FileIsCarriedAsWritten(t *testing.T) {
+	path := dirWith(t, `{"schema_version":"1","entries":[`+
+		entryJSON("a", globalScope, "")+","+entryJSON("b", providerScope, "")+","+entryJSON("c", toolScope, "")+`]}`, 0o600)
+	if done, err := pause.Init(context.Background(), path, ordersPlane); err != nil || done.Entries != 3 {
+		t.Fatalf("a version 1 file: %+v, %v", done, err)
 	}
-	if got := doc.Entries[2].Scope; got != (pause.Scope{Kind: "action", Action: "tool", Provider: "orders", Name: "refund"}) {
+	l, err := pause.List(path)
+	if err != nil || len(l.Entries) != 3 {
+		t.Fatalf("the carried file lists %+v, %v", l, err)
+	}
+	if got := l.Entries[2].Scope; got != (pause.Scope{Kind: "action", Action: "tool", Provider: "orders", Name: "refund"}) {
 		t.Errorf("the tool entry read as %+v", got)
 	}
-	out, err := pause.Marshal(doc)
-	if err != nil || !strings.Contains(string(out), `"schema_version": "2"`) {
-		t.Errorf("a version 1 document is rendered as %s, %v; want version 2", out, err)
+	runIn1 := dirWith(t, `{"schema_version":"1","entries":[`+entryJSON("r", runScope, "")+`]}`, 0o600)
+	if _, err := pause.Init(context.Background(), runIn1, ordersPlane); !errors.Is(err, pause.ErrExists) || !errors.Is(err, pause.ErrMalformed) ||
+		!strings.Contains(err.Error(), "names no run, agent or principal") {
+		t.Errorf("a version 1 file naming a run: %v; want ErrExists naming why it is not carried", err)
 	}
 }
 
@@ -94,22 +102,22 @@ func TestParseRefusesTheWholeDocument(t *testing.T) {
 		doc  string
 		want error
 	}{
-		{"not JSON", `{"schema_version":"2","entries":[`, pause.ErrMalformed},
+		{"not JSON", `{"schema_version":"5","tenant":"acme","project":"orders","entries":[`, pause.ErrMalformed},
 		{"not an object", `[]`, pause.ErrMalformed},
 		{"text after the document", docJSON(ok) + `{}`, pause.ErrMalformed},
 		{"not UTF-8", docJSON(`{"id":"a","scope":{"kind":"global"},"created_at":"2026-09-24T10:00:00Z","reason":"` + "\xff" + `"}`), pause.ErrMalformed},
 		{"no schema version", `{"entries":[]}`, pause.ErrMalformed},
 		{"a version that is a number", `{"schema_version":1,"entries":[]}`, pause.ErrMalformed},
 		{"an unknown version", `{"schema_version":"3","entries":[]}`, pause.ErrVersion},
-		{"a version 1 file naming a run", strings.Replace(docJSON(entryJSON("a", runScope, "")), `"2"`, `"1"`, 1), pause.ErrMalformed},
-		{"a version 1 file naming an agent", strings.Replace(docJSON(entryJSON("a", agentScope, "")), `"2"`, `"1"`, 1), pause.ErrMalformed},
-		{"a version 1 file naming a principal", strings.Replace(docJSON(entryJSON("a", principalScope, "")), `"2"`, `"1"`, 1), pause.ErrMalformed},
+		{"a version 1 file naming a run", strings.Replace(docJSON(entryJSON("a", runScope, "")), `"5","tenant":"acme","project":"orders"`, `"1"`, 1), pause.ErrMalformed},
+		{"a version 1 file naming an agent", strings.Replace(docJSON(entryJSON("a", agentScope, "")), `"5","tenant":"acme","project":"orders"`, `"1"`, 1), pause.ErrMalformed},
+		{"a version 1 file naming a principal", strings.Replace(docJSON(entryJSON("a", principalScope, "")), `"5","tenant":"acme","project":"orders"`, `"1"`, 1), pause.ErrMalformed},
 		{"a version 0 file", `{"schema_version":"0","entries":[]}`, pause.ErrVersion},
-		{"an unknown top member", `{"schema_version":"2","entries":[],"extra":1}`, pause.ErrMalformed},
-		{"a member in another case", `{"schema_version":"2","Entries":[]}`, pause.ErrMalformed},
-		{"a repeated top member", `{"schema_version":"2","entries":[],"entries":[]}`, pause.ErrMalformed},
-		{"no entries", `{"schema_version":"2"}`, pause.ErrMalformed},
-		{"entries null", `{"schema_version":"2","entries":null}`, pause.ErrMalformed},
+		{"an unknown top member", `{"schema_version":"5","tenant":"acme","project":"orders","entries":[],"extra":1}`, pause.ErrMalformed},
+		{"a member in another case", `{"schema_version":"5","tenant":"acme","project":"orders","Entries":[]}`, pause.ErrMalformed},
+		{"a repeated top member", `{"schema_version":"5","tenant":"acme","project":"orders","entries":[],"entries":[]}`, pause.ErrMalformed},
+		{"no entries", `{"schema_version":"5","tenant":"acme","project":"orders"}`, pause.ErrMalformed},
+		{"entries null", `{"schema_version":"5","tenant":"acme","project":"orders","entries":null}`, pause.ErrMalformed},
 		{"an unknown entry member", docJSON(`{"id":"a","scope":{"kind":"global"},"created_at":"2026-09-24T10:00:00Z","reason":"","note":""}`), pause.ErrMalformed},
 		{"a repeated entry member", docJSON(`{"id":"a","id":"b","scope":{"kind":"global"},"created_at":"2026-09-24T10:00:00Z","reason":""}`), pause.ErrMalformed},
 		{"no reason", docJSON(`{"id":"a","scope":{"kind":"global"},"created_at":"2026-09-24T10:00:00Z"}`), pause.ErrMalformed},
@@ -330,8 +338,7 @@ func TestAnIdentityScopeMatchesOnlyTheFieldItNames(t *testing.T) {
 	}
 }
 
-// TestMarshalReadsBack: what the writer renders is what the reader reads,
-// and a document the reader would refuse is never rendered.
+// TestMarshalReadsBack: what the writer renders is what the reader reads.
 func TestMarshalReadsBack(t *testing.T) {
 	doc := pause.Document{Entries: []pause.Entry{
 		{ID: "a", Scope: pause.Scope{Kind: "global"}, CreatedAt: time.Date(2026, 9, 24, 10, 0, 0, 5, time.FixedZone("x", 3600)), Reason: "<incident> & \"quotes\""},
@@ -340,7 +347,7 @@ func TestMarshalReadsBack(t *testing.T) {
 		{ID: "d", Scope: pause.Scope{Kind: "agent", ID: "orders-assistant"}, CreatedAt: time.Unix(2, 0)},
 		{ID: "e", Scope: pause.Scope{Kind: "principal", ID: "agent-runner"}, CreatedAt: time.Unix(3, 0)},
 	}}
-	out, err := pause.Marshal(doc)
+	out, err := pause.Marshal(pause.Unsigned{Tenancy: ordersPlane, Document: doc})
 	if err != nil {
 		t.Fatalf("Marshal: %v", err)
 	}
@@ -348,16 +355,24 @@ func TestMarshalReadsBack(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Parse of the rendering: %v\n%s", err, out)
 	}
+	if back.Tenancy != ordersPlane {
+		t.Errorf("the rendering reads back of %+v, want %+v", back.Tenancy, ordersPlane)
+	}
 	for i := range doc.Entries {
 		got, want := back.Entries[i], doc.Entries[i]
 		if got.ID != want.ID || got.Scope != want.Scope || got.Reason != want.Reason || !got.CreatedAt.Equal(want.CreatedAt) {
 			t.Errorf("entry %d read back as %+v, want %+v", i, got, want)
 		}
 	}
-	empty, err := pause.Marshal(pause.Document{})
+	empty, err := pause.Marshal(pause.Unsigned{Tenancy: ordersPlane})
 	if err != nil || !strings.Contains(string(empty), `"entries": []`) {
 		t.Errorf("an empty document renders as %s, %v; want an empty list", empty, err)
 	}
+}
+
+// TestMarshalRefusesWhatTheReaderRefuses: a document the reader would refuse
+// is never rendered.
+func TestMarshalRefusesWhatTheReaderRefuses(t *testing.T) {
 	for _, bad := range []pause.Document{
 		{Entries: []pause.Entry{{ID: "a", Scope: pause.Scope{Kind: "global"}}}},
 		{Entries: []pause.Entry{{ID: "a", Scope: pause.Scope{Kind: "agent"}, CreatedAt: time.Unix(1, 0)}}},
@@ -369,7 +384,7 @@ func TestMarshalReadsBack(t *testing.T) {
 			{ID: "a", Scope: pause.Scope{Kind: "global"}, CreatedAt: time.Unix(1, 0)},
 		}},
 	} {
-		if _, err := pause.Marshal(bad); !errors.Is(err, pause.ErrMalformed) {
+		if _, err := pause.Marshal(pause.Unsigned{Tenancy: ordersPlane, Document: bad}); !errors.Is(err, pause.ErrMalformed) {
 			t.Errorf("Marshal(%+v) = %v, want ErrMalformed", bad, err)
 		}
 	}
@@ -395,32 +410,42 @@ func largest(i int, fill string) pause.Entry {
 }
 
 // TestTheEntryBoundBitesBeforeTheByteBound: 64 entries with every field at its
-// bound render within the 163840-byte bound whatever their text is, so the
-// document is written and read back; a 65th is refused for the count, not for
-// the size.
+// bound render within the 163840-byte bound whatever their text is, in a file
+// of the shortest tenancy and of the widest, a 256-byte tenant and project
+// each escaped at twice its length, so the document is written and read back;
+// a 65th is refused for the count, not for the size.
 func TestTheEntryBoundBitesBeforeTheByteBound(t *testing.T) {
-	for _, fill := range []string{`"`, `\`, "<", "&", "\u2028", "e"} {
-		t.Run(fmt.Sprintf("%q", fill), func(t *testing.T) {
-			var doc pause.Document
-			for i := range 64 {
-				doc.Entries = append(doc.Entries, largest(i, fill))
-			}
-			out, err := pause.Marshal(doc)
-			if err != nil {
-				t.Fatalf("Marshal of 64 entries at their bounds: %v", err)
-			}
-			if len(out) > 163840 {
-				t.Errorf("the rendering is %d bytes, past the byte bound", len(out))
-			}
-			if back, err := pause.Parse(out); err != nil || len(back.Entries) != 64 {
-				t.Errorf("the rendering reads back as %d entries, %v", len(back.Entries), err)
-			}
-			doc.Entries = append(doc.Entries, largest(64, fill))
-			_, err = pause.Marshal(doc)
-			if !errors.Is(err, pause.ErrMalformed) || errors.Is(err, pause.ErrTooLarge) || !strings.Contains(err.Error(), "65 entries") {
-				t.Errorf("Marshal of 65 entries = %v; want the entry bound", err)
-			}
-		})
+	widest := pause.Tenancy{Tenant: strings.Repeat(`"`, 256), Project: strings.Repeat(`\`, 256)}
+	for _, tenancy := range []pause.Tenancy{ordersPlane, widest} {
+		for _, fill := range []string{`"`, `\`, "<", "&", "\u2028", "e"} {
+			t.Run(fmt.Sprintf("%d %q", len(tenancy.Tenant), fill), func(t *testing.T) { entryBoundFirst(t, tenancy, fill) })
+		}
+	}
+}
+
+// entryBoundFirst renders MaxEntries entries of fill at their bounds in a
+// file of tenancy within the byte bound, and refuses one more by the entry
+// bound.
+func entryBoundFirst(t *testing.T, tenancy pause.Tenancy, fill string) {
+	t.Helper()
+	var doc pause.Document
+	for i := range 64 {
+		doc.Entries = append(doc.Entries, largest(i, fill))
+	}
+	out, err := pause.Marshal(pause.Unsigned{Tenancy: tenancy, Document: doc})
+	if err != nil {
+		t.Fatalf("Marshal of 64 entries at their bounds: %v", err)
+	}
+	if len(out) > 163840 {
+		t.Errorf("the rendering is %d bytes, past the byte bound", len(out))
+	}
+	if back, err := pause.Parse(out); err != nil || len(back.Entries) != 64 || back.Tenancy != tenancy {
+		t.Errorf("the rendering reads back as %d entries, %v", len(back.Entries), err)
+	}
+	doc.Entries = append(doc.Entries, largest(64, fill))
+	_, err = pause.Marshal(pause.Unsigned{Tenancy: tenancy, Document: doc})
+	if !errors.Is(err, pause.ErrMalformed) || errors.Is(err, pause.ErrTooLarge) || !strings.Contains(err.Error(), "65 entries") {
+		t.Errorf("Marshal of 65 entries = %v; want the entry bound", err)
 	}
 }
 
@@ -443,7 +468,7 @@ func TestMarshalEscapesOnlyWhatJSONNeeds(t *testing.T) {
 	doc := pause.Document{Entries: []pause.Entry{
 		{ID: "a", Scope: pause.Scope{Kind: "global"}, CreatedAt: time.Unix(1, 0), Reason: "<incident> & \"quotes\""},
 	}}
-	out, err := pause.Marshal(doc)
+	out, err := pause.Marshal(pause.Unsigned{Tenancy: ordersPlane, Document: doc})
 	if err != nil {
 		t.Fatalf("Marshal: %v", err)
 	}

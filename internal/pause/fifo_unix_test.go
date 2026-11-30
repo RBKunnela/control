@@ -19,7 +19,7 @@ func TestANamedPipeIsUnknownAndNotWaitedOn(t *testing.T) {
 		t.Fatal(err)
 	}
 	done := make(chan pause.Snapshot, 1)
-	go func() { done <- pause.Read(path, at(), interval) }()
+	go func() { done <- pause.Read(path, ordersPlane, at(), interval) }()
 	select {
 	case s := <-done:
 		if s.State() != pause.Unknown || s.Cause() != pause.CauseUnreadable {

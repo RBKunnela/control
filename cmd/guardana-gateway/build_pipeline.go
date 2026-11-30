@@ -82,6 +82,7 @@ func openPause(cfg *gatewayconfig.Config, logger *slog.Logger, unlisted func([]p
 	}
 	poller, err := pause.Open(pause.Options{
 		Path:         cfg.Resolve(cfg.Pause.File),
+		Tenancy:      planeTenancy(cfg),
 		Interval:     cfg.Pause.PollInterval,
 		Clock:        time.Now,
 		Logger:       logger,
@@ -93,6 +94,12 @@ func openPause(cfg *gatewayconfig.Config, logger *slog.Logger, unlisted func([]p
 		return nil, fmt.Errorf("pause.file: %w", err)
 	}
 	return poller, nil
+}
+
+// planeTenancy is the tenant and project an unsigned pause file has to name
+// for this plane to take it.
+func planeTenancy(cfg *gatewayconfig.Config) pause.Tenancy {
+	return pause.Tenancy{Tenant: cfg.TenantID, Project: cfg.ProjectID}
 }
 
 // signedPause reports whether cfg's pause file is read under the signed

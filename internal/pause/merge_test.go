@@ -14,7 +14,7 @@ import (
 // them.
 func backupOf(t *testing.T, entries ...pause.Entry) []byte {
 	t.Helper()
-	raw, err := pause.Marshal(pause.Document{Entries: entries})
+	raw, err := pause.Marshal(pause.Unsigned{Tenancy: ordersPlane, Document: pause.Document{Entries: entries}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -24,7 +24,7 @@ func backupOf(t *testing.T, entries ...pause.Entry) []byte {
 // withTwo is a pause file holding addTwo's two entries.
 func withTwo(t *testing.T, path string) {
 	t.Helper()
-	if err := pause.Init(context.Background(), path); err != nil {
+	if _, err := pause.Init(context.Background(), path, ordersPlane); err != nil {
 		t.Fatal(err)
 	}
 	addTwo(t, path)
@@ -36,7 +36,7 @@ func TestMergeKeepsEveryPauseOfBoth(t *testing.T) {
 	ctx := context.Background()
 	path := emptyDir(t)
 	withTwo(t, path)
-	n, err := pause.Merge(ctx, path, backupOf(t, entry("p1", pause.Scope{Kind: "action", Action: "tool", Provider: "orders", Name: "refund"}), entry("p7", orders)))
+	n, err := pause.Merge(ctx, path, ordersPlane, backupOf(t, entry("p1", pause.Scope{Kind: "action", Action: "tool", Provider: "orders", Name: "refund"}), entry("p7", orders)))
 	if err != nil || n != 1 {
 		t.Fatalf("Merge = %d, %v; want one entry added", n, err)
 	}
@@ -47,7 +47,7 @@ func TestMergeKeepsEveryPauseOfBoth(t *testing.T) {
 
 func TestMergeWritesAMissingFile(t *testing.T) {
 	path := emptyDir(t)
-	if n, err := pause.Merge(context.Background(), path, backupOf(t, entry("p7", orders))); err != nil || n != 1 {
+	if n, err := pause.Merge(context.Background(), path, ordersPlane, backupOf(t, entry("p7", orders))); err != nil || n != 1 {
 		t.Fatalf("Merge = %d, %v", n, err)
 	}
 	if got := ids(t, path); fmt.Sprint(got) != "[p7]" {
@@ -81,7 +81,7 @@ func TestMergeRefusesBeforeWriting(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if _, err := pause.Merge(ctx, path, c.backup); !errors.Is(err, c.want) {
+			if _, err := pause.Merge(ctx, path, ordersPlane, c.backup); !errors.Is(err, c.want) {
 				t.Fatalf("err = %v, want %v", err, c.want)
 			}
 			after, err := os.ReadFile(path) //nolint:gosec // G304: the test's own file
@@ -100,7 +100,7 @@ func TestMergeAtTheBound(t *testing.T) {
 	for i := range pause.MaxEntries - 2 {
 		full = append(full, entry(fmt.Sprintf("b%02d", i), orders))
 	}
-	if n, err := pause.Merge(context.Background(), path, backupOf(t, full...)); err != nil || n != pause.MaxEntries-2 {
+	if n, err := pause.Merge(context.Background(), path, ordersPlane, backupOf(t, full...)); err != nil || n != pause.MaxEntries-2 {
 		t.Fatalf("Merge = %d, %v", n, err)
 	}
 }

@@ -25,6 +25,8 @@ func FuzzParse(f *testing.F) {
 		docJSON(entryJSON("a", `{"kind":"action","action":"prompt","provider":"f","name":"x"}`, "")),
 		docJSON(entryJSON("a", `{"kind":"action","action":"prompt","provider":"f"}`, "<\u2028>")),
 		`{"schema_version":"2","entries":null}`,
+		`{"schema_version":"5","tenant":"acme","project":"orders","entries":[],"tenant":"acme"}`,
+		`{"schema_version":"5","tenant":"acme","entries":[]}`,
 		strings.Repeat(" ", 16) + docJSON() + " x",
 	} {
 		f.Add([]byte(seed))
@@ -37,15 +39,18 @@ func FuzzParse(f *testing.F) {
 			}
 			return
 		}
-		if err := doc.Check(); err != nil {
+		if err := doc.Document.Check(); err != nil {
 			t.Fatalf("an accepted document fails its own check: %v", err)
+		}
+		if err := doc.Tenancy.Check(); err != nil {
+			t.Fatalf("an accepted document names a tenancy it refuses: %v", err)
 		}
 		roundTrip(t, doc)
 	})
 }
 
 // roundTrip holds an accepted document to its rendering.
-func roundTrip(t *testing.T, doc pause.Document) {
+func roundTrip(t *testing.T, doc pause.Unsigned) {
 	t.Helper()
 	out, err := pause.Marshal(doc)
 	if errors.Is(err, pause.ErrTooLarge) {
@@ -55,7 +60,7 @@ func roundTrip(t *testing.T, doc pause.Document) {
 		t.Fatalf("an accepted document does not render: %v", err)
 	}
 	back, err := pause.Parse(out)
-	if err != nil || len(back.Entries) != len(doc.Entries) {
+	if err != nil || back.Tenancy != doc.Tenancy || len(back.Entries) != len(doc.Entries) {
 		t.Fatalf("the rendering reads back as %+v, %v", back, err)
 	}
 	for i := range doc.Entries {

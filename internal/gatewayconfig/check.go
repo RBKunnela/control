@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	"github.com/guardana/control/internal/pause"
 )
 
 // check refuses a configuration that is complete in its own keys but says two
@@ -20,7 +22,7 @@ func (c *Config) check() error {
 	if err := checkRequired(c, configFields, ""); err != nil {
 		return err
 	}
-	for _, check := range []func() error{c.checkKindKeys, c.checkIdentifiers, c.checkListener, c.checkSessionIdle, c.checkMaxSessions, c.checkPolicy, c.checkPDP, c.checkApprovals, c.checkPause, c.checkRuns, c.checkReaction, c.checkFlow, c.checkEvidence, c.checkExport, c.checkLocalSockets, c.checkShaping, c.checkTimeouts, c.checkUpstreams, c.checkOverrides} {
+	for _, check := range []func() error{c.checkKindKeys, c.checkIdentifiers, c.checkOneTenant, c.checkListener, c.checkSessionIdle, c.checkMaxSessions, c.checkPolicy, c.checkPDP, c.checkApprovals, c.checkPause, c.checkRuns, c.checkReaction, c.checkFlow, c.checkEvidence, c.checkExport, c.checkLocalSockets, c.checkShaping, c.checkTimeouts, c.checkUpstreams, c.checkOverrides} {
 		if err := check(); err != nil {
 			return err
 		}
@@ -237,6 +239,9 @@ func (c *Config) checkPause() error {
 	if c.Pause.PollInterval < minPausePoll || c.Pause.PollInterval > maxPausePoll {
 		return fmt.Errorf("pause.poll_interval: %v is outside %v to %v", c.Pause.PollInterval, minPausePoll, maxPausePoll)
 	}
+	if err := c.checkPauseTenancy(); err != nil {
+		return err
+	}
 	dir := filepath.Dir(c.Resolve(c.Pause.File))
 	for _, other := range []struct{ key, dir string }{
 		{"evidence.dir", c.Evidence.Dir},
@@ -257,6 +262,18 @@ func (c *Config) checkPause() error {
 		if within {
 			return fmt.Errorf("pause.file: %q sits in %s %q, which a running plane locks, so no pause could be written while it runs",
 				c.Pause.File, other.key, other.dir)
+		}
+	}
+	return nil
+}
+
+// checkPauseTenancy refuses a tenant_id or project_id longer than a pause
+// file, signed or not, can name: the plane would load and then never read its
+// pause file.
+func (c *Config) checkPauseTenancy() error {
+	for _, k := range []struct{ key, value string }{{"tenant_id", c.TenantID}, {"project_id", c.ProjectID}} {
+		if len(k.value) > pause.MaxNameBytes {
+			return fmt.Errorf("%s: %d bytes, past the %d the pause file at pause.file can name", k.key, len(k.value), pause.MaxNameBytes)
 		}
 	}
 	return nil

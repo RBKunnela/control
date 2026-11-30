@@ -102,18 +102,20 @@ Both commands write nothing and refuse absent, already answered or expired
 approval ids and approver ids or reasons over their bounds. One line per
 refusal says what to do.
 
-The `pause` commands write and read the pause file a plane names in
-`pause.file` ([ADR-0019](../adr/0019-an-operator-can-pause-calls.md)).
-`pause init` creates the file, pausing nothing, and
-refuses a name that is taken. `pause add` takes exactly one scope: `--global`;
-`--provider <p>`, an upstream by its configured name; `--action <k>`
-(`tool`, `prompt` or `resource`) with `--provider <p>`, and for a tool
-`--name <n>`, the name the plane routes by; `--run <id>`; `--agent <id>`; or
-`--principal <id>`, each as [pausing calls](../concepts/enforcement-modes.md#pausing-calls) says. `<f>` is the pause file, relative to the working directory. It prints
-only the id it drew for the entry, and `pause remove <file> <id>`
-takes that id; removing the last entry leaves a file pausing nothing,
-because a missing file blocks every call. `pause list` prints one line per
-entry, its reason included, or `no entries`.
+The `pause` commands write and read `pause.file`
+([ADR-0019](../adr/0019-an-operator-can-pause-calls.md)).
+`pause init --tenant <t> --project <p>` creates their version `5` file pausing
+nothing, or rewrites a `1` or `2` file in place, entries kept; any other file is
+refused, naming why. `pause add` takes one
+[scope](../concepts/enforcement-modes.md#pausing-calls): `--global`,
+`--provider <p>`, `--action <k>` (`tool`, `prompt` or `resource`) with
+`--provider <p>` and a tool's `--name <n>`, `--run <id>`, `--agent <id>` or
+`--principal <id>`. `<f>` is relative to the working directory. It prints only
+the id it drew, for `pause remove <file> <id>`; removing the last entry leaves a
+file pausing nothing, as a missing file blocks every call. `pause list` first
+names an unsigned file's tenant and project (only a plane of that tenant and
+project outside `signed` reads it), then each entry with its reason, or
+`no entries`.
 
 Outside `signed`, write access to the pause file is the authority to pause
 and to lift: any process of the plane's user can empty the file, so run the
@@ -165,7 +167,7 @@ usage:
       [--reason <text>] <dir> <approval-id>
   guardana-control approvals reject (--key <file> --inbox <dir> | --approver-id <id>)
       [--reason <text>] <dir> <approval-id>
-  guardana-control pause init [--key <k> --plane-id <id> --tenant <t> --project <p>
+  guardana-control pause init --tenant <t> --project <p> [--key <k> --plane-id <id>
       [--serial <n>]] <file>
   guardana-control pause add (--global | --provider <p> [--action <k> [--name <n>]]
       | --run <id> | --agent <id> | --principal <id>) [--reason <r>]

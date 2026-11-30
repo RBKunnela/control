@@ -34,11 +34,11 @@ func dirWith(t *testing.T, body string, perm os.FileMode) string {
 }
 
 func TestReadServesWhatTheFileSays(t *testing.T) {
-	empty := pause.Read(dirWith(t, docJSON(), 0o600), at(), interval)
+	empty := pause.Read(dirWith(t, docJSON(), 0o600), ordersPlane, at(), interval)
 	if empty.State() != pause.Clear || empty.Cause() != "" || len(empty.Entries()) != 0 {
 		t.Errorf("an empty list: state %s, cause %q, entries %v; want clear", empty.State(), empty.Cause(), empty.Entries())
 	}
-	paused := pause.Read(dirWith(t, docJSON(entryJSON("a", toolScope, "")), 0o644), at(), interval)
+	paused := pause.Read(dirWith(t, docJSON(entryJSON("a", toolScope, "")), 0o644), ordersPlane, at(), interval)
 	if paused.State() != pause.Paused || len(paused.Entries()) != 1 || !paused.ReadAt().Equal(at()) {
 		t.Fatalf("one entry: state %s, entries %v, read at %v", paused.State(), paused.Entries(), paused.ReadAt())
 	}
@@ -98,8 +98,8 @@ func TestEveryUnreadableFileIsUnknownWithItsCause(t *testing.T) {
 			return dirWith(t, valid+strings.Repeat(" ", 163840-len(valid)+1), 0o600)
 		}, pause.CauseTooLarge},
 		{"malformed", func(t *testing.T) string { return dirWith(t, valid[:len(valid)-1], 0o600) }, pause.CauseMalformed},
-		{"an unknown version", func(t *testing.T) string { return dirWith(t, strings.Replace(valid, `"2"`, `"3"`, 1), 0o600) }, pause.CauseVersion},
-		{"a version 0 file", func(t *testing.T) string { return dirWith(t, strings.Replace(valid, `"2"`, `"0"`, 1), 0o600) }, pause.CauseVersion},
+		{"an unknown version", func(t *testing.T) string { return dirWith(t, strings.Replace(valid, `"5"`, `"3"`, 1), 0o600) }, pause.CauseVersion},
+		{"a version 0 file", func(t *testing.T) string { return dirWith(t, strings.Replace(valid, `"5"`, `"0"`, 1), 0o600) }, pause.CauseVersion},
 		{"an unknown member", func(t *testing.T) string {
 			return dirWith(t, strings.Replace(valid, `"entries"`, `"extra":0,"entries"`, 1), 0o600)
 		}, pause.CauseMalformed},
@@ -112,7 +112,7 @@ func TestEveryUnreadableFileIsUnknownWithItsCause(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			s := pause.Read(c.path(t), at(), interval)
+			s := pause.Read(c.path(t), ordersPlane, at(), interval)
 			if s.State() != pause.Unknown || s.Cause() != c.cause {
 				t.Errorf("state %s, cause %q, detail %q; want unknown, %q", s.State(), s.Cause(), s.Detail(), c.cause)
 			}
@@ -122,7 +122,7 @@ func TestEveryUnreadableFileIsUnknownWithItsCause(t *testing.T) {
 		})
 	}
 	// The same file at the bound and within every mode rule reads.
-	if s := pause.Read(dirWith(t, valid+strings.Repeat(" ", 163840-len(valid)), 0o644), at(), interval); s.State() != pause.Paused {
+	if s := pause.Read(dirWith(t, valid+strings.Repeat(" ", 163840-len(valid)), 0o644), ordersPlane, at(), interval); s.State() != pause.Paused {
 		t.Errorf("a file of exactly the bound: state %s, cause %q", s.State(), s.Cause())
 	}
 }
@@ -130,7 +130,7 @@ func TestEveryUnreadableFileIsUnknownWithItsCause(t *testing.T) {
 // TestASnapshotAnswersForThreeIntervals: at three intervals it stands, one
 // tick later it is stale, and one read after the clock is dated ahead.
 func TestASnapshotAnswersForThreeIntervals(t *testing.T) {
-	s := pause.Read(dirWith(t, docJSON(entryJSON("a", globalScope, "")), 0o600), at(), interval)
+	s := pause.Read(dirWith(t, docJSON(entryJSON("a", globalScope, "")), 0o600), ordersPlane, at(), interval)
 	cases := []struct {
 		now   time.Time
 		state pause.State
@@ -150,7 +150,7 @@ func TestASnapshotAnswersForThreeIntervals(t *testing.T) {
 			t.Errorf("At(%v): a stale snapshot still covers a call", c.now)
 		}
 	}
-	empty := pause.Read(dirWith(t, docJSON(), 0o600), at(), interval)
+	empty := pause.Read(dirWith(t, docJSON(), 0o600), ordersPlane, at(), interval)
 	if got := empty.At(at().Add(time.Hour)); got.State() != pause.Unknown || got.Cause() != pause.CauseStale {
 		t.Errorf("a clear snapshot an hour old: %s, %q; want unknown, stale", got.State(), got.Cause())
 	}
@@ -184,7 +184,7 @@ func TestTheZeroSnapshotIsUnknown(t *testing.T) {
 func TestADetailIsBounded(t *testing.T) {
 	for _, fill := range []string{"v", "é"} {
 		version := strings.Repeat(fill, 30<<10)
-		s := pause.Read(dirWith(t, `{"schema_version":"`+version+`","entries":[]}`, 0o600), at(), interval)
+		s := pause.Read(dirWith(t, `{"schema_version":"`+version+`","entries":[]}`, 0o600), ordersPlane, at(), interval)
 		if s.State() != pause.Unknown || s.Cause() != pause.CauseVersion {
 			t.Fatalf("state %s, cause %q", s.State(), s.Cause())
 		}

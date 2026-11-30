@@ -36,7 +36,7 @@ version. [status.md](../status.md) is the inventory.
 | Scenario (`kind`) | — | `agent-scenario/v1alpha1` | `experimental` | [scenario-format.md](scenario-format.md#the-document) |
 | Attempt manifest (`kind`) | — | `attempt-manifest/v1alpha1` | `experimental` | [attempt-format.md](attempt-format.md#the-manifest) |
 | Attempt report (`kind`) | `attempt-report/v1alpha1` | — | `experimental` | [attempt-format.md](attempt-format.md#the-report) |
-| Pause file (`schema_version`) | `2`, `4` | `1`, `2`, `3`, `4` | `experimental` | [pausing calls](../concepts/enforcement-modes.md#pausing-calls) |
+| Pause file (`schema_version`) | `4`, `5` | `1`, `2`, `3`, `4`, `5` | `experimental` | [pausing calls](../concepts/enforcement-modes.md#pausing-calls) |
 | Approvals directory (`schema_version`) | `2.1` | `2.x` | `experimental` | [approvals](../concepts/approvals-and-the-held-call.md#what-is-held-and-by-whom) |
 | Hold journal (`schema_version`) | `1.0` | `1.x` | `experimental` | [approvals](../concepts/approvals-and-the-held-call.md#a-hold-the-plane-loses) |
 | Spent ledger (`schema_version`) | `1.0` | `1.x` | `experimental` | [approvals](../concepts/approvals-and-the-held-call.md#an-approval-is-spent-once) |
@@ -76,11 +76,11 @@ Which version a plane reads depends on its authority. 0.17 refuses each
 format 0.18 writes under `signed`
 ([upgrade a plane](../guides/upgrade-a-plane-from-0-17.md)).
 
-- Pause file: `4`, naming `plane_id`, under `signed`; `2` written and `1` and
-  `2` read elsewhere. A plane refuses `3` and blocks every call, as it does
-  under any unreadable pause file; `pause sign` alone reads `3` and signs its
-  entries again as `4`. 0.17 reads `3` alone under `signed`, so a `4` file
-  blocks its every call.
+- Pause file: `4`, naming `plane_id`, under `signed`; `5`, naming tenant and
+  project, elsewhere. A plane refuses `1`, `2` and `3`, blocking every call;
+  `pause init` and `state restore` carry `1` and `2` to `5`, and `pause sign`
+  alone signs `3` again as `4`. A `4` file blocks every call of 0.17 (`3` alone
+  under `signed`), a `5` file every call of 0.19 (`1` and `2` alone elsewhere).
 - State backup manifest: `0.2` is written, naming `plane_id` under `signed`;
   any `0.x` is read, and a signed restore of a `0.1` manifest, which names no
   plane, says `plane not checked`. 0.17 restores `0.2` only where it names no

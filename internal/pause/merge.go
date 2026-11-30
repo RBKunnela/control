@@ -14,32 +14,31 @@ import (
 // ErrMergeConflict is one entry id two pause files hold for two pauses.
 const ErrMergeConflict Error = "pause: one entry id names two pauses"
 
-// Merge writes into the unsigned pause file at path every entry of backup,
-// the bytes of an unsigned pause file, that it does not hold already, so no
-// pause either holds is lifted; a missing file is written with backup's
-// entries alone. It refuses a signed file on either side with ErrSigned, an
-// id the two hold for two entries with ErrMergeConflict, and a union Check
-// refuses, past MaxEntries among them, each leaving the file as it was. It
-// returns how many entries it added, and writes nothing when that is none
-// and the file stands.
-func Merge(ctx context.Context, path string, backup []byte) (int, error) {
-	return merge(ctx, path, backup, true)
+// Merge writes into the unsigned pause file of t at path every entry of
+// backup, the bytes of an unsigned pause file, that it does not hold
+// already, so no pause either holds is lifted; a missing file is written as
+// one of t with backup's entries alone. A backup of version 1 or 2, which
+// names no tenant or project, is carried as one of t. It refuses a signed
+// file on either side with ErrSigned, a file or a backup of another tenant
+// or project than t with ErrOtherTenancy, an id the two hold for two entries
+// with ErrMergeConflict, and a union Check refuses, past MaxEntries among
+// them, each leaving the file as it was. It returns how many entries it
+// added, and writes nothing when that is none and the file stands.
+func Merge(ctx context.Context, path string, t Tenancy, backup []byte) (int, error) {
+	return merge(ctx, path, t, backup, true)
 }
 
-// CheckMerge refuses what Merge would refuse of the file at path and
+// CheckMerge refuses what Merge would refuse of the file at path, t and
 // backup, and writes nothing.
-func CheckMerge(ctx context.Context, path string, backup []byte) error {
-	_, err := merge(ctx, path, backup, false)
+func CheckMerge(ctx context.Context, path string, t Tenancy, backup []byte) error {
+	_, err := merge(ctx, path, t, backup, false)
 	return err
 }
 
-func merge(ctx context.Context, path string, backup []byte, write bool) (int, error) {
-	from, err := decodeFile(backup)
-	switch {
-	case err != nil:
+func merge(ctx context.Context, path string, t Tenancy, backup []byte, write bool) (int, error) {
+	from, err := decodeBackup(backup, t)
+	if err != nil {
 		return 0, fmt.Errorf("the backup's pause file: %w", err)
-	case from.signed != nil:
-		return 0, fmt.Errorf("%w: the backup's pause file", ErrSigned)
 	}
 	added := 0
 	err = locked(ctx, path, func(root *os.Root) error {
@@ -51,8 +50,10 @@ func merge(ctx context.Context, path string, backup []byte, write bool) (int, er
 			return err
 		case cur.signed != nil:
 			return fmt.Errorf("%w: %s", ErrSigned, path)
+		case cur.tenancy != t:
+			return fmt.Errorf("%w: %s names tenant %s project %s", ErrOtherTenancy, path, cur.tenancy.Tenant, cur.tenancy.Project)
 		}
-		next, n, err := union(cur.doc, from.doc)
+		next, n, err := union(cur.doc, from)
 		if err != nil {
 			return err
 		}
@@ -60,7 +61,7 @@ func merge(ctx context.Context, path string, backup []byte, write bool) (int, er
 		if !write || (added == 0 && !missing) {
 			return nil
 		}
-		return writeUnion(root, path, next, missing)
+		return writeUnion(root, path, Unsigned{Tenancy: t, Document: next}, missing)
 	})
 	if err != nil {
 		return 0, err
@@ -68,9 +69,27 @@ func merge(ctx context.Context, path string, backup []byte, write bool) (int, er
 	return added, nil
 }
 
+// decodeBackup reads backup as an unsigned pause file of t, or of version 1
+// or 2, whose entries it carries; it refuses a signed one with ErrSigned and
+// one of another tenancy with ErrOtherTenancy.
+func decodeBackup(backup []byte, t Tenancy) (Document, error) {
+	carried, version, err := ReadUnsignedV2(backup)
+	if version != SchemaVersion {
+		return carried, err
+	}
+	u, err := Parse(backup)
+	switch {
+	case err != nil:
+		return Document{}, err
+	case u.Tenancy != t:
+		return Document{}, fmt.Errorf("%w: it names tenant %s project %s", ErrOtherTenancy, u.Tenant, u.Project)
+	}
+	return u.Document, nil
+}
+
 // writeUnion writes next as the file at path, which root holds, making it
 // where it is missing.
-func writeUnion(root *os.Root, path string, next Document, missing bool) error {
+func writeUnion(root *os.Root, path string, next Unsigned, missing bool) error {
 	body, err := Marshal(next)
 	if err != nil {
 		return err

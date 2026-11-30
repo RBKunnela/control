@@ -36,3 +36,14 @@ func (c *Config) checkIdentifiers() error {
 	}
 	return nil
 }
+
+// checkOneTenant refuses a listener tenant apart from the plane's under every
+// authority: answers and pauses are judged under tenant_id, runs and stops
+// under the listener's tenant, and one plane serves one tenant.
+func (c *Config) checkOneTenant() error {
+	if t := c.Listener.PrincipalTenant; t != "" && t != c.TenantID {
+		return fmt.Errorf("listener.principal.tenant_id: %q is not tenant_id %q; a plane serves one tenant, so leave it unset or set it to tenant_id (ADR-0089)",
+			t, c.TenantID)
+	}
+	return nil
+}

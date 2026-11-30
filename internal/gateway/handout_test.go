@@ -304,7 +304,7 @@ func TestObserveHandsOutWhatEnforceWouldWithhold(t *testing.T) {
 		at := base().Add(handOutBudget + time.Second)
 		h.sink.hook(kindDecided, func() {
 			h.clock.set(at)
-			h.pause.set(pause.Read(pauseFile(t, pauseGlobal), at, pauseInterval))
+			h.pause.set(pause.Read(pauseFile(t, pauseGlobal), pauseTenancy, at, pauseInterval))
 		})
 		expectBlock(t, h.admit(readEnvelope(), nil), controlv1.Verdict_VERDICT_DENY, codePaused, gateway.PDPType)
 	})

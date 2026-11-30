@@ -243,11 +243,15 @@ func (p *plane) run(t *testing.T, id string) (runs.Record, runs.State) {
 	return rec, s
 }
 
+// planeTenancy is the tenant and project of every plane here, which its
+// pause file names.
+var planeTenancy = pause.Tenancy{Tenant: "acme", Project: "orders"}
+
 func (p *plane) addPause(t *testing.T, id string) {
 	t.Helper()
 	path := p.path("pause/pause.json")
 	if _, err := os.Lstat(path); err != nil {
-		if err := pause.Init(t.Context(), path); err != nil {
+		if _, err := pause.Init(t.Context(), path, planeTenancy); err != nil {
 			t.Fatal(err)
 		}
 	}

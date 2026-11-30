@@ -33,7 +33,7 @@ func ownPauseFile(t *testing.T) string {
 		t.Fatal(err)
 	}
 	path := filepath.Join(dir, "pause.json")
-	body := `{"schema_version":"2","entries":[{"id":"g","scope":{"kind":"global"},"created_at":"2026-09-24T10:00:00Z","reason":""}]}`
+	body := `{"schema_version":"5","tenant":"acme","project":"orders","entries":[{"id":"g","scope":{"kind":"global"},"created_at":"2026-09-24T10:00:00Z","reason":""}]}`
 	if err := os.WriteFile(path, []byte(body), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -48,7 +48,7 @@ func TestAPauseFileOwnedByAnotherAccountIsUnknown(t *testing.T) {
 	me, other := os.Geteuid(), os.Geteuid()+1
 	path := ownPauseFile(t)
 	now := time.Date(2026, time.September, 24, 12, 0, 0, 0, time.UTC)
-	if s := Read(path, now, time.Second); s.State() != Paused {
+	if s := Read(path, testTenancy, now, time.Second); s.State() != Paused {
 		t.Fatalf("the file read as its owner: %s, %q: %s", s.State(), s.Cause(), s.Detail())
 	}
 	for _, c := range []struct {
@@ -62,7 +62,7 @@ func TestAPauseFileOwnedByAnotherAccountIsUnknown(t *testing.T) {
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			actAs(t, c.uids...)
-			if s := Read(path, now, time.Second); s.State() != Unknown || s.Cause() != c.cause {
+			if s := Read(path, testTenancy, now, time.Second); s.State() != Unknown || s.Cause() != c.cause {
 				t.Errorf("Read = %s, %q (%s); want unknown, %q", s.State(), s.Cause(), s.Detail(), c.cause)
 			}
 			actAs(t, c.uids...)
@@ -79,7 +79,7 @@ func TestTheWriterRefusesADirectoryAnotherAccountOwns(t *testing.T) {
 	ctx := context.Background()
 	path := ownPauseFile(t)
 	actAs(t, os.Geteuid()+1)
-	if err := Init(ctx, filepath.Join(filepath.Dir(path), "other.json")); !errors.Is(err, ErrDirOwner) {
+	if _, err := Init(ctx, filepath.Join(filepath.Dir(path), "other.json"), testTenancy); !errors.Is(err, ErrDirOwner) {
 		t.Errorf("Init = %v, want ErrDirOwner", err)
 	}
 	if err := Remove(ctx, path, "g"); !errors.Is(err, ErrDirOwner) {

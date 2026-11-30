@@ -84,7 +84,7 @@ func TestHealthTakesTheStateBeforeTheClock(t *testing.T) {
 	path := tr.withPauseFile(t, pauseClear, time.Second)
 	p := tr.plane(t)
 	clock := &ticking{now: time.Date(2026, time.September, 24, 12, 0, 0, 0, time.UTC)}
-	poller, err := pause.Open(pause.Options{Path: path, Interval: time.Second, Clock: clock.tick})
+	poller, err := pause.Open(pause.Options{Path: path, Tenancy: pause.Tenancy{Tenant: "acme", Project: "orders"}, Interval: time.Second, Clock: clock.tick})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -1526,15 +1526,19 @@ A decision names no stop's entry id.
 
 The table lists each file or answer a plane accepts on a signature, the check
 that holds it to a tenant of the plane's, named per row, and to its
-`project_id`, and the test that refuses another project's. The listener's
-tenant is `listener.principal.tenant_id` where it is set, and `tenant_id`
-otherwise; under `signed` a plane serves one tenant, so the two are one
-([ADR-0082](adr/0082-a-signed-document-names-its-plane-and-a-signed-plane-serves-one-tenant.md)).
-A row with no project check says so. The floors are unsigned
-state the plane writes itself, so none is a row. Outside
-`approvals.authority: signed`, answers, pauses and runs are claims of whoever
-may write where they are read ([status.md](status.md)). A test in
-`internal/docscheck` fails when a function or test cited here is gone.
+`project_id`, and the test that refuses another project's. A plane serves one
+tenant under every authority (a `listener.principal.tenant_id` other than
+`tenant_id` is refused at load under `directory` and `memory` too), so the
+listener's tenant is always `tenant_id`
+([ADR-0082](adr/0082-a-signed-document-names-its-plane-and-a-signed-plane-serves-one-tenant.md),
+[ADR-0089](adr/0089-outside-signed-every-receiver-holds-its-input-to-the-planes-one-tenant-and-project.md)).
+A row with no project check says so. The floors are unsigned state the plane
+writes itself, so none is a row. Outside `approvals.authority: signed`, answers,
+pauses and runs are still claims of whoever may write where they are read
+([status.md](status.md)), but answers and the pause file are now held to the
+hold's or the plane's tenant and project; the table's last rows list those
+unsigned receivers. A test in `internal/docscheck` fails when a function or test
+cited here is gone.
 
 | Receiver | What it takes | Tenant and project check | Where | Pinned by |
 | --- | --- | --- | --- | --- |
@@ -1548,11 +1552,14 @@ may write where they are read ([status.md](status.md)). A test in
 | Lift | a `v1alpha3` lift line | its tenant and project are the route's, and its `plane_id` and file the plane's | `internal/reaction/lift3.go` `verifySignedLiftLineV3` | `internal/reaction` `TestASignedListIsRefusedAndNeverReadAsNoStops` `TestEachSignedKindIsBoundToItsPlane` |
 | Policy bundle and statement | `policy.bundle_file` and `policy.statement_file`, signed by the pinned policy and freshness keys | none: a bundle names no tenant or project; its id has to be `policy.bundle_id` | `internal/policy/holder.go` `Holder.loadPinned` | `internal/policy` `TestInstallUnconfirmedHoldsToTheFloor` |
 | Route under a route key | outside `signed`, a `v1alpha1` route signed by `reaction.public_key`, and its lifts | tenant only: the route's tenant is the listener's, and a stop's the route's; such a route names no project | `internal/gatewayconfig/reaction.go` `Config.CheckRoute` `internal/reaction/permits.go` `Route.Permits` | `internal/gatewayconfig` `TestARouteIsOfTheListenersTenant` `internal/reaction` `TestJudgeHoldsEveryStopToTheRoute` |
+| Directory claim | outside `signed`, an answered `2.1` record in `approvals.dir` | its `authority` is `directory`, its tenant the hold's `tenant_id` and its project the hold's; a `2.0` record names none and is unreadable | `internal/gateway/authority.go` `claimed` `cmd/guardana-gateway/authority.go` `claimAuthority.Answers` | `cmd/guardana-gateway` `TestADirectoryClaimOfAnotherHoldIsUnreadable` `internal/gateway` `TestAClaimOfAnotherHoldIsUnreadable` |
+| Memory claim | under `memory`, an answer the store holds | the held envelope's tenant and project are the hold's | `internal/gateway/approvals.go` `MemoryApprovals.Answers` `internal/gateway/authority.go` `claimed` | `internal/gateway` `TestAMemoryClaimOfAnotherHoldIsUnreadable` |
+| Unsigned pause file | outside `signed`, `pause.file` of version `5`; `1` and `2` are refused, naming `pause init --tenant --project` | its tenant is `tenant_id` and its project the plane's | `internal/pause/snapshot.go` `Read` `internal/pause/document.go` `Parse` | `internal/pause` `TestAPauseFileOfAnotherTenantOrProjectIsUnknown` `TestAVersion1Or2FileIsRefusedNamingPauseInit` `internal/recovery` `TestARestoreCarriesAVersion2PauseFileAsThePlanes` |
 
-Under `signed` a `listener.principal.tenant_id` that differs from
+Under every authority a `listener.principal.tenant_id` that differs from
 `tenant_id` is refused at load, so an operator's grants for answers, pauses,
-runs and stops all name the plane's one tenant and its project; the level
-each asks for is unchanged.
+runs and stops all name the plane's one tenant and its project; the level each
+asks for is unchanged.
 
 ## The enforcement API
 

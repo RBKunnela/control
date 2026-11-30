@@ -21,7 +21,7 @@ import (
 // Pause documents as the file spells them, written byte for byte so a case
 // never takes its input from the writer it is testing against.
 const (
-	pauseClear       = `{"schema_version":"2","entries":[]}`
+	pauseClear       = `{"schema_version":"5","tenant":"acme","project":"orders","entries":[]}`
 	pauseEntryFormat = `{"id":%q,"scope":%s,"created_at":"2026-09-24T10:00:00Z","reason":"the reason is never printed"}`
 	scopeGlobal      = `{"kind":"global"}`
 	scopeOrders      = `{"kind":"provider","provider":"orders"}`
@@ -35,7 +35,7 @@ const (
 )
 
 func pauseDocument(entries ...string) string {
-	return `{"schema_version":"2","entries":[` + strings.Join(entries, ",") + `]}`
+	return `{"schema_version":"5","tenant":"acme","project":"orders","entries":[` + strings.Join(entries, ",") + `]}`
 }
 
 func pauseEntry(id, scope string) string { return fmt.Sprintf(pauseEntryFormat, id, scope) }
@@ -164,9 +164,12 @@ func unknownCauses() []unknownCause {
 			}
 		}},
 		{"one byte over the bound", "too large", write(over)},
-		{"not JSON", "malformed", write(`{"schema_version":"2","entries":[`)},
+		{"not JSON", "malformed", write(`{"schema_version":"5","tenant":"acme","project":"orders","entries":[`)},
 		{"an unknown version", "unknown version", write(`{"schema_version":"3","entries":[]}`)},
-		{"an unknown member", "malformed", write(`{"schema_version":"2","entries":[],"paused":true}`)},
+		{"a version 2 file", "unknown version", write(`{"schema_version":"2","entries":[]}`)},
+		{"a file of another project", "another tenant or project", write(`{"schema_version":"5","tenant":"acme","project":"billing","entries":[]}`)},
+		{"a file of another tenant", "another tenant or project", write(`{"schema_version":"5","tenant":"globex","project":"orders","entries":[]}`)},
+		{"an unknown member", "malformed", write(`{"schema_version":"5","tenant":"acme","project":"orders","entries":[],"paused":true}`)},
 		{"an unknown scope", "malformed", write(pauseDocument(pauseEntry("p1", `{"kind":"principal","provider":"orders"}`)))},
 		{"a resource scope with a name", "malformed", write(pauseDocument(pauseEntry("p1", `{"kind":"action","action":"resource","provider":"orders","name":"file:///a"}`)))},
 	}

@@ -190,7 +190,9 @@ func (m *MemoryApprovals) Answer(approvalID string, state controlv1.ApprovalStat
 }
 
 // Answers returns, as claims, a clone of every record kept under approvalID,
-// expired ones included: the plane judges the window itself.
+// expired ones included, each naming the directory kind and the tenant and
+// project of the envelope held: the plane judges the window and the hold
+// itself.
 func (m *MemoryApprovals) Answers(ctx context.Context, approvalID string) AnswerBatch {
 	if ctx.Err() != nil {
 		return AnswerBatch{}
@@ -201,7 +203,11 @@ func (m *MemoryApprovals) Answers(ctx context.Context, approvalID string) Answer
 	for _, records := range m.held {
 		for _, r := range records {
 			if r.held.Approval.GetApprovalId() == approvalID {
-				out.Claimed = append(out.Claimed, proto.CloneOf(r.held.Approval))
+				env := r.held.Envelope
+				out.Claimed = append(out.Claimed, Claim{
+					Approval: proto.CloneOf(r.held.Approval), Authority: AuthorityDirectory,
+					Tenant: env.GetTenantId(), Project: env.GetProjectId(),
+				})
 			}
 		}
 	}

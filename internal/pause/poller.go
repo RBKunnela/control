@@ -15,6 +15,9 @@ import (
 type Options struct {
 	// Path is the pause file.
 	Path string
+	// Tenancy is the plane's tenant and project, which an unsigned file has
+	// to name; a signed read judges its own.
+	Tenancy Tenancy
 	// Interval is how often the file is read; a snapshot answers for three
 	// of them.
 	Interval time.Duration
@@ -57,13 +60,18 @@ type Poller struct {
 }
 
 // Open checks o, reads the file once and returns a poller serving that read,
-// or refuses: with ErrOptions for an empty path, a nil clock or an interval
-// that is not positive, and with
-// ErrNotServable naming the cause for a first read that is Unknown, so a
-// plane never starts on a pause file it cannot read.
+// or refuses: with ErrOptions for an empty path, a nil clock, an interval
+// that is not positive, and with no judge a tenancy Tenancy.Check refuses,
+// and with ErrNotServable naming the cause for a first read that is Unknown,
+// so a plane never starts on a pause file it cannot read.
 func Open(o Options) (*Poller, error) {
 	if o.Path == "" || o.Clock == nil || o.Interval <= 0 {
 		return nil, ErrOptions
+	}
+	if o.Judge == nil {
+		if err := o.Tenancy.Check(); err != nil {
+			return nil, fmt.Errorf("%w: %w", ErrOptions, err)
+		}
 	}
 	p := &Poller{opts: o, stats: PollStats{Failed: map[Cause]uint64{}}}
 	if first := p.Poll(); first.State() == Unknown {
@@ -90,7 +98,7 @@ func (p *Poller) Current() Snapshot {
 func (p *Poller) Poll() Snapshot {
 	var s Snapshot
 	if p.opts.Judge == nil {
-		s = Read(p.opts.Path, p.opts.Clock(), p.opts.Interval)
+		s = Read(p.opts.Path, p.opts.Tenancy, p.opts.Clock(), p.opts.Interval)
 	} else {
 		ctx, cancel := context.WithTimeout(context.Background(), p.opts.Interval)
 		o := ownedByAnother

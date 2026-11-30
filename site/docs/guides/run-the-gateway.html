@@ -348,7 +348,7 @@ To name each approver by a key instead:
 <h3 id="10-pause-a-tool">10. Pause a tool</h3>
 <p>Before setting <code>pause.file</code> and restarting, as the plane's user:</p>
 <pre><code>mkdir -m 700 /srv/pause
-guardana-control pause init /srv/pause/pause.json
+guardana-control pause init --tenant acme --project orders /srv/pause/pause.json
 guardana-control pause add --action tool --provider orders --name refund /srv/pause/pause.json
 </code></pre>
 <pre><code class="language-yaml">pause:

@@ -52,9 +52,13 @@ func swapAt(t *testing.T, step, path, decoy string) *bool {
 	return swapped
 }
 
-const clearBody = `{"schema_version":"2","entries":[]}`
+// testTenancy is the plane every unsigned read here is of, the one each
+// fixture names.
+var testTenancy = Tenancy{Tenant: "acme", Project: "orders"}
 
-const globalBody = `{"schema_version":"2","entries":[{"id":"g","scope":{"kind":"global"},"created_at":"2026-09-24T10:00:00Z","reason":""}]}`
+const clearBody = `{"schema_version":"5","tenant":"acme","project":"orders","entries":[]}`
+
+const globalBody = `{"schema_version":"5","tenant":"acme","project":"orders","entries":[{"id":"g","scope":{"kind":"global"},"created_at":"2026-09-24T10:00:00Z","reason":""}]}`
 
 // TestAReadGoesThroughTheDirectoryItJudged: a directory swapped in under the
 // path once the judged one is open is never read, and one swapped in between
@@ -74,7 +78,7 @@ func TestAReadGoesThroughTheDirectoryItJudged(t *testing.T) {
 		t.Run("swapped at "+c.step, func(t *testing.T) {
 			path := ownPauseFile(t)
 			swapped := swapAt(t, c.step, path, decoyDir(t, path, clearBody))
-			s := Read(path, now, time.Second)
+			s := Read(path, testTenancy, now, time.Second)
 			if c.step != "" && !*swapped {
 				t.Fatal("the read never reached the step, so this case examined nothing")
 			}
@@ -91,7 +95,7 @@ func TestAReadGoesThroughTheDirectoryItJudged(t *testing.T) {
 func TestADirectoryLinkIsUnknown(t *testing.T) {
 	now := time.Date(2026, time.September, 24, 12, 0, 0, 0, time.UTC)
 	path := ownPauseFile(t)
-	if s := Read(path, now, time.Second); s.State() != Paused {
+	if s := Read(path, testTenancy, now, time.Second); s.State() != Paused {
 		t.Fatalf("the directory read directly: %s, %q: %s", s.State(), s.Cause(), s.Detail())
 	}
 	link := filepath.Join(t.TempDir(), "linked")
@@ -99,7 +103,7 @@ func TestADirectoryLinkIsUnknown(t *testing.T) {
 		t.Fatal(err)
 	}
 	through := filepath.Join(link, filepath.Base(path))
-	if s := Read(through, now, time.Second); s.State() != Unknown || s.Cause() != CauseLink {
+	if s := Read(through, testTenancy, now, time.Second); s.State() != Unknown || s.Cause() != CauseLink {
 		t.Errorf("Read through a directory link = %s, %q (%s); want unknown, %q", s.State(), s.Cause(), s.Detail(), CauseLink)
 	}
 	if _, err := List(through); !errors.Is(err, ErrDirLink) {

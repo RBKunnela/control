@@ -191,18 +191,24 @@ func unknown(cause Cause, detail string, at time.Time, interval time.Duration) S
 	return Snapshot{state: Unknown, cause: cause, detail: detail, readAt: at, maxAge: interval}
 }
 
-// Read reads the pause file at path once, at the plane's clock reading now,
-// into a snapshot that answers for staleAfter intervals of interval. A file
-// that is missing, a link, not a regular file, writable by the group or
-// others, in a directory writable by them, owned or in a directory owned by
-// another account than this process's effective user, unreadable, too large,
-// malformed, of an unknown version or signed reads as Unknown with that
-// cause: a signed file is read only by ReadSigned. Nothing is locked: the
-// writer replaces the file whole, so a read sees one document.
-func Read(path string, now time.Time, interval time.Duration) Snapshot {
+// Read reads the pause file at path once for the plane of tenancy t, at the
+// plane's clock reading now, into a snapshot that answers for staleAfter
+// intervals of interval. A file that is missing, a link, not a regular file,
+// writable by the group or others, in a directory writable by them, owned or
+// in a directory owned by another account than this process's effective
+// user, unreadable, too large, malformed, of a version this build does not
+// read, of another tenant or project than t, or signed reads as Unknown with
+// that cause: a signed file is read only by ReadSigned. Nothing is locked:
+// the writer replaces the file whole, so a read sees one document.
+func Read(path string, t Tenancy, now time.Time, interval time.Duration) Snapshot {
 	f, err := load(path, ownedByThisUser)
-	if err == nil && f.signed != nil {
+	switch {
+	case err != nil:
+	case f.signed != nil:
 		err = fmt.Errorf("%w: %s", ErrSignedFile, path)
+	case f.tenancy != t:
+		err = fmt.Errorf("%w: it names tenant %s project %s, and the plane is of tenant %s project %s",
+			ErrOtherTenancy, f.tenancy.Tenant, f.tenancy.Project, bounded(t.Tenant), bounded(t.Project))
 	}
 	if err != nil {
 		return unknown(causeOf(err), bounded(err.Error()), now, interval)
@@ -369,6 +375,7 @@ func causeOf(err error) Cause {
 		{ErrSignedFile, CauseSignedFile},
 		{ErrUnauthenticated, CauseUnauthenticated},
 		{ErrOtherScope, CauseOtherScope},
+		{ErrOtherTenancy, CauseOtherScope},
 		{ErrOtherFile, CauseOtherFile},
 		{ErrOtherPlane, CauseOtherFile},
 		{ErrPlaneOwned, CausePlaneOwned},

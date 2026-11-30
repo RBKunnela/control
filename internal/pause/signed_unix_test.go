@@ -165,6 +165,8 @@ func TestEveryRefusalOfTheJudgeIsUnknownWithItsCause(t *testing.T) {
 
 func TestAnUnsignedOrTamperedFileUnderSignedIsUnknown(t *testing.T) {
 	p := newSignedPlane(t)
+	p.writeRaw(t, []byte(`{"schema_version":"5","tenant":"acme","project":"orders","entries":[]}`))
+	wantUnknown(t, "a version 5 file", p.read(t, takes), CauseUnsigned)
 	p.writeRaw(t, []byte(`{"schema_version":"2","entries":[]}`))
 	wantUnknown(t, "a version 2 file", p.read(t, takes), CauseUnsigned)
 	p.writeRaw(t, []byte(`{"schema_version":"1","entries":[]}`))
@@ -281,7 +283,7 @@ func TestASignedPlaneRefusesAFileItsOwnAccountOwns(t *testing.T) {
 func TestAnUnsignedPlaneReadsNoSignedFile(t *testing.T) {
 	p := newSignedPlane(t)
 	p.write(t, "alice", p.header(t, "alice", 1), paused)
-	s := Read(p.path, signedNow, time.Second)
+	s := Read(p.path, testTenancy, signedNow, time.Second)
 	if s.State() != Unknown || s.Cause() != CauseSignedFile {
 		t.Errorf("Read of a signed file = %s, %q, want unknown, %q", s.State(), s.Cause(), CauseSignedFile)
 	}
@@ -336,7 +338,7 @@ func TestTheSignedWriterRefusesAWriteOfTheOtherKind(t *testing.T) {
 		t.Errorf("a signer that cannot sign = %v, want ErrSigner", err)
 	}
 	unsigned := filepath.Join(filepath.Dir(p.path), "unsigned.json")
-	if err := Init(ctx, unsigned); err != nil {
+	if _, err := Init(ctx, unsigned, testTenancy); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := AddSigned(ctx, unsigned, globalEntry, signer("alice")); !errors.Is(err, ErrUnsigned) {

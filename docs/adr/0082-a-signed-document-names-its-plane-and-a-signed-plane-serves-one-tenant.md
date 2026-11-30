@@ -88,8 +88,9 @@ through the listener needs a plane of its own for it.
 `internal/gatewayconfig`: `TestTheSignedAuthorityNeedsEveryKeyItReads`
 requires `plane_id` under `signed` and refuses it under `directory`;
 `TestThePlaneIDIsAnIdentifier` refuses an id the contract refuses;
-`TestASignedPlaneServesOneTenant` refuses a second tenant under `signed` and
-takes the same tenant, none, and a second one under `directory`.
+`TestAPlaneServesOneTenantUnderEveryAuthority` refuses a second tenant under
+`signed`, `directory` and `memory`, and takes the same tenant and none
+([ADR-0089](0089-outside-signed-every-receiver-holds-its-input-to-the-planes-one-tenant-and-project.md)).
 `cmd/guardana-gateway`: `TestASignedStartRefusesWhatThePlanesAccountCouldTurn`
 refuses `plane_id` from the environment and names the id in the health
 answer; `TestASignedPlaneWithTwoTenantsIsRefused` refuses a two-tenant

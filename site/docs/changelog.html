@@ -190,6 +190,60 @@ or junk, or vary case on a folding volume, and the sticky bit kept the
 operator from removing it, letting another approval run the call.</p>
 </li>
 <li>
+<p><strong>Breaking:</strong> A <code>listener.principal.tenant_id</code> that differs from <code>tenant_id</code>
+is now refused at load under <code>directory</code> and <code>memory</code> too (before: only under
+<code>signed</code>):
+<code>listener.principal.tenant_id: &quot;&lt;x&gt;&quot; is not tenant_id &quot;&lt;y&gt;&quot;; a plane serves one tenant, so leave it unset or set it to tenant_id (ADR-0089)</code>.
+To upgrade: leave it unset or set it to <code>tenant_id</code>.</p>
+</li>
+<li>
+<p><strong>Breaking:</strong> Under <code>directory</code> and <code>memory</code>, an answered approval record
+counts only if it names the hold's tenant, its project and the <code>directory</code>
+authority; under <code>memory</code> the store reports each claim with the held call's
+tenant and project. Any other record, and a <code>2.0</code> record (it names none of
+them), is unreadable: a retry is blocked <code>INDETERMINATE</code>
+<code>EVIDENCE_UNAVAILABLE</code> and the hold stays; at restart the hold closes
+<code>APPROVAL_STATE_UNKNOWN</code>. Each is counted in
+<code>guardana_control_pipeline_answers_refused_total</code> under cause <code>other_hold</code>.
+A hold made before the upgrade is a <code>2.0</code> record, and answering it after the
+upgrade keeps it <code>2.0</code>, so it never releases its call: let it expire within
+<code>approvals.ttl</code>, then have the agent issue the call again, which makes a new
+hold to answer.</p>
+</li>
+<li>
+<p><strong>Breaking:</strong> The unsigned pause file is version <code>5</code> and names <code>tenant</code> and
+<code>project</code>
+(<code>{&quot;schema_version&quot;:&quot;5&quot;,&quot;tenant&quot;:&quot;&lt;t&gt;&quot;,&quot;project&quot;:&quot;&lt;p&gt;&quot;,&quot;entries&quot;:[...]}</code>).
+A plane reads a file of another tenant or project as unknown: every call
+blocked <code>PAUSE_STATE_UNAVAILABLE</code>, <code>/healthz</code> 503 and <code>doctor</code> naming
+<code>another tenant or project</code>. Versions <code>1</code> and <code>2</code> are refused as an unknown
+version, naming the fix. <code>pause init</code> now requires <code>--tenant</code> and
+<code>--project</code>; it creates a version <code>5</code> file or rewrites a version <code>1</code> or <code>2</code>
+file in place as <code>5</code>, keeping its entries. <code>pause add</code>, <code>pause remove</code> and
+the console keep the file's tenant and project and refuse a version <code>1</code> or
+<code>2</code> file. <code>state restore</code> carries a backup's version <code>1</code> or <code>2</code> pause file
+to <code>5</code> for the plane's tenant and project. To upgrade: stop the plane, then
+run <code>guardana-control pause init --tenant &lt;tenant_id&gt; --project &lt;project_id&gt; &lt;pause.file&gt;</code>
+as the file's owner before <code>run</code>; with the old file the plane blocks every
+call.</p>
+</li>
+<li>
+<p><strong>Breaking:</strong> <code>pause list</code> of an unsigned file now prints a first line
+<code>for tenant &lt;t&gt; project &lt;p&gt;; a plane of another tenant or project, or under signed, reads this file as unknown</code>
+before the entries or <code>no entries</code>. Scripts that parse the output must skip
+or handle this line. The console shows the same line for an unsigned file,
+and for a signed one names its plane too; <code>/api/state</code> gains
+<code>pause.tenancy</code>.</p>
+</li>
+<li>
+<p><code>pause init</code> over a file it does not rewrite now names why after
+<code>exists already: &lt;file&gt;: </code>: a version <code>5</code> file, a version <code>1</code> or <code>2</code> file
+the plane would refuse, a signed file, or a mode or owner the plane refuses.
+Under <code>signed</code>, <code>pause add</code> and <code>pause remove</code> with <code>--key</code> on a leftover
+unsigned version <code>1</code> or <code>2</code> file answer
+<code>the pause file is not signed, and the authority is signed</code>.</p>
+</li>
+<li>
 <p>Answers failing authentication, including answers signed by a key a
 newer roster no longer names, count under cause <code>unauthenticated</code>; another
 approval's body counts <code>other_approval</code>. Non-ASCII names (read for every
@@ -261,6 +315,14 @@ It would have caught the 0.19.0 loss.</li>
 </ul>
 <h3 id="fixed">Fixed</h3>
 <ul>
+<li>
+<p>With <code>pause.file</code> set, a <code>tenant_id</code> or <code>project_id</code> over 256 bytes is
+refused at load under every authority:
+<code>tenant_id: &lt;n&gt; bytes, past the 256 the pause file at pause.file can name</code>
+(same for <code>project_id</code>). Before, such a plane loaded and then failed to
+start reading its pause file outside <code>signed</code>, or blocked every call under
+it.</p>
+</li>
 <li>
 <p>A writer of a directory of segments now holds an exclusive lock on the log
 directory itself, so a second writer (<code>prune</code> beside a running <code>collect</code>)

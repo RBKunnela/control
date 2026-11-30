@@ -796,22 +796,27 @@ answered, and no file there reads as spent or given up. Under <code>directory</c
 <code>memory</code>, write access to where answers are read is the approval authority and
 <code>approver_id</code> is an unauthenticated claim, and one that reads as the reserved
 <code>authn:</code> prefix is refused when it is written and when it is read
-(<a href="/docs/adr/0066-each-decision-about-authority-is-a-port">ADR-0066</a>); under
-<code>signed</code> an answer counts only signed by a roster operator granted the call's
-tenant and project, from an inbox the plane's own account owns, refused
-otherwise at start and at every read; any inbox writer (operators' group, no
-grant needed) can hold any held call <code>INDETERMINATE</code> with a file named for its
-approval the plane cannot judge, including a revoked operator's earlier
-answer, a valid rejection notwithstanding, until the hold's expiry or the
-files' removal, and a non-ASCII name holds every held call so, but it can
-never make a call run; the console, which holds no
-operator key, shows a signed hold and the command that signs it and answers
-nothing, and writes no pause under <code>signed</code> or into a signed pause file; a <code>dev</code> plane runs <code>signed</code> with an
-operator key in its own state directory, so its own account approves and pauses;
-a <code>memory</code> plane keeps no hold journal and does not close a lost hold; a hold
-journal restored from a copy older than its approval's spend is read as live, so
-the next start closes a hold that ran <code>APPROVAL_NOT_RESUMED</code> on a trail already
-closed and its chain forks, though nothing runs twice: restore is B14's,
+(<a href="/docs/adr/0066-each-decision-about-authority-is-a-port">ADR-0066</a>). An answered
+record counts only if it names the hold's tenant, its project and the
+<code>directory</code> authority (memory: the store reports each claim with the held
+envelope's tenant and project). Any other record, or a <code>2.0</code> record (which names
+none of them), is unreadable: a live retry is blocked <code>INDETERMINATE</code>
+<code>EVIDENCE_UNAVAILABLE</code> and the hold stays; at restart the hold closes
+<code>APPROVAL_STATE_UNKNOWN</code>. Under <code>signed</code> an answer counts only signed by a
+roster operator granted the call's tenant and project, from an inbox the plane's
+own account owns, refused otherwise at start and at every read; any inbox writer
+(operators' group, no grant needed) can hold any held call <code>INDETERMINATE</code> with
+a file named for its approval the plane cannot judge, including a revoked
+operator's earlier answer, a valid rejection notwithstanding, until the hold's
+expiry or the files' removal, and a non-ASCII name holds every held call so, but
+it can never make a call run; the console, which holds no operator key, shows a
+signed hold and the command that signs it and answers nothing, and writes no
+pause under <code>signed</code> or into a signed pause file; a <code>dev</code> plane runs <code>signed</code>
+with an operator key in its own state directory, so its own account approves and
+pauses; a <code>memory</code> plane keeps no hold journal and does not close a lost hold; a
+hold journal restored from a copy older than its approval's spend is read as
+live, so the next start closes a hold that ran <code>APPROVAL_NOT_RESUMED</code> on a trail
+already closed and its chain forks, though nothing runs twice: restore is B14's,
 <code>planned</code>; the page's printed token and the session it trades for are the only
 thing between it and another local account or a web page, and it cannot tell
 whether a plane reads its pause file; signed webhook callbacks are <code>planned</code>.
@@ -901,12 +906,15 @@ classification no envelope could carry,
 <li><code>internal/pause/</code> and <code>pause init</code>, <code>add</code>, <code>remove</code>, <code>sign</code>, <code>list</code> and
 <code>floor init</code> in <code>cmd/guardana-control/</code> (the operator's pause file, its strict
 reader, its writer under an exclusive lock, and the poller a plane decides
-every call under, <a href="/docs/adr/0019-an-operator-can-pause-calls">ADR-0019</a>; under
-<code>approvals.authority: signed</code> a pause file <code>4</code> an operator signs with <code>--key</code>,
-which <code>internal/pause/signedpause/</code> judges at every read against the roster,
-the plane's <code>plane_id</code>, tenant, project and pause file and the pause floor of
-<code>internal/policystate/</code>, refusing a <code>3</code> file, which <code>pause sign</code> signs again
-as <code>4</code> with its entries,
+every call under, <a href="/docs/adr/0019-an-operator-can-pause-calls">ADR-0019</a>; outside
+<code>signed</code> the pause file is version <code>5</code>, naming the plane's tenant and project;
+a file of another tenant or project reads as unknown; <code>1</code> and <code>2</code> are refused
+and carried to <code>5</code> by <code>pause init --tenant --project</code> and <code>state restore</code>;
+under <code>approvals.authority: signed</code> a pause file <code>4</code> an operator signs with
+<code>--key</code>, which <code>internal/pause/signedpause/</code> judges at every read against the
+roster, the plane's <code>plane_id</code>, tenant, project and pause file and the pause
+floor of <code>internal/policystate/</code>, refusing a <code>3</code> file, which <code>pause sign</code>
+signs again as <code>4</code> with its entries,
 <a href="/docs/adr/0075-a-signed-plane-takes-a-pause-only-from-an-operators-signature">ADR-0075</a>),
 the <code>reaction</code> keys (<code>route</code>, <code>public_key</code>, <code>floor_dir</code>, <code>stops</code>,
 <code>stops_floor_dir</code>, <code>poll_interval</code>), under which a plane refuses a stopped

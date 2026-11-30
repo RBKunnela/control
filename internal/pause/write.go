@@ -31,14 +31,54 @@ var beforeReplace func()
 // again and found it unchanged, just before the new file takes its name.
 var beforeRename func()
 
-// Init writes a pause file that pauses nothing at path, and refuses with
-// ErrExists when the name is taken, by a file or by a link.
-func Init(ctx context.Context, path string) error {
-	body, err := Marshal(Document{})
+// Initialized is what Init did: Carried is the version of the file it
+// rewrote, empty where it made a new one, and Entries how many entries the
+// file it wrote holds.
+type Initialized struct {
+	Carried string
+	Entries int
+}
+
+// Init writes a pause file of t that pauses nothing at path, and refuses with
+// ErrExists when the name is taken, by a file or by a link, unless it holds a
+// file of version 1 or 2, which names no tenant or project: that file is
+// rewritten as SchemaVersion of t with every entry it holds, since a new file
+// would lift them all. The refusal wraps its cause: the mode or the owner
+// Read would refuse, or why the file is not carried.
+func Init(ctx context.Context, path string, t Tenancy) (Initialized, error) {
+	body, err := Marshal(Unsigned{Tenancy: t})
 	if err != nil {
-		return err
+		return Initialized{}, err
 	}
-	return create(ctx, path, body, fileMode)
+	var done Initialized
+	err = locked(ctx, path, func(root *os.Root) error {
+		name := filepath.Base(path)
+		err := files.CreateNoReplaceIn(root, name, body, fileMode)
+		if !errors.Is(err, files.ErrExists) {
+			return err
+		}
+		raw, rerr := readIn(root, path, ownedByThisUser)
+		if rerr != nil {
+			return fmt.Errorf("%w: %s: %w", ErrExists, path, rerr)
+		}
+		from, version, perr := ReadUnsignedV2(raw)
+		switch {
+		case version == SchemaVersion:
+			return fmt.Errorf("%w: %s: it is of version %s, which names its tenant and project", ErrExists, path, SchemaVersion)
+		case perr != nil:
+			return fmt.Errorf("%w: %s: %w", ErrExists, path, perr)
+		}
+		carried, err := Marshal(Unsigned{Tenancy: t, Document: from})
+		if err != nil {
+			return err
+		}
+		done = Initialized{Carried: version, Entries: len(from.Entries)}
+		return files.ReplaceIn(root, name, carried, fileMode)
+	})
+	if err != nil {
+		return Initialized{}, err
+	}
+	return done, nil
 }
 
 // InitSigned writes a signed pause file that pauses nothing at path, of h
@@ -120,11 +160,13 @@ func removing(id string) func(Document) (Document, error) {
 	}
 }
 
-// Listing is a pause file as its writer reads it: the entries and, for a
-// signed file, what the body says of itself. The signature is not checked:
-// that is the plane's, against its roster.
+// Listing is a pause file as its writer reads it: the entries, for an
+// unsigned file the tenant and project it names, and for a signed file what
+// the body says of itself. The signature is not checked: that is the
+// plane's, against its roster.
 type Listing struct {
 	Document
+	Tenancy
 	Signed *SignedDocument
 }
 
@@ -136,7 +178,7 @@ func List(path string) (Listing, error) {
 	if err != nil {
 		return Listing{}, err
 	}
-	out := Listing{Document: f.doc}
+	out := Listing{Document: f.doc, Tenancy: f.tenancy}
 	if f.signed != nil {
 		body := f.signed.Body
 		out.Signed = &body
@@ -145,24 +187,22 @@ func List(path string) (Listing, error) {
 }
 
 // update reads the pause file under the lock, with every check a plane's
-// read makes, and writes back what change makes of it: unsigned where s is
-// nil, and otherwise signed with s at the next serial, the plane, the
-// tenant, the project and the file kept, returning what it signed. A file the plane would
-// refuse is refused here too, rather than rewritten into one it reads, and so
-// is a signed write to an unsigned file and the reverse. ctx bounds every
-// wait for a lock: the directory's, and a signed write's of the file.
+// read makes, and writes back what change makes of it: unsigned of the
+// tenant and project it names where s is nil, and otherwise signed with s at
+// the next serial, the plane, the tenant, the project and the file kept,
+// returning what it signed. A file the plane would refuse is refused here
+// too, rather than rewritten into one it reads, and so is a signed write to
+// an unsigned file of any version, with ErrUnsigned as a signed plane's read
+// answers it, and the reverse. ctx bounds every wait for a lock: the
+// directory's, and a signed write's of the file.
 func update(ctx context.Context, path string, s *Signer, change func(Document) (Document, error)) (SignedDocument, error) {
 	var signed SignedDocument
 	err := locked(ctx, path, func(root *os.Root) error {
 		f, raw, err := loadIn(root, path, ownedByThisUser)
-		switch {
-		case err != nil:
+		if err := writeKind(path, f, err, s != nil); err != nil {
 			return err
-		case s == nil && f.signed != nil:
-			return fmt.Errorf("%w: %s", ErrSigned, path)
-		case s != nil && f.signed == nil:
-			return fmt.Errorf("%w: %s", ErrUnsigned, path)
-		case s != nil:
+		}
+		if s != nil {
 			if err := judgeFrom(path, *f.signed, *s); err != nil {
 				return err
 			}
@@ -172,7 +212,7 @@ func update(ctx context.Context, path string, s *Signer, change func(Document) (
 			return err
 		}
 		if s == nil {
-			body, err := Marshal(next)
+			body, err := Marshal(Unsigned{Tenancy: f.tenancy, Document: next})
 			if err != nil {
 				return err
 			}
@@ -182,6 +222,24 @@ func update(ctx context.Context, path string, s *Signer, change func(Document) (
 		return err
 	})
 	return signed, err
+}
+
+// writeKind refuses the file f a write to path read, with readErr, unless it
+// is of the write's kind: a signed write to an unsigned file of any version
+// answers ErrUnsigned, as a signed plane's read does, and an unsigned write to
+// a signed file ErrSigned.
+func writeKind(path string, f file, readErr error, signed bool) error {
+	switch {
+	case signed && f.unsigned && (readErr == nil || errors.Is(readErr, ErrVersion)):
+		return fmt.Errorf("%w: %s", ErrUnsigned, path)
+	case readErr != nil:
+		return readErr
+	case !signed && f.signed != nil:
+		return fmt.Errorf("%w: %s", ErrSigned, path)
+	case signed && f.signed == nil:
+		return fmt.Errorf("%w: %s", ErrUnsigned, path)
+	}
+	return nil
 }
 
 // judgeFrom refuses from, the signed file a write starts from, unless it is

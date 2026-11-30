@@ -10,9 +10,9 @@ import (
 	"github.com/guardana/control/internal/pause"
 )
 
-// initFlags is what pause init is told: nothing for an unsigned file, and
-// the key, the plane's id, tenant and project and the first serial for a
-// signed one.
+// initFlags is what pause init is told: the plane's tenant and project for
+// an unsigned file, and the key, the plane's id, tenant and project and the
+// first serial for a signed one.
 type initFlags struct {
 	key, plane, tenant, project *string
 	serial                      *int64
@@ -27,8 +27,8 @@ func planeFlag(flags *flag.FlagSet) *string {
 func pauseInitFlags(command string, out io.Writer) (*flag.FlagSet, initFlags) {
 	flags := commandFlags(command, out)
 	v := initFlags{key: keyFlag(flags), plane: planeFlag(flags)}
-	v.tenant = flags.String("tenant", "", "the plane's tenant_id, which a signed pause file is for")
-	v.project = flags.String("project", "", "the plane's project_id, which a signed pause file is for")
+	v.tenant = flags.String("tenant", "", "the plane's tenant_id, which the pause file is for")
+	v.project = flags.String("project", "", "the plane's project_id, which the pause file is for")
 	v.serial = flags.Int64("serial", 1, "the signed file's first serial, above the plane's pause floor")
 	return flags, v
 }
@@ -39,7 +39,9 @@ func pauseInitFlagSet(command string, out io.Writer) *flag.FlagSet {
 }
 
 // pauseInitCommand writes a pause file that pauses nothing: unsigned, or
-// with --key signed.
+// with --key signed. Unsigned, it rewrites a version 1 or 2 file, which
+// names no tenant or project, as the current version with every entry it
+// holds.
 func pauseInitCommand(args []string, stdout, stderr io.Writer) int {
 	flags, v := pauseInitFlags(pauseInitName, stderr)
 	if err := flags.Parse(args); err != nil {
@@ -54,15 +56,30 @@ func pauseInitCommand(args []string, stdout, stderr io.Writer) int {
 	defer cancel()
 	path := flags.Arg(0)
 	if !given["key"] {
-		if given["plane-id"] || given["tenant"] || given["project"] || given["serial"] {
-			return usageError(stderr, pauseInitName, "--plane-id, --tenant, --project and --serial make a signed pause file, with --key")
+		if given["plane-id"] || given["serial"] {
+			return usageError(stderr, pauseInitName, "--plane-id and --serial make a signed pause file, with --key")
 		}
-		if err := pause.Init(ctx, path); err != nil {
-			return fail(stderr, pauseInitName, err)
+		if *v.tenant == "" || *v.project == "" {
+			return usageError(stderr, pauseInitName, "a pause file names the plane's --tenant and --project")
 		}
-		return report(stdout, stderr, pauseInitName, "created "+oneLine(path)+", which pauses nothing")
+		return pauseInitUnsigned(ctx, path, pause.Tenancy{Tenant: *v.tenant, Project: *v.project}, stdout, stderr)
 	}
 	return pauseInitSigned(ctx, path, v, stdout, stderr)
+}
+
+// pauseInitUnsigned is pause init without --key: a new file of t, or a
+// version 1 or 2 file rewritten as one of t.
+func pauseInitUnsigned(ctx context.Context, path string, t pause.Tenancy, stdout, stderr io.Writer) int {
+	done, err := pause.Init(ctx, path, t)
+	if err != nil {
+		return fail(stderr, pauseInitName, err)
+	}
+	of := fmt.Sprintf("for tenant %s project %s", oneLine(t.Tenant), oneLine(t.Project))
+	if done.Carried == "" {
+		return report(stdout, stderr, pauseInitName, "created "+oneLine(path)+" "+of+", which pauses nothing")
+	}
+	return report(stdout, stderr, pauseInitName, fmt.Sprintf("rewrote %s of version %s as version %s %s, %d entry(ies) kept",
+		oneLine(path), done.Carried, pause.SchemaVersion, of, done.Entries))
 }
 
 // pauseInitSigned is pause init with --key: a file signed for the plane's

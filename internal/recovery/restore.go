@@ -119,6 +119,12 @@ func (r *restorer) restorePaths(c class) (live, from string, err error) {
 
 func (r *restorer) signed() bool { return r.cfg.Approvals.Authority == gatewayconfig.AuthoritySigned }
 
+// tenancy is the tenant and project the plane's unsigned pause file names,
+// which a pause file in the backup is carried under.
+func (r *restorer) tenancy() pause.Tenancy {
+	return pause.Tenancy{Tenant: r.cfg.TenantID, Project: r.cfg.ProjectID}
+}
+
 // checkStaging refuses a floor class whose temporary build name is, or
 // holds, a path the configuration names, compared as gatewayconfig.Within
 // compares them.
@@ -171,7 +177,7 @@ func (r *restorer) check(c class) error {
 		if err != nil {
 			return err
 		}
-		return pause.CheckMerge(r.ctx, live, raw)
+		return pause.CheckMerge(r.ctx, live, r.tenancy(), raw)
 	case ClassStops:
 		if r.signed() {
 			return nil
@@ -280,6 +286,6 @@ func (r *restorer) pause(live, from string, signed bool, step func(string) error
 	if err := step("merge"); err != nil {
 		return "", err
 	}
-	n, err := pause.Merge(r.ctx, live, raw)
+	n, err := pause.Merge(r.ctx, live, r.tenancy(), raw)
 	return fmt.Sprintf("%d entries added", n), err
 }

@@ -38,7 +38,7 @@ func TestPauseListPrintsNoKeyText(t *testing.T) {
 		t.Fatal(err)
 	}
 	code, stdout, stderr := invoke(t, "pause", "list", path)
-	want := "[key text withheld] provider [key text withheld] created 2026-09-24T12:00:00Z reason \"keep [key text withheld]\"\n"
+	want := acmeOrders + "[key text withheld] provider [key text withheld] created 2026-09-24T12:00:00Z reason \"keep [key text withheld]\"\n"
 	if code != exitOK || stdout != want || strings.Contains(stdout+stderr, body[:21]) {
 		t.Errorf("pause list answered %d with %q%q, want %q", code, stdout, stderr, want)
 	}

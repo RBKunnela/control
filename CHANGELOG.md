@@ -55,6 +55,51 @@ verify one.
   or junk, or vary case on a folding volume, and the sticky bit kept the
   operator from removing it, letting another approval run the call.
 
+- **Breaking:** A `listener.principal.tenant_id` that differs from `tenant_id`
+  is now refused at load under `directory` and `memory` too (before: only under
+  `signed`):
+  `listener.principal.tenant_id: "<x>" is not tenant_id "<y>"; a plane serves one tenant, so leave it unset or set it to tenant_id (ADR-0089)`.
+  To upgrade: leave it unset or set it to `tenant_id`.
+- **Breaking:** Under `directory` and `memory`, an answered approval record
+  counts only if it names the hold's tenant, its project and the `directory`
+  authority; under `memory` the store reports each claim with the held call's
+  tenant and project. Any other record, and a `2.0` record (it names none of
+  them), is unreadable: a retry is blocked `INDETERMINATE`
+  `EVIDENCE_UNAVAILABLE` and the hold stays; at restart the hold closes
+  `APPROVAL_STATE_UNKNOWN`. Each is counted in
+  `guardana_control_pipeline_answers_refused_total` under cause `other_hold`.
+  A hold made before the upgrade is a `2.0` record, and answering it after the
+  upgrade keeps it `2.0`, so it never releases its call: let it expire within
+  `approvals.ttl`, then have the agent issue the call again, which makes a new
+  hold to answer.
+- **Breaking:** The unsigned pause file is version `5` and names `tenant` and
+  `project`
+  (`{"schema_version":"5","tenant":"<t>","project":"<p>","entries":[...]}`).
+  A plane reads a file of another tenant or project as unknown: every call
+  blocked `PAUSE_STATE_UNAVAILABLE`, `/healthz` 503 and `doctor` naming
+  `another tenant or project`. Versions `1` and `2` are refused as an unknown
+  version, naming the fix. `pause init` now requires `--tenant` and
+  `--project`; it creates a version `5` file or rewrites a version `1` or `2`
+  file in place as `5`, keeping its entries. `pause add`, `pause remove` and
+  the console keep the file's tenant and project and refuse a version `1` or
+  `2` file. `state restore` carries a backup's version `1` or `2` pause file
+  to `5` for the plane's tenant and project. To upgrade: stop the plane, then
+  run `guardana-control pause init --tenant <tenant_id> --project <project_id> <pause.file>`
+  as the file's owner before `run`; with the old file the plane blocks every
+  call.
+- **Breaking:** `pause list` of an unsigned file now prints a first line
+  `for tenant <t> project <p>; a plane of another tenant or project, or under signed, reads this file as unknown`
+  before the entries or `no entries`. Scripts that parse the output must skip
+  or handle this line. The console shows the same line for an unsigned file,
+  and for a signed one names its plane too; `/api/state` gains
+  `pause.tenancy`.
+- `pause init` over a file it does not rewrite now names why after
+  `exists already: <file>: `: a version `5` file, a version `1` or `2` file
+  the plane would refuse, a signed file, or a mode or owner the plane refuses.
+  Under `signed`, `pause add` and `pause remove` with `--key` on a leftover
+  unsigned version `1` or `2` file answer
+  `the pause file is not signed, and the authority is signed`.
+
 - Answers failing authentication, including answers signed by a key a
   newer roster no longer names, count under cause `unauthenticated`; another
   approval's body counts `other_approval`. Non-ASCII names (read for every
@@ -124,6 +169,13 @@ verify one.
   It would have caught the 0.19.0 loss.
 
 ### Fixed
+
+- With `pause.file` set, a `tenant_id` or `project_id` over 256 bytes is
+  refused at load under every authority:
+  `tenant_id: <n> bytes, past the 256 the pause file at pause.file can name`
+  (same for `project_id`). Before, such a plane loaded and then failed to
+  start reading its pause file outside `signed`, or blocked every call under
+  it.
 
 - A writer of a directory of segments now holds an exclusive lock on the log
   directory itself, so a second writer (`prune` beside a running `collect`)

@@ -197,7 +197,7 @@ func TestAPauseInTheWindowOfALapseRunsNothing(t *testing.T) {
 	expires := base().Add(lapseTTL)
 	r.sink.hook(kindApprovalDecided, func() {
 		r.clock.set(expires)
-		r.pause.set(pause.Read(pauseFile(t, pauseGlobal), expires, pauseInterval))
+		r.pause.set(pause.Read(pauseFile(t, pauseGlobal), pauseTenancy, expires, pauseInterval))
 	})
 	d := r.admit(retry(t, "req-2"), refundArgs())
 	expectBlock(t, d, verdictDeny, codePaused, gateway.PDPType)

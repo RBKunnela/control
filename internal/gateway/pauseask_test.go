@@ -194,7 +194,7 @@ type publishing struct {
 func (s *publishing) Current() pause.Snapshot {
 	now := s.clock.read().Add(time.Nanosecond)
 	s.clock.set(now)
-	return pause.Read(s.path, now, pauseInterval)
+	return pause.Read(s.path, pauseTenancy, now, pauseInterval)
 }
 
 // TestTheStateIsTakenBeforeTheClock: a snapshot published just before the

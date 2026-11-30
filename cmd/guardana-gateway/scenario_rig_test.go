@@ -206,7 +206,7 @@ func newRigPolling(t *testing.T, interval string) *rig {
 	}
 	writeBundle(t, filepath.Join(r.dir, "policy.bundle"), liveDocument)
 	pauseFile := filepath.Join(r.dir, "pause", "pause.json")
-	if out, err := exec.Command(controlBin, "pause", "init", pauseFile).CombinedOutput(); err != nil { //nolint:gosec // G204: the binary this test built
+	if out, err := exec.Command(controlBin, "pause", "init", "--tenant", "acme", "--project", "orders", pauseFile).CombinedOutput(); err != nil { //nolint:gosec // G204: the binary this test built
 		t.Fatalf("pause init: %v\n%s", err, out)
 	}
 	r.trail = filepath.Join(r.dir, "trail")

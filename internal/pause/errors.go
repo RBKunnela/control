@@ -45,6 +45,9 @@ const (
 	ErrMalformed Error = "pause: the pause file is malformed"
 	// ErrVersion is a document of a schema version this build does not read.
 	ErrVersion Error = "pause: the pause file is of a schema version this build does not read"
+	// ErrOtherTenancy is an unsigned file of another tenant or project than
+	// the plane's, or than the file a backup is merged into.
+	ErrOtherTenancy Error = "pause: the pause file names another tenant or project than the plane's"
 	// ErrNoPermissionBits is a platform that keeps no permission bits, so
 	// nothing can say who may write the file.
 	ErrNoPermissionBits Error = "pause: this platform keeps no permission bits to check"
@@ -52,7 +55,7 @@ const (
 
 // The refusals of a signed file, and of a plane under the signed authority.
 const (
-	// ErrUnsigned is a version 1 or 2 file under the signed authority, which
+	// ErrUnsigned is an unsigned file under the signed authority, which
 	// takes a pause only from an operator's signature.
 	ErrUnsigned Error = "pause: the pause file is not signed, and the authority is signed"
 	// ErrSignedFile is a signed file under another authority, which holds no
@@ -119,10 +122,11 @@ const (
 	ErrDuplicateID Error = "pause: an entry with this id exists already"
 	// ErrNoEntry is a removal of an id the document does not hold.
 	ErrNoEntry Error = "pause: no entry with this id"
-	// ErrOptions is a poller asked for with no path, no clock or an interval
-	// that is not positive, a signed read with no judge, or a judge missing a
-	// port or a field.
-	ErrOptions Error = "pause: a poller needs a path, a clock and a positive interval, and a signed read a judge with every port"
+	// ErrOptions is a poller asked for with no path, no clock, an interval
+	// that is not positive or, for an unsigned read, a tenancy Tenancy.Check
+	// refuses, a signed read with no judge, or a judge missing a port or a
+	// field.
+	ErrOptions Error = "pause: a poller needs a path, a clock, a positive interval and the plane's tenant and project, and a signed read a judge with every port"
 	// ErrNotServable is a pause file a poller refuses to start on: whatever
 	// made its first read unknown.
 	ErrNotServable Error = "pause: the pause file cannot be served"

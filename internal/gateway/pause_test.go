@@ -43,17 +43,21 @@ func pauseFile(t *testing.T, scopes ...string) string {
 		t.Fatal(err)
 	}
 	path := filepath.Join(dir, "pause.json")
-	body := `{"schema_version":"2","entries":[` + strings.Join(entries, ",") + `]}`
+	body := `{"schema_version":"5","tenant":"tenant-1","project":"proj-1","entries":[` + strings.Join(entries, ",") + `]}`
 	if err := os.WriteFile(path, []byte(body), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	return path
 }
 
+// pauseTenancy is the plane every pause file here is read for, the one each
+// names.
+var pauseTenancy = pause.Tenancy{Tenant: holdTenant, Project: holdProject}
+
 // paused is the snapshot a plane reads at base() from a file of scopes.
 func paused(t *testing.T, scopes ...string) pause.Snapshot {
 	t.Helper()
-	s := pause.Read(pauseFile(t, scopes...), base(), pauseInterval)
+	s := pause.Read(pauseFile(t, scopes...), pauseTenancy, base(), pauseInterval)
 	if len(scopes) > 0 && s.State() != pause.Paused || len(scopes) == 0 && s.State() != pause.Clear {
 		t.Fatalf("the pause file read as %s, %q: %s", s.State(), s.Cause(), s.Detail())
 	}

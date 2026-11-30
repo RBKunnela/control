@@ -70,8 +70,8 @@ func (p *play) signWith() []string {
 }
 
 // entryLines is every entry the pause file holds, by id, as the line pause
-// list prints for it. The line a signed file opens with, naming its signer,
-// names no entry.
+// list prints for it. The line a file opens with, naming the signer of a
+// signed file or the tenancy of an unsigned one, names no entry.
 func (p *play) entryLines(ctx context.Context) (map[string]string, error) {
 	out, err := p.r.control.run(ctx, "pause", "list", p.r.plane.pauseFile)
 	if err != nil {
@@ -80,7 +80,7 @@ func (p *play) entryLines(ctx context.Context) (map[string]string, error) {
 	lines := map[string]string{}
 	for line := range strings.Lines(out) {
 		line = strings.TrimSuffix(line, "\n")
-		if line == "no entries" || strings.HasPrefix(line, "signed by key ") {
+		if line == "no entries" || strings.HasPrefix(line, "signed by key ") || strings.HasPrefix(line, "for tenant ") {
 			continue
 		}
 		id, _, _ := strings.Cut(line, " ")

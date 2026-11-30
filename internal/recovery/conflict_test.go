@@ -40,7 +40,7 @@ func TestRestoreRefusesAConflictBeforeWriting(t *testing.T) {
 			if err := os.Remove(p.path("pause/pause.json")); err != nil {
 				t.Fatal(err)
 			}
-			if err := pause.Init(t.Context(), p.path("pause/pause.json")); err != nil {
+			if _, err := pause.Init(t.Context(), p.path("pause/pause.json"), planeTenancy); err != nil {
 				t.Fatal(err)
 			}
 			e := pause.Entry{ID: "p1", Scope: pause.Scope{Kind: pause.ScopeProvider, Provider: "orders"}, CreatedAt: t0, Reason: "another"}
@@ -48,6 +48,14 @@ func TestRestoreRefusesAConflictBeforeWriting(t *testing.T) {
 				t.Fatal(err)
 			}
 		}, pause.ErrMergeConflict},
+		{"a live pause file of another project", func(t *testing.T, p *plane, _ runs.Record) {
+			if err := os.Remove(p.path("pause/pause.json")); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := pause.Init(t.Context(), p.path("pause/pause.json"), pause.Tenancy{Tenant: "acme", Project: "billing"}); err != nil {
+				t.Fatal(err)
+			}
+		}, pause.ErrOtherTenancy},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

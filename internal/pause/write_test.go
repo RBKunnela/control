@@ -42,13 +42,13 @@ func ids(t *testing.T, path string) []string {
 func TestTheWriterKeepsOneDocument(t *testing.T) {
 	ctx := context.Background()
 	path := emptyDir(t)
-	if err := pause.Init(ctx, path); err != nil {
+	if _, err := pause.Init(ctx, path, ordersPlane); err != nil {
 		t.Fatalf("Init: %v", err)
 	}
-	if err := pause.Init(ctx, path); !errors.Is(err, pause.ErrExists) {
+	if _, err := pause.Init(ctx, path, ordersPlane); !errors.Is(err, pause.ErrExists) {
 		t.Errorf("a second Init = %v, want ErrExists", err)
 	}
-	if s := pause.Read(path, at(), interval); s.State() != pause.Clear {
+	if s := pause.Read(path, ordersPlane, at(), interval); s.State() != pause.Clear {
 		t.Fatalf("after Init: %s, %q", s.State(), s.Detail())
 	}
 	info, err := os.Stat(path)
@@ -65,7 +65,7 @@ func TestTheWriterKeepsOneDocument(t *testing.T) {
 		}
 	}
 	// The last removal leaves a file that pauses nothing, never no file.
-	if s := pause.Read(path, at(), interval); s.State() != pause.Clear {
+	if s := pause.Read(path, ordersPlane, at(), interval); s.State() != pause.Clear {
 		t.Errorf("after the last removal: %s, %q; want clear", s.State(), s.Cause())
 	}
 	leftovers, err := filepath.Glob(filepath.Join(filepath.Dir(path), "*"))
@@ -95,7 +95,7 @@ func addTwo(t *testing.T, path string) {
 	if got := ids(t, path); fmt.Sprint(got) != "[p1 p2]" {
 		t.Errorf("entries = %v, want [p1 p2]", got)
 	}
-	s := pause.Read(path, at(), interval)
+	s := pause.Read(path, ordersPlane, at(), interval)
 	if s.State() != pause.Paused || !s.Covers("tool", "payments", "x", pause.Vouched{}) {
 		t.Errorf("after two adds: %s, and the global entry covers nothing", s.State())
 	}
@@ -107,7 +107,7 @@ func addTwo(t *testing.T, path string) {
 func TestTheWriterRefusesWhatThePlaneRefuses(t *testing.T) {
 	ctx := context.Background()
 	add := entry("p1", pause.Scope{Kind: "global"})
-	broken := dirWith(t, `{"schema_version":"2","entries":[`, 0o600)
+	broken := dirWith(t, `{"schema_version":"5","tenant":"acme","project":"orders","entries":[`, 0o600)
 	if err := pause.Add(ctx, broken, add); !errors.Is(err, pause.ErrMalformed) {
 		t.Errorf("Add over a malformed file = %v, want ErrMalformed", err)
 	}
@@ -121,11 +121,11 @@ func TestTheWriterRefusesWhatThePlaneRefuses(t *testing.T) {
 	if err := pause.Add(ctx, wide, add); !errors.Is(err, pause.ErrDirMode) {
 		t.Errorf("Add in a directory the group may write = %v, want ErrDirMode", err)
 	}
-	if err := pause.Init(ctx, filepath.Join(filepath.Dir(wide), "other.json")); !errors.Is(err, pause.ErrDirMode) {
+	if _, err := pause.Init(ctx, filepath.Join(filepath.Dir(wide), "other.json"), ordersPlane); !errors.Is(err, pause.ErrDirMode) {
 		t.Errorf("Init in a directory the group may write = %v, want ErrDirMode", err)
 	}
 	path := emptyDir(t)
-	if err := pause.Init(ctx, path); err != nil {
+	if _, err := pause.Init(ctx, path, ordersPlane); err != nil {
 		t.Fatal(err)
 	}
 	for i := range 64 {
@@ -140,7 +140,7 @@ func TestTheWriterRefusesWhatThePlaneRefuses(t *testing.T) {
 	if err := os.Symlink(path, link); err != nil {
 		t.Fatal(err)
 	}
-	if err := pause.Init(ctx, link); !errors.Is(err, pause.ErrExists) {
+	if _, err := pause.Init(ctx, link, ordersPlane); !errors.Is(err, pause.ErrExists) {
 		t.Errorf("Init over a link = %v, want ErrExists", err)
 	}
 }
@@ -150,7 +150,7 @@ func TestTheWriterRefusesWhatThePlaneRefuses(t *testing.T) {
 func TestWritersNeverLoseAnEntry(t *testing.T) {
 	ctx := context.Background()
 	path := emptyDir(t)
-	if err := pause.Init(ctx, path); err != nil {
+	if _, err := pause.Init(ctx, path, ordersPlane); err != nil {
 		t.Fatal(err)
 	}
 	const writers = 16

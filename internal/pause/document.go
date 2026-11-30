@@ -9,13 +9,19 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/guardana/control/internal/brand"
 	"github.com/guardana/control/pkg/contract"
 )
 
-// SchemaVersion is the version of the pause file this build writes. It reads
-// subsetVersion too, a version that names no run, agent or principal.
+// SchemaVersion is the version of the unsigned pause file this build reads
+// and writes, which names the tenant and project it pauses in. Versions
+// carryVersion and subsetVersion name neither, and subsetVersion names no
+// run, agent or principal either: a plane refuses both, and only Init and
+// Merge read them, through ReadUnsignedV2, to carry their entries into
+// SchemaVersion. The numbers are not the signed file's.
 const (
-	SchemaVersion = "2"
+	SchemaVersion = "5"
+	carryVersion  = "2"
 	subsetVersion = "1"
 )
 
@@ -40,39 +46,125 @@ type Entry struct {
 	Reason    string
 }
 
-// Document is the whole pause file.
+// Document is the entries of a pause file.
 type Document struct {
 	Entries []Entry
 }
 
-// Parse reads a pause document strictly. It refuses, with ErrTooLarge, a
-// document over MaxFileBytes; with ErrVersion, a schema version other than
-// SchemaVersion and subsetVersion; and with ErrMalformed, anything else it
-// cannot read exactly: text that is not UTF-8 or not one JSON object, an
-// unknown, repeated or missing member, a value of the wrong type, out of its
-// bound or its set, more than MaxEntries entries, two entries under one id,
-// and a scope a subsetVersion file cannot name.
-func Parse(raw []byte) (Document, error) {
+// Tenancy is the tenant and project an unsigned pause file pauses in: the
+// tenant_id and project_id of the plane that takes it.
+type Tenancy struct {
+	Tenant, Project string
+}
+
+// Check refuses a tenant or a project that is empty, past MaxNameBytes or
+// outside the identifier rule, as a signed header's.
+func (t Tenancy) Check() error {
+	if err := checkName("tenant", t.Tenant, MaxNameBytes); err != nil {
+		return malformed("%v", err)
+	}
+	if err := checkName("project", t.Project, MaxNameBytes); err != nil {
+		return malformed("%v", err)
+	}
+	return nil
+}
+
+// Unsigned is a whole unsigned pause file: the tenant and project it pauses
+// in and its entries.
+type Unsigned struct {
+	Tenancy
+	Document
+}
+
+// Parse reads an unsigned pause file of SchemaVersion strictly. It refuses,
+// with ErrTooLarge, a document over MaxFileBytes; with ErrSigned, a signed
+// file; with ErrVersion, any other schema version, a carryVersion or
+// subsetVersion file naming the command that carries it; and with
+// ErrMalformed, anything else it cannot read exactly: text that is not UTF-8
+// or not one JSON object, an unknown, repeated or missing member, a value of
+// the wrong type, out of its bound or its set, a tenant or project
+// Tenancy.Check refuses, more than MaxEntries entries, and two entries under
+// one id.
+func Parse(raw []byte) (Unsigned, error) {
+	u, version, err := parseAny(raw)
+	switch {
+	case err != nil:
+		return Unsigned{}, err
+	case version != SchemaVersion:
+		return Unsigned{}, fmt.Errorf("%w: %q names no tenant or project, and this build reads %q: rewrite it with %s pause init --tenant <t> --project <p> <file>, which keeps its entries",
+			ErrVersion, version, SchemaVersion, brand.CLI)
+	}
+	return u, nil
+}
+
+// ReadUnsignedV2 reads raw as an unsigned pause file of version 2 or 1,
+// which names no tenant or project, with every check Parse makes but the
+// version, and returns the version it read. A plane refuses both versions;
+// what this reads is for a caller that carries the entries into
+// SchemaVersion, as Init and Merge do. A SchemaVersion file is refused with
+// ErrVersion, its version returned: it is read with Parse.
+func ReadUnsignedV2(raw []byte) (Document, string, error) {
+	u, version, err := parseAny(raw)
+	switch {
+	case err != nil:
+		return Document{}, "", err
+	case version == SchemaVersion:
+		return Document{}, version, fmt.Errorf("%w: %q names its tenant and project and is read with Parse", ErrVersion, version)
+	}
+	return u.Document, version, nil
+}
+
+// parseAny is Parse that also reads a carryVersion or subsetVersion file,
+// whose Tenancy is empty, and returns the version it read.
+func parseAny(raw []byte) (Unsigned, string, error) {
 	if len(raw) > MaxFileBytes {
-		return Document{}, fmt.Errorf("%w: %d bytes, the bound is %d", ErrTooLarge, len(raw), MaxFileBytes)
+		return Unsigned{}, "", fmt.Errorf("%w: %d bytes, the bound is %d", ErrTooLarge, len(raw), MaxFileBytes)
 	}
 	if !utf8.Valid(raw) {
-		return Document{}, malformed("the text is not UTF-8")
+		return Unsigned{}, "", malformed("the text is not UTF-8")
 	}
 	top, err := members(raw, true)
 	if err != nil {
-		return Document{}, malformed("%v", err)
+		return Unsigned{}, "", malformed("%v", err)
+	}
+	if _, signed := top["payloadType"]; signed {
+		return Unsigned{}, "", fmt.Errorf("%w: it is read as a signed file", ErrSigned)
 	}
 	version, err := member(top, "schema_version", str)
 	if err != nil {
-		return Document{}, malformed("%v", err)
+		return Unsigned{}, "", malformed("%v", err)
 	}
-	if version != SchemaVersion && version != subsetVersion {
-		return Document{}, fmt.Errorf("%w: %q, this build reads %q and %q", ErrVersion, bounded(version), subsetVersion, SchemaVersion)
+	t, err := readHead(top, version)
+	if err != nil {
+		return Unsigned{}, "", err
 	}
-	if err := only(top, "schema_version", "entries"); err != nil {
-		return Document{}, malformed("%v", err)
+	doc, err := readEntries(top, version)
+	if err != nil {
+		return Unsigned{}, "", err
 	}
+	return Unsigned{Tenancy: t, Document: doc}, version, nil
+}
+
+// readHead checks the members a file of version may hold and reads its
+// tenancy, which only a SchemaVersion file names.
+func readHead(top map[string]json.RawMessage, version string) (Tenancy, error) {
+	switch version {
+	case SchemaVersion:
+		if err := only(top, "schema_version", "tenant", "project", "entries"); err != nil {
+			return Tenancy{}, malformed("%v", err)
+		}
+		return readTenancy(top)
+	case carryVersion, subsetVersion:
+		if err := only(top, "schema_version", "entries"); err != nil {
+			return Tenancy{}, malformed("%v", err)
+		}
+		return Tenancy{}, nil
+	}
+	return Tenancy{}, fmt.Errorf("%w: %q, this build reads %q", ErrVersion, bounded(version), SchemaVersion)
+}
+
+// readEntries reads and checks the entries of a file of version.
+func readEntries(top map[string]json.RawMessage, version string) (Document, error) {
 	list, err := member(top, "entries", array)
 	if err != nil {
 		return Document{}, malformed("%v", err)
@@ -88,6 +180,19 @@ func Parse(raw []byte) (Document, error) {
 		return Document{}, err
 	}
 	return doc, nil
+}
+
+// readTenancy reads the tenant and project members of a SchemaVersion file.
+func readTenancy(top map[string]json.RawMessage) (Tenancy, error) {
+	var t Tenancy
+	var err error
+	if t.Tenant, err = member(top, "tenant", str); err != nil {
+		return Tenancy{}, malformed("%v", err)
+	}
+	if t.Project, err = member(top, "project", str); err != nil {
+		return Tenancy{}, malformed("%v", err)
+	}
+	return t, t.Check()
 }
 
 // parseEntries reads the entries of a file of version, refusing a scope a
@@ -239,6 +344,8 @@ func malformed(format string, args ...any) error {
 // wire is the document as the file spells it.
 type wire struct {
 	SchemaVersion string      `json:"schema_version"`
+	Tenant        string      `json:"tenant"`
+	Project       string      `json:"project"`
 	Entries       []wireEntry `json:"entries"`
 }
 
@@ -257,14 +364,17 @@ type wireScope struct {
 	ID       string    `json:"id,omitempty"`
 }
 
-// Marshal renders d as the file holds it, or refuses a document Check
-// refuses or whose rendering Parse would not read back as d.
-func Marshal(d Document) ([]byte, error) {
-	if err := d.Check(); err != nil {
+// Marshal renders u as the file holds it, or refuses a tenancy or a document
+// Check refuses, or one whose rendering Parse would not read back as u.
+func Marshal(u Unsigned) ([]byte, error) {
+	if err := u.Tenancy.Check(); err != nil {
 		return nil, err
 	}
-	w := wire{SchemaVersion: SchemaVersion, Entries: make([]wireEntry, 0, len(d.Entries))}
-	for _, e := range d.Entries {
+	if err := u.Document.Check(); err != nil {
+		return nil, err
+	}
+	w := wire{SchemaVersion: SchemaVersion, Tenant: u.Tenant, Project: u.Project, Entries: make([]wireEntry, 0, len(u.Entries))}
+	for _, e := range u.Entries {
 		w.Entries = append(w.Entries, wireEntry{
 			ID: e.ID, CreatedAt: e.CreatedAt.UTC().Format(time.RFC3339Nano), Reason: e.Reason,
 			Scope: wireScope{Kind: e.Scope.Kind, Provider: e.Scope.Provider, Action: e.Scope.Action, Name: e.Scope.Name, ID: e.Scope.ID},
@@ -282,7 +392,7 @@ func Marshal(d Document) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	if !slices.EqualFunc(back.Entries, d.Entries, sameEntry) {
+	if back.Tenancy != u.Tenancy || !slices.EqualFunc(back.Entries, u.Entries, sameEntry) {
 		return nil, malformed("the rendering does not read back as the document")
 	}
 	return out, nil

@@ -240,8 +240,8 @@ version. <a href="/docs/status">status.md</a> is the inventory.</p>
 </tr>
 <tr>
 <td>Pause file (<code>schema_version</code>)</td>
-<td><code>2</code>, <code>4</code></td>
-<td><code>1</code>, <code>2</code>, <code>3</code>, <code>4</code></td>
+<td><code>4</code>, <code>5</code></td>
+<td><code>1</code>, <code>2</code>, <code>3</code>, <code>4</code>, <code>5</code></td>
 <td><code>experimental</code></td>
 <td><a href="/docs/concepts/enforcement-modes#pausing-calls">pausing calls</a></td>
 </tr>
@@ -435,11 +435,11 @@ one quoted key per line, carries none either.</p>
 format 0.18 writes under <code>signed</code>
 (<a href="/docs/guides/upgrade-a-plane-from-0-17">upgrade a plane</a>).</p>
 <ul>
-<li>Pause file: <code>4</code>, naming <code>plane_id</code>, under <code>signed</code>; <code>2</code> written and <code>1</code> and
-<code>2</code> read elsewhere. A plane refuses <code>3</code> and blocks every call, as it does
-under any unreadable pause file; <code>pause sign</code> alone reads <code>3</code> and signs its
-entries again as <code>4</code>. 0.17 reads <code>3</code> alone under <code>signed</code>, so a <code>4</code> file
-blocks its every call.</li>
+<li>Pause file: <code>4</code>, naming <code>plane_id</code>, under <code>signed</code>; <code>5</code>, naming tenant and
+project, elsewhere. A plane refuses <code>1</code>, <code>2</code> and <code>3</code>, blocking every call;
+<code>pause init</code> and <code>state restore</code> carry <code>1</code> and <code>2</code> to <code>5</code>, and <code>pause sign</code>
+alone signs <code>3</code> again as <code>4</code>. A <code>4</code> file blocks every call of 0.17 (<code>3</code> alone
+under <code>signed</code>), a <code>5</code> file every call of 0.19 (<code>1</code> and <code>2</code> alone elsewhere).</li>
 <li>State backup manifest: <code>0.2</code> is written, naming <code>plane_id</code> under <code>signed</code>;
 any <code>0.x</code> is read, and a signed restore of a <code>0.1</code> manifest, which names no
 plane, says <code>plane not checked</code>. 0.17 restores <code>0.2</code> only where it names no

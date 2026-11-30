@@ -274,7 +274,7 @@ func keyTextPage(t *testing.T, ks string) keyText {
 		t.Fatal(err)
 	}
 	file := filepath.Join(t.TempDir(), "pause-"+ks+".json")
-	if err := pause.Init(context.Background(), file); err != nil {
+	if _, err := pause.Init(context.Background(), file, pause.Tenancy{Tenant: "acme", Project: "orders"}); err != nil {
 		t.Fatal(err)
 	}
 	lifted := ks + "L"

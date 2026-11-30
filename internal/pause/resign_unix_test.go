@@ -188,7 +188,9 @@ func TestResignRefusesWhatItCannotCarry(t *testing.T) {
 		s     Signer
 		want  Error
 	}{
-		{"an unsigned file", func(*testing.T) []byte { return []byte(`{"schema_version":"2","entries":[]}`) }, "plane-a", signer("alice"), ErrUnsigned},
+		{"an unsigned file", func(*testing.T) []byte {
+			return []byte(`{"schema_version":"5","tenant":"acme","project":"orders","entries":[]}`)
+		}, "plane-a", signer("alice"), ErrUnsigned},
 		{"an unsigned file of version 3", func(*testing.T) []byte { return []byte(`{"schema_version":"3","entries":[]}`) }, "plane-a", signer("alice"), ErrUnsigned},
 		{"a version 4 file of plane-b", func(t *testing.T) []byte {
 			raw, err := signFile(planeB, paused, signer("alice"))
@@ -257,7 +259,7 @@ func TestReadSignedV3ReadsOnlyVersion3(t *testing.T) {
 	if _, err := ReadSignedV3(v4); !errors.Is(err, ErrVersion) {
 		t.Errorf("a version 4 file = %v, want ErrVersion", err)
 	}
-	if _, err := ReadSignedV3([]byte(`{"schema_version":"2","entries":[]}`)); !errors.Is(err, ErrUnsigned) {
+	if _, err := ReadSignedV3([]byte(`{"schema_version":"5","tenant":"acme","project":"orders","entries":[]}`)); !errors.Is(err, ErrUnsigned) {
 		t.Errorf("an unsigned file = %v, want ErrUnsigned", err)
 	}
 	if _, err := decodeFile(signV3(t, "alice", h, twoEntries)); !errors.Is(err, ErrVersion) {

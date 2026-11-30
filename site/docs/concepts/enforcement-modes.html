@@ -357,23 +357,23 @@ judged once the upstreams have answered. The log names them at warn at start
 and with each change of the file.</p>
 <p>The plane reads the file every <code>pause.poll_interval</code> into a snapshot, and once
 more before it listens, since a slow start can outlast the first read. A call
-takes the snapshot, then reads the clock it judges the snapshot's age by, and
-decides under it; when the decision point is asked it takes both again after
-the ask and decides everything after the ask, the rewritten call's second
-decision included, under that one. It takes both once more right before a
-resume consumes an approval and before an execution is handed out, since the
-approvals store or a sink that syncs can outlast a snapshot; a state that
-covers the call or cannot be read blocks it there. A file that is missing, a
-link, writable by the group or others, in a directory they may write or whose
-own name is a link, owned, or in a directory owned, by another account than
-the plane's outside <code>signed</code>, too large, malformed or of an
-unknown version, and a snapshot older than three intervals or dated ahead of
-the plane's clock, are all an unknown state: every call is blocked with
-<code>PAUSE_STATE_UNAVAILABLE</code> and <code>/healthz</code> answers 503 naming the cause. The
-same checks at start refuse the start, and the commands refuse a directory
-another account owns, so run them as the file's owner. Deleting the file
-therefore blocks everything; it never lifts a pause. A plane without
-<code>pause.file</code> is disabled and says so.</p>
+takes the snapshot, reads the clock judging its age, and decides under it; when
+the decision point is asked it takes both again and decides everything after the
+ask, the rewritten call's second decision included, under that one. It takes
+both again before a resume consumes an approval and before handing out an
+execution, since the approvals store or a sink that syncs can outlast a
+snapshot; a state that covers the call or cannot be read blocks it there. A file
+that is missing, a link, writable by the group or others, in a directory they
+may write or whose own name is a link, owned, or in a directory owned, by
+another account than the plane's outside <code>signed</code>, too large, malformed, of an
+unknown version (<code>1</code> and <code>2</code> included) or of another tenant or project than the
+plane's, and a snapshot older than three intervals or ahead of the plane's
+clock, are all an unknown state: every call is blocked with
+<code>PAUSE_STATE_UNAVAILABLE</code> and <code>/healthz</code> answers 503 naming the cause. The same
+checks at start refuse the start, and the commands refuse a directory another
+account owns, so run them as the file's owner. Deleting the file therefore
+blocks everything; it never lifts a pause. A plane without <code>pause.file</code> is
+disabled and says so.</p>
 <p>Under <code>approvals.authority: signed</code> the file is version 4, which an operator
 signs from their own account: <code>pause init --key &lt;k&gt; --plane-id &lt;id&gt; --tenant &lt;t&gt; --project &lt;p&gt;</code>
 makes one, and <code>pause add</code> and <code>pause remove</code> with <code>--key</code>, <code>--roster</code> and

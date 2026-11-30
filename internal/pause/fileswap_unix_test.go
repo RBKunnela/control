@@ -47,7 +47,7 @@ func TestALinkSwappedInAfterTheNameWasJudgedIsNeverRead(t *testing.T) {
 	now := time.Date(2026, time.September, 24, 12, 0, 0, 0, time.UTC)
 	path := ownPauseFile(t)
 	swapped := linkAtFileNamed(t, path, clearBody)
-	s := Read(path, now, time.Second)
+	s := Read(path, testTenancy, now, time.Second)
 	if !*swapped {
 		t.Fatal("the read never reached the step, so this case examined nothing")
 	}
@@ -86,7 +86,7 @@ func TestAFileAWriterReplacedDuringTheReadIsReadAgain(t *testing.T) {
 	now := time.Date(2026, time.September, 24, 12, 0, 0, 0, time.UTC)
 	path := ownPauseFile(t)
 	replaced := replaceAtFileNamed(t, path, clearBody, 1)
-	s := Read(path, now, time.Second)
+	s := Read(path, testTenancy, now, time.Second)
 	if *replaced != 1 {
 		t.Fatalf("the file was replaced %d times, want once", *replaced)
 	}
@@ -101,7 +101,7 @@ func TestAFileReplacedAtEveryAttemptIsUnknown(t *testing.T) {
 	now := time.Date(2026, time.September, 24, 12, 0, 0, 0, time.UTC)
 	path := ownPauseFile(t)
 	replaced := replaceAtFileNamed(t, path, clearBody, readAttempts)
-	s := Read(path, now, time.Second)
+	s := Read(path, testTenancy, now, time.Second)
 	if *replaced != readAttempts {
 		t.Fatalf("the file was replaced %d times, want %d", *replaced, readAttempts)
 	}
@@ -147,7 +147,7 @@ func TestOnlyAReplacedFileIsReadAgain(t *testing.T) {
 		}
 	}
 	t.Cleanup(func() { dirSteps = nil })
-	s := Read(path, now, time.Second)
+	s := Read(path, testTenancy, now, time.Second)
 	if s.State() != Unknown || s.Cause() != CauseMalformed || named != 1 {
 		t.Errorf("Read = %s, %q after %d attempt(s); want unknown, %q after one", s.State(), s.Cause(), named, CauseMalformed)
 	}

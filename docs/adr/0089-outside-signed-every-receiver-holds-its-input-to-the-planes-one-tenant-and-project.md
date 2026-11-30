@@ -1,6 +1,6 @@
 # ADR-0089: Outside signed, every receiver holds its input to the plane's one tenant and project
 
-Status: proposed
+Status: accepted
 Date: 2026-11-27
 
 Amends [ADR-0082](0082-a-signed-document-names-its-plane-and-a-signed-plane-serves-one-tenant.md)

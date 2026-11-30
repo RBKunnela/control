@@ -266,10 +266,10 @@ func TestTheDecisionsReadOnePauseState(t *testing.T) {
 // TestEveryUnknownPauseStateBlocksWithItsOwnCode: one case per cause the
 // reader names, each an INDETERMINATE block with code 43 and never PAUSED.
 func TestEveryUnknownPauseStateBlocksWithItsOwnCode(t *testing.T) {
-	valid := `{"schema_version":"2","entries":[]}`
+	valid := `{"schema_version":"5","tenant":"tenant-1","project":"proj-1","entries":[]}`
 	cases := map[string]func(t *testing.T) pause.Snapshot{
 		"missing": func(t *testing.T) pause.Snapshot {
-			return pause.Read(pauseFile(t)+".none", base(), pauseInterval)
+			return pause.Read(pauseFile(t)+".none", pauseTenancy, base(), pauseInterval)
 		},
 		"0620": func(t *testing.T) pause.Snapshot { return readMode(t, valid, 0o620, 0o700) },
 		"0602": func(t *testing.T) pause.Snapshot { return readMode(t, valid, 0o602, 0o700) },
@@ -281,13 +281,19 @@ func TestEveryUnknownPauseStateBlocksWithItsOwnCode(t *testing.T) {
 		},
 		"malformed": func(t *testing.T) pause.Snapshot { return readMode(t, valid[1:], 0o600, 0o700) },
 		"unknown version": func(t *testing.T) pause.Snapshot {
-			return readMode(t, strings.Replace(valid, `"2"`, `"3"`, 1), 0o600, 0o700)
+			return readMode(t, strings.Replace(valid, `"5"`, `"3"`, 1), 0o600, 0o700)
+		},
+		"version 2": func(t *testing.T) pause.Snapshot {
+			return readMode(t, `{"schema_version":"2","entries":[]}`, 0o600, 0o700)
+		},
+		"another project": func(t *testing.T) pause.Snapshot {
+			return readMode(t, strings.Replace(valid, `"proj-1"`, `"proj-2"`, 1), 0o600, 0o700)
 		},
 		"stale": func(t *testing.T) pause.Snapshot {
-			return pause.Read(pauseFile(t), base().Add(-3*pauseInterval-time.Nanosecond), pauseInterval)
+			return pause.Read(pauseFile(t), pauseTenancy, base().Add(-3*pauseInterval-time.Nanosecond), pauseInterval)
 		},
 		"dated ahead": func(t *testing.T) pause.Snapshot {
-			return pause.Read(pauseFile(t), base().Add(time.Nanosecond), pauseInterval)
+			return pause.Read(pauseFile(t), pauseTenancy, base().Add(time.Nanosecond), pauseInterval)
 		},
 	}
 	for name, snap := range cases {
@@ -299,7 +305,7 @@ func TestEveryUnknownPauseStateBlocksWithItsOwnCode(t *testing.T) {
 	}
 	// Three intervals old, the same clear snapshot still lets the read run.
 	h := build(t, modeEnforce, snapshot(t, allowReads))
-	h.pause.set(pause.Read(pauseFile(t), base().Add(-3*pauseInterval), pauseInterval))
+	h.pause.set(pause.Read(pauseFile(t), pauseTenancy, base().Add(-3*pauseInterval), pauseInterval))
 	if d := h.admit(tool(readEnvelope()), []byte(`{}`)); d.Action != core.Execute {
 		t.Errorf("a snapshot three intervals old: %v", d.Decision.GetReasonCodes())
 	}
@@ -310,7 +316,7 @@ func readMode(t *testing.T, body string, perm, dir uint32) pause.Snapshot {
 	t.Helper()
 	path := pauseFile(t)
 	writeMode(t, path, body, perm, dir)
-	return pause.Read(path, base(), pauseInterval)
+	return pause.Read(path, pauseTenancy, base(), pauseInterval)
 }
 
 // writeMode writes body at path with mode perm, in its directory set to dir.

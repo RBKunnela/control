@@ -31,7 +31,7 @@ const (
 	pauseSignName      = "pause sign"
 	pauseListName      = "pause list"
 	pauseFloorInitName = "pause floor init"
-	pauseInitForm      = "[--key <k> --plane-id <id> --tenant <t> --project <p>\n      [--serial <n>]] <file>"
+	pauseInitForm      = "--tenant <t> --project <p> [--key <k> --plane-id <id>\n      [--serial <n>]] <file>"
 	pauseSignForm      = "--key <k> --roster <f> --root-key <f> --plane-id <id> <file>"
 	pauseAddForm       = "(--global | --provider <p> [--action <k> [--name <n>]]\n      | --run <id> | --agent <id> | --principal <id>) [--reason <r>]\n      [--key <k> --roster <f> --root-key <f>] <f>"
 	pauseRemoveForm    = "[--key <k> --roster <f> --root-key <f>] <file> <id>"
@@ -391,8 +391,12 @@ func pauseFloorInitCommand(args []string, stdout, stderr io.Writer) int {
 
 // pauseListCommand prints one line per entry, reason included: the reason is
 // for the operator, and this is the operator's own view of the file. The file
-// is read with every check a plane's read makes, so whatever refuses it here
-// is a state a plane reading it blocks every call under, and it says so.
+// is read with every check a plane's read makes of the file itself, so
+// whatever refuses it here a plane refuses too, and it says so. A file listed
+// here may still be refused by a plane: an unsigned file by a plane of
+// another tenant or project or under signed, a signed file by another plane
+// or one whose roster does not take it, which this cannot judge. The first
+// line names the tenancy for that reason.
 func pauseListCommand(args []string, stdout, stderr io.Writer) int {
 	doc, err := pause.List(args[0])
 	if err != nil {
@@ -402,6 +406,9 @@ func pauseListCommand(args []string, stdout, stderr io.Writer) int {
 	if h := doc.Signed; h != nil {
 		fmt.Fprintf(&b, "signed by key %s for plane %s tenant %s project %s at serial %d; the plane checks the signature, this listing does not\n",
 			oneLine(h.KeyID), oneLine(h.PlaneID), oneLine(h.Tenant), oneLine(h.Project), h.Serial)
+	} else {
+		fmt.Fprintf(&b, "for tenant %s project %s; a plane of another tenant or project, or under signed, reads this file as unknown\n",
+			oneLine(doc.Tenant), oneLine(doc.Project))
 	}
 	if len(doc.Entries) == 0 {
 		return report(stdout, stderr, pauseListName, b.String()+"no entries")

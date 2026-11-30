@@ -389,7 +389,7 @@ func TestTheRunnerReadsItsEntryAsPauseListPrintsIt(t *testing.T) {
 	t.Parallel()
 	_, control := builtBinaries(t)
 	file := filepath.Join(t.TempDir(), "pause.json")
-	if out, err := runBinary(control, "pause", "init", file); err != nil {
+	if out, err := runBinary(control, "pause", "init", "--tenant", "acme", "--project", "orders", file); err != nil {
 		t.Fatalf("pause init: %v\n%s", err, out)
 	}
 	cases := []struct {

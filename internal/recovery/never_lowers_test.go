@@ -65,7 +65,7 @@ func (p *plane) put(t *testing.T, root string, s side) {
 	if err := os.RemoveAll(p.path("pause/pause.json")); err != nil {
 		t.Fatal(err)
 	}
-	if err := pause.Init(t.Context(), p.path("pause/pause.json")); err != nil {
+	if _, err := pause.Init(t.Context(), p.path("pause/pause.json"), planeTenancy); err != nil {
 		t.Fatal(err)
 	}
 	for _, id := range s.pauses {

@@ -148,7 +148,7 @@ func (d *examination) pauseFile(context.Context) (string, string, string) {
 		return d.signedPauseVerdict()
 	}
 	path := filepath.ToSlash(d.cfg.Resolve(d.cfg.Pause.File))
-	snap := pause.Read(d.cfg.Resolve(d.cfg.Pause.File), time.Now(), d.cfg.Pause.PollInterval)
+	snap := pause.Read(d.cfg.Resolve(d.cfg.Pause.File), planeTenancy(d.cfg), time.Now(), d.cfg.Pause.PollInterval)
 	if snap.State() == pause.Unknown {
 		return verdictFail, "pause", fmt.Sprintf("%s cannot be read: %s: %s; run refuses to start on it",
 			path, snap.Cause(), snap.Detail())

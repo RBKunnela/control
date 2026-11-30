@@ -146,12 +146,12 @@ type answerBox struct {
 	state    gateway.BatchState
 	unjudged bool
 	signed   map[string][]trust.Envelope
-	claimed  map[string][]*controlv1.Approval
+	claimed  map[string][]gateway.Claim
 	asked    int
 }
 
 func newAnswerBox(kind gateway.AuthorityKind) *answerBox {
-	return &answerBox{kind: kind, state: gateway.BatchComplete, signed: map[string][]trust.Envelope{}, claimed: map[string][]*controlv1.Approval{}}
+	return &answerBox{kind: kind, state: gateway.BatchComplete, signed: map[string][]trust.Envelope{}, claimed: map[string][]gateway.Claim{}}
 }
 
 func (b *answerBox) Answers(_ context.Context, approvalID string) gateway.AnswerBatch {
@@ -159,8 +159,9 @@ func (b *answerBox) Answers(_ context.Context, approvalID string) gateway.Answer
 	defer b.mu.Unlock()
 	b.asked++
 	out := gateway.AnswerBatch{State: b.state, Unjudged: b.unjudged, Signed: slices.Clone(b.signed[approvalID])}
-	for _, a := range b.claimed[approvalID] {
-		out.Claimed = append(out.Claimed, proto.CloneOf(a))
+	for _, c := range b.claimed[approvalID] {
+		c.Approval = proto.CloneOf(c.Approval)
+		out.Claimed = append(out.Claimed, c)
 	}
 	return out
 }
@@ -175,10 +176,17 @@ func (b *answerBox) file(approvalID string, env trust.Envelope) {
 	b.signed[approvalID] = append(b.signed[approvalID], env)
 }
 
+// claim files a as a claim whose record names the hold's tenant and project
+// under the directory kind.
 func (b *answerBox) claim(approvalID string, a *controlv1.Approval) {
+	b.claimAs(approvalID, gateway.Claim{Approval: a, Authority: gateway.AuthorityDirectory, Tenant: holdTenant, Project: holdProject})
+}
+
+// claimAs files c as it stands.
+func (b *answerBox) claimAs(approvalID string, c gateway.Claim) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	b.claimed[approvalID] = append(b.claimed[approvalID], a)
+	b.claimed[approvalID] = append(b.claimed[approvalID], c)
 }
 
 func (b *answerBox) setState(s gateway.BatchState) {

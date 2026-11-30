@@ -71,7 +71,7 @@ func stoppedPlane(t *testing.T) (root, config string) {
 		t.Fatal(err)
 	}
 	path := filepath.Join(root, "pause", "pause.json")
-	if err := pause.Init(t.Context(), path); err != nil {
+	if _, err := pause.Init(t.Context(), path, pause.Tenancy{Tenant: "acme", Project: "orders"}); err != nil {
 		t.Fatal(err)
 	}
 	if err := pause.Add(t.Context(), path, pause.Entry{ID: "p1", Scope: pause.Scope{Kind: pause.ScopeGlobal}, CreatedAt: time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC), Reason: "maintenance"}); err != nil {

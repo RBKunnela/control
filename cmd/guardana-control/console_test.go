@@ -293,11 +293,11 @@ func TestConsolePausesAsTheCommandsDo(t *testing.T) {
 		t.Fatalf("pause answered %q, with no id", body)
 	}
 	code, listed, stderr := invoke(t, "pause", "list", file)
-	if want := regexp.MustCompile(`^` + id[1] + ` provider payments created [0-9TZ:-]+ reason "card fraud"\n$`); code != exitOK || !want.MatchString(listed) {
+	if want := regexp.MustCompile(`^` + regexp.QuoteMeta(acmeOrders) + id[1] + ` provider payments created [0-9TZ:-]+ reason "card fraud"\n$`); code != exitOK || !want.MatchString(listed) {
 		t.Errorf("pause list answered %d %q %q", code, listed, stderr)
 	}
 	p.mustPost(t, "/api/unpause", `{"id":"`+id[1]+`"}`)
-	if code, listed, _ := invoke(t, "pause", "list", file); code != exitOK || listed != "no entries\n" {
+	if code, listed, _ := invoke(t, "pause", "list", file); code != exitOK || listed != acmeOrders+"no entries\n" {
 		t.Errorf("after the lift pause list answered %d %q", code, listed)
 	}
 }

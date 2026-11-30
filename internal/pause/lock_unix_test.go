@@ -32,7 +32,7 @@ func holdLock(t *testing.T, dir string) func() {
 // a writer out, and the writer says so rather than write around it.
 func TestAWriterWaitsForTheLockUntilItsContextEnds(t *testing.T) {
 	path := emptyDir(t)
-	if err := pause.Init(context.Background(), path); err != nil {
+	if _, err := pause.Init(context.Background(), path, ordersPlane); err != nil {
 		t.Fatal(err)
 	}
 	release := holdLock(t, filepath.Dir(path))

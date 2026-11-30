@@ -17,7 +17,7 @@ func TestMergeRefusesASignedFile(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	unsigned, err := Marshal(Document{Entries: []Entry{globalEntry}})
+	unsigned, err := Marshal(Unsigned{Tenancy: testTenancy, Document: Document{Entries: []Entry{globalEntry}}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -26,13 +26,13 @@ func TestMergeRefusesASignedFile(t *testing.T) {
 		t.Fatal(err)
 	}
 	path := filepath.Join(dir, "pause.json")
-	if _, err := Merge(context.Background(), path, signed); !errors.Is(err, ErrSigned) {
+	if _, err := Merge(context.Background(), path, testTenancy, signed); !errors.Is(err, ErrSigned) {
 		t.Fatalf("a signed backup: err = %v, want ErrSigned", err)
 	}
 	if err := os.WriteFile(path, signed, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := Merge(context.Background(), path, unsigned); !errors.Is(err, ErrSigned) {
+	if _, err := Merge(context.Background(), path, testTenancy, unsigned); !errors.Is(err, ErrSigned) {
 		t.Fatalf("a signed live file: err = %v, want ErrSigned", err)
 	}
 }

@@ -208,8 +208,9 @@ through the listener needs a plane of its own for it.</p>
 <p><code>internal/gatewayconfig</code>: <code>TestTheSignedAuthorityNeedsEveryKeyItReads</code>
 requires <code>plane_id</code> under <code>signed</code> and refuses it under <code>directory</code>;
 <code>TestThePlaneIDIsAnIdentifier</code> refuses an id the contract refuses;
-<code>TestASignedPlaneServesOneTenant</code> refuses a second tenant under <code>signed</code> and
-takes the same tenant, none, and a second one under <code>directory</code>.
+<code>TestAPlaneServesOneTenantUnderEveryAuthority</code> refuses a second tenant under
+<code>signed</code>, <code>directory</code> and <code>memory</code>, and takes the same tenant and none
+(<a href="/docs/adr/0089-outside-signed-every-receiver-holds-its-input-to-the-planes-one-tenant-and-project">ADR-0089</a>).
 <code>cmd/guardana-gateway</code>: <code>TestASignedStartRefusesWhatThePlanesAccountCouldTurn</code>
 refuses <code>plane_id</code> from the environment and names the id in the health
 answer; <code>TestASignedPlaneWithTwoTenantsIsRefused</code> refuses a two-tenant

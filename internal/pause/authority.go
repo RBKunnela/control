@@ -2,6 +2,7 @@ package pause
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io/fs"
 	"os"
@@ -61,6 +62,8 @@ func Inspect(path string) (Signed, error) {
 func inspect(path string, o owner) (Signed, error) {
 	f, dir, err := loadFrom(path, o)
 	switch {
+	case f.unsigned && (err == nil || errors.Is(err, ErrVersion)):
+		return Signed{}, fmt.Errorf("%w: %s", ErrUnsigned, path)
 	case err != nil:
 		return Signed{}, err
 	case f.signed == nil:

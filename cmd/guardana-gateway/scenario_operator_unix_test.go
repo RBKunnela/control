@@ -5,6 +5,7 @@ package main
 import (
 	"context"
 	"errors"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -283,5 +284,30 @@ func TestFinishRemovesEntriesAfterAnInterrupt(t *testing.T) {
 	ran, _ := os.ReadFile(log) //nolint:gosec // G304: a file under the test's own directory
 	if err != nil || len(p.added) != 0 || !strings.Contains(string(ran), "pause remove -- /pause.json ENTRY\n") {
 		t.Fatalf("finish = %v, entries left %v; control ran:\n%s", err, p.added, ran)
+	}
+}
+
+// TestTheTenancyLineNamesNoEntry: pause list opens an unsigned file's listing
+// with the line naming its tenant and project, and the runner takes no entry
+// from it, whether entries follow or none.
+func TestTheTenancyLineNamesNoEntry(t *testing.T) {
+	const tenancy = "for tenant acme project orders; a plane of another tenant or project, or under signed, reads this file as unknown\n"
+	for _, c := range []struct {
+		listing string
+		want    map[string]string
+	}{
+		{tenancy + oldEntry, map[string]string{"OLD": strings.TrimSuffix(oldEntry, "\n")}},
+		{tenancy + "no entries\n", map[string]string{}},
+	} {
+		dir := t.TempDir()
+		state := filepath.Join(dir, "entries")
+		if err := os.WriteFile(state, []byte(c.listing), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		r := &runner{control: pauseControl(t, filepath.Join(dir, "log"), state, `exit 1`), plane: planeTarget{pauseFile: "/pause.json"}, timeout: childWait}
+		got, err := (&play{r: r, added: map[int]string{}}).entryLines(context.Background())
+		if err != nil || !maps.Equal(got, c.want) {
+			t.Errorf("the listing %q gave the entries %q, %v; want %q", c.listing, got, err, c.want)
+		}
 	}
 }

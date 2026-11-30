@@ -151,3 +151,42 @@ func lockedTree(t *testing.T, file, target string) string {
 	}
 	return path
 }
+
+// TestAPauseFileHoldsThePlanesIDs: a pause file, signed or not, names
+// the plane's tenant and project in at most 256 bytes each, so under every
+// authority a pause file is refused at load for a tenant_id or project_id one
+// byte longer, naming the key; at 256 bytes and with no pause file the
+// configuration loads.
+func TestAPauseFileHoldsThePlanesIDs(t *testing.T) {
+	const file = "\npause:\n  file: pause/pause.json\n"
+	with := func(key, value, add string) string {
+		old := "\n" + key + ": acme\n"
+		if key == "project_id" {
+			old = "\n" + key + ": orders\n"
+		}
+		doc := compose(add)
+		if !strings.Contains(doc, old) {
+			t.Fatalf("the document holds no %q", old)
+		}
+		return writeDocument(t, strings.Replace(doc, old, "\n"+key+": "+value+"\n", 1))
+	}
+	at, over := strings.Repeat("a", 256), strings.Repeat("a", 257)
+	for _, key := range []string{"tenant_id", "project_id"} {
+		for name, add := range map[string]string{"memory": file, "directory": fileProvider + file,
+			"signed": signedBlock + file + "  floor_dir: pausefloor\n"} {
+			if _, err := Load(with(key, at, add), os.Environ()); err != nil {
+				t.Errorf("%s, %s of 256 bytes: %v", name, key, err)
+			}
+			_, err := Load(with(key, over, add), os.Environ())
+			if err == nil || !strings.Contains(err.Error(), key+": 257 bytes") || !strings.Contains(err.Error(), "256") {
+				t.Errorf("%s, %s of 257 bytes: %v; want a refusal naming the key and the bound", name, key, err)
+			}
+			if name == "signed" {
+				continue
+			}
+			if _, err := Load(with(key, over, strings.TrimSuffix(add, file)), os.Environ()); err != nil {
+				t.Errorf("%s, %s of 257 bytes and no pause file: %v", name, key, err)
+			}
+		}
+	}
+}

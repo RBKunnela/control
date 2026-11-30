@@ -200,15 +200,18 @@ func TestASignedWriteSignsNoEntriesAKeylessWriterPutThere(t *testing.T) {
 	}
 }
 
-// TestPauseInitTakesTheSignedFlagsTogether: --plane-id, --tenant, --project
-// and --serial make a signed file only with --key, and --key needs the
-// plane's id, the tenant and the project.
+// TestPauseInitTakesTheSignedFlagsTogether: every pause file names the
+// plane's --tenant and --project; --plane-id and --serial make a signed file
+// only with --key, and --key needs the plane's id, the tenant and the
+// project.
 func TestPauseInitTakesTheSignedFlagsTogether(t *testing.T) {
 	keyFile, _, _ := operatorKey(t)
 	for _, args := range [][]string{
-		{"--tenant", "t1", "--project", "A"},
-		{"--plane-id", "plane-a"},
-		{"--serial", "2"},
+		{},
+		{"--tenant", "t1"},
+		{"--project", "A"},
+		{"--tenant", "t1", "--project", "A", "--plane-id", "plane-a"},
+		{"--tenant", "t1", "--project", "A", "--serial", "2"},
 		{"--key", keyFile, "--plane-id", "plane-a", "--tenant", "t1"},
 		{"--key", keyFile, "--plane-id", "plane-a", "--project", "A"},
 		{"--key", keyFile, "--tenant", "t1", "--project", "A"},

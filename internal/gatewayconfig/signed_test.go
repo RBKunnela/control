@@ -49,52 +49,47 @@ func TestThePlaneIDIsAnIdentifier(t *testing.T) {
 	}
 }
 
-// TestASignedPlaneServesOneTenant: under signed, a listener principal's
-// tenant that differs from tenant_id is refused, naming both keys; the same
-// tenant, or none, loads, and so does a differing one under directory.
-func TestASignedPlaneServesOneTenant(t *testing.T) {
+// TestAPlaneServesOneTenantUnderEveryAuthority: under every authority a
+// listener principal's tenant that differs from tenant_id is refused,
+// naming both keys; the same tenant, or none, loads.
+func TestAPlaneServesOneTenantUnderEveryAuthority(t *testing.T) {
 	principal := func(tenant string) string {
 		return strings.Replace(document, "  principal:\n    id: agent-runner\n",
 			"  principal:\n    id: agent-runner\n    tenant_id: "+tenant+"\n", 1)
 	}
-	if principal("x") == document {
-		t.Fatal("the document names no listener principal to extend")
+	if principal("x") == document || !strings.Contains(document, memoryAuthority) {
+		t.Fatal("the document names no listener principal to extend or no memory authority to replace")
 	}
-	signed := func(doc string) string {
-		return strings.Replace(doc, memoryAuthority, "", 1) + signedBlock
+	authorities := map[string]func(string) string{
+		"signed":    func(doc string) string { return strings.Replace(doc, memoryAuthority, "", 1) + signedBlock },
+		"directory": func(doc string) string { return strings.Replace(doc, memoryAuthority, "", 1) + fileProvider },
+		"memory":    func(doc string) string { return doc },
 	}
-	directory := func(doc string) string {
-		return strings.Replace(doc, memoryAuthority, "", 1) + fileProvider
-	}
-
-	_, err := Load(writeDocument(t, signed(principal("globex"))), os.Environ())
-	if err == nil {
-		t.Fatal("a signed plane with a listener tenant apart from tenant_id was accepted")
-	}
-	for _, want := range []string{"listener.principal.tenant_id", `"globex"`, `tenant_id "acme"`, "one tenant"} {
-		if !strings.Contains(err.Error(), want) {
-			t.Errorf("the refusal %q does not say %q", err, want)
-		}
-	}
-
-	for _, near := range []string{"acmf", "Acme", "ACME"} {
-		if _, err := Load(writeDocument(t, signed(principal(near))), os.Environ()); err == nil {
-			t.Errorf("a signed plane with the listener tenant %q beside tenant_id acme was accepted", near)
-		}
-	}
-
-	for name, c := range map[string]struct{ doc, tenant string }{
-		"signed, the listener's tenant the plane's": {signed(principal("acme")), "acme"},
-		"signed, no listener tenant":                {signed(document), "acme"},
-		"directory, another listener tenant":        {directory(principal("globex")), "globex"},
-	} {
-		cfg, err := Load(writeDocument(t, c.doc), os.Environ())
-		if err != nil {
-			t.Errorf("%s: refused: %v", name, err)
-			continue
-		}
-		if got := cfg.ListenerTenant(); got != c.tenant {
-			t.Errorf("%s: the listener's tenant is %q, want %q", name, got, c.tenant)
-		}
+	for name, under := range authorities {
+		t.Run(name, func(t *testing.T) {
+			_, err := Load(writeDocument(t, under(principal("globex"))), os.Environ())
+			if err == nil {
+				t.Fatal("a listener tenant apart from tenant_id was accepted")
+			}
+			for _, want := range []string{"listener.principal.tenant_id", `"globex"`, `tenant_id "acme"`, "one tenant"} {
+				if !strings.Contains(err.Error(), want) {
+					t.Errorf("the refusal %q does not say %q", err, want)
+				}
+			}
+			for _, near := range []string{"acmf", "Acme", "ACME"} {
+				if _, err := Load(writeDocument(t, under(principal(near))), os.Environ()); err == nil {
+					t.Errorf("the listener tenant %q beside tenant_id acme was accepted", near)
+				}
+			}
+			for _, doc := range []string{principal("acme"), document} {
+				cfg, err := Load(writeDocument(t, under(doc)), os.Environ())
+				if err != nil {
+					t.Fatalf("refused: %v", err)
+				}
+				if got := cfg.ListenerTenant(); got != "acme" {
+					t.Errorf("the listener's tenant is %q, want acme", got)
+				}
+			}
+		})
 	}
 }

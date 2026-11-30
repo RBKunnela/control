@@ -359,6 +359,7 @@
       box.appendChild(lines(el("div", "notice error"), [p.status, p.error]));
       return;
     }
+    box.appendChild(el("p", "", oneLine(p.tenancy)));
     box.appendChild(el("p", "status", oneLine(p.status)));
     p.entries.forEach(function (e) {
       var row = el("div", "entry");

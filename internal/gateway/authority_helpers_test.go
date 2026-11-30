@@ -36,7 +36,10 @@ func (f *findAuthority) Answers(ctx context.Context, approvalID string) gateway.
 	out := gateway.AnswerBatch{State: gateway.BatchComplete}
 	for _, h := range helds {
 		if h.Approval.GetApprovalId() == approvalID {
-			out.Claimed = append(out.Claimed, h.Approval)
+			out.Claimed = append(out.Claimed, gateway.Claim{
+				Approval: h.Approval, Authority: gateway.AuthorityDirectory,
+				Tenant: h.Envelope.GetTenantId(), Project: h.Envelope.GetProjectId(),
+			})
 		}
 	}
 	return out

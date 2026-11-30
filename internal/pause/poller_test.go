@@ -35,10 +35,10 @@ func (c *settable) set(t time.Time) {
 func TestOpenRefusesWhatItCannotServe(t *testing.T) {
 	path := dirWith(t, docJSON(), 0o600)
 	for _, o := range []pause.Options{
-		{Interval: time.Second, Clock: at},
-		{Path: path, Clock: at},
-		{Path: path, Interval: -time.Second, Clock: at},
-		{Path: path, Interval: time.Second},
+		{Tenancy: ordersPlane, Interval: time.Second, Clock: at},
+		{Path: path, Tenancy: ordersPlane, Clock: at},
+		{Path: path, Tenancy: ordersPlane, Interval: -time.Second, Clock: at},
+		{Path: path, Tenancy: ordersPlane, Interval: time.Second},
 	} {
 		if p, err := pause.Open(o); !errors.Is(err, pause.ErrOptions) || p != nil {
 			t.Errorf("Open(%+v) = %v, %v; want ErrOptions", o, p, err)
@@ -49,7 +49,7 @@ func TestOpenRefusesWhatItCannotServe(t *testing.T) {
 		dirWith(t, docJSON(), 0o622),
 		dirWith(t, docJSON(), 0o600) + ".missing",
 	} {
-		if p, err := pause.Open(pause.Options{Path: bad, Interval: time.Second, Clock: at}); !errors.Is(err, pause.ErrNotServable) || p != nil {
+		if p, err := pause.Open(pause.Options{Path: bad, Tenancy: ordersPlane, Interval: time.Second, Clock: at}); !errors.Is(err, pause.ErrNotServable) || p != nil {
 			t.Errorf("Open over %s = %v, %v; want ErrNotServable", bad, p, err)
 		}
 	}
@@ -64,7 +64,7 @@ func TestThePollerServesEachReadAndCountsIt(t *testing.T) {
 	clock := &settable{now: at()}
 	var logged bytes.Buffer
 	p, err := pause.Open(pause.Options{
-		Path: path, Interval: time.Second, Clock: clock.read,
+		Path: path, Tenancy: ordersPlane, Interval: time.Second, Clock: clock.read,
 		Logger: slog.New(slog.NewTextHandler(&logged, nil)),
 	})
 	if err != nil {
@@ -134,7 +134,7 @@ func expectLogged(t *testing.T, out string) {
 // context ends.
 func TestRunPollsUntilItsContextEnds(t *testing.T) {
 	path := dirWith(t, docJSON(), 0o600)
-	p, err := pause.Open(pause.Options{Path: path, Interval: 5 * time.Millisecond, Clock: time.Now})
+	p, err := pause.Open(pause.Options{Path: path, Tenancy: ordersPlane, Interval: 5 * time.Millisecond, Clock: time.Now})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -166,7 +166,7 @@ func TestRunPollsUntilItsContextEnds(t *testing.T) {
 // without waiting for the first tick, which here would take an hour.
 func TestRunPollsOnEntry(t *testing.T) {
 	path := dirWith(t, docJSON(), 0o600)
-	p, err := pause.Open(pause.Options{Path: path, Interval: time.Hour, Clock: time.Now})
+	p, err := pause.Open(pause.Options{Path: path, Tenancy: ordersPlane, Interval: time.Hour, Clock: time.Now})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -192,7 +192,7 @@ func TestAChangeNamesTheEntriesThatPauseOnlyUnlistedCalls(t *testing.T) {
 	path := dirWith(t, docJSON(), 0o600)
 	var logged bytes.Buffer
 	p, err := pause.Open(pause.Options{
-		Path: path, Interval: time.Second, Clock: at,
+		Path: path, Tenancy: ordersPlane, Interval: time.Second, Clock: at,
 		Logger: slog.New(slog.NewTextHandler(&logged, nil)),
 		UnlistedOnly: func(entries []pause.Entry) []string {
 			var out []string

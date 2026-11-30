@@ -43,7 +43,7 @@ func withStepStore(store **stepStore) func(*gateway.Config) {
 // clearAt is the snapshot a plane reads at now from a file with no entry.
 func clearAt(t *testing.T, now time.Time) pause.Snapshot {
 	t.Helper()
-	s := pause.Read(pauseFile(t), now, pauseInterval)
+	s := pause.Read(pauseFile(t), pauseTenancy, now, pauseInterval)
 	if s.State() != pause.Clear {
 		t.Fatalf("the empty pause file read as %s, %q", s.State(), s.Cause())
 	}

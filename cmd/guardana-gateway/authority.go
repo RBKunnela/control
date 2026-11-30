@@ -11,7 +11,6 @@ import (
 	"strings"
 	"time"
 
-	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
 	"github.com/guardana/control/internal/approvals"
 	"github.com/guardana/control/internal/approvals/inbox"
 	ondisk "github.com/guardana/control/internal/files"
@@ -31,7 +30,8 @@ var trustOpenTimeout = 5 * time.Second
 
 // claimAuthority is the approvals directory as the directory kind's
 // authority: the record filed under an approval id, whose approver id is a
-// claim the plane judges.
+// claim the plane judges, with the authority, tenant and project the record
+// names as written: a 2.0 record names none.
 type claimAuthority struct{ plane *approvals.Plane }
 
 var _ gateway.ApprovalAuthority = (*claimAuthority)(nil)
@@ -44,7 +44,9 @@ func (a *claimAuthority) Answers(ctx context.Context, approvalID string) gateway
 	case err != nil:
 		return gateway.AnswerBatch{}
 	}
-	return gateway.AnswerBatch{State: gateway.BatchComplete, Claimed: []*controlv1.Approval{rec.Approval}}
+	return gateway.AnswerBatch{State: gateway.BatchComplete, Claimed: []gateway.Claim{{
+		Approval: rec.Approval, Authority: gateway.AuthorityKind(rec.Authority), Tenant: rec.Tenant, Project: rec.Project,
+	}}}
 }
 
 func (a *claimAuthority) Status(context.Context) gateway.AuthorityStatus {

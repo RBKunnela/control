@@ -1977,104 +1977,38 @@ A decision names no stop's entry id.</p>
 <h2 id="signed-files-and-their-project-checks">Signed files and their project checks</h2>
 <p>The table lists each file or answer a plane accepts on a signature, the check
 that holds it to a tenant of the plane's, named per row, and to its
-<code>project_id</code>, and the test that refuses another project's. The listener's
-tenant is <code>listener.principal.tenant_id</code> where it is set, and <code>tenant_id</code>
-otherwise; under <code>signed</code> a plane serves one tenant, so the two are one
-(<a href="/docs/adr/0082-a-signed-document-names-its-plane-and-a-signed-plane-serves-one-tenant">ADR-0082</a>).
-A row with no project check says so. The floors are unsigned
-state the plane writes itself, so none is a row. Outside
-<code>approvals.authority: signed</code>, answers, pauses and runs are claims of whoever
-may write where they are read (<a href="/docs/status">status.md</a>). A test in
-<code>internal/docscheck</code> fails when a function or test cited here is gone.</p>
-<div class="tbl">
-<table>
-<thead>
-<tr>
-<th>Receiver</th>
-<th>What it takes</th>
-<th>Tenant and project check</th>
-<th>Where</th>
-<th>Pinned by</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Trust roster</td>
-<td><code>trust.roster</code>, signed by the root key</td>
-<td>none: one roster serves every project and each grant names one; its id has to be <code>trust.roster_id</code></td>
-<td><code>internal/<wbr/>trust/<wbr/>file.go</code> <code>fileRoster.candidate</code></td>
-<td><code>internal/<wbr/>trust</code> <code>TestARestartNeverTakesARosterOfAnotherID</code></td>
-</tr>
-<tr>
-<td>Approval answer</td>
-<td>an operator's answer in <code>approvals.inbox_dir</code></td>
-<td>the authorizer is asked about the held call's tenant, <code>tenant_id</code>, and its project, and a grant matches both exactly</td>
-<td><code>internal/<wbr/>gateway/<wbr/>authority.go</code> <code>Pipeline.judgeEnvelope</code> <code>internal/<wbr/>operators/<wbr/>authorize.go</code> <code>rosterAuthorizer.Authorize</code></td>
-<td><code>internal/<wbr/>gateway</code> <code>TestBobsAnswerResumesNothingAndAlicesOnce</code> <code>internal/<wbr/>operators</code> <code>TestTwoOperatorsEachActOnlyWhereTheirGrantsReach</code></td>
-</tr>
-<tr>
-<td>Pause file</td>
-<td><code>pause.file</code> of version <code>4</code>; <code>3</code> is refused, naming <code>pause sign</code></td>
-<td>its tenant is <code>tenant_id</code>, and its project, <code>plane_id</code> and file the plane's</td>
-<td><code>internal/<wbr/>pause/<wbr/>signedpause/<wbr/>judge.go</code> <code>Authority.Judge</code> <code>Binding.Check</code></td>
-<td><code>internal/<wbr/>pause/<wbr/>signedpause</code> <code>TestNoOneButAPermittedOperatorPausesOrLifts</code> <code>TestTheJudgeRefusesADocumentOfAnotherBinding</code> <code>TestACopyBetweenTwoPlanesOfOneProjectIsRefused</code></td>
-</tr>
-<tr>
-<td>Run record</td>
-<td>a <code>3.0</code> record in <code>records/</code> of <code>runs.dir</code></td>
-<td>its tenant is the listener's and its project the plane's</td>
-<td><code>internal/<wbr/>runs/<wbr/>signedruns/<wbr/>judge.go</code> <code>Authority.Judge</code></td>
-<td><code>internal/<wbr/>runs/<wbr/>signedruns</code> <code>TestBothJudgesTakeOnlyAnOperatorOfThePlanesProject</code></td>
-</tr>
-<tr>
-<td>Route</td>
-<td><code>reaction.route</code> of <code>v1alpha3</code>; <code>v1alpha2</code> is refused, naming <code>route sign</code></td>
-<td>its tenant is the listener's, and its project, <code>plane_id</code> and file the plane's</td>
-<td><code>internal/<wbr/>gatewayconfig/<wbr/>reaction.go</code> <code>Config.CheckRoute</code> <code>internal/<wbr/>reaction/<wbr/>signed.go</code> <code>vouchedWithin</code></td>
-<td><code>internal/<wbr/>gatewayconfig</code> <code>TestARouteIsOfTheListenersTenant</code> <code>TestARouteIsOfTheAuthoritysFormatAndThePlanesProject</code> <code>internal/<wbr/>reaction</code> <code>TestASignedRouteIsRefusedWithItsCause</code></td>
-</tr>
-<tr>
-<td>Stop list header</td>
-<td>the <code>3.0</code> header of <code>reaction.stops</code>; <code>2.0</code> is refused, naming <code>stops init --carry</code></td>
-<td>its tenant and project are the route's, and its <code>plane_id</code> and file the plane's</td>
-<td><code>internal/<wbr/>reaction/<wbr/>header2.go</code> <code>judgeSignedHeader</code> <code>internal/<wbr/>reaction/<wbr/>signed.go</code> <code>vouchedWithin</code></td>
-<td><code>internal/<wbr/>reaction</code> <code>TestASignedListIsRefusedAndNeverReadAsNoStops</code> <code>TestEachSignedKindIsBoundToItsPlane</code></td>
-</tr>
-<tr>
-<td>Stop and covered lines</td>
-<td>each line of that list</td>
-<td>a stop's project, and a covered line's tenant and project, are the route's</td>
-<td><code>internal/<wbr/>reaction/<wbr/>permits.go</code> <code>Route.Permits</code> <code>internal/<wbr/>reaction/<wbr/>judge.go</code> <code>judging.coveredLine</code></td>
-<td><code>internal/<wbr/>reaction</code> <code>TestASignedRoutePermitsOnlyAStopOfItsProjectAndScope</code> <code>TestASignedListIsRefusedAndNeverReadAsNoStops</code></td>
-</tr>
-<tr>
-<td>Lift</td>
-<td>a <code>v1alpha3</code> lift line</td>
-<td>its tenant and project are the route's, and its <code>plane_id</code> and file the plane's</td>
-<td><code>internal/<wbr/>reaction/<wbr/>lift3.go</code> <code>verifySignedLiftLineV3</code></td>
-<td><code>internal/<wbr/>reaction</code> <code>TestASignedListIsRefusedAndNeverReadAsNoStops</code> <code>TestEachSignedKindIsBoundToItsPlane</code></td>
-</tr>
-<tr>
-<td>Policy bundle and statement</td>
-<td><code>policy.bundle_file</code> and <code>policy.statement_file</code>, signed by the pinned policy and freshness keys</td>
-<td>none: a bundle names no tenant or project; its id has to be <code>policy.bundle_id</code></td>
-<td><code>internal/<wbr/>policy/<wbr/>holder.go</code> <code>Holder.loadPinned</code></td>
-<td><code>internal/<wbr/>policy</code> <code>TestInstallUnconfirmedHoldsToTheFloor</code></td>
-</tr>
-<tr>
-<td>Route under a route key</td>
-<td>outside <code>signed</code>, a <code>v1alpha1</code> route signed by <code>reaction.public_key</code>, and its lifts</td>
-<td>tenant only: the route's tenant is the listener's, and a stop's the route's; such a route names no project</td>
-<td><code>internal/<wbr/>gatewayconfig/<wbr/>reaction.go</code> <code>Config.CheckRoute</code> <code>internal/<wbr/>reaction/<wbr/>permits.go</code> <code>Route.Permits</code></td>
-<td><code>internal/<wbr/>gatewayconfig</code> <code>TestARouteIsOfTheListenersTenant</code> <code>internal/<wbr/>reaction</code> <code>TestJudgeHoldsEveryStopToTheRoute</code></td>
-</tr>
-</tbody>
-</table>
-</div>
-<p>Under <code>signed</code> a <code>listener.principal.tenant_id</code> that differs from
+<code>project_id</code>, and the test that refuses another project's. A plane serves one
+tenant under every authority (a <code>listener.principal.tenant_id</code> other than
+<code>tenant_id</code> is refused at load under <code>directory</code> and <code>memory</code> too), so the
+listener's tenant is always <code>tenant_id</code>
+(<a href="/docs/adr/0082-a-signed-document-names-its-plane-and-a-signed-plane-serves-one-tenant">ADR-0082</a>,
+<a href="/docs/adr/0089-outside-signed-every-receiver-holds-its-input-to-the-planes-one-tenant-and-project">ADR-0089</a>).
+A row with no project check says so. The floors are unsigned state the plane
+writes itself, so none is a row. Outside <code>approvals.authority: signed</code>, answers,
+pauses and runs are still claims of whoever may write where they are read
+(<a href="/docs/status">status.md</a>), but answers and the pause file are now held to the
+hold's or the plane's tenant and project; the table's last rows list those
+unsigned receivers. A test in <code>internal/docscheck</code> fails when a function or test
+cited here is gone.</p>
+<ul class="stack">
+<li><p class="rt">Trust roster</p><dl><dt>What it takes</dt><dd><code>trust.roster</code>, signed by the root key</dd><dt>Tenant and project check</dt><dd>none: one roster serves every project and each grant names one; its id has to be <code>trust.roster_id</code></dd><dt>Where</dt><dd><code>internal/<wbr/>trust/<wbr/>file.go</code> <code>fileRoster.candidate</code></dd><dt>Pinned by</dt><dd><code>internal/<wbr/>trust</code> <code>TestARestartNeverTakesARosterOfAnotherID</code></dd></dl></li>
+<li><p class="rt">Approval answer</p><dl><dt>What it takes</dt><dd>an operator's answer in <code>approvals.inbox_dir</code></dd><dt>Tenant and project check</dt><dd>the authorizer is asked about the held call's tenant, <code>tenant_id</code>, and its project, and a grant matches both exactly</dd><dt>Where</dt><dd><code>internal/<wbr/>gateway/<wbr/>authority.go</code> <code>Pipeline.judgeEnvelope</code> <code>internal/<wbr/>operators/<wbr/>authorize.go</code> <code>rosterAuthorizer.Authorize</code></dd><dt>Pinned by</dt><dd><code>internal/<wbr/>gateway</code> <code>TestBobsAnswerResumesNothingAndAlicesOnce</code> <code>internal/<wbr/>operators</code> <code>TestTwoOperatorsEachActOnlyWhereTheirGrantsReach</code></dd></dl></li>
+<li><p class="rt">Pause file</p><dl><dt>What it takes</dt><dd><code>pause.file</code> of version <code>4</code>; <code>3</code> is refused, naming <code>pause sign</code></dd><dt>Tenant and project check</dt><dd>its tenant is <code>tenant_id</code>, and its project, <code>plane_id</code> and file the plane's</dd><dt>Where</dt><dd><code>internal/<wbr/>pause/<wbr/>signedpause/<wbr/>judge.go</code> <code>Authority.Judge</code> <code>Binding.Check</code></dd><dt>Pinned by</dt><dd><code>internal/<wbr/>pause/<wbr/>signedpause</code> <code>TestNoOneButAPermittedOperatorPausesOrLifts</code> <code>TestTheJudgeRefusesADocumentOfAnotherBinding</code> <code>TestACopyBetweenTwoPlanesOfOneProjectIsRefused</code></dd></dl></li>
+<li><p class="rt">Run record</p><dl><dt>What it takes</dt><dd>a <code>3.0</code> record in <code>records/</code> of <code>runs.dir</code></dd><dt>Tenant and project check</dt><dd>its tenant is the listener's and its project the plane's</dd><dt>Where</dt><dd><code>internal/<wbr/>runs/<wbr/>signedruns/<wbr/>judge.go</code> <code>Authority.Judge</code></dd><dt>Pinned by</dt><dd><code>internal/<wbr/>runs/<wbr/>signedruns</code> <code>TestBothJudgesTakeOnlyAnOperatorOfThePlanesProject</code></dd></dl></li>
+<li><p class="rt">Route</p><dl><dt>What it takes</dt><dd><code>reaction.route</code> of <code>v1alpha3</code>; <code>v1alpha2</code> is refused, naming <code>route sign</code></dd><dt>Tenant and project check</dt><dd>its tenant is the listener's, and its project, <code>plane_id</code> and file the plane's</dd><dt>Where</dt><dd><code>internal/<wbr/>gatewayconfig/<wbr/>reaction.go</code> <code>Config.CheckRoute</code> <code>internal/<wbr/>reaction/<wbr/>signed.go</code> <code>vouchedWithin</code></dd><dt>Pinned by</dt><dd><code>internal/<wbr/>gatewayconfig</code> <code>TestARouteIsOfTheListenersTenant</code> <code>TestARouteIsOfTheAuthoritysFormatAndThePlanesProject</code> <code>internal/<wbr/>reaction</code> <code>TestASignedRouteIsRefusedWithItsCause</code></dd></dl></li>
+<li><p class="rt">Stop list header</p><dl><dt>What it takes</dt><dd>the <code>3.0</code> header of <code>reaction.stops</code>; <code>2.0</code> is refused, naming <code>stops init --carry</code></dd><dt>Tenant and project check</dt><dd>its tenant and project are the route's, and its <code>plane_id</code> and file the plane's</dd><dt>Where</dt><dd><code>internal/<wbr/>reaction/<wbr/>header2.go</code> <code>judgeSignedHeader</code> <code>internal/<wbr/>reaction/<wbr/>signed.go</code> <code>vouchedWithin</code></dd><dt>Pinned by</dt><dd><code>internal/<wbr/>reaction</code> <code>TestASignedListIsRefusedAndNeverReadAsNoStops</code> <code>TestEachSignedKindIsBoundToItsPlane</code></dd></dl></li>
+<li><p class="rt">Stop and covered lines</p><dl><dt>What it takes</dt><dd>each line of that list</dd><dt>Tenant and project check</dt><dd>a stop's project, and a covered line's tenant and project, are the route's</dd><dt>Where</dt><dd><code>internal/<wbr/>reaction/<wbr/>permits.go</code> <code>Route.Permits</code> <code>internal/<wbr/>reaction/<wbr/>judge.go</code> <code>judging.coveredLine</code></dd><dt>Pinned by</dt><dd><code>internal/<wbr/>reaction</code> <code>TestASignedRoutePermitsOnlyAStopOfItsProjectAndScope</code> <code>TestASignedListIsRefusedAndNeverReadAsNoStops</code></dd></dl></li>
+<li><p class="rt">Lift</p><dl><dt>What it takes</dt><dd>a <code>v1alpha3</code> lift line</dd><dt>Tenant and project check</dt><dd>its tenant and project are the route's, and its <code>plane_id</code> and file the plane's</dd><dt>Where</dt><dd><code>internal/<wbr/>reaction/<wbr/>lift3.go</code> <code>verifySignedLiftLineV3</code></dd><dt>Pinned by</dt><dd><code>internal/<wbr/>reaction</code> <code>TestASignedListIsRefusedAndNeverReadAsNoStops</code> <code>TestEachSignedKindIsBoundToItsPlane</code></dd></dl></li>
+<li><p class="rt">Policy bundle and statement</p><dl><dt>What it takes</dt><dd><code>policy.bundle_file</code> and <code>policy.statement_file</code>, signed by the pinned policy and freshness keys</dd><dt>Tenant and project check</dt><dd>none: a bundle names no tenant or project; its id has to be <code>policy.bundle_id</code></dd><dt>Where</dt><dd><code>internal/<wbr/>policy/<wbr/>holder.go</code> <code>Holder.loadPinned</code></dd><dt>Pinned by</dt><dd><code>internal/<wbr/>policy</code> <code>TestInstallUnconfirmedHoldsToTheFloor</code></dd></dl></li>
+<li><p class="rt">Route under a route key</p><dl><dt>What it takes</dt><dd>outside <code>signed</code>, a <code>v1alpha1</code> route signed by <code>reaction.public_key</code>, and its lifts</dd><dt>Tenant and project check</dt><dd>tenant only: the route's tenant is the listener's, and a stop's the route's; such a route names no project</dd><dt>Where</dt><dd><code>internal/<wbr/>gatewayconfig/<wbr/>reaction.go</code> <code>Config.CheckRoute</code> <code>internal/<wbr/>reaction/<wbr/>permits.go</code> <code>Route.Permits</code></dd><dt>Pinned by</dt><dd><code>internal/<wbr/>gatewayconfig</code> <code>TestARouteIsOfTheListenersTenant</code> <code>internal/<wbr/>reaction</code> <code>TestJudgeHoldsEveryStopToTheRoute</code></dd></dl></li>
+<li><p class="rt">Directory claim</p><dl><dt>What it takes</dt><dd>outside <code>signed</code>, an answered <code>2.1</code> record in <code>approvals.dir</code></dd><dt>Tenant and project check</dt><dd>its <code>authority</code> is <code>directory</code>, its tenant the hold's <code>tenant_id</code> and its project the hold's; a <code>2.0</code> record names none and is unreadable</dd><dt>Where</dt><dd><code>internal/<wbr/>gateway/<wbr/>authority.go</code> <code>claimed</code> <code>cmd/<wbr/>guardana-gateway/<wbr/>authority.go</code> <code>claimAuthority.Answers</code></dd><dt>Pinned by</dt><dd><code>cmd/<wbr/>guardana-gateway</code> <code>TestADirectoryClaimOfAnotherHoldIsUnreadable</code> <code>internal/<wbr/>gateway</code> <code>TestAClaimOfAnotherHoldIsUnreadable</code></dd></dl></li>
+<li><p class="rt">Memory claim</p><dl><dt>What it takes</dt><dd>under <code>memory</code>, an answer the store holds</dd><dt>Tenant and project check</dt><dd>the held envelope's tenant and project are the hold's</dd><dt>Where</dt><dd><code>internal/<wbr/>gateway/<wbr/>approvals.go</code> <code>MemoryApprovals.Answers</code> <code>internal/<wbr/>gateway/<wbr/>authority.go</code> <code>claimed</code></dd><dt>Pinned by</dt><dd><code>internal/<wbr/>gateway</code> <code>TestAMemoryClaimOfAnotherHoldIsUnreadable</code></dd></dl></li>
+<li><p class="rt">Unsigned pause file</p><dl><dt>What it takes</dt><dd>outside <code>signed</code>, <code>pause.file</code> of version <code>5</code>; <code>1</code> and <code>2</code> are refused, naming <code>pause init --tenant --project</code></dd><dt>Tenant and project check</dt><dd>its tenant is <code>tenant_id</code> and its project the plane's</dd><dt>Where</dt><dd><code>internal/<wbr/>pause/<wbr/>snapshot.go</code> <code>Read</code> <code>internal/<wbr/>pause/<wbr/>document.go</code> <code>Parse</code></dd><dt>Pinned by</dt><dd><code>internal/<wbr/>pause</code> <code>TestAPauseFileOfAnotherTenantOrProjectIsUnknown</code> <code>TestAVersion1Or2FileIsRefusedNamingPauseInit</code> <code>internal/<wbr/>recovery</code> <code>TestARestoreCarriesAVersion2PauseFileAsThePlanes</code></dd></dl></li>
+</ul>
+<p>Under every authority a <code>listener.principal.tenant_id</code> that differs from
 <code>tenant_id</code> is refused at load, so an operator's grants for answers, pauses,
-runs and stops all name the plane's one tenant and its project; the level
-each asks for is unchanged.</p>
+runs and stops all name the plane's one tenant and its project; the level each
+asks for is unchanged.</p>
 <h2 id="the-enforcement-api">The enforcement API</h2>
 <p>How a tool outside MCP asks before it acts and reports what it did: the
 package <code>guardana.control.enforce.v1alpha1</code>, in

@@ -29,10 +29,11 @@ func TestAnOperatorsPauseBitesAndLifts(t *testing.T) {
 	}
 	path := filepath.Join(dir, "pause.json")
 	ctx := context.Background()
-	if err := pause.Init(ctx, path); err != nil {
+	plane := pause.Tenancy{Tenant: "acme", Project: "orders"}
+	if _, err := pause.Init(ctx, path, plane); err != nil {
 		t.Fatalf("Init: %v", err)
 	}
-	poller, err := pause.Open(pause.Options{Path: path, Interval: pauseEvery, Clock: time.Now})
+	poller, err := pause.Open(pause.Options{Path: path, Tenancy: plane, Interval: pauseEvery, Clock: time.Now})
 	if err != nil {
 		t.Fatalf("pause.Open: %v", err)
 	}

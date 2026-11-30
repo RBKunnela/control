@@ -24,8 +24,9 @@ journal directory may be neither the spool's nor the approvals directory, nor in
 either; `signed` needs, and every other authority refuses, `approvals.inbox_dir`, apart
 from those three, every `trust.*` and `operators.*` key, `plane_id`, the plane's own
 identifier, and with `pause.file`
-`pause.floor_dir`, which may not be, hold or sit in the pause file's directory; `signed` refuses
-a `listener.principal.tenant_id` other than `tenant_id`, since such a plane serves one tenant; and `APPROVE` needs
+`pause.floor_dir`, which may not be, hold or sit in the pause file's directory; `memory`,
+`directory` and `signed` refuse a `listener.principal.tenant_id` other than `tenant_id`, since a plane serves one
+tenant; and `APPROVE` needs
 `directory` or `signed`, since nothing outside the process answers a request held in
 memory. An entry of `overrides` or `tools` is refused when no call to its tool could carry
 an envelope the contract takes: `resource_type` is an identifier of at most 1024 bytes,
@@ -36,7 +37,9 @@ an override its upstream's `environment` too, and in an override `TRANSACT` and 
 need the upstream's `tenant_id`; a tool's `name` and `provider`, an upstream's `name`,
 which is every call's `action.provider`, `project_id`, `plane_id`, the `listener.principal.*` and
 `listener.agent.*` keys, and the plane's and each upstream's
-`tenant_id` and `environment` are identifiers of at most 1024 bytes too. An identifier is held to the contract's rule
+`tenant_id` and `environment` are identifiers of at most 1024 bytes too, and with
+`pause.file` set the plane's `tenant_id` and `project_id` of at most 256, what a pause
+file can name. An identifier is held to the contract's rule
 ([contracts](../contracts.md#decoding-and-validation)): invalid UTF-8 is refused, and so
 are White_Space at either end and, anywhere, a space other than U+0020, a code point in
 Cc, Cf, Zl or Zp, or a Default_Ignorable_Code_Point. An `enforce_api` listener serves the enforcement API on the Unix

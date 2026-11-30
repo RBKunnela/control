@@ -69,7 +69,8 @@ func TestASignedPauseFileIsNeverWrittenByThePage(t *testing.T) {
 	}
 	var st stateReply
 	decode(t, s.do(t, s.readState()), &st)
-	if st.Pause == nil || st.Pause.State != "paused" || len(st.Pause.Entries) != 1 {
+	const t1A = "For plane plane-a tenant t1 project A; another plane, or a plane of another tenant or project, reads this file as unknown."
+	if st.Pause == nil || st.Pause.State != "paused" || st.Pause.Tenancy != t1A || len(st.Pause.Entries) != 1 {
 		t.Errorf("the page shows %+v", st.Pause)
 	}
 }

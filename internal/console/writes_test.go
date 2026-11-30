@@ -14,6 +14,10 @@ import (
 	"github.com/guardana/control/internal/pause"
 )
 
+// acmeOrders is what the page says of the tenancy of the file newPauseFile
+// makes.
+const acmeOrders = "For tenant acme project orders; a plane of another tenant or project, or under signed, reads this file as unknown."
+
 func newPauseFile(t *testing.T) string {
 	t.Helper()
 	dir := filepath.Join(t.TempDir(), "pause")
@@ -21,7 +25,7 @@ func newPauseFile(t *testing.T) string {
 		t.Fatal(err)
 	}
 	file := filepath.Join(dir, "pause.json")
-	if err := pause.Init(context.Background(), file); err != nil {
+	if _, err := pause.Init(context.Background(), file, pause.Tenancy{Tenant: "acme", Project: "orders"}); err != nil {
 		t.Fatal(err)
 	}
 	return file
@@ -65,7 +69,7 @@ func showsThePause(t *testing.T, s *site, id string) {
 	t.Helper()
 	var st stateReply
 	decode(t, s.do(t, s.readState()), &st)
-	if st.Pause == nil || st.Pause.State != "paused" || st.Pause.Status != "Paused:" || len(st.Pause.Entries) != 1 ||
+	if st.Pause == nil || st.Pause.State != "paused" || st.Pause.Status != "Paused:" || st.Pause.Tenancy != acmeOrders || len(st.Pause.Entries) != 1 ||
 		st.Pause.Entries[0].ID != id || st.Pause.Entries[0].Covers != "tool refund of payments" {
 		t.Fatalf("the page shows %+v", st.Pause)
 	}
@@ -83,7 +87,8 @@ func liftsThePause(t *testing.T, s *site, file, id string) {
 	}
 	var st stateReply
 	decode(t, s.do(t, s.readState()), &st)
-	if st.Pause == nil || st.Pause.State != "clear" || st.Pause.Status != "Clear: this file pauses nothing." || len(st.Pause.Entries) != 0 {
+	if st.Pause == nil || st.Pause.State != "clear" || st.Pause.Status != "Clear: this file pauses nothing." || st.Pause.Tenancy != acmeOrders ||
+		len(st.Pause.Entries) != 0 {
 		t.Errorf("after the lift the page shows %+v", st.Pause)
 	}
 }
@@ -145,7 +150,7 @@ func TestAnUnreadablePauseFileSaysItBlocksEveryCall(t *testing.T) {
 	var st stateReply
 	decode(t, s.do(t, s.readState()), &st)
 	if st.Pause == nil || st.Pause.State != "unreadable" || !strings.HasSuffix(st.Pause.Error, "; a plane reading this file blocks every call") ||
-		!strings.Contains(st.Pause.Error, pause.ErrFileMode.Error()) {
+		!strings.Contains(st.Pause.Error, pause.ErrFileMode.Error()) || st.Pause.Tenancy != "" {
 		t.Errorf("the page shows %+v", st.Pause)
 	}
 }

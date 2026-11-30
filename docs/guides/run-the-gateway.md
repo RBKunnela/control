@@ -224,7 +224,7 @@ Before setting `pause.file` and restarting, as the plane's user:
 
 ```
 mkdir -m 700 /srv/pause
-guardana-control pause init /srv/pause/pause.json
+guardana-control pause init --tenant acme --project orders /srv/pause/pause.json
 guardana-control pause add --action tool --provider orders --name refund /srv/pause/pause.json
 ```
 
