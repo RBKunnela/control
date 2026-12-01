@@ -19,14 +19,17 @@ verify one.
   `collect` refuses that record and every later append until it opens the
   log again.
 - The filesystem server the guide's MCP client check installs takes `glob`
-  14.0.6, which fixes GHSA-qxr8-q827-836c, and `cross-spawn` 7.1.2, which
-  fixes GHSA-ghv9-86vm-4v8m. `glob` is raised from 14.0.2 through the
-  example's existing `overrides` entry: the server, at the version its
-  fingerprints were taken from, asks for an older major of `glob`.
-  `cross-spawn` moves in the lockfile alone, within the range the server's
-  MCP SDK already asks for. The server's search and tree tools ran with the
-  new versions and answered as before. Nothing this project ships uses
-  either package.
+  14.0.6, which fixes GHSA-qxr8-q827-836c; `cross-spawn` 7.1.2, which fixes
+  GHSA-ghv9-86vm-4v8m; and `minimatch` 11.0.8, which fixes
+  GHSA-cf2h-pxjq-68xw and GHSA-c859-jr93-m5j4. The example's existing
+  `overrides` entry raises `glob` from 14.0.2 and `minimatch` from 11.0.1:
+  the server, at the version its fingerprints were taken from, asks for
+  older majors of both. `cross-spawn` moves in the lockfile alone, within
+  the range the server's MCP SDK already asks for.
+  `@isaacs/nonrecursive-glob-match` moves in the lockfile from 1.0.3 to
+  1.1.0, the version `minimatch` 11.0.8 asks for. The server's search and
+  tree tools ran with the new versions and answered as before. Nothing this
+  project ships uses any of these packages.
 
 ### Changed
 

@@ -148,14 +148,17 @@ A segment file writable by another account fails the log on such a resend.
 <code>collect</code> refuses that record and every later append until it opens the
 log again.</li>
 <li>The filesystem server the guide's MCP client check installs takes <code>glob</code>
-14.0.6, which fixes GHSA-qxr8-q827-836c, and <code>cross-spawn</code> 7.1.2, which
-fixes GHSA-ghv9-86vm-4v8m. <code>glob</code> is raised from 14.0.2 through the
-example's existing <code>overrides</code> entry: the server, at the version its
-fingerprints were taken from, asks for an older major of <code>glob</code>.
-<code>cross-spawn</code> moves in the lockfile alone, within the range the server's
-MCP SDK already asks for. The server's search and tree tools ran with the
-new versions and answered as before. Nothing this project ships uses
-either package.</li>
+14.0.6, which fixes GHSA-qxr8-q827-836c; <code>cross-spawn</code> 7.1.2, which fixes
+GHSA-ghv9-86vm-4v8m; and <code>minimatch</code> 11.0.8, which fixes
+GHSA-cf2h-pxjq-68xw and GHSA-c859-jr93-m5j4. The example's existing
+<code>overrides</code> entry raises <code>glob</code> from 14.0.2 and <code>minimatch</code> from 11.0.1:
+the server, at the version its fingerprints were taken from, asks for
+older majors of both. <code>cross-spawn</code> moves in the lockfile alone, within
+the range the server's MCP SDK already asks for.
+<code>@isaacs/nonrecursive-glob-match</code> moves in the lockfile from 1.0.3 to
+1.1.0, the version <code>minimatch</code> 11.0.8 asks for. The server's search and
+tree tools ran with the new versions and answered as before. Nothing this
+project ships uses any of these packages.</li>
 </ul>
 <h3 id="changed">Changed</h3>
 <ul>
