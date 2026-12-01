@@ -147,6 +147,15 @@ directory, applying the same file type, owner and mode checks as on write.
 A segment file writable by another account fails the log on such a resend.
 <code>collect</code> refuses that record and every later append until it opens the
 log again.</li>
+<li>The filesystem server the guide's MCP client check installs takes <code>glob</code>
+14.0.6, which fixes GHSA-qxr8-q827-836c, and <code>cross-spawn</code> 7.1.2, which
+fixes GHSA-ghv9-86vm-4v8m. <code>glob</code> is raised from 14.0.2 through the
+example's existing <code>overrides</code> entry: the server, at the version its
+fingerprints were taken from, asks for an older major of <code>glob</code>.
+<code>cross-spawn</code> moves in the lockfile alone, within the range the server's
+MCP SDK already asks for. The server's search and tree tools ran with the
+new versions and answered as before. Nothing this project ships uses
+either package.</li>
 </ul>
 <h3 id="changed">Changed</h3>
 <ul>

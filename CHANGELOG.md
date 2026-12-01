@@ -18,6 +18,15 @@ verify one.
   A segment file writable by another account fails the log on such a resend.
   `collect` refuses that record and every later append until it opens the
   log again.
+- The filesystem server the guide's MCP client check installs takes `glob`
+  14.0.6, which fixes GHSA-qxr8-q827-836c, and `cross-spawn` 7.1.2, which
+  fixes GHSA-ghv9-86vm-4v8m. `glob` is raised from 14.0.2 through the
+  example's existing `overrides` entry: the server, at the version its
+  fingerprints were taken from, asks for an older major of `glob`.
+  `cross-spawn` moves in the lockfile alone, within the range the server's
+  MCP SDK already asks for. The server's search and tree tools ran with the
+  new versions and answered as before. Nothing this project ships uses
+  either package.
 
 ### Changed
 
