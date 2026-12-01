@@ -30,16 +30,15 @@ func devEach(ctx context.Context, in devInputs, o devOptions, stdout, stderr io.
 	if loaded == nil {
 		return exitCouldNotRun
 	}
-	if o.state != "" {
-		if err := os.Mkdir(o.state, 0o700); err != nil {
-			return couldNotRun(stderr, fmt.Errorf("--state: %w", err))
-		}
+	state, err := makeScenarioState(o.state)
+	if err != nil {
+		return couldNotRun(stderr, err)
 	}
 	differed, stopped := false, false
 	for i, s := range loaded {
 		dir := ""
-		if o.state != "" {
-			dir = filepath.Join(o.state, fmt.Sprintf("%d-%s", i+1, s.ID))
+		if state != "" {
+			dir = filepath.Join(state, fmt.Sprintf("%d-%s", i+1, s.ID))
 		}
 		switch devScenario(ctx, in, dir, s, stdout, stderr) {
 		case exitDiffered:
@@ -55,6 +54,20 @@ func devEach(ctx context.Context, in devInputs, o devOptions, stdout, stderr io.
 		return exitCouldNotRun
 	}
 	return exitOK
+}
+
+// makeScenarioState creates the --state that holds a directory per
+// scenario, which must not exist, and returns its one name; with no --state
+// it makes nothing and returns "".
+func makeScenarioState(dir string) (string, error) {
+	state, err := stateDir(dir)
+	if err != nil || state == "" {
+		return state, err
+	}
+	if err := os.Mkdir(state, 0o700); err != nil {
+		return "", fmt.Errorf("--state: %w", err)
+	}
+	return state, nil
 }
 
 // devScenario runs one scenario on a plane of its own under dir.

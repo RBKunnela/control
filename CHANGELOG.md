@@ -242,6 +242,13 @@ verify one.
 
 ### Fixed
 
+- `guardana-gateway dev --state <dir>` (including scenarios) and
+  `guardana-gateway attempts --state <dir>` resolve a relative `--state` against
+  the working directory as named by the shell, using the same absolute path to
+  check that the directory is absent and to create it. Before, after `cd` into a
+  link, `../st` could make the plane fill an existing directory the command
+  should have refused, leaving an empty directory beside the link's target.
+
 - With `pause.file` set, a `tenant_id` or `project_id` over 256 bytes is
   refused at load under every authority:
   `tenant_id: <n> bytes, past the 256 the pause file at pause.file can name`

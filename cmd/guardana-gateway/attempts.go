@@ -206,16 +206,22 @@ func (set *attemptSet) inputs(p attempts.Plane) devInputs {
 // makeAttemptState makes the directory every run's state goes under: dir,
 // which must not exist, or a new temporary one.
 func makeAttemptState(dir string) (string, error) {
-	var err error
+	dir, err := stateDir(dir)
+	if err != nil {
+		return "", err
+	}
 	if dir == "" {
 		dir, err = os.MkdirTemp("", brand.Gateway+"-attempts-")
+		if err == nil {
+			dir, err = filepath.Abs(dir)
+		}
 	} else {
 		err = os.Mkdir(dir, 0o700)
 	}
 	if err != nil {
 		return "", fmt.Errorf("--state: %w", err)
 	}
-	return filepath.Abs(dir)
+	return dir, nil
 }
 
 // printSummary prints what the summary line counts, one line each.

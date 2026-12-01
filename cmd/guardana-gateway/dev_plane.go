@@ -56,19 +56,20 @@ func (s devState) path(name string) string { return filepath.Join(s.dir, name) }
 // system's temporary directory when dir is empty, with the directories the
 // plane locks inside it, each mode 0700.
 func makeState(dir string) (devState, error) {
-	var err error
+	dir, err := stateDir(dir)
+	if err != nil {
+		return devState{}, err
+	}
 	if dir == "" {
 		dir, err = os.MkdirTemp("", brand.Gateway+"-dev-")
+		if err == nil {
+			dir, err = filepath.Abs(dir)
+		}
 	} else {
 		err = os.Mkdir(dir, 0o700)
 	}
 	if err != nil {
 		return devState{}, fmt.Errorf("--state: %w", err)
-	}
-	// Every path dev prints or hands to the approver is absolute, so none
-	// can be read as a flag or against another working directory.
-	if dir, err = filepath.Abs(dir); err != nil {
-		return devState{}, err
 	}
 	st := devState{dir: dir}
 	for _, sub := range []string{stateApprovals, stateHolds, stateSpool} {
@@ -82,13 +83,29 @@ func makeState(dir string) (devState, error) {
 // refuseState refuses a --state that exists. makeState refuses it too; this
 // runs before anything is created or bound.
 func refuseState(dir string) error {
-	if dir == "" {
-		return nil
+	abs, err := stateDir(dir)
+	if err != nil || abs == "" {
+		return err
 	}
-	if _, err := os.Lstat(dir); !errors.Is(err, os.ErrNotExist) {
+	if _, err := os.Lstat(abs); !errors.Is(err, os.ErrNotExist) {
 		return fmt.Errorf("--state %s: it exists, and dev lays out a new directory", dir)
 	}
 	return nil
+}
+
+// stateDir is the one name of a --state, empty when none is given: every
+// path dev prints or hands to the approver is absolute, so none can be read
+// as a flag, and it is the directory the text names, which the kernel's path
+// misses when a link in the working directory comes before a "..".
+func stateDir(dir string) (string, error) {
+	if dir == "" {
+		return "", nil
+	}
+	abs, err := filepath.Abs(dir)
+	if err != nil {
+		return "", fmt.Errorf("--state: %w", err)
+	}
+	return abs, nil
 }
 
 // devPlane is one plane dev laid out and serves in its own process: the
