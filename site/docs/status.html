@@ -84,6 +84,7 @@
 <li><a href="/docs/reference/dev">Dev mode</a></li>
 <li><a href="/docs/reference/egress-access-log">Egress access log</a></li>
 <li><a href="/docs/reference/failure-modes">Failure modes</a></li>
+<li><a href="/docs/reference/findings">Findings</a></li>
 <li><a href="/docs/reference/mcp-coverage">MCP enforcement coverage</a></li>
 <li><a href="/docs/reference/metrics">Metrics</a></li>
 <li><a href="/docs/reference/obligations">Obligations</a></li>
@@ -1197,7 +1198,8 @@ them.</p>
 <li><code>internal/observe/</code> (the version table, the table of source kinds and their
 neutral checks, the observation and connection ids and the line codec)</li>
 <li><code>internal/ingest/</code> (the one descriptor reader and the importer of each kind)</li>
-<li><code>internal/observelog/</code> (the log under one writer's lock and its export)</li>
+<li><code>internal/observelog/</code> (the log of segments under one writer's locks, and its
+export)</li>
 <li><code>internal/ingest/otelgenai/</code> (OTLP/JSON trace lines under the GenAI
 conventions 1.41.0)</li>
 <li><code>internal/ingest/egresslog/</code> (an egress proxy's JSON access log under the
@@ -1212,6 +1214,7 @@ fixtures)</li>
 <li><a href="/docs/adr/0040-observations-a-record-a-log-and-one-importer">ADR-0040</a></li>
 <li><a href="/docs/adr/0058-a-copy-an-import-never-read-is-doubt-for-the-runs-it-claimed">ADR-0058</a></li>
 <li><a href="/docs/adr/0069-an-egress-proxys-access-log-is-an-independent-sensor-on-a-kind-neutral-descriptor">ADR-0069</a></li>
+<li><a href="/docs/adr/0092-the-observation-and-finding-logs-are-segment-logs-of-one-project">ADR-0092</a></li>
 </ul>
 <p>The record is <code>guardana.control.observe.v1alpha1</code>, version <code>0.1</code>, <code>0.2</code> for an
 import report naming the runs its refused copies claimed, or <code>0.3</code> for a
@@ -1221,13 +1224,16 @@ egress source may declare <code>TRUST_INDEPENDENT</code> on an unsigned descript
 operator's word that the agent cannot write the log; no connection names a run,
 and <code>supervise</code> refuses such a source; <code>buf breaking</code> ignores that package and
 <code>scripts/proto-breaking-probe.sh</code> shows v1 still compared.</p>
+<p><code>observe import --log &lt;dir&gt;</code> writes a log of segments bound to the descriptor's
+tenant and project (another is refused, exit <code>2</code>), which <code>guardana-gateway prune --through &lt;n&gt; &lt;dir&gt;</code> prunes while no import holds it
+(<a href="/docs/adr/0092-the-observation-and-finding-logs-are-segment-logs-of-one-project">ADR-0092</a>).</p>
 <p>No content is kept and a capture setting is refused; the plane never reads an
 observation; <code>guardana-control coverage</code> joins one to a plane event by trace and
 span id against a whole evidence export (<a href="#coverage-map">row below</a>).</p>
 <h3 id="coverage-map">coverage-map</h3>
 <p><code>internal/coverage/</code> (the inventory, the evidence export reader, one state per
 declared path, the join), <code>coverage</code> in <code>cmd/guardana-control/</code>,
-<code>observelog.ReadFile</code>, <a href="/docs/reference/coverage">reference/coverage.md</a>,
+<code>observelog.ReadDir</code>, <a href="/docs/reference/coverage">reference/coverage.md</a>,
 <a href="/docs/adr/0041-coverage-per-declared-path">ADR-0041</a>,
 <a href="/docs/adr/0044-coverage-judges-each-plane-and-joins-only-a-whole-export">ADR-0044</a>.
 It reads files and contacts no plane: a configuration is not proof a plane runs
@@ -1289,13 +1295,14 @@ judging a root and its tree or <code>separate</code> one run; what belongs to th
 one table of the rules, six under <code>0.1</code> and eleven under <code>0.2</code>, which adds
 <code>RESOURCE_OUTSIDE_RUN</code>, <code>DENIED_ACTION_RETRIED_ARGUMENTS</code>, <code>_RESOURCE</code> and
 <code>_AROUND</code>, and <code>EXCEPTION_TAKEN</code>; the verdict, the finding id)</li>
-<li><code>internal/findinglog/</code> (the log, and its export with a cursor)</li>
+<li><code>internal/findinglog/</code> (the log of segments, and its export with a cursor)</li>
 <li><code>internal/notify/</code>, <code>supervise</code>, <code>notify</code>, <code>findings export</code>, <code>procedure lint</code>
 and <code>procedure test</code> in <code>cmd/guardana-control/</code></li>
 <li><code>testdata/procedure/</code>, the contract <code>guardana.control.finding.v1alpha1</code></li>
 <li><code>examples/refund-supervision/</code></li>
 <li><code>internal/runview/</code> (one run as a static page, <code>supervise --view</code>)</li>
 <li><a href="/docs/reference/supervision">reference/supervision.md</a></li>
+<li><a href="/docs/reference/findings">reference/findings.md</a></li>
 <li><a href="/docs/reference/run-view">reference/run-view.md</a></li>
 <li><a href="/docs/guides/test-a-procedure">guides/test-a-procedure.md</a></li>
 <li><a href="/docs/guides/supervise-and-stop-a-run">guides/supervise-and-stop-a-run.md</a></li>
@@ -1304,6 +1311,7 @@ and <code>procedure test</code> in <code>cmd/guardana-control/</code></li>
 <li><a href="/docs/adr/0048-one-run-drawn-as-a-page-and-findings-exported-with-a-cursor">ADR-0048</a></li>
 <li><a href="/docs/adr/0058-a-copy-an-import-never-read-is-doubt-for-the-runs-it-claimed">ADR-0058</a></li>
 <li><a href="/docs/adr/0088-a-verdict-that-compares-two-events-times-is-at-most-suspected">ADR-0088</a></li>
+<li><a href="/docs/adr/0092-the-observation-and-finding-logs-are-segment-logs-of-one-project">ADR-0092</a></li>
 </ul>
 <p>It reads exports and logs when an operator runs it; nothing in a plane reads a
 finding, and <code>react</code> turns a confirmed one into a stop of the run it names, a
@@ -1314,6 +1322,10 @@ two events' times no event ties to one plane
 names each source not read, never heard or silent. <code>notify</code> gives its program
 only <code>PATH</code>, <code>HOME</code>, <code>LANG</code>, <code>LC_ALL</code>, <code>TMPDIR</code>, <code>USER</code> and each variable
 <code>--env</code> names.</p>
+<p><code>supervise --findings &lt;dir&gt;</code> writes a log of segments bound to the supervised
+run's tenant and project (another is refused, exit <code>2</code>), which <code>guardana-gateway prune --through &lt;n&gt; &lt;dir&gt;</code> prunes while <code>supervise</code> does not hold it; a rerun
+writes a finding of a pruned segment again as new
+(<a href="/docs/adr/0092-the-observation-and-finding-logs-are-segment-logs-of-one-project">ADR-0092</a>).</p>
 <h3 id="run-stop">run-stop</h3>
 <ul>
 <li><code>internal/reaction/</code> (the route, the three rules a route may name and the
@@ -1765,6 +1777,7 @@ never withheld from the open build, whatever its status above.</p>
 <li><a href="/docs/reference/dev">Dev mode</a></li>
 <li><a href="/docs/reference/egress-access-log">Egress access log</a></li>
 <li><a href="/docs/reference/failure-modes">Failure modes</a></li>
+<li><a href="/docs/reference/findings">Findings</a></li>
 <li><a href="/docs/reference/mcp-coverage">MCP enforcement coverage</a></li>
 <li><a href="/docs/reference/metrics">Metrics</a></li>
 <li><a href="/docs/reference/obligations">Obligations</a></li>

@@ -121,9 +121,13 @@ func trail(path string, stdout, stderr io.Writer) int {
 	if err != nil {
 		return fail(stderr, "trail", err)
 	}
+	read := path
+	if rep.Log {
+		read = logName(path)
+	}
 	if len(rep.Trails) == 0 {
 		return fail(stderr, "trail", fmt.Errorf("%s holds no trail: %d line(s), %d byte(s) after the last newline",
-			strconv.Quote(path), rep.Lines, rep.Unread))
+			strconv.Quote(read), rep.Lines, rep.Unread))
 	}
 	counts := map[trailfile.Verdict]int{}
 	var b strings.Builder
@@ -149,7 +153,7 @@ func trail(path string, stdout, stderr io.Writer) int {
 	}
 	if rep.Unread > 0 && !rep.Held {
 		return fail(stderr, "trail", fmt.Errorf("%s ends in %d byte(s) after its last newline and no collector holds it: "+
-			"no append is under way, so the file is damaged", strconv.Quote(path), rep.Unread))
+			"no append is under way, so the file is damaged", strconv.Quote(read), rep.Unread))
 	}
 	if counts[trailfile.Failed]+counts[trailfile.Indeterminate] > 0 {
 		return exitFail

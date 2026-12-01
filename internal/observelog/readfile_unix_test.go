@@ -56,7 +56,7 @@ func TestReadFileReturnsWhatTheWriterWroteWhileItHoldsTheLog(t *testing.T) {
 	first, second := report("2026-10-04T10:05:00Z"), report("2026-10-04T10:06:00Z")
 	write(t, l, first, a, b)
 	write(t, l, second, a)
-	path := filepath.Join(dir, FileName)
+	path := livePath(dir)
 	before := contents(t, path)
 
 	got, err := ReadFile(path)
@@ -75,8 +75,8 @@ func TestReadFileReturnsWhatTheWriterWroteWhileItHoldsTheLog(t *testing.T) {
 
 func TestReadFileOfALogWithNoWriteIsNoRecords(t *testing.T) {
 	dir := logDir(t)
-	mustDo(t, openLogAndClose(dir))
-	got, err := ReadFile(filepath.Join(dir, FileName))
+	rawLive(t, dir, "")
+	got, err := ReadFile(livePath(dir))
 	if err != nil || len(got) != 0 {
 		t.Errorf("ReadFile = %v, %v; want no records and no error", got, err)
 	}
@@ -92,7 +92,7 @@ func TestReadFileLeavesOutATornLastLine(t *testing.T) {
 	for _, tail := range []string{`{"observation":{"schemaVersion":"0.1"`, `{"`, whole} {
 		dir := logDir(t)
 		write(t, openLog(t, dir), first, a)
-		path := filepath.Join(dir, FileName)
+		path := livePath(dir)
 		appendTo(t, path, tail)
 		got, err := ReadFile(path)
 		if err != nil {
@@ -107,7 +107,7 @@ func TestReadFileLeavesOutATornLastLine(t *testing.T) {
 func TestReadFileRefusesATailNoWriterLeaves(t *testing.T) {
 	dir := logDir(t)
 	write(t, openLog(t, dir), report("2026-10-04T10:05:00Z"))
-	path := filepath.Join(dir, FileName)
+	path := livePath(dir)
 	appendTo(t, path, "garbage")
 	if got, err := ReadFile(path); !errors.Is(err, ErrDamaged) || got != nil {
 		t.Errorf("ReadFile = %v, %v; want ErrDamaged", got, err)
@@ -123,7 +123,7 @@ func TestReadFileLeavesOutAWriteItsReportHasNotClosed(t *testing.T) {
 
 	dir := logDir(t)
 	write(t, openLog(t, dir), first, a)
-	path := filepath.Join(dir, FileName)
+	path := livePath(dir)
 	appendTo(t, path, line(t, observationRecord(b)))
 	got, err := ReadFile(path)
 	if err != nil {
@@ -153,7 +153,7 @@ func TestReadFileNamesADamagedLineByItsOffsetAndNeverItsBytes(t *testing.T) {
 		l := openLog(t, dir)
 		write(t, l, report("2026-10-04T10:05:00Z"), observation(spanA, "read_file", "2026-10-04T10:05:00Z"))
 		mustDo(t, l.Close())
-		path := filepath.Join(dir, FileName)
+		path := livePath(dir)
 		offset := len(contents(t, path))
 		appendTo(t, path, c.damage+c.after)
 
@@ -214,7 +214,7 @@ func TestReadFileRefusesALogFileTheGroupOrOthersMayReach(t *testing.T) {
 	for _, mode := range []fs.FileMode{0o640, 0o620, 0o610, 0o604, 0o602, 0o601} {
 		dir := logDir(t)
 		write(t, openLog(t, dir), report("2026-10-04T10:05:00Z"))
-		path := filepath.Join(dir, FileName)
+		path := livePath(dir)
 		mustDo(t, os.Chmod(path, mode))
 		if got, err := ReadFile(path); !errors.Is(err, ErrFileMode) || got != nil {
 			t.Errorf("mode %04o: ReadFile = %v, %v; want ErrFileMode", mode, got, err)
@@ -226,7 +226,7 @@ func TestReadFileRefusesALogFileOfAnotherAccount(t *testing.T) {
 	dir := logDir(t)
 	write(t, openLog(t, dir), report("2026-10-04T10:05:00Z"))
 	wantOwner(t, func(fs.FileInfo) int { return os.Geteuid() + 1 })
-	if got, err := ReadFile(filepath.Join(dir, FileName)); !errors.Is(err, ErrOwner) || got != nil {
+	if got, err := ReadFile(livePath(dir)); !errors.Is(err, ErrOwner) || got != nil {
 		t.Errorf("ReadFile = %v, %v; want ErrOwner", got, err)
 	}
 }
@@ -234,8 +234,8 @@ func TestReadFileRefusesALogFileOfAnotherAccount(t *testing.T) {
 func TestReadFileRefusesALogFileWithASecondName(t *testing.T) {
 	dir := logDir(t)
 	write(t, openLog(t, dir), report("2026-10-04T10:05:00Z"))
-	mustDo(t, os.Link(filepath.Join(dir, FileName), filepath.Join(dir, "second")))
-	if got, err := ReadFile(filepath.Join(dir, FileName)); !errors.Is(err, ErrLinks) || got != nil {
+	mustDo(t, os.Link(livePath(dir), filepath.Join(dir, "second")))
+	if got, err := ReadFile(livePath(dir)); !errors.Is(err, ErrLinks) || got != nil {
 		t.Errorf("ReadFile = %v, %v; want ErrLinks", got, err)
 	}
 }
@@ -262,7 +262,7 @@ func TestReadFileRefusesALogLargerThanTheWriterOpens(t *testing.T) {
 // one it cannot read by this error, and the read creates nothing.
 func TestReadFileOfNoFileIsNotExist(t *testing.T) {
 	dir := logDir(t)
-	path := filepath.Join(dir, FileName)
+	path := livePath(dir)
 	if got, err := ReadFile(path); !errors.Is(err, fs.ErrNotExist) || got != nil {
 		t.Errorf("ReadFile = %v, %v; want fs.ErrNotExist", got, err)
 	}

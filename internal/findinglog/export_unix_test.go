@@ -13,7 +13,6 @@ import (
 	"syscall"
 	"testing"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
 	"github.com/guardana/control/internal/brand"
 )
 
@@ -96,14 +95,18 @@ func findingIDs(t *testing.T, records []exportRecord) []string {
 	return ids
 }
 
-// twoWrites is a log of this package with two writes, idA's and idB's.
+// twoWrites is a single-file log with two writes, idA's and idB's.
 func twoWrites(t *testing.T) string {
 	t.Helper()
+	dir, _ := singleWithTail(t, line(t, findingRecord(finding(idB, suspected, "outside")))+line(t, writtenReport(1)))
+	return dir
+}
+
+// otherLog is a single-file log of another log id with idB's write.
+func otherLog(t *testing.T) string {
+	t.Helper()
 	dir := logDir(t)
-	l := openLog(t, dir)
-	write(t, l, finding(idA, confirmed, "repeated_denial"))
-	write(t, l, finding(idB, suspected, "outside"))
-	mustDo(t, l.Close())
+	singleFile(t, dir, headerWith(t, "log-"+strings.Repeat("ab", 16))+line(t, findingRecord(finding(idB, suspected, "outside")))+line(t, writtenReport(1)))
 	return dir
 }
 
@@ -119,8 +122,9 @@ func lineEnds(t *testing.T, dir string) []int64 {
 	return ends
 }
 
-// TestAnExportStartsAfterTheHeader: the log's header is no record, the first
-// export starts at the line after it, and the trailer names the identity.
+// TestAnExportStartsAfterTheHeader: a single-file log's header is no record,
+// the first export starts at the line after it, at version 0.2, and the
+// trailer names the identity.
 func TestAnExportStartsAfterTheHeader(t *testing.T) {
 	dir := twoWrites(t)
 	ends := lineEnds(t, dir)
@@ -129,7 +133,7 @@ func TestAnExportStartsAfterTheHeader(t *testing.T) {
 		t.Fatalf("first export: %s", got)
 	}
 	h, tr := first[0], trailerOf(t, first)
-	if h.Format != brand.OTelNamespace+".findings-export" || h.Version != "0.1" || tr.Identity != "log_id" {
+	if h.Format != brand.OTelNamespace+".findings-export" || h.Version != "0.2" || tr.Identity != "log_id" {
 		t.Errorf("header %+v, trailer identity %q", h, tr.Identity)
 	}
 	if first[1].Offset != ends[0] || first[2].Cursor != tr.NextCursor || tr.EndReached {
@@ -203,13 +207,9 @@ func holdLock(t *testing.T, dir string) {
 // are the trailer's tail, and a gap only when no writer holds the log.
 func TestAWriteNoReportClosesIsNotExported(t *testing.T) {
 	for _, held := range []bool{false, true} {
-		dir := logDir(t)
-		l := openLog(t, dir)
-		write(t, l, finding(idA, confirmed, "repeated_denial"))
-		mustDo(t, l.Close())
-		whole := int64(len(contents(t, filepath.Join(dir, FileName))))
 		open := line(t, findingRecord(finding(idB, suspected, "outside"))) + line(t, writtenReport(1))[:40]
-		appendTo(t, filepath.Join(dir, FileName), open)
+		dir, n := singleWithTail(t, open)
+		whole := int64(n)
 		if held {
 			holdLock(t, dir)
 		}
@@ -258,13 +258,6 @@ func copyLog(t *testing.T, dir, header string) string {
 	return other
 }
 
-func headerWith(t *testing.T, id string) string {
-	t.Helper()
-	return line(t, &findingv1alpha1.Record{Record: &findingv1alpha1.Record_LogHeader{LogHeader: &findingv1alpha1.LogHeader{
-		SchemaVersion: SchemaVersion02, LogId: id,
-	}}})
-}
-
 // TestACursorOfAnotherLogOrOffALineIsRefused: a cursor holds in its own log
 // and in a copy with the same log id, and is refused in another log, in a
 // copy with another log id, and off the end of a line.
@@ -279,7 +272,7 @@ func TestACursorOfAnotherLogOrOffALineIsRefused(t *testing.T) {
 		dir, cursor string
 		want        error
 	}{
-		"another log":             {twoWrites(t), cursor, ErrCursorOtherLog},
+		"another log":             {otherLog(t), cursor, ErrCursorOtherLog},
 		"a copy, another log id":  {copyLog(t, dir, headerWith(t, "log-"+strings.Repeat("0", 32))), cursor, ErrCursorOtherLog},
 		"one byte into the line":  {dir, strings.Replace(cursor, ":"+offset+":", ":"+strconv.FormatInt(n+1, 10)+":", 1), ErrCursorOffLine},
 		"one byte before its end": {dir, strings.Replace(cursor, ":"+offset+":", ":"+strconv.FormatInt(n-1, 10)+":", 1), ErrCursorOffLine},
@@ -328,15 +321,13 @@ func TestTheExportJudgesTheLogAsTheReaderDoes(t *testing.T) {
 			t.Errorf("%s: ExportFile = %v with %d bytes written, want %v and nothing", name, err, out.Len(), c.want)
 		}
 	}
-	dir := logDir(t)
-	l := openLog(t, dir)
-	write(t, l, finding(idA, confirmed, "repeated_denial"))
+	dir, _ := singleWithTail(t, "")
+	holdLock(t, dir)
 	before := contents(t, filepath.Join(dir, FileName))
 	if tr := trailerOf(t, exportLog(t, dir, exportQuery("", 10))); tr.WriterHeld || tr.TailBytes != 0 {
 		t.Errorf("a held log with nothing open: trailer %+v", tr)
 	}
-	write(t, l, finding(idB, suspected, "outside"))
-	if got := contents(t, filepath.Join(dir, FileName)); !bytes.HasPrefix(got, before) {
+	if got := contents(t, filepath.Join(dir, FileName)); !bytes.Equal(got, before) {
 		t.Error("the export changed the log")
 	}
 }

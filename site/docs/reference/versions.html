@@ -84,6 +84,7 @@
 <li><a href="/docs/reference/dev">Dev mode</a></li>
 <li><a href="/docs/reference/egress-access-log">Egress access log</a></li>
 <li><a href="/docs/reference/failure-modes">Failure modes</a></li>
+<li><a href="/docs/reference/findings">Findings</a></li>
 <li><a href="/docs/reference/mcp-coverage">MCP enforcement coverage</a></li>
 <li><a href="/docs/reference/metrics">Metrics</a></li>
 <li><a href="/docs/reference/obligations">Obligations</a></li>
@@ -171,10 +172,10 @@ version. <a href="/docs/status">status.md</a> is the inventory.</p>
 </tr>
 <tr>
 <td>Trail segment manifest (<code>guardana.control.segments</code>)</td>
-<td><code>0.1</code></td>
-<td><code>0.1</code></td>
+<td><code>0.1</code>, <code>0.2</code></td>
+<td><code>0.1</code>, <code>0.2</code></td>
 <td><code>experimental</code></td>
-<td><a href="/docs/adr/0072-the-collector-keeps-bounded-segments-of-one-project-behind-a-credential">ADR-0072</a></td>
+<td><a href="/docs/adr/0092-the-observation-and-finding-logs-are-segment-logs-of-one-project">ADR-0092</a></td>
 </tr>
 <tr>
 <td>Policy document (<code>apiVersion</code>)</td>
@@ -332,7 +333,7 @@ version. <a href="/docs/status">status.md</a> is the inventory.</p>
 </tr>
 <tr>
 <td>Observation export (<code>guardana.control.observation-export</code>)</td>
-<td><code>0.1</code></td>
+<td><code>0.2</code></td>
 <td>—</td>
 <td><code>experimental</code></td>
 <td><a href="/docs/reference/observations#commands">observations.md</a></td>
@@ -363,14 +364,14 @@ version. <a href="/docs/status">status.md</a> is the inventory.</p>
 <td><code>0.1</code>, <code>0.2</code></td>
 <td><code>0.1</code>, <code>0.2</code></td>
 <td><code>experimental</code></td>
-<td><a href="/docs/reference/supervision#the-finding-record-and-its-log">supervision.md</a></td>
+<td><a href="/docs/reference/findings#the-finding-record-and-its-log">findings.md</a></td>
 </tr>
 <tr>
 <td>Findings export (<code>guardana.control.findings-export</code>)</td>
-<td><code>0.1</code></td>
+<td><code>0.2</code></td>
 <td>—</td>
 <td><code>experimental</code></td>
-<td><a href="/docs/reference/supervision#findings-export">supervision.md</a></td>
+<td><a href="/docs/reference/findings#findings-export">findings.md</a></td>
 </tr>
 <tr>
 <td>Enforcement API (<code>guardana.control.enforce.v1alpha1</code>)</td>
@@ -504,14 +505,15 @@ one. <code>stops init --carry</code> alone also reads a <code>v1alpha2</code> ro
 <li><strong>Procedure.</strong> A <code>0.1</code> document reads as before, with the same digest,
 rules and findings, and the records it gives keep schema <code>0.1</code>, unless the
 report names a source in doubt.</li>
-<li><strong>Finding log.</strong> A log with no header is read as it is; an empty one gains
-a header when it is opened. A release that does not know a member of a
-line, such as one reading schema <code>0.1</code> alone, or one without
-<code>sources_in_doubt</code> reading a report that names a source, refuses the whole
-log as damaged at that line; nothing is misread.</li>
-<li><strong>Findings export.</strong> A cursor holds only in its own log, known by the
-header's <code>log_id</code>, or by its first line in a log that has no header; the
-trailer's <code>identity</code> says which.</li>
+<li><strong>Finding log.</strong> Segmented logs have a manifest <code>log_id</code> and no header line.
+Single files are read as before, including headerless files. A release
+encountering an unknown line member refuses the whole log as damaged at that
+line. Examples include schema <code>0.1</code>-only readers and readers without
+<code>sources_in_doubt</code> handling reports that name sources.</li>
+<li><strong>Findings export.</strong> Cursors work only in their log. Segmented logs key
+cursors by <code>log_id</code> and segment. Cursors for pruned segments are refused as
+expired. Single-file cursors use the header's <code>log_id</code> or, without a header,
+the first line. The trailer's <code>identity</code> names the key type.</li>
 <li><strong>Observation records and the source descriptor.</strong> Only the minors in the
 reader's table are read; another <code>0.x</code> is refused rather than read as the
 nearest one. A record is <code>0.3</code> exactly when it carries a connection,
@@ -589,6 +591,7 @@ accepts a version the page does not name.</p>
 <li><a href="/docs/reference/dev">Dev mode</a></li>
 <li><a href="/docs/reference/egress-access-log">Egress access log</a></li>
 <li><a href="/docs/reference/failure-modes">Failure modes</a></li>
+<li><a href="/docs/reference/findings">Findings</a></li>
 <li><a href="/docs/reference/mcp-coverage">MCP enforcement coverage</a></li>
 <li><a href="/docs/reference/metrics">Metrics</a></li>
 <li><a href="/docs/reference/obligations">Obligations</a></li>

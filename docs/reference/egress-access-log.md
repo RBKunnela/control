@@ -134,7 +134,7 @@ that no descriptor of this kind given with that log names
 
 Importing a log again refuses its bad line again and writes another report
 counting it, so a log that still holds one exits 1 on every import, and the
-reports keep `coverage` at 1 until the observation log is rotated by hand
+reports keep `coverage` at 1 until a new observation log starts
 ([observations](observations.md)). An input is read whole, up to 256 MiB,
 before a line is mapped, and the import holds every observation it made in
 memory until it writes them.

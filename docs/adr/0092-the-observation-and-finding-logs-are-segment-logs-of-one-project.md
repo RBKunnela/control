@@ -1,6 +1,6 @@
 # ADR-0092: The observation and finding logs are segment logs of one project
 
-Status: proposed
+Status: accepted
 Date: 2026-11-27
 
 Amends [ADR-0040](0040-observations-a-record-a-log-and-one-importer.md) on how
@@ -36,18 +36,32 @@ key `state backup` could name.
   bound to one tenant and one project. `observe import` binds an observation log
   to its source descriptor's tenant and project and refuses a source of another.
   `supervise` binds the findings log to the project it supervises.
-- The manifest goes to `guardana.control.segments` `0.2`, which adds a required
-  `log_id`, written when the log is made. The evidence trail keeps `0.1` and is
-  never converted. A `0.2` manifest is read only in its one spelling.
+- The `guardana.control.segments` `0.2` manifest requires `log_id` and `kind`
+  (`observations` or `findings`). Both are written when the log is made. A
+  writer or reader of one kind refuses a log of the other. The evidence trail
+  keeps `0.1` and is never converted. A trail reader refuses a `0.2` manifest.
+  Only `guardana-gateway prune` and `trail segments` accept a log of any kind.
+  Readers accept the `0.2` manifest in only one spelling. A directory that
+  contains segment files no manifest names is damaged. Every reader refuses
+  it, even when the old single file sits beside the segments.
 - The bound refuses and nothing prunes on its own: an append past the log's byte
   bound is refused, and the operator prunes sealed segments with
   `guardana-gateway prune`, the command that prunes a trail directory today.
-- The observation export and the findings export go to format `0.2`: the header
-  names `pruned_before`, a cursor names its segment by a key that folds in the
-  log's `log_id`, and a cursor of a pruned segment is refused as expired. A
-  cursor of another log is refused as another file, never read as another
-  position. `coverage` and `supervise` refuse an export as whole while
-  `pruned_before` is above zero, as coverage does for the trail.
+- Both the observation and findings exports use format `0.2`. The header
+  names `pruned_before`. A cursor identifies its segment with a key that
+  incorporates the log's `log_id`. A cursor from a pruned segment is refused
+  as expired. A cursor from another log is refused as belonging to another
+  file before it can select a position. If a record's tenant or project
+  differs from the log's, the export stops before that record, exits 2, and
+  writes no trailer.
+- `coverage` and `supervise` refuse an export as whole while `pruned_before`
+  is above zero, as `coverage` does for the trail. After a prune, `coverage`
+  reads what is left and calls the source's log not whole (exit 1).
+  `supervise` holds the source in doubt and skips the rules that depend on it
+  (exit 1). `notify` keeps the number of the last sealed segment it read
+  through and exits 1 if a prune removes a segment past that mark. It refuses
+  a mark past the log's last sealed segment. `react` keeps no state and exits
+  1 whenever its log has pruned segments.
 - A resend after its segment was pruned is written again, as in the trail; the
   duplicate index covers the segments not pruned.
 - The single-file form is still read and exported, never written: `observe
@@ -94,11 +108,20 @@ update to export `0.2`.
 
 ## Validation
 
-For observations and findings, as for the evidence trail: a seal at the
-segment bound, a refusal at the log bound, a prune by an operator, a cursor of
-a pruned segment refused as expired, an export cut at every record and resumed
-that writes every record once, a duplicate across a seal and a reopen written
-once, a cursor of another log refused; `log backup` refused while a writer holds
-the log; a restore only into an absent directory; a cursor taken after a backup
-refused after its restore; the single file read and exported, and refused for
-appends; the inspection purity tests hold the new readers and `log backup`.
+For observations and findings, as for the evidence trail, validation covers a
+seal at the segment bound, a refusal at the log bound, and a prune by an
+operator. A cursor from a pruned segment is refused as expired. Validation cuts
+and resumes an export at every record and checks that each run writes every
+record once. A duplicate across a seal and a reopen is written once. A cursor
+from another log is refused. `log backup` is refused while a writer holds the
+log. A restore requires an absent destination directory. A cursor taken after a
+backup is refused after that backup is restored. The single file is read and
+exported and is refused for appends. Validation also checks that observation and
+findings consumers refuse each other's logs, that a trail reader refuses a `0.2`
+manifest, and that readers refuse a directory of segments with no manifest, even
+when the single file sits beside them. Validation checks that `coverage` and
+`supervise` refuse to treat a pruned log as whole. It checks that `notify` exits
+1 when a later prune removes a segment past its mark. It also checks that
+`notify` refuses a mark past the log's last sealed segment and that `react`
+exits 1 on a pruned log. An export stops before a record from another project.
+The inspection purity tests cover the new readers and `log backup`.

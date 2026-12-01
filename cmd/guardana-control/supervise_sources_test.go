@@ -48,12 +48,12 @@ func TestSuperviseSaysWhatOfASourceItRead(t *testing.T) {
 // and again from findings export, and fails the test unless both agree.
 func loggedReports(t *testing.T, dir string) []string {
 	t.Helper()
-	records, err := findinglog.ReadFile(filepath.Join(dir, findinglog.FileName))
+	read, err := findinglog.ReadDir(dir)
 	if err != nil {
 		t.Fatal(err)
 	}
 	var logged []string
-	for _, r := range records {
+	for _, r := range read.Records {
 		if rep := r.GetSuperviseReport(); rep != nil {
 			out := rep.GetSchemaVersion()
 			for _, s := range rep.GetSourcesInDoubt() {

@@ -103,7 +103,7 @@ A case that expects one of the three rules `CONFIRMED` now fails: expect
 and `USER` of its own environment. Name each other variable the program
 needs with `--env`; a
 name not set is refused with exit 2 before any program runs
-([supervision](../reference/supervision.md#notify)). A program that loses a
+([findings](../reference/findings.md#notify)). A program that loses a
 variable may still exit 0, so check that the alert arrived.
 
 ```

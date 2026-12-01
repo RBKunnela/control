@@ -4,7 +4,7 @@
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
 <title>Supervision · Guardana Control</title>
-<meta name="description" content="The procedure document, what guardana-control supervise checks for one opened run, the finding record and its log, and how notify delivers findings."/>
+<meta name="description" content="The procedure document, what guardana-control supervise checks for one opened run, its verdicts and its exit status."/>
 <link rel="canonical" href="https://control.guardana.dev/docs/reference/supervision"/>
 <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)"/>
 <meta name="theme-color" content="#0A0A0A" media="(prefers-color-scheme: dark)"/>
@@ -84,6 +84,7 @@
 <li><a href="/docs/reference/dev">Dev mode</a></li>
 <li><a href="/docs/reference/egress-access-log">Egress access log</a></li>
 <li><a href="/docs/reference/failure-modes">Failure modes</a></li>
+<li><a href="/docs/reference/findings">Findings</a></li>
 <li><a href="/docs/reference/mcp-coverage">MCP enforcement coverage</a></li>
 <li><a href="/docs/reference/metrics">Metrics</a></li>
 <li><a href="/docs/reference/obligations">Obligations</a></li>
@@ -132,28 +133,27 @@
 </details>
 <main id="main" class="prose">
 <h1 id="supervision">Supervision</h1>
-<p><code>guardana-control supervise</code> checks an opened run against its
-procedure, from plane evidence and runtime reports, and
-appends findings to a log.
-<code>guardana-control notify</code> hands each alert in that log to a program of the
-operator's, at least once. Both are <code>experimental</code>. Neither decides a call;
-no plane reads what they write
-(<a href="/docs/adr/0045-one-run-is-supervised-against-its-procedure">ADR-0045</a>);
+<p><code>guardana-control supervise</code> checks an opened run against its procedure using
+plane evidence and runtime reports, and appends findings to a log.
+<code>guardana-control notify</code> delivers each alert it reads from that log to a
+program the operator chooses, at least once. Both commands are <code>experimental</code>.
+Neither decides a call, and no plane reads what they write
+(<a href="/docs/adr/0045-one-run-is-supervised-against-its-procedure">ADR-0045</a>).
 <code>react</code> turns a confirmed finding into a stop a plane reads
-(<a href="/docs/reference/reaction">reaction.md</a>). <code>--view</code> draws the run
-(<a href="/docs/reference/run-view">run-view.md</a>).</p>
+(<a href="/docs/reference/reaction">reaction</a>). <code>--view</code> draws the run (<a href="/docs/reference/run-view">run view</a>).</p>
+<p>See <a href="/docs/reference/findings">findings</a> for the finding record, its log and how <code>notify</code>,
+<code>react</code> and <code>findings export</code> read it.</p>
 <pre><code>guardana-control supervise --procedure &lt;file&gt; --runs &lt;dir&gt; --run &lt;run-id&gt; --findings &lt;dir&gt;
     [--evidence &lt;export&gt;]... [--source &lt;descriptor&gt; --log &lt;dir&gt;]...
     [--view &lt;file&gt; [--view-all]]
     [--roster &lt;file&gt; --root-key &lt;file&gt; --tenant &lt;t&gt; --project &lt;p&gt;]
-guardana-control notify --findings &lt;dir&gt; --state &lt;dir&gt; [--init] [--timeout &lt;duration&gt;]
-    [--env &lt;name&gt;]... -- &lt;program&gt; [&lt;arg&gt;]...
 </code></pre>
 <h2 id="the-procedure">The procedure</h2>
-<p>A strict JSON document of at most 64 KiB: an unknown or repeated member, a
-cycle in the order and an unknown step are refused. Its digest is recorded with
-every finding; a procedure id and version the findings log has seen under
-another digest is refused.</p>
+<p>The procedure is a strict JSON document of at most 64 KiB. <code>supervise</code> refuses
+an unknown or repeated member, a cycle in the order or an unknown step. Every
+finding records the procedure's digest. <code>supervise</code> checks only the segments
+still in the findings log. It refuses a procedure if those segments contain the
+same id and version under another digest.</p>
 <div class="tbl">
 <table>
 <thead>
@@ -289,18 +289,20 @@ an export. No event names its plane, so the deadline and the retries are
 <p>The weakest of what a finding rests on. Plane events in an unbroken chain can
 make it <code>CONFIRMED</code>; an observation makes it <code>SUSPECTED</code>; a record in doubt,
 <code>INDETERMINATE</code>, as are a silent source's observations. A request with
-conflicting copies, a broken chain or events of two runs leaves no rule
-checked; an unended request, unless held on an open run, none on how a call ends; an observation
-with two contents, a judged run its source doubts until the log is rotated
-(<a href="/docs/reference/observations#the-log">observations</a>), a join cut short, a source
-sampled, silent, unheard or unread, or an unclosed write leaves
-<code>STEP_OUTSIDE_PROCEDURE</code> and <code>DENIED_ACTION_RETRIED_AROUND</code> not checked,
-findings kept.
-The step rules rest on something not seen:
-<code>SUSPECTED</code> at most, <code>INDETERMINATE</code> while a <code>--source</code> is absent, never
-heard or silent, and checked only on a closed run whose exports are whole.
-Under <code>0.2</code> a finding confirms on its own run's events; one needing
-another run's is <code>SUSPECTED</code> at most.</p>
+conflicting copies, a broken chain or events of two runs leaves all rules
+unchecked. An unended request leaves the rules about how a call ends unchecked
+unless the request is held on an open run. <code>supervise</code> keeps findings and leaves
+<code>STEP_OUTSIDE_PROCEDURE</code> and <code>DENIED_ACTION_RETRIED_AROUND</code> unchecked if an
+observation has two contents, a source doubts a judged run, a join is cut short,
+a source is sampled, silent, unheard or unread, or a write is unclosed. An
+observation log with pruned segments also puts its source in doubt and leaves
+both rules unchecked. <code>supervise</code> reports the number of pruned segments and
+exits <code>1</code>. The doubt lasts until a new log starts
+(<a href="/docs/reference/observations#the-log">observations</a>). The step rules rest on something not
+seen: <code>SUSPECTED</code> at most, <code>INDETERMINATE</code> while a <code>--source</code> is absent, never
+heard or silent, and checked only on a closed run whose exports are whole. Under
+<code>0.2</code> a finding confirms on its own run's events; one needing another run's is
+<code>SUSPECTED</code> at most.</p>
 <h2 id="output-and-exit-status">Output and exit status</h2>
 <p>After the run's line come, under <code>0.2</code>, its children mode and a <code>tree:</code> line
 per run; a line per step, its requests apart from the observations no plane
@@ -332,83 +334,6 @@ or <code>&lt;id&gt; silent</code> for each <code>--source</code> not judged.</p>
 </table>
 </div>
 <p>The log opens only after every input is accepted. A failure after the write commits exits 2 and keeps it.</p>
-<h2 id="the-finding-record-and-its-log">The finding record and its log</h2>
-<p><code>guardana.control.finding.v1alpha1</code>, outside the v1 promise. A
-<code>FindingRecord</code> holds the tenant, project, procedure (id, version, digest),
-escalation, references to plane events and observations and a v1
-finding with its id, rule, severity, verdict and run. Its id,
-<code>fnd-</code> and 32 hex digits, is a function of the run, the procedure, the rule,
-its version and what it is about, so a rerun finds the same ids. The log,
-<code>findings.jsonl</code>, is JSON Lines in an owner-only directory. The command writes only when it read an event
-of the run, ending its write with a <code>SuperviseReport</code>; a write without one
-is never read.</p>
-<p>A record is schema <code>0.2</code> exactly when it carries a member <code>0.1</code> lacks
-(<a href="/docs/adr/0047-a-procedure-states-its-exceptions-resources-and-children">ADR-0047</a>):</p>
-<div class="tbl">
-<table>
-<thead>
-<tr>
-<th>Member</th>
-<th>In <code>0.2</code></th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>EventRef.run_id</code></td>
-<td>the run of each plane event cited</td>
-</tr>
-<tr>
-<td><code>FindingRecord.refs_left_out</code></td>
-<td>references cut past ten, doubtful ones kept; the verdict weighed all</td>
-</tr>
-<tr>
-<td><code>SuperviseReport.children</code></td>
-<td>the procedure's <code>children</code>, as <code>CHILDREN_MODE_INHERIT</code> or <code>_SEPARATE</code></td>
-</tr>
-<tr>
-<td><code>SuperviseReport.run_tree</code></td>
-<td>each run's id and parent, the supervised run first, each other after its parent</td>
-</tr>
-<tr>
-<td><code>SuperviseReport.sources_in_doubt</code></td>
-<td>each <code>--source</code> unread (no id), unheard or silent</td>
-</tr>
-<tr>
-<td><code>LogHeader</code></td>
-<td>a new log's first line: <code>log_id</code>, <code>log-</code> and 32 random hex digits</td>
-</tr>
-</tbody>
-</table>
-</div>
-<p>The reader refuses an unknown schema, a member its schema lacks or one at
-its default.</p>
-<h2 id="notify">notify</h2>
-<p><code>notify</code> hands each <code>alert</code> record, in log order, one line on standard
-input, to the program after <code>--</code>, without a shell, with only <code>PATH</code>,
-<code>HOME</code>, <code>LANG</code>, <code>LC_ALL</code>, <code>TMPDIR</code> and <code>USER</code> of its environment; name any
-other it needs with <code>--env</code>, refused if unset. Its process group is killed
-at the timeout (default 30 s) and on exit. A delivery, keyed by finding id
-and verdict, is marked only once the program took its whole line and exited
-0, so a crash delivers it again; receivers drop seen keys. The owner-only
-state is locked in use; <code>--init</code> starts one, refused over one. A failed
-delivery is retried; a new state alone repeats a delivered one. Exit 0 when
-nothing failed; 1 when a delivery failed, on an interrupt, on an unclosed
-write no writer holds, or when the run stopped after a program ran; 2,
-printing nothing, on a state, log or <code>--env</code> refused before any program ran.</p>
-<h2 id="findings-export">findings export</h2>
-<pre><code>guardana-control findings export --findings &lt;dir&gt; [--after &lt;cursor&gt;] [--limit &lt;n&gt;]
-    [--max-bytes &lt;n&gt;]
-</code></pre>
-<p><code>findings export</code> writes the log as JSON Lines in the evidence export's
-shape, format <code>guardana.control.findings-export</code> <code>0.1</code>
-(<a href="/docs/adr/0048-one-run-drawn-as-a-page-and-findings-exported-with-a-cursor">ADR-0048</a>):
-<code>header</code>, <code>finding_record</code> and <code>supervise_report</code> each carrying its log line,
-<code>gap</code>, <code>duplicate</code> and <code>trailer</code>. Read as <code>notify</code> reads it, under no lock,
-the log is exported to the last write a report closes; a write still open is
-the trailer's <code>tail_bytes</code>, or a gap when no writer holds the log. A cursor
-holds only in its own log, known by the header's <code>log_id</code> or else by its
-first line; the trailer's <code>identity</code> says <code>log_id</code>, <code>content</code> or <code>none</code>. Exit
-0, 1 for a whole export with a gap, 2 refused or cut short.</p>
 <p class="src">Rendered from <a href="https://github.com/guardana/control/blob/main/docs/reference/supervision.md">docs/reference/supervision.md</a> on <code>main</code>. It describes the tree as it is now; a release's notes say what a tag holds. The latest release is v0.19.1, and <a href="https://github.com/guardana/control/tree/v0.19.1/docs">its documentation</a> is in its tag.</p>
 </main>
 <nav class="side" aria-label="Documentation">
@@ -468,6 +393,7 @@ first line; the trailer's <code>identity</code> says <code>log_id</code>, <code>
 <li><a href="/docs/reference/dev">Dev mode</a></li>
 <li><a href="/docs/reference/egress-access-log">Egress access log</a></li>
 <li><a href="/docs/reference/failure-modes">Failure modes</a></li>
+<li><a href="/docs/reference/findings">Findings</a></li>
 <li><a href="/docs/reference/mcp-coverage">MCP enforcement coverage</a></li>
 <li><a href="/docs/reference/metrics">Metrics</a></li>
 <li><a href="/docs/reference/obligations">Obligations</a></li>

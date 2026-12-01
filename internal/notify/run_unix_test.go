@@ -64,8 +64,8 @@ func TestADeliveredKeyIsNotDeliveredAgain(t *testing.T) {
 // it, and not the first.
 func TestACrashBetweenExitAndMarkRedeliversExactlyThatRecord(t *testing.T) {
 	for name, ops := range map[string]fileOps{
-		"the write": {write: failingWrite(2), sync: osOps.sync, openLog: osOps.openLog},
-		"the sync":  {write: osOps.write, sync: failingSync(2), openLog: osOps.openLog},
+		"the write": {write: failingWrite(2), sync: osOps.sync, readLog: osOps.readLog},
+		"the sync":  {write: osOps.write, sync: failingSync(2), readLog: osOps.readLog},
 	} {
 		t.Run(name, func(t *testing.T) {
 			r := newRig(t)
@@ -181,7 +181,7 @@ func TestASecondRunIsRefusedWhileOneHoldsTheState(t *testing.T) {
 			return f.Write(b)
 		},
 		sync:    osOps.sync,
-		openLog: osOps.openLog,
+		readLog: osOps.readLog,
 	}
 	wantSummary(t, mustRun(t, r, ops), 1, 0, 0, 0)
 	wantIs(t, "the second run", second, ErrLocked)

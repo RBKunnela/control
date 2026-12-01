@@ -19,6 +19,8 @@ type view struct {
 	dir     os.FileInfo
 	tenant  string
 	project string
+	logID   string
+	logKind string
 	dropped int
 	segs    []Segment
 	live    stats
@@ -30,15 +32,17 @@ var inspected = func() {}
 
 // inspect reads the log in cfg.Dir as it is: a manifest is required, and a
 // live segment is read to its last newline. A Tenant or Project given has to
-// be the manifest's. The manifest is read again once the live file was read,
-// or found absent: one naming a segment the first read did not means the live
-// segment was sealed since, and the file read may be the next one, so the
-// view is ErrMoved. Nothing is created, cut or removed.
+// be the manifest's, and so has a LogKind given; with neither a LogID nor a
+// LogKind, a log either names is refused unless AnyKind is set. The manifest
+// is read again once the live file was read, or found absent: one naming a
+// segment the first read did not means the live segment was sealed since,
+// and the file read may be the next one, so the view is ErrMoved. Nothing is
+// created, cut or removed.
 func inspect(cfg settings) (*view, error) {
 	if err := cfg.checkShared(); err != nil {
 		return nil, err
 	}
-	root, err := os.OpenRoot(cfg.Dir + string(os.PathSeparator) + ".")
+	root, err := openLogDir(cfg.Dir)
 	if err != nil {
 		return nil, err
 	}
@@ -89,7 +93,26 @@ func readView(root *os.Root, cfg settings) (*view, error) {
 	if (cfg.Tenant != "" || cfg.Project != "") && (m.tenant != cfg.Tenant || m.project != cfg.Project) {
 		return nil, fmt.Errorf("%w: it is bound to tenant %q and project %q", ErrBinding, m.tenant, m.project)
 	}
-	return &view{cfg: cfg, tenant: m.tenant, project: m.project, dropped: m.dropped, segs: m.segs}, nil
+	if err := cfg.readsNamed(m.logID, m.kind); err != nil {
+		return nil, err
+	}
+	return &view{cfg: cfg, tenant: m.tenant, project: m.project, logID: m.logID, logKind: m.kind, dropped: m.dropped,
+		segs: m.segs}, nil
+}
+
+// readsNamed refuses a log named logID, of kind, that the reader cfg does
+// not ask for: another log id or kind than one it gives, or, giving
+// neither and not reading any kind, a log either names.
+func (cfg settings) readsNamed(logID, kind string) error {
+	switch {
+	case cfg.LogID != "" && logID != cfg.LogID:
+		return fmt.Errorf("%w: it is %s, not the log id asked for", ErrBinding, namedBy(logID))
+	case cfg.LogKind != "" && kind != cfg.LogKind:
+		return fmt.Errorf("%w: a reader of a log of %q reads a log of %q", ErrLogKind, cfg.LogKind, kind)
+	case cfg.LogID == "" && cfg.LogKind == "" && !cfg.AnyKind && (logID != "" || kind != ""):
+		return fmt.Errorf("%w: a reader given no log id or kind reads a log %s, of kind %q", ErrLogKind, namedBy(logID), kind)
+	}
+	return nil
 }
 
 // sealPending refuses, as moved, the live file of a view read after a seal
@@ -152,8 +175,8 @@ func (v *view) liveSegment() Segment {
 // Manifest is the log as the view found it, with the bytes after the live
 // segment's last newline as its Tail.
 func (v *view) Manifest() Manifest {
-	m := Manifest{Tenant: v.tenant, Project: v.project, Dropped: v.dropped, Segments: slices.Clone(v.segs),
-		Live: v.liveSegment(), Retained: v.live.bytes, Tail: v.live.tail}
+	m := Manifest{Tenant: v.tenant, Project: v.project, LogID: v.logID, LogKind: v.logKind, Dropped: v.dropped,
+		Segments: slices.Clone(v.segs), Live: v.liveSegment(), Retained: v.live.bytes, Tail: v.live.tail}
 	for _, s := range v.segs {
 		if s.State == StateSealed {
 			m.Retained += s.Bytes
@@ -167,7 +190,7 @@ func (v *view) Stats() recordlog.Stats { return statsOf(v.Manifest(), v.cfg.boun
 
 // Locate answers for the segment key names.
 func (v *view) Locate(key Digest) SegmentAnswer {
-	return locate(v.segs, v.liveSegment(), key)
+	return locate(v.logID, v.segs, v.liveSegment(), key)
 }
 
 // After is the segment that follows seq, sealed or live; Unknown when there is
@@ -253,10 +276,16 @@ func (v *view) Open(s Segment) (recordlog.Content, error) {
 	return content{SectionReader: io.NewSectionReader(f, 0, size), f: f}, nil
 }
 
+// openLogDir opens the directory dir, named as DirOf names it, as openDir
+// opens it for a writer.
+func openLogDir(dir string) (*os.Root, error) {
+	return os.OpenRoot(dir + string(os.PathSeparator) + ".")
+}
+
 // openInspected opens the directory at the path, refusing as moved one that
 // is not the directory inspected.
 func (v *view) openInspected() (*os.Root, error) {
-	root, err := os.OpenRoot(v.cfg.Dir + string(os.PathSeparator) + ".")
+	root, err := openLogDir(v.cfg.Dir)
 	if err != nil {
 		return nil, err
 	}
@@ -325,7 +354,7 @@ func (v *view) check(f *os.File, s Segment) (int64, error) {
 // as a writer makes it before the manifest and so it was removed. Free only
 // when every lock asked is free; a missing live file asks nothing.
 func (v *view) Holding() recordlog.Holding {
-	root, err := os.OpenRoot(v.cfg.Dir + string(os.PathSeparator) + ".")
+	root, err := openLogDir(v.cfg.Dir)
 	if err != nil {
 		return recordlog.HoldingUnknown
 	}

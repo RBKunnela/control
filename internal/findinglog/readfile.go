@@ -50,8 +50,8 @@ func ReadFile(path string) ([]*findingv1alpha1.Record, error) {
 	if info.Size() > MaxLogBytes {
 		return nil, fmt.Errorf("%w: %d bytes, limit %d", ErrTooLarge, info.Size(), MaxLogBytes)
 	}
-	out, _, err := readCommitted(f, info.Size())
-	return out, err
+	c, _, err := readCommitted(f, info.Size())
+	return c.Records, err
 }
 
 // Tail is what a log held past its last committed write when it was read.
@@ -69,43 +69,50 @@ type Tail struct {
 // the log's tail: a writer that holds the log is still writing it, and
 // without one the tail is a write no report will close.
 func ReadFileTail(path string) ([]*findingv1alpha1.Record, Tail, error) {
+	c, err := readFileTail(path)
+	return c.Records, c.Tail, err
+}
+
+func readFileTail(path string) (Committed, error) {
 	f, size, err := openToRead(path)
 	if err != nil {
-		return nil, Tail{}, err
+		return Committed{}, err
 	}
 	defer func() { _ = f.Close() }()
-	out, committed, err := readCommitted(f, size)
+	c, committed, err := readCommitted(f, size)
 	if err != nil || committed == size {
-		return out, Tail{}, err
+		return c, err
 	}
 	held, err := heldByWriter(f)
 	if err != nil {
-		return nil, Tail{}, err
+		return Committed{}, err
 	}
 	if !held {
 		// A writer that committed and let go after the size was taken has
 		// changed the size: that tail was a write in progress.
 		now, err := f.Stat()
 		if err != nil {
-			return nil, Tail{}, err
+			return Committed{}, err
 		}
 		held = now.Size() != size
 	}
-	return out, Tail{Bytes: size - committed, Held: held}, nil
+	c.Tail = Tail{Bytes: size - committed, Held: held}
+	return c, nil
 }
 
-// readCommitted reads the first size bytes of r as Open judges them and
-// returns the header and the records of every write a report closes, and
-// where the last of those writes ends.
-func readCommitted(r io.ReaderAt, size int64) ([]*findingv1alpha1.Record, int64, error) {
-	end, err := lastLineEnd(r, size)
+// readCommitted reads the first size bytes of the single-file log r as a
+// writer judged them and returns the header and the records of every write
+// a report closes, with their lines, and where the last of those writes
+// ends.
+func readCommitted(r io.ReaderAt, size int64) (Committed, int64, error) {
+	end, err := lastLineEnd(r, size, true)
 	if err != nil {
-		return nil, 0, err
+		return Committed{}, 0, err
 	}
-	var out []*findingv1alpha1.Record
-	_, committed, err := scanLog(io.NewSectionReader(r, 0, end), func(write []*findingv1alpha1.Record) { out = append(out, write...) })
+	var c Committed
+	committed, err := scanLog(io.NewSectionReader(r, 0, end), true, c.keep)
 	if err != nil {
-		return nil, 0, err
+		return Committed{}, 0, err
 	}
-	return out, committed, nil
+	return c, committed, nil
 }

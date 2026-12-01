@@ -61,6 +61,8 @@ type evaluation struct {
 	// sampled are the sources that may drop a call, and unclosed those whose
 	// log holds a write not read: either may not have reported a call.
 	sampled, unclosed []string
+	// pruned counts, by source, the segments gone from a log not whole.
+	pruned map[string]int
 	// refused is what each source's imports refused, and refusedJudged the
 	// sources a copy of which may be a call of a run judged.
 	refused       map[string]refusals
@@ -138,7 +140,7 @@ func (e *evaluation) spanEvents() {
 // by then may simply not have arrived. A source named and not read reported
 // nothing that was read.
 func (e *evaluation) hearSources() {
-	e.silent, e.refused, e.refusedJudged = map[string]bool{}, map[string]refusals{}, map[string]bool{}
+	e.silent, e.refused, e.refusedJudged, e.pruned = map[string]bool{}, map[string]refusals{}, map[string]bool{}, map[string]int{}
 	e.anySilent = len(e.in.SourcesNotRead) > 0
 	for _, s := range e.in.Sources {
 		silent := !s.Heard
@@ -155,20 +157,30 @@ func (e *evaluation) hearSources() {
 		}
 		e.silent[s.SourceID] = silent
 		e.anySilent = e.anySilent || silent
-		if observe.SamplingOf(s.Sampling) != observev1.Sampling_SAMPLING_COMPLETE {
-			e.sampled = append(e.sampled, s.SourceID)
-		}
-		if s.Unclosed {
-			e.unclosed = append(e.unclosed, s.SourceID)
-		}
-		r := refusals{every: s.EveryRunDoubted, runs: map[string]bool{}}
-		for _, run := range s.DoubtedRuns {
-			r.runs[run] = true
-		}
-		e.refused[s.SourceID] = r
-		for run := range e.rd.runs {
-			e.refusedJudged[s.SourceID] = e.refusedJudged[s.SourceID] || r.covers(run)
-		}
+		e.doubt(s)
+	}
+}
+
+// doubt records why what s reported may not be every call: a descriptor
+// that does not say it reports each, a write its log has not closed,
+// segments pruned from its log, or lines its imports refused.
+func (e *evaluation) doubt(s Source) {
+	if observe.SamplingOf(s.Sampling) != observev1.Sampling_SAMPLING_COMPLETE {
+		e.sampled = append(e.sampled, s.SourceID)
+	}
+	if s.Unclosed {
+		e.unclosed = append(e.unclosed, s.SourceID)
+	}
+	if s.Pruned > 0 {
+		e.pruned[s.SourceID] = s.Pruned
+	}
+	r := refusals{every: s.EveryRunDoubted, runs: map[string]bool{}}
+	for _, run := range s.DoubtedRuns {
+		r.runs[run] = true
+	}
+	e.refused[s.SourceID] = r
+	for run := range e.rd.runs {
+		e.refusedJudged[s.SourceID] = e.refusedJudged[s.SourceID] || r.covers(run)
 	}
 }
 

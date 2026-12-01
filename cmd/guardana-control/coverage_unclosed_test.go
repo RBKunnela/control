@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/guardana/control/internal/observelog"
+	"github.com/guardana/control/internal/segmentlog"
 )
 
 // TestCoverageOfASourceWithAnUnclosedWriteIsNoPass: a log that holds a write
@@ -25,7 +25,7 @@ func TestCoverageOfASourceWithAnUnclosedWriteIsNoPass(t *testing.T) {
 			tr := newCoverageTree(t, "")
 			tr.importFresh(t)
 			if c.tail != "" {
-				f, err := os.OpenFile(filepath.Join(tr.log, observelog.FileName), os.O_WRONLY|os.O_APPEND, 0)
+				f, err := os.OpenFile(filepath.Join(tr.log, segmentlog.LiveName), os.O_WRONLY|os.O_APPEND, 0)
 				if err != nil {
 					t.Fatal(err)
 				}

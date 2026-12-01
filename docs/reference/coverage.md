@@ -2,7 +2,7 @@
 title: Coverage
 summary: What guardana-control coverage reads, its inventory, the state of each declared path and each undeclared egress host, the join, and its exit status.
 type: reference
-covers: [internal/coverage/**, cmd/guardana-control/coverage.go, internal/observelog/readfile.go, internal/ingest/ingest.go, internal/netname/**]
+covers: [internal/coverage/**, cmd/guardana-control/coverage.go, internal/observelog/readfile.go, internal/observelog/readlog.go, internal/ingest/ingest.go, internal/netname/**]
 ---
 
 # Coverage
@@ -27,7 +27,7 @@ guardana-control coverage --inventory <file> [--plane <config> [--evidence <expo
 | `--inventory` | the operator's inventory below, once; a file another account or a group can write is refused |
 | `--plane` | a plane's configuration, refused unless this account or root owns it and its directory and others cannot write them, a sticky directory or root's
 on a read-only mount excepted; read without this shell's environment |
-| `--source`, `--log` | a source descriptor and its observation log's directory, paired in order ([observations](observations.md)) |
+| `--source`, `--log` | a source descriptor and its log directory, paired in order. The log is `observations.jsonl` or segments ([observations](observations.md)) |
 | `--evidence` | the evidence export of the `--plane` before it, as `guardana-gateway trail export` writes it ([contracts](../contracts.md#the-evidence-export)); at most one per plane, refused when another account or a group can write it |
 
 A descriptor that is absent gives its source's paths no coverage. A
@@ -128,10 +128,11 @@ printed as not checked, and why, when:
 
 ## Output and exit status
 
-One line per declared path, its state and what it rests on, then indented
-lines for each plane, each source and the joins; then a row per undeclared
-egress host, a row per egress source whose import refused a line, a row per
-egress source that is not live, and last the line `undeclared paths: unknown`.
+Each declared path gets one line with its state and evidence, then indented
+lines per plane, source and join. Rows follow for undeclared egress hosts,
+egress sources with refused lines, non-live egress sources, logs with unclosed
+writes, then pruned logs marked `not whole`. Last is `undeclared paths:
+unknown`.
 
 An undeclared egress host is one an egress source given with `--source`
 connected to, in its own records, live or not, when no egress path declares
@@ -161,8 +162,8 @@ and a count of the rest:
 refused egress by egress-envoy: 2 lines refused, so their connections are unknown: destination 1, port 1; no plane decides egress
 ```
 
-Each report counts its own import's refusals, so a line refused by two
-imports counts twice; the row stays until the log is rotated by hand.
+Each report counts its import's refusals. A line refused by two imports counts
+twice. The row stays until a new log starts.
 
 An egress source not live gets an unseen row, named by a path or not; a
 path naming it stays unknown:
@@ -178,5 +179,5 @@ bits only, not an access control list or the file's owner
 | Exit | When |
 | --- | --- |
 | 0 | every declared path is at least observed, and no call around the plane or cut walk was found; a join not checked for another reason, such as no export, is the operator's to close |
-| 1 | a path is unknown or not covered; a call around the plane or a cut walk was found, as an agent chooses its spans; an egress source reached a host no path declares, its row printed or cut; an egress import refused a line; an egress source is not live; a source's log holds a write no import report closes; or writing the map failed |
+| 1 | a path is unknown or not covered; a call around the plane or a cut walk was found, as an agent chooses its spans; an egress source reached a host no path declares, its row printed or cut; an egress import refused a line; an egress source is not live; a source's log holds a write no import report closes; a source's log is not whole; or writing the map failed |
 | 2 | an input was refused; nothing is printed on standard output |

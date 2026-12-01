@@ -419,10 +419,11 @@ func TestAFindingAnotherReactNamedIsAlreadyNamed(t *testing.T) {
 	if code, stdout, stderr := tr.react(t, log, now); code != exitOK {
 		t.Fatalf("the other react answered %d: %q %q", code, stdout, stderr)
 	}
-	records, err := findinglog.ReadFile(filepath.Join(log, findinglog.FileName))
+	read, err := findinglog.ReadDir(log)
 	if err != nil {
 		t.Fatal(err)
 	}
+	records := read.Records
 	plane, err := runs.OpenPlane(tr.runs)
 	if err != nil {
 		t.Fatal(err)

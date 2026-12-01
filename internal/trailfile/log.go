@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"path/filepath"
 	"strconv"
 	"sync"
 	"time"
@@ -42,7 +41,7 @@ type LogConfig struct {
 type Log struct {
 	mu sync.Mutex
 	rl recordlog.Log
-	// dir is the log's directory by its absolute, cleaned path, the one the
+	// dir is the log's directory as segmentlog.DirOf names it, the one the
 	// segment log opened.
 	dir string
 	// dirInfo is the directory as the log opened it.
@@ -70,10 +69,7 @@ func OpenLog(cfg LogConfig) (*Log, error) {
 	if now == nil {
 		now = time.Now
 	}
-	if cfg.Dir == "" {
-		return nil, fmt.Errorf("%w: no directory", recordlog.ErrConfig)
-	}
-	dir, err := filepath.Abs(cfg.Dir)
+	dir, err := segmentlog.DirOf(cfg.Dir)
 	if err != nil {
 		return nil, err
 	}

@@ -8,8 +8,9 @@ import (
 // Lines prints the map: per path its line, then its plane, source and join
 // lines indented beside it, then a row per undeclared egress host and a line
 // counting those cut, then a row per egress source whose import refused a
-// line, then a row per egress source that is not live, and last the standing
-// row for undeclared paths.
+// line, then a row per egress source that is not live, then a row per
+// source whose log holds an unclosed write or is not whole, and last the
+// standing row for undeclared paths.
 func (r *Report) Lines() []string {
 	var out []string
 	for _, p := range r.Paths {
@@ -35,6 +36,10 @@ func (r *Report) Lines() []string {
 	for _, id := range r.Unclosed {
 		out = append(out, "unclosed write by "+printable(id)+
 			": its log holds a write no import report closes, so what follows its last report is unread")
+	}
+	for _, s := range r.NotWhole {
+		out = append(out, fmt.Sprintf("log of %s not whole: %d segment(s) of it were pruned, "+
+			"so what it holds is not the source's whole log", printable(s.SourceID), s.Pruned))
 	}
 	return append(out, UndeclaredRow)
 }

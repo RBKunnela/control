@@ -4,6 +4,8 @@ package main
 
 import (
 	"bytes"
+	"crypto/rand"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"os"
@@ -11,27 +13,31 @@ import (
 	"strings"
 	"testing"
 
+	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
 	"github.com/guardana/control/internal/brand"
 	"github.com/guardana/control/internal/findinglog"
 )
 
 // The dispatch test's tables live beside the commands they were written for;
 // the export keeps the evidence export's statuses, 2 for nothing written.
-// findingsLog is a findings log a writer of findinglog created and closed,
-// holding its header alone.
+// findingsLog is a single-file findings log, which no command writes,
+// holding its header of a random log id alone.
 func findingsLog(t *testing.T) string {
 	t.Helper()
 	dir := filepath.Join(t.TempDir(), "findings")
 	if err := os.Mkdir(dir, 0o700); err != nil {
 		t.Fatal(err)
 	}
-	l, err := findinglog.Open(dir)
+	var id [16]byte
+	if _, err := rand.Read(id[:]); err != nil {
+		t.Fatal(err)
+	}
+	header, err := findinglog.Line(&findingv1alpha1.Record{Record: &findingv1alpha1.Record_LogHeader{LogHeader: &findingv1alpha1.LogHeader{
+		SchemaVersion: findinglog.SchemaVersion02, LogId: "log-" + hex.EncodeToString(id[:])}}})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := l.Close(); err != nil {
-		t.Fatal(err)
-	}
+	writeFixture(t, filepath.Join(dir, findinglog.FileName), string(header)+"\n")
 	return dir
 }
 
@@ -73,7 +79,7 @@ func TestFindingsExportExitsByWhatTheExportHolds(t *testing.T) {
 	if tr := lastRecord(t, out); status != exitOK || errOut != "" || tr["type"] != "trailer" || tr["identity"] != "log_id" {
 		t.Errorf("a log with its header alone: status %d, stderr %q, stdout %q", status, errOut, out)
 	}
-	if !strings.HasPrefix(out, `{"type":"header","format":"`+brand.OTelNamespace+`.findings-export","version":"0.1",`) {
+	if !strings.HasPrefix(out, `{"type":"header","format":"`+brand.OTelNamespace+`.findings-export","version":"0.2",`) {
 		t.Errorf("the export does not open with its header: %q", out)
 	}
 	appendBytes(t, filepath.Join(dir, findinglog.FileName), `{"findingRecord":{`)

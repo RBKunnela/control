@@ -3,7 +3,6 @@
 package observelog
 
 import (
-	"path/filepath"
 	"testing"
 
 	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1alpha1"
@@ -29,7 +28,7 @@ func TestReadCommittedSaysAWriteIsLeftOut(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			dir := logDir(t)
 			write(t, openLog(t, dir), first, a)
-			path := filepath.Join(dir, FileName)
+			path := livePath(dir)
 			if c.after != "" {
 				appendTo(t, path, c.after)
 			}

@@ -37,6 +37,10 @@ const (
 	// ErrLiveUnlocked is a live file its opener did not lock, so a second
 	// writer would not be refused by it and a reader could not ask it.
 	ErrLiveUnlocked Error = "segmentlog: the live file was opened and not locked"
+	// ErrLiveTorn is a live file that ends in part of a line once its opener
+	// opened it: an opener that cuts nothing, as a prune's, found what a
+	// crash left, which the log's own writer cuts when it opens the log.
+	ErrLiveTorn Error = "segmentlog: the live file ends in part of a line"
 )
 
 // The port's refusals, as this kind returns them.
@@ -44,6 +48,7 @@ const (
 	ErrKind    = recordlog.ErrKind
 	ErrConfig  = recordlog.ErrConfig
 	ErrBinding = recordlog.ErrBinding
+	ErrLogKind = recordlog.ErrLogKind
 	ErrBudget  = recordlog.ErrBudget
 	ErrFull    = recordlog.ErrFull
 	ErrLines   = recordlog.ErrLines

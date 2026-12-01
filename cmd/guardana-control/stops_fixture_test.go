@@ -200,18 +200,45 @@ const (
 // appendLog appends findings to the log in dir, closed by one report.
 func appendLog(t *testing.T, dir string, findings ...*findingv1alpha1.FindingRecord) {
 	t.Helper()
-	log, err := findinglog.Open(dir)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer func() { _ = log.Close() }()
 	report := &findingv1alpha1.SuperviseReport{SchemaVersion: "0.1", TenantId: "acme", ProjectId: "orders",
 		RunId: "run-" + strings.Repeat("0", 32), Procedure: &findingv1alpha1.ProcedureRef{
 			ProcedureId: "refund", Version: "1", Digest: stopProcDigest},
 		Read: &findingv1alpha1.ReadCounts{EventsTaken: 1}}
-	if _, err := log.Write(findings, report); err != nil {
+	for _, f := range findings {
+		if f.GetTenantId() != "acme" || f.GetProjectId() != "orders" {
+			report.TenantId, report.ProjectId = f.GetTenantId(), f.GetProjectId()
+			singleLog(t, dir, findings, report)
+			return
+		}
+	}
+	log, err := findinglog.Open(findinglog.Config{Dir: dir, Tenant: "acme", Project: "orders"})
+	if err != nil {
 		t.Fatal(err)
 	}
+	defer func() { _ = log.Close() }()
+	if _, err := log.Write(context.Background(), findings, report); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// singleLog writes findings and report as the one write of a single-file
+// log in dir, the one form that is bound to no tenant or project.
+func singleLog(t *testing.T, dir string, findings []*findingv1alpha1.FindingRecord, report *findingv1alpha1.SuperviseReport) {
+	t.Helper()
+	var b []byte
+	for _, f := range findings {
+		line, err := findinglog.Line(&findingv1alpha1.Record{Record: &findingv1alpha1.Record_FindingRecord{FindingRecord: f}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		b = append(append(b, line...), '\n')
+	}
+	report.FindingsWritten = uint64(len(findings))
+	line, err := findinglog.Line(&findingv1alpha1.Record{Record: &findingv1alpha1.Record_SuperviseReport{SuperviseReport: report}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	writeFixture(t, filepath.Join(dir, findinglog.FileName), string(append(b, line...))+"\n")
 }
 
 // findingsDir is a new owner-only findings directory holding findings.

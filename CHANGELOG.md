@@ -33,6 +33,111 @@ verify one.
 
 ### Changed
 
+- **Breaking:** `observe import --log <dir>` creates and appends to a log of
+  segments with `segments.json` (`guardana.control.segments` `0.2`, with
+  `log_id` followed by the required `kind` set to `observations`), `live.jsonl`,
+  sealed `segment-NNNNNNNN.jsonl` and `segments.lock`. Observation log writers
+  and readers refuse findings logs (exit `2`). Import creates a missing
+  directory with mode `0700`. It refuses a parent directory if the group or
+  others can write to it and it lacks the sticky bit, or if its owner is
+  neither the current account nor `root` (exit `2`). It seals a segment past
+  64 MiB and refuses appends past 1 GiB of unpruned segments without pruning.
+  The log is bound to the descriptor's tenant and project. Import refuses
+  a tenant or project mismatch (exit `2`) and names the descriptor's tenant
+  and project. `guardana-gateway prune --through <n> <dir>` prunes as for a
+  trail and refuses while an import holds the log. Reimport writes observations
+  again if their segments were pruned. Import refuses a directory holding
+  `observations.jsonl` (exit `2`), leaves it untouched and prints
+  `give --log a new directory, which the import makes a log of segments`.
+  Give `--log` a new, empty directory per project. `coverage`, `supervise` and
+  `observe export` still read the old file. If observation segments were pruned,
+  `coverage` reads what remains, prints
+  `log of <source id> not whole: <n> segment(s) of it were pruned, so what it
+  holds is not the source's whole log`, and exits `1`. `supervise` holds the
+  source in doubt, names the count, skips the two rules that rest on it and
+  exits `1`. This continues until a new log starts. Move the directory aside
+  with no import running to start a new log. If the source's descriptor was
+  removed, `coverage` refuses its pruned log (exit `2`). `coverage`, `supervise`,
+  `react`, `notify` and `findings export` treat a directory that holds
+  `live.jsonl` or a `segment-*.jsonl` file without `segments.json` as damage
+  (exit `2`).
+  `observe export <log>` reads a directory one segment per export or the
+  single file. Both use `guardana.control.observation-export` `0.2` with header
+  `pruned_before`. Update readers for `0.2` and `pruned_before`. Export stops
+  before writing a record whose tenant or project differs from the log's and
+  exits `2` without a trailer. Cursors from pruned segments are refused as
+  expired and those from another log as from another file (exit `2`). Restart
+  without `--after` on cursor expiry. Every reader treats a directory as damaged
+  and exits `2` if `observations.jsonl` or `findings.jsonl` sits beside
+  `live.jsonl` or a `segment-*.jsonl` that no `segments.json` names. Every
+  writer and reader of an observation, findings or trail log names a log
+  directory by one absolute path: the path given, made absolute against the
+  working directory as the shell names it (`PWD`, which keeps a link's name
+  after `cd`), and cleaned as text. So `b/link/../log` names `b/log` whatever
+  `b/link` points to, as does `../log` after `cd b/link`; a link before the
+  path's last element is followed as usual. `observe import` and `supervise`
+  write there, and `coverage`, `supervise`, `react`, `notify`, both exports,
+  `guardana-gateway trail`, `trail export`, `trail segments` and `prune` read
+  there. An empty path is refused. An abandoned partial line is a gap (exit
+  `1`), and a directory holding both forms is damage (exit `2`). The header's
+  `file` of all three exports names the segment's file, or `findings.jsonl`, in
+  that absolute directory, a relative path included, with no link resolved. `observe export <file>` exits `2`
+  without writing when the file's directory, as written or as resolved, holds a
+  manifest, naming the log's directory to export instead, or holds segments no
+  manifest names or both forms (damage), or when the path no longer names the
+  file it opened; a file alone in its directory is exported, also through a
+  link. `observe export <dir>` exits `2` for a directory holding only
+  `observations.jsonl`, naming the file to export by its path, and for one
+  holding neither form. For either kind of log,
+  `guardana-gateway trail <dir>` reports that the log holds another kind of
+  record and exits `1`, `guardana-gateway trail export <dir>` reports the same
+  error and exits `2` without writing export output, and `guardana-gateway trail
+  segments` and `guardana-gateway prune` still accept the log. `0.19` reads
+  neither segmented logs nor `0.2` manifests.
+- **Breaking:** `supervise --findings <dir>` writes a log of segments with the
+  same segment and size limits as the observation log. It creates a missing
+  directory with mode `0700`. The log uses `segments.json`
+  (`guardana.control.segments` `0.2`, with `log_id` followed by the required
+  `kind` set to `findings`) and names sealed segments `segment-NNNNNNNN.jsonl`.
+  Findings log writers and readers refuse observation logs (exit `2`).
+  `supervise` refuses a parent directory if the group or others can write to
+  it and it lacks the sticky bit, or if its owner is neither the current
+  account nor `root` (exit `2`). Writes past 1 GiB of unpruned segments append
+  nothing (exit `2`). The log is bound to the run's tenant and project.
+  `supervise` refuses a tenant or project mismatch (exit `2`) with
+  `give each project a findings log of its own`. It leaves `findings.jsonl`
+  untouched and refuses its directory (exit `2`) with
+  `give --findings a new directory, which supervise makes a log of segments`.
+  `react`, `notify` and `findings export` still read it.
+  `guardana-gateway prune --through <n> <dir>` prunes unless `supervise`
+  holds the log. Reruns write rediscovered findings from pruned segments as new.
+  If any segments were pruned, `react` prints
+  `findings log: <n> segment(s) pruned, their findings not read` and exits `1`.
+  `notify` writes the number of the last sealed segment it read through to
+  `log-read-through` only after a run with no errors or failed deliveries.
+  If any pruned segment is past that mark, it prints
+  `pruned: <n> segment(s) of the log, whose alerts were not read` and exits `1`.
+  With new state, `notify` counts every pruned segment. If it already read
+  through every pruned segment, an otherwise successful run exits `0`.
+  `findings export` emits `0.2` for both forms.
+  The header adds `pruned_before` and names the starting segment in `file`.
+  Segment cursors use segment keys with unchanged spelling. Export exits `2`,
+  reporting an expired cursor for a pruned segment or a log mismatch for a
+  cursor from another log. It stops before writing a record whose tenant or
+  project differs from the log's and exits `2` without a trailer.
+  For segments, trailer `identity` is `log_id`. A `0.1` single-file cursor
+  still resumes its file. `notify` binds state to a segmented log's `log_id`
+  immediately, even if the log has no records. For a single file, it binds
+  state to the first line. It refuses as another log's (exit `2`, nothing
+  delivered) state from `findings.jsonl` used with the new log, a state whose
+  `log-read-through` mark is above `0` used with a single-file log, and a state
+  bound to a log used with a single-file log that holds no line. `notify --init` refuses existing state (exit
+  `2`). Finish exporting the old file before switching to a new or absent
+  directory per project. Use a new, empty `--state` directory and run `notify
+  --init` for the new log. If `log-read-through` names a segment past the log's
+  last sealed segment, `notify` exits `2` without printing or delivering
+  anything; a new, empty `--state` directory and `notify --init` deliver every
+  alert again. Deduplicate across exports by finding id and verdict.
 - **Breaking:** Outside `signed`, `reaction-route/v1alpha1` routes and `1.0`
   stop lists are refused, naming `route sign` and `stops init`; nothing is
   carried from them. A plane whose route is `v1alpha1` starts, serves stop
@@ -426,7 +531,7 @@ never published: its release job stopped at the demo archive check.
   got the whole environment, a credential included. A program that reads a
   token, a proxy or a certificate path from its environment no longer gets
   it, and may still exit 0: name each variable it needs with `--env`
-  ([supervision](docs/reference/supervision.md#notify)).
+  ([findings](docs/reference/findings.md#notify)).
 
 ### Added
 

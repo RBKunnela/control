@@ -70,6 +70,9 @@ type Source struct {
 	EveryRunDoubted  bool
 	DoubtedRuns      []string
 	Unclosed         bool
+	// Pruned counts the segments of the source's log that are gone, so
+	// Observations are not all it reported.
+	Pruned int
 }
 
 // Input is everything one supervision reads. SourcesNotRead names, as the

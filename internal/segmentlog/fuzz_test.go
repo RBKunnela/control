@@ -22,7 +22,7 @@ func FuzzManifest(f *testing.F) {
 		if err != nil {
 			return
 		}
-		again, err := encodeManifest(m.tenant, m.project, m.dropped, m.segs)
+		again, err := encodeManifest(m.tenant, m.project, m.logID, m.kind, m.dropped, m.segs)
 		if err != nil || !bytes.Equal(again, raw) {
 			t.Fatalf("decoded and encoded again it is %q (%v), was %q", again, err, raw)
 		}

@@ -24,18 +24,27 @@ const (
 // ownerWanted is the account the directory and its files belong to.
 var ownerWanted = func(fs.FileInfo) int { return os.Geteuid() }
 
+// DirOf is the one name of the log directory dir, which every writer and
+// reader of a log opens, judges, locks and reports it by: its absolute path,
+// cleaned as text. A relative dir is joined to the working directory as PWD
+// names it when PWD is that directory, as a shell keeps it after a cd past a
+// link, so dir names one directory whatever the kernel's ".." would reach.
+func DirOf(dir string) (string, error) {
+	if dir == "" {
+		return "", fmt.Errorf("%w: no directory", ErrConfig)
+	}
+	return filepath.Abs(dir)
+}
+
 // openDir opens dir in its parent, creating it mode 0700 when absent, and
 // refuses it unless the parent is one where no account but this one or root
 // can replace a name, and dir a directory, not a link, of this account that
-// the group and others cannot reach. dir is named by its absolute, cleaned
-// path, and opened through the parent judged, so a name holding a link and
-// ".." reaches no other directory. The parent is synced, so a directory made
-// here is still named in it after a crash.
+// the group and others cannot reach. dir is named as DirOf names it, and
+// opened through the parent judged, so a name holding a link and ".." reaches
+// no other directory. The parent is synced, so a directory made here is
+// still named in it after a crash.
 func openDir(dir string, sync func(*os.Root) error) (*os.Root, error) {
-	if dir == "" {
-		return nil, fmt.Errorf("%w: no directory", ErrConfig)
-	}
-	abs, err := filepath.Abs(dir)
+	abs, err := DirOf(dir)
 	if err != nil {
 		return nil, err
 	}

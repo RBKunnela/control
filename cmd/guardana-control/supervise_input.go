@@ -92,10 +92,11 @@ func readSupervisedExport(path string) (supervise.Export, error) {
 // does not exist is reported absent, and a log directory with no log yet
 // gives a source never heard.
 func readSupervisedSource(descriptor, logDir string) (supervise.Source, bool, error) {
-	src, present, err := readSource(descriptor, logDir)
+	l, present, err := readSource(descriptor, logDir)
 	if err != nil || !present {
 		return supervise.Source{}, present, err
 	}
+	src := l.source
 	out := supervise.Source{
 		SourceID:         src.Descriptor.GetSourceId(),
 		Kind:             src.Descriptor.GetKind(),
@@ -104,6 +105,7 @@ func readSupervisedSource(descriptor, logDir string) (supervise.Source, bool, er
 		HeartbeatSeconds: src.Descriptor.GetHeartbeatSeconds(),
 		Sampling:         src.Descriptor.GetSampling(),
 		Unclosed:         src.Unclosed,
+		Pruned:           src.Pruned,
 	}
 	out.LastHeard, out.Heard = observe.LastHeard(src.Descriptor, src.Records)
 	out.EveryRunDoubted, out.DoubtedRuns = observe.DoubtedRuns(src.Descriptor, src.Records)

@@ -16,6 +16,7 @@ import (
 	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
 	"github.com/guardana/control/internal/findinglog"
+	"github.com/guardana/control/internal/segmentlog"
 )
 
 // helperArg makes the test binary the program a run delivers to.
@@ -139,10 +140,15 @@ type rig struct {
 func newRig(t *testing.T) rig {
 	t.Helper()
 	r := rig{findings: ownerDir(t), state: ownerDir(t), record: t.TempDir()}
-	l, err := findinglog.Open(r.findings)
+	l, err := findinglog.Open(r.config())
 	mustDo(t, err)
 	mustDo(t, l.Close())
 	return r
+}
+
+// config is the rig's findings log, of the fixture's tenant and project.
+func (r rig) config() findinglog.Config {
+	return findinglog.Config{Dir: r.findings, Tenant: "tenant-a", Project: "project-a"}
 }
 
 // ownerDir is a fresh directory only this account may enter.
@@ -157,9 +163,9 @@ func ownerDir(t *testing.T) string {
 // write appends one supervision's findings to the rig's log.
 func (r rig) write(t *testing.T, findings ...*findingv1alpha1.FindingRecord) {
 	t.Helper()
-	l, err := findinglog.Open(r.findings)
+	l, err := findinglog.Open(r.config())
 	mustDo(t, err)
-	_, err = l.Write(findings, report())
+	_, err = l.Write(t.Context(), findings, report())
 	mustDo(t, errors.Join(err, l.Close()))
 }
 
@@ -195,10 +201,10 @@ func (r rig) received(t *testing.T) string {
 }
 
 // logLine is the line of the rig's log that carries id with verdict, read
-// from the file itself.
+// from its live segment's file itself.
 func (r rig) logLine(t *testing.T, id string, verdict controlv1.FindingVerdict) string {
 	t.Helper()
-	b, err := os.ReadFile(filepath.Join(r.findings, findinglog.FileName))
+	b, err := os.ReadFile(filepath.Join(r.findings, segmentlog.LiveName))
 	mustDo(t, err)
 	for _, l := range strings.SplitAfter(string(b), "\n") {
 		if strings.Contains(l, `"findingId":"`+id+`"`) && strings.Contains(l, `"verdict":"`+verdict.String()+`"`) {

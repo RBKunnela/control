@@ -252,7 +252,7 @@ func sealedBy(segs []Segment, at time.Time) error {
 // changed nothing, so its error is returned and the log goes on; any other
 // failure fails the log, since the manifest may name what the log does not.
 func (l *segments) writeManifest(dropped int, segs []Segment) error {
-	body, err := encodeManifest(l.cfg.Tenant, l.cfg.Project, dropped, segs)
+	body, err := encodeManifest(l.cfg.Tenant, l.cfg.Project, l.logID, l.logKind, dropped, segs)
 	if err != nil {
 		return err
 	}
@@ -271,7 +271,7 @@ func (l *segments) writeManifest(dropped int, segs []Segment) error {
 // place, so a failure before the rename leaves this one and a failure after
 // it leaves the new one.
 func (l *segments) manifestUnchanged() bool {
-	held, err := encodeManifest(l.cfg.Tenant, l.cfg.Project, l.dropped, l.segs)
+	held, err := encodeManifest(l.cfg.Tenant, l.cfg.Project, l.logID, l.logKind, l.dropped, l.segs)
 	if err != nil {
 		return false
 	}
@@ -294,7 +294,7 @@ func (l *segments) Locate(key Digest) SegmentAnswer {
 	if err := l.usable(); err != nil {
 		return recordlog.NotFound(err.Error())
 	}
-	return locate(l.segs, l.liveSegment(), key)
+	return locate(l.logID, l.segs, l.liveSegment(), key)
 }
 
 // Manifest is the log as it is now.

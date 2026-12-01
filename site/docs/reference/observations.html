@@ -84,6 +84,7 @@
 <li><a href="/docs/reference/dev">Dev mode</a></li>
 <li><a href="/docs/reference/egress-access-log">Egress access log</a></li>
 <li><a href="/docs/reference/failure-modes">Failure modes</a></li>
+<li><a href="/docs/reference/findings">Findings</a></li>
 <li><a href="/docs/reference/mcp-coverage">MCP enforcement coverage</a></li>
 <li><a href="/docs/reference/metrics">Metrics</a></li>
 <li><a href="/docs/reference/obligations">Obligations</a></li>
@@ -303,19 +304,26 @@ parsed only to count reasoning: a part of type <code>reasoning</code> or <code>t
 counted and nothing of it is kept; a value that is not an array of messages
 whose parts each name a type is counted as unparsed, never as none.</p>
 <h2 id="the-log">The log</h2>
-<p>One file, <code>observations.jsonl</code>, in a directory of the operator's account that
-no other account can reach, held by one writer at a time. Each line holds one
-observation or one import report. A span's observation id is derived from its
-tenant, project, source, trace and span, and a connection's from its content,
-so input imported again adds only a report: a record in the log
-with the same content is a duplicate, and one whose content differs, apart
-from its receive time and the descriptor's digest, a conflict, not written,
-and the import exits 1. The observations an import keeps
-and its report are appended together and synced, the report last; after a crash
-in that append, the next open cuts everything after the last whole report;
-a tail no writer of this package leaves is refused, not cut. An append that
-would take the file past 1 GiB is refused and writes nothing: the log is then
-rotated by hand.</p>
+<p><code>observe import --log &lt;dir&gt;</code> creates or appends to a single-writer log. A
+missing directory gets mode <code>0700</code>. Its parent must belong to this account or
+root and be sticky if writable by group or others. The <code>segments.json</code> manifest
+(<code>guardana.control.segments</code> version <code>0.2</code>) names <code>log_id</code>, kind <code>observations</code>,
+tenant and project. The log has <code>live.jsonl</code>, sealed <code>segment-NNNNNNNN.jsonl</code>
+files and <code>segments.lock</code>.</p>
+<p>Segments seal past 64 MiB. An append past 1 GiB of unpruned segments is refused,
+writing and pruning nothing. <code>guardana-gateway prune --through &lt;n&gt; &lt;dir&gt;</code>
+removes sealed segments through <code>&lt;n&gt;</code> unless an import holds the log. The
+descriptor that made the log binds its tenant and project. An import naming
+others is refused (exit <code>2</code>); a record of others is damage.</p>
+<p>Each line holds an observation or import report. Span observation ids derive
+from tenant, project, source, trace and span, connection ids from content. In
+unpruned segments, a record with the same content, receive time and descriptor
+digest aside, is a duplicate adding only a report; other content is a conflict,
+not written (exit <code>1</code>). Reimport writes pruned observations again. Import
+appends and syncs kept observations with its report last. Reopening cuts a
+crashed append after the last whole report and refuses tails no writer leaves.
+Import refuses directories holding <code>observations.jsonl</code> (exit <code>2</code>), naming a new
+<code>--log</code> directory. Readers still read that file.</p>
 <p>Each import ends with one report: the source, the descriptor's SHA-256, the
 receive time, the input's first-line digest and size, every count above, and
 the earliest and latest event time. A source was last heard at its newest
@@ -338,44 +346,45 @@ takes one kind per source.</p>
 <code>0.3</code>, a report carrying a doubt member <code>0.2</code>, any other <code>0.1</code>; the reader
 refuses a version it lacks or its members do not call for, and a member at
 its default, which the writer leaves out.</p>
-<p>A doubt has no time bound, and a doubt of every run reaches every later run
-of the source. Only rotating the log ends it: with no import running, move
-<code>observations.jsonl</code> out of its directory. Its observations go with it; until
-the next import starts a new file, <code>supervise</code> finds the source never heard.</p>
+<p>Doubt never expires, and doubt about every run covers later runs. After a prune,
+<code>coverage</code> calls the source's log not whole and <code>supervise</code> holds the source in
+doubt, leaving the rules it backs not checked; both exit <code>1</code>. Only a new log
+ends either: with no import running, move the log directory away. Until the next
+import starts one, <code>supervise</code> finds the source never heard.</p>
 <h2 id="commands">Commands</h2>
 <pre><code>guardana-control observe import --source &lt;descriptor&gt; --log &lt;dir&gt; &lt;file&gt;
-guardana-control observe export [--after &lt;cursor&gt;] [--limit &lt;n&gt;] [--max-bytes &lt;n&gt;] &lt;file&gt;
+guardana-control observe export [--after &lt;cursor&gt;] [--limit &lt;n&gt;] [--max-bytes &lt;n&gt;] &lt;log&gt;
 </code></pre>
-<p><code>import</code> reads the input with its kind's importer
-(<a href="/docs/reference/egress-access-log">access logs</a>). Spans come as OTLP/JSON trace lines,
-one <code>TracesData</code> object per line as an OpenTelemetry collector's file
-exporter writes them, up to the last newline; the bytes after it are left for
-the next import, since the exporter may still be writing them. A line with an
-unknown member, a member twice, an attribute twice, a <code>null</code>, an enum spelled
-as a string, values nested over 32 deep or more than 262,144 array elements is
-refused, and every span in it is counted as refused. A line over 16 MiB is
-refused. The import reads its whole input, at most 256 MiB, into memory.
-Exit 0: everything read was imported, skipped or a duplicate. Exit 1:
-something was refused or conflicted. Exit 2: the import did not complete, for
-a usage error, a refused descriptor or log, or a failed write; a write refused
-after its sync, or a log that would not close, can leave the import in the
-log, and importing the same file again counts it as duplicates.</p>
-<p><code>export</code> writes <code>guardana.control.observation-export</code> version <code>0.1</code>, in the
-evidence export's shape (<a href="/docs/adr/0035-a-versioned-evidence-export-and-a-bounded-query">ADR-0035</a>):
-a header, <code>observation</code> and <code>import_report</code> records, gaps (<code>malformed</code>,
+<p><code>import</code> loads the whole input into memory (at most 256 MiB) and uses its
+importer (<a href="/docs/reference/egress-access-log">access logs</a>). Spans use the OpenTelemetry
+collector's file export format, one OTLP/JSON <code>TracesData</code> object per line. It
+leaves possibly unfinished bytes past the last newline for reimport. Lines with
+unknown or repeated members, repeated attributes, <code>null</code>, string enums, nesting
+past 32 or arrays over 262,144 elements count as refused, as do their spans.
+Lines over 16 MiB are refused. Exit <code>0</code> covers imported, skipped or duplicate
+records. Refusal or conflict gives <code>1</code>. Usage errors, refused descriptors or
+logs and failed writes prevent completion (<code>2</code>). A write refused after sync, or
+a log that will not close, can leave the import recorded, so reimporting counts
+duplicates.</p>
+<p><code>observe export &lt;log&gt;</code> exports one segment by the log's directory, not a
+segment's path, or the single file by path. It refuses directories holding only
+<code>observations.jsonl</code>. It writes unfiltered <code>guardana.control.observation-export</code>
+<code>0.2</code> with the evidence export's shape and exit codes
+(<a href="/docs/adr/0035-a-versioned-evidence-export-and-a-bounded-query">ADR-0035</a>).
+The header's <code>pruned_before</code> counts earlier pruned segments (<code>0</code> for single
+files). <code>observation</code> and <code>import_report</code> records, gaps (<code>malformed</code>,
 <code>unsupported_version</code>, <code>carriage_return</code>, <code>conflicting_observation_id</code>,
-<code>too_long</code>, <code>partial_tail</code>),
-duplicates and a trailer with the cursor to resume from, and the same exit
-codes. It has no filters. It reads only a file the writer would open: a
-regular file of this account, not a link, that the group and others cannot
-reach, with no other name. It reads to the last import report, as a writer
-keeps the log: what follows is a write still open, or one a crash left that
-the next writer cuts, counted in the trailer's <code>tail_bytes</code> while a writer
-holds the log and a <code>partial_tail</code> gap when none does. The bytes after that report
-are read back from the end and left out of <code>scanned_bytes</code>. A log over the size bound, or whose lines after that report no writer
-leaves, is read to its last newline. Each line after the report is judged
-alone, so one that repeats an earlier id with other contents, which no
-writer leaves, counts in that gap rather than as a conflict.</p>
+<code>too_long</code>, <code>partial_tail</code>), duplicates and a trailer with a resume cursor
+follow. Segment cursors name <code>log_id</code>, segment number and first-line SHA-256.
+Cursors of pruned segments are expired, those of other or recreated logs another
+file's (exit <code>2</code>). Export stops before records outside the log's tenant or
+project (exit <code>2</code>, no trailer).</p>
+<p>It reads only this account's regular files without links, extra names or group
+or other access. It reads through the last import report and rereads unfinished
+appends from the end, outside <code>scanned_bytes</code>. They count as <code>tail_bytes</code> while
+a writer holds the log or a <code>partial_tail</code> gap otherwise. Oversize inputs and
+tails no writer leaves are read through the last newline. It judges later lines
+individually, counting conflicting repeats as gaps.</p>
 <p class="src">Rendered from <a href="https://github.com/guardana/control/blob/main/docs/reference/observations.md">docs/reference/observations.md</a> on <code>main</code>. It describes the tree as it is now; a release's notes say what a tag holds. The latest release is v0.19.1, and <a href="https://github.com/guardana/control/tree/v0.19.1/docs">its documentation</a> is in its tag.</p>
 </main>
 <nav class="side" aria-label="Documentation">
@@ -435,6 +444,7 @@ writer leaves, counts in that gap rather than as a conflict.</p>
 <li><a href="/docs/reference/dev">Dev mode</a></li>
 <li><a href="/docs/reference/egress-access-log">Egress access log</a></li>
 <li><a href="/docs/reference/failure-modes">Failure modes</a></li>
+<li><a href="/docs/reference/findings">Findings</a></li>
 <li><a href="/docs/reference/mcp-coverage">MCP enforcement coverage</a></li>
 <li><a href="/docs/reference/metrics">Metrics</a></li>
 <li><a href="/docs/reference/obligations">Obligations</a></li>

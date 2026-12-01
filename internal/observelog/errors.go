@@ -17,8 +17,22 @@ const (
 	ErrNoLock Error = "observelog: this platform has no file lock, so the log cannot be held"
 	// ErrPath is a directory path that is empty.
 	ErrPath Error = "observelog: no directory named"
-	// ErrDirMode is a directory the group or others may enter, read or write.
-	ErrDirMode Error = "observelog: the directory gives the group or others access"
+	// ErrSingleFile is a directory holding the single-file log, which is
+	// read and exported but never written: a log of segments takes a
+	// directory of its own.
+	ErrSingleFile Error = "observelog: the directory holds the single-file log, " + FileName + ", which is read and exported but never written"
+	// ErrSegmentFile is a file in a log of segments' directory exported on
+	// its own: as a single-file log it would count none of the segments
+	// pruned before it and be held to none of the log's binding.
+	ErrSegmentFile Error = "observelog: the file is a segment of a log; name the log's directory"
+	// ErrSingleFileDir is a directory holding the single-file log named to
+	// an export, which takes a directory only as a log of segments.
+	ErrSingleFileDir Error = "observelog: the directory holds the single-file log, " + FileName + "; export the file by its path"
+	// ErrNoLog is a directory that holds no observation log of either form.
+	ErrNoLog Error = "observelog: the directory holds no observation log"
+	// ErrBinding is a record of another tenant or project than the log is
+	// bound to.
+	ErrBinding Error = "observelog: a record of another tenant or project than the log's"
 	// ErrFileMode is a log file the group or others may read or write.
 	ErrFileMode Error = "observelog: the log file gives the group or others access"
 	// ErrNotRegular is a log file name that holds no regular file: a link, a
@@ -77,7 +91,8 @@ const (
 	ErrShortRead Error = "observelog: the file no longer holds what it held when the export opened it"
 	// ErrCursorMalformed is a cursor not spelled v1:<first>:<offset>:<line>.
 	ErrCursorMalformed Error = "observelog: the cursor is not v1:<sha256>:<offset>:<sha256>"
-	// ErrCursorOtherFile is a cursor whose first line is not this file's.
+	// ErrCursorOtherFile is a cursor whose first line is not this file's,
+	// or that names no segment of this log.
 	ErrCursorOtherFile Error = "observelog: the cursor is from another file"
 	// ErrCursorPastEnd is a cursor past where the export ends: the end of
 	// the last committed write, or the last newline of a log no writer cuts.
@@ -86,4 +101,6 @@ const (
 	ErrCursorOffLine Error = "observelog: the cursor does not follow a newline"
 	// ErrCursorChanged is a cursor whose line is not the line ending there.
 	ErrCursorChanged Error = "observelog: the line before the cursor is not the one the cursor names"
+	// ErrCursorExpired is a cursor naming a segment of a log that was pruned.
+	ErrCursorExpired Error = "observelog: cursor expired: the segment it names was pruned"
 )

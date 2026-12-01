@@ -9,6 +9,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/guardana/control/internal/segmentlog"
 )
 
 // The egress importer's own fixtures: an Envoy forward proxy's access log of
@@ -72,7 +74,7 @@ func TestObserveImportRefusesAnIndependentInputOthersCanWrite(t *testing.T) {
 		if code != exitUsage || stdout != "" || !strings.Contains(stderr, want) {
 			t.Errorf("%v: exit %d, stdout %q, stderr %q; want 2 saying %q", mode, code, stdout, stderr, want)
 		}
-		if _, err := os.Stat(filepath.Join(tr.log, "observations.jsonl")); err == nil {
+		if _, err := os.Stat(filepath.Join(tr.log, segmentlog.ManifestName)); err == nil {
 			t.Errorf("%v: the log was written", mode)
 		}
 	}
@@ -206,7 +208,7 @@ func TestObserveImportRefusesAnotherKindUnderOneSource(t *testing.T) {
 	if code, stdout, stderr := invoke(t, tr.importArgs()...); code != exitOK {
 		t.Fatalf("the spans: exit %d, stdout %q, stderr %q", code, stdout, stderr)
 	}
-	before, err := os.ReadFile(filepath.Join(tr.log, "observations.jsonl"))
+	before, err := os.ReadFile(filepath.Join(tr.log, segmentlog.LiveName))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -223,7 +225,7 @@ func TestObserveImportRefusesAnotherKindUnderOneSource(t *testing.T) {
 	if code != exitUsage || stdout != "" || !strings.Contains(stderr, want) {
 		t.Fatalf("exit %d, stdout %q, stderr %q; want 2 saying %q", code, stdout, stderr, want)
 	}
-	after, err := os.ReadFile(filepath.Join(tr.log, "observations.jsonl"))
+	after, err := os.ReadFile(filepath.Join(tr.log, segmentlog.LiveName))
 	if err != nil {
 		t.Fatal(err)
 	}

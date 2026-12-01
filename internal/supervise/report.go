@@ -234,10 +234,22 @@ func (e *evaluation) reportDoubts() []string {
 	if why := inDoubt("source", e.unclosed); why != "" {
 		reports = append(reports, why+": its log holds a write no import report closes")
 	}
+	reports = append(reports, e.prunedDoubts()...)
 	if slices.Contains(slices.Collect(maps.Values(e.joinDoubt)), true) {
 		reports = append(reports, "a span walk ran out of steps, so a source's report may be a plane call")
 	}
 	return reports
+}
+
+// prunedDoubts says, per source in order of id, how many segments of its log
+// were pruned: a call it reported in one is not read.
+func (e *evaluation) prunedDoubts() []string {
+	var out []string
+	for _, id := range slices.Sorted(maps.Keys(e.pruned)) {
+		out = append(out, inDoubt("source", []string{id})+": "+strconv.Itoa(e.pruned[id])+
+			" segment(s) of its log were pruned, so what it holds is not its whole log")
+	}
+	return out
 }
 
 // inDoubt names the least of ids, quoted and cut as a producer's bytes are,

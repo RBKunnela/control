@@ -13,13 +13,11 @@ import (
 	"testing"
 )
 
-// TestReadFileReturnsWhatTheWriterWroteWhileItHoldsTheLog: the read takes no
-// lock, so it reads a log another writer holds, and writes nothing.
-func TestReadFileReturnsWhatTheWriterWroteWhileItHoldsTheLog(t *testing.T) {
-	dir := logDir(t)
-	l := openLog(t, dir)
-	write(t, l, finding(idA, confirmed, "repeated_denial"))
-	write(t, l, finding(idB, suspected, "outside"))
+// TestReadFileReturnsWhatTheFileHolds: the read takes no lock, so it reads
+// a log a lock is held on, and writes nothing.
+func TestReadFileReturnsWhatTheFileHolds(t *testing.T) {
+	dir, _ := singleWithTail(t, line(t, findingRecord(finding(idB, suspected, "outside")))+line(t, writtenReport(1)))
+	holdLock(t, dir)
 	before := contents(t, filepath.Join(dir, FileName))
 	sameRecords(t, "the log", readBack(t, dir),
 		findingRecord(finding(idA, confirmed, "repeated_denial")), writtenReport(1),
@@ -39,7 +37,7 @@ func TestReadFileLeavesOutWhatNoReportCloses(t *testing.T) {
 		"a finding and no report":   b,
 		"a torn report":             b + line(t, writtenReport(1))[:60],
 	} {
-		dir, whole := logWithTail(t, tail)
+		dir, whole := singleWithTail(t, tail)
 		sameRecords(t, name, readBack(t, dir), findingRecord(finding(idA, confirmed, "repeated_denial")), writtenReport(1))
 		if got := len(contents(t, filepath.Join(dir, FileName))); got != whole+len(tail) {
 			t.Errorf("%s: ReadFile changed the file to %d bytes", name, got)
@@ -57,7 +55,7 @@ func TestReadFileNamesADamagedLineByItsOffsetAndNeverItsBytes(t *testing.T) {
 		"uncommitted":     planted,
 		"a tail no write": "planted",
 	} {
-		dir, whole := logWithTail(t, tail)
+		dir, whole := singleWithTail(t, tail)
 		got, err := ReadFile(filepath.Join(dir, FileName))
 		if !errors.Is(err, ErrDamaged) || got != nil {
 			t.Errorf("%s: ReadFile = %v, %v; want ErrDamaged", name, got, err)
@@ -92,8 +90,7 @@ func TestReadFileTakesALineOfTheBoundAndRefusesOneByteMore(t *testing.T) {
 // TestReadFileRefusesWhatIsNoRegularFile: a link is refused even when it
 // names the log itself, and a dangling one is not a log never written.
 func TestReadFileRefusesWhatIsNoRegularFile(t *testing.T) {
-	dir := logDir(t)
-	write(t, openLog(t, dir))
+	dir, _ := singleWithTail(t, "")
 	link, dangling, fifo := filepath.Join(dir, "link"), filepath.Join(dir, "dangling"), filepath.Join(dir, "fifo")
 	mustDo(t, os.Symlink(FileName, link))
 	mustDo(t, os.Symlink("nothing.jsonl", dangling))
@@ -107,8 +104,7 @@ func TestReadFileRefusesWhatIsNoRegularFile(t *testing.T) {
 
 func TestReadFileRefusesALogFileTheGroupOrOthersMayReach(t *testing.T) {
 	for _, mode := range []fs.FileMode{0o640, 0o620, 0o610, 0o604, 0o602, 0o601} {
-		dir := logDir(t)
-		write(t, openLog(t, dir))
+		dir, _ := singleWithTail(t, "")
 		path := filepath.Join(dir, FileName)
 		mustDo(t, os.Chmod(path, mode))
 		if got, err := ReadFile(path); !errors.Is(err, ErrFileMode) || got != nil {
@@ -118,8 +114,7 @@ func TestReadFileRefusesALogFileTheGroupOrOthersMayReach(t *testing.T) {
 }
 
 func TestReadFileRefusesALogFileOfAnotherAccountOrWithASecondName(t *testing.T) {
-	dir := logDir(t)
-	write(t, openLog(t, dir))
+	dir, _ := singleWithTail(t, "")
 	path := filepath.Join(dir, FileName)
 	wantOwner(t, func(fs.FileInfo) int { return os.Geteuid() + 1 })
 	if got, err := ReadFile(path); !errors.Is(err, ErrOwner) || got != nil {
@@ -185,7 +180,7 @@ func TestReadFileTailCountsWhatNoReportCloses(t *testing.T) {
 		"a torn report":                b + line(t, writtenReport(1))[:60],
 	} {
 		for _, held := range []bool{false, true} {
-			dir, _ := logWithTail(t, tail)
+			dir, _ := singleWithTail(t, tail)
 			if held {
 				holdLock(t, dir)
 			}

@@ -8,7 +8,6 @@ import (
 	"io"
 	"os"
 	"os/signal"
-	"path/filepath"
 	"slices"
 	"syscall"
 	"time"
@@ -60,8 +59,8 @@ func reactFlagSet(command string, out io.Writer) *flag.FlagSet {
 }
 
 // reactCommand exits 0 when every finding the route allows is on the list,
-// 1 on any refusal, a finding it could not write among them, and 2 on a
-// usage error.
+// 1 on any refusal, a finding it could not write among them, or a findings
+// log some of whose segments were pruned, and 2 on a usage error.
 func reactCommand(args []string, stdout, stderr io.Writer) int {
 	flags, a := reactFlags(reactName, io.Discard)
 	if err := flags.Parse(args); err != nil || flags.NArg() != 0 || !a.set() ||
@@ -100,9 +99,9 @@ func react(ctx context.Context, a reactArgs, clock func() time.Time, stdout, std
 	if err != nil {
 		return fail(stderr, reactName, err)
 	}
-	records, err := findinglog.ReadFile(filepath.Join(a.findings, findinglog.FileName))
+	findings, err := findinglog.ReadDir(a.findings)
 	if err != nil {
-		return fail(stderr, reactName, fmt.Errorf("--findings %s: %w", a.findings, err))
+		return fail(stderr, reactName, refusedInput("findings", logName(a.findings), err))
 	}
 	read := a.read
 	read.routeRoster, read.routeRootKey, read.note = a.roster, a.rootKey, note
@@ -112,23 +111,43 @@ func react(ctx context.Context, a reactArgs, clock func() time.Time, stdout, std
 	}
 	r := newReactor(ctx, route, list, lookup, a.stops, clock)
 	r.lockWait = a.lockWait
-	err = r.each(records)
+	err = r.each(findings.Records)
 	if cerr := closeRuns(); cerr != nil {
 		err = errors.Join(err, fmt.Errorf("--runs %s: %w", a.runs, cerr))
 	}
-	lines := slices.Concat(r.written, r.unwritten, []string{fmt.Sprintf(
+	lines := slices.Concat(r.written, r.unwritten, prunedFindings(findings.Pruned), []string{fmt.Sprintf(
 		"stops %d, covered %d, already named %d, not stopping %d, not written %d",
 		r.stops, r.covered, r.alreadyNamed, r.skipped, len(r.unwritten))})
 	if werr := emit(stdout, stderr, reactName, lines, a.stops); werr != exitOK {
 		return werr
 	}
+	return reactStatus(stderr, err, len(r.unwritten), findings.Pruned)
+}
+
+// reactStatus is the exit of a pass that ended in err, with unwritten
+// findings the route allows not written, over a log with pruned segments.
+func reactStatus(stderr io.Writer, err error, unwritten, pruned int) int {
 	switch {
 	case err != nil:
 		return fail(stderr, reactName, err)
-	case len(r.unwritten) > 0:
-		return fail(stderr, reactName, fmt.Errorf("%d finding(s) the route allows were not written", len(r.unwritten)))
+	case unwritten > 0:
+		return fail(stderr, reactName, fmt.Errorf("%d finding(s) the route allows were not written", unwritten))
+	case pruned > 0:
+		return exitFail
 	}
 	return exitOK
+}
+
+// prunedFindings says that pruned segments of the findings log were not
+// read. A pass still acts on the segments left: refusing them would stop no
+// run the pruned findings named and leave the others running too. It keeps
+// no state that says a pruned segment was read before, so such a pass exits
+// 1 all the same.
+func prunedFindings(pruned int) []string {
+	if pruned == 0 {
+		return nil
+	}
+	return []string{fmt.Sprintf("findings log: %d segment(s) pruned, their findings not read", pruned)}
 }
 
 // lookupRun is runs.Plane's Lookup, or runs.Admin's on a signed layout.

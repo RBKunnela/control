@@ -16,6 +16,7 @@ import (
 	"time"
 
 	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
+	"github.com/guardana/control/internal/findinglog"
 )
 
 // TestAProgramThatLeavesItsOutputHeldIsNotMarked: a program that exits 0
@@ -119,9 +120,10 @@ func TestALineThatIsNotItsRecordIsNeverHanded(t *testing.T) {
 }
 
 // TestALogChangedAfterItWasReadStopsTheRun: the log holds A and B and its
-// report, and is changed after the run judged it, before it reads the lines.
-// Every line is held to its record, delivered or not, finding or report, and
-// a changed one stops the run before anything is handed on for it.
+// report, and a line the read returns is not the line the writer writes for
+// its record. Every line is held to its record, delivered or not, finding or
+// report, and a changed one stops the run before anything is handed on for
+// it.
 func TestALogChangedAfterItWasReadStopsTheRun(t *testing.T) {
 	for name, c := range map[string]struct {
 		delivered bool
@@ -129,12 +131,12 @@ func TestALogChangedAfterItWasReadStopsTheRun(t *testing.T) {
 		old, new  string
 		want      error
 	}{
-		"nothing changed":      {true, 2, "", "", nil},
-		"the header":           {true, 0, `"logId":"log-`, `"logId":"log-0`, ErrChanged},
-		"an undelivered alert": {false, 1, `"ruleId":"repeated_denial"`, `"ruleId":"repeated_denials"`, ErrChanged},
-		"an alert re-spelled":  {false, 1, `"tenantId":"tenant-a",`, `"tenantId":"tenant-a", `, ErrChanged},
-		"a delivered alert":    {true, 2, `"ruleId":"repeated_denial"`, `"ruleId":"repeated_denials"`, ErrChanged},
-		"the report":           {true, 3, `"tenantId":"tenant-a"`, `"tenantId":"tenant-b"`, ErrChanged},
+		"nothing changed":      {true, 1, "", "", nil},
+		"an undelivered alert": {false, 0, `"ruleId":"repeated_denial"`, `"ruleId":"repeated_denials"`, ErrChanged},
+		"an alert re-spelled":  {false, 0, `"tenantId":"tenant-a",`, `"tenantId":"tenant-a", `, ErrChanged},
+		"a delivered alert":    {true, 1, `"ruleId":"repeated_denial"`, `"ruleId":"repeated_denials"`, ErrChanged},
+		"the report":           {true, 2, `"tenantId":"tenant-a"`, `"tenantId":"tenant-b"`, ErrChanged},
+		"a line missing":       {true, 3, "", "", ErrChanged},
 	} {
 		t.Run(name, func(t *testing.T) {
 			r := newRig(t)
@@ -144,20 +146,22 @@ func TestALogChangedAfterItWasReadStopsTheRun(t *testing.T) {
 			}
 			before := r.received(t)
 			ops := osOps
-			ops.openLog = func(path string) (*os.File, error) {
-				raw, err := os.ReadFile(path) //nolint:gosec // G304: the test's own file
+			ops.readLog = func(dir string) (findinglog.Committed, error) {
+				read, err := findinglog.ReadDir(dir)
 				mustDo(t, err)
-				lines := strings.SplitAfter(string(raw), "\n")
-				edited := strings.Replace(lines[c.line], c.old, c.new, 1)
-				if c.old != "" && edited == lines[c.line] {
+				if c.line == len(read.Lines) {
+					read.Lines = read.Lines[:c.line-1]
+					return read, nil
+				}
+				edited := strings.Replace(string(read.Lines[c.line]), c.old, c.new, 1)
+				if c.old != "" && edited == string(read.Lines[c.line]) {
 					t.Fatalf("line %d holds no %s", c.line, c.old)
 				}
-				lines[c.line] = edited
-				mustDo(t, os.WriteFile(path, []byte(strings.Join(lines, "")), 0o600))
-				return osOps.openLog(path)
+				read.Lines[c.line] = []byte(edited)
+				return read, nil
 			}
 			o := r.options(!c.delivered)
-			if _, err := run(t.Context(), o, ops); !errors.Is(err, c.want) {
+			if _, err := run(t.Context(), o, ops); !errors.Is(err, c.want) || (err == nil) != (c.want == nil) {
 				t.Errorf("run = %v, want %v", err, c.want)
 			}
 			if got := r.received(t); got != before {

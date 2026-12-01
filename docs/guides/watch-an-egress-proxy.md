@@ -177,8 +177,7 @@ counted under its own key ([the reference](../reference/egress-access-log.md#ref
 
 ## Roll back
 
-Leave `--source` and `--log` off the `coverage` command line and nothing reads
-the log again. To start the log afresh, with no import running, move
-`egress/log/observations.jsonl` out of its directory
-([observations](../reference/observations.md#the-log)). A log that holds a
-connection cannot be read by 0.14.
+Omit both `--source` and `--log` and `coverage` skips the log. With no import
+running, move the `egress/log` directory aside to start afresh
+([observations](../reference/observations.md#the-log)). `0.14` cannot read logs
+containing connections. `0.19` cannot read segmented logs.

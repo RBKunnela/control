@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/guardana/control/internal/observelog"
+	"github.com/guardana/control/internal/segmentlog"
 )
 
 // TestSuperviseASourceThatMayHaveMissedACallIsNotAPass: a source whose
@@ -38,7 +38,7 @@ func TestSuperviseASourceThatMayHaveMissedACallIsNotAPass(t *testing.T) {
 			writeFixture(t, descriptor, strings.Replace(string(raw), `"SAMPLING_COMPLETE"`, `"`+c.sampling+`"`, 1))
 			tr.importSpans(t, descriptor, log, spansLine(toolSpan("00f067aa0ba90001", "search_docs", tr.run, 1, end)), 0, 0)
 			if c.tail != "" {
-				f, err := os.OpenFile(filepath.Join(log, observelog.FileName), os.O_WRONLY|os.O_APPEND, 0) //nolint:gosec // G304: the test's own temporary directory
+				f, err := os.OpenFile(filepath.Join(log, segmentlog.LiveName), os.O_WRONLY|os.O_APPEND, 0) //nolint:gosec // G304: the test's own temporary directory
 				if err != nil {
 					t.Fatal(err)
 				}

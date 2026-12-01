@@ -4,17 +4,20 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
 	"github.com/guardana/control/internal/brand"
 	"github.com/guardana/control/internal/findinglog"
+	"github.com/guardana/control/internal/segmentlog"
 )
 
 const (
@@ -34,11 +37,11 @@ type notifyRig struct {
 func newNotifyRig(t *testing.T) notifyRig {
 	t.Helper()
 	r := notifyRig{findings: ntOwnerDir(t), state: ntOwnerDir(t), record: ntOwnerDir(t)}
-	l, err := findinglog.Open(r.findings)
+	l, err := findinglog.Open(findinglog.Config{Dir: r.findings, Tenant: "tenant-a", Project: "project-a"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, err = l.Write([]*findingv1alpha1.FindingRecord{
+	_, err = l.Write(context.Background(), []*findingv1alpha1.FindingRecord{
 		ntFinding(ntAlertID, findingv1alpha1.Escalation_ESCALATION_ALERT),
 		ntFinding(ntInformID, findingv1alpha1.Escalation_ESCALATION_INFORM),
 	}, ntReport())
@@ -113,7 +116,7 @@ func (r notifyRig) received(t *testing.T) string {
 // alertLine is the log's line that carries the alert, read from the file.
 func (r notifyRig) alertLine(t *testing.T) string {
 	t.Helper()
-	b, err := os.ReadFile(filepath.Join(r.findings, findinglog.FileName))
+	b, err := os.ReadFile(filepath.Join(r.findings, segmentlog.LiveName))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -204,7 +207,7 @@ func TestNotifyExitsOneOnAWriteNoWriterWillClose(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	f, err := os.OpenFile(filepath.Join(r.findings, findinglog.FileName), os.O_WRONLY|os.O_APPEND, 0)
+	f, err := os.OpenFile(filepath.Join(r.findings, segmentlog.LiveName), os.O_WRONLY|os.O_APPEND, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -240,4 +243,71 @@ func TestNotifyPassesTheVariablesEnvNames(t *testing.T) {
 	if !strings.Contains("\n"+string(env), "\nNOTIFY_CLI_TOKEN=for-the-program\n") {
 		t.Errorf("the program's environment lacks the variable --env named:\n%s", env)
 	}
+}
+
+// TestNotifySaysWhatWasPruned: an alert in a pruned segment is not read,
+// and the run says how many segments are gone.
+func TestNotifySaysWhatWasPruned(t *testing.T) {
+	r := notifyRig{findings: ntOwnerDir(t), state: ntOwnerDir(t), record: ntOwnerDir(t)}
+	log, err := findinglog.Open(findinglog.Config{Dir: r.findings, Tenant: "tenant-a", Project: "project-a", SegmentBytes: 1, MaxBytes: 1 << 20})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range []string{ntAlertID, ntInformID} {
+		if _, err := log.Write(context.Background(), []*findingv1alpha1.FindingRecord{
+			ntFinding(id, findingv1alpha1.Escalation_ESCALATION_ALERT)}, ntReport()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := log.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := segmentlog.Prune(r.findings, 1, findinglog.MaxLineBytes, time.Now); err != nil {
+		t.Fatal(err)
+	}
+	status, stdout, stderr := r.notify(t, "ok", "--init")
+	wantNotify(t, "a log with a pruned segment", status, stdout, stderr, exitFail,
+		"helper-stdout\npruned: 1 segment(s) of the log, whose alerts were not read\n1 delivered, 0 already delivered, 0 failed, 0 inform left\n")
+}
+
+// ntThirdID is a third alert's finding id.
+const ntThirdID = "fnd-22222222222222222222222222222222"
+
+// TestNotifyExitsOnAPruneOnlyOfWhatItHadNotRead: a segment the state had read
+// whole before it was pruned is said pruned and the run exits as before; a
+// segment pruned before the state read it whole, here one it read only while
+// it was live, exits 1.
+func TestNotifyExitsOnAPruneOnlyOfWhatItHadNotRead(t *testing.T) {
+	r := notifyRig{findings: ntOwnerDir(t), state: ntOwnerDir(t), record: ntOwnerDir(t)}
+	writeOne := func(id string) {
+		t.Helper()
+		log, err := findinglog.Open(findinglog.Config{Dir: r.findings, Tenant: "tenant-a", Project: "project-a", SegmentBytes: 1, MaxBytes: 1 << 20})
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, err = log.Write(context.Background(), []*findingv1alpha1.FindingRecord{ntFinding(id, findingv1alpha1.Escalation_ESCALATION_ALERT)}, ntReport())
+		if err := errors.Join(err, log.Close()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	prune := func(through int) {
+		t.Helper()
+		if _, err := segmentlog.Prune(r.findings, through, findinglog.MaxLineBytes, time.Now); err != nil {
+			t.Fatal(err)
+		}
+	}
+	writeOne(ntAlertID)
+	writeOne(ntInformID)
+	status, stdout, stderr := r.notify(t, "ok", "--init")
+	wantNotify(t, "the first run", status, stdout, stderr, exitOK,
+		"helper-stdout\nhelper-stdout\n2 delivered, 0 already delivered, 0 failed, 0 inform left\n")
+	prune(1)
+	status, stdout, stderr = r.notify(t, "ok")
+	wantNotify(t, "a prune of the segment read whole", status, stdout, stderr, exitOK,
+		"pruned: 1 segment(s) of the log, whose alerts were not read\n0 delivered, 1 already delivered, 0 failed, 0 inform left\n")
+	writeOne(ntThirdID)
+	prune(2)
+	status, stdout, stderr = r.notify(t, "ok")
+	wantNotify(t, "a prune of the segment read while live", status, stdout, stderr, exitFail,
+		"helper-stdout\npruned: 2 segment(s) of the log, whose alerts were not read\n1 delivered, 0 already delivered, 0 failed, 0 inform left\n")
 }

@@ -16,7 +16,7 @@ Amended: a report that names a source in doubt (`sources_in_doubt`: a
 procedure's schema. Under `0.1` a report keeps `"0.1"` only while every source
 was read and heard in time; that is new beside what the Decision and the
 Consequences below say
-([supervision](../reference/supervision.md#the-finding-record-and-its-log)).
+([findings](../reference/findings.md#the-finding-record-and-its-log)).
 
 ## Context
 

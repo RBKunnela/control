@@ -26,7 +26,7 @@ version. [status.md](../status.md) is the inventory.
 | --- | --- | --- | --- | --- |
 | Wire messages (`guardana.control.v1`, `schema_version`) | `1.0` | `1.x` | `stable` | [contracts.md](../contracts.md#schema-versioning) |
 | Evidence export (`guardana.control.evidence-export`) | `1.1` | `1.x` | `experimental` | [contracts.md](../contracts.md#the-evidence-export) |
-| Trail segment manifest (`guardana.control.segments`) | `0.1` | `0.1` | `experimental` | [ADR-0072](../adr/0072-the-collector-keeps-bounded-segments-of-one-project-behind-a-credential.md) |
+| Trail segment manifest (`guardana.control.segments`) | `0.1`, `0.2` | `0.1`, `0.2` | `experimental` | [ADR-0092](../adr/0092-the-observation-and-finding-logs-are-segment-logs-of-one-project.md) |
 | Policy document (`apiVersion`) | — | `agent-policy/v1alpha1` | alpha | [policy-format.md](policy-format.md#the-document) |
 | Freshness statement (`kind`) | `agent-policy-freshness/v1alpha1` | `agent-policy-freshness/v1alpha1` | `experimental` | [ADR-0038](../adr/0038-a-signed-freshness-statement-and-a-serial-floor.md) |
 | Trust roster (`kind`) | `trust-roster/v1alpha1` | `trust-roster/v1alpha1` | `experimental` | [ADR-0071](../adr/0071-operators-are-named-by-a-signed-roster.md) |
@@ -49,12 +49,12 @@ version. [status.md](../status.md) is the inventory.
 | Source descriptor (`schema_version`) | — | `0.1`, `0.2` | `experimental` | [observations.md](observations.md#the-source-descriptor) |
 | OpenTelemetry GenAI spans, imported | — | conventions `1.41.0`, OTLP `1.11.1` | `experimental` | [observations.md](observations.md#what-an-import-keeps) |
 | Egress access log, imported | — | `json-lines` under the descriptor's mapping, no version of its own | `experimental` | [egress-access-log.md](egress-access-log.md#the-descriptor) |
-| Observation export (`guardana.control.observation-export`) | `0.1` | — | `experimental` | [observations.md](observations.md#commands) |
+| Observation export (`guardana.control.observation-export`) | `0.2` | — | `experimental` | [observations.md](observations.md#commands) |
 | Coverage inventory (`schema_version`) | — | `0.1` | `experimental` | [coverage.md](coverage.md#the-inventory) |
 | Procedure (`schema_version`) | — | `0.1`, `0.2` | `experimental` | [supervision.md](supervision.md#the-procedure) |
 | Procedure test cases (`schema_version`) | — | `0.1` | `experimental` | [test a procedure](../guides/test-a-procedure.md#2-write-a-case) |
-| Finding records and log (`guardana.control.finding.v1alpha1`) | `0.1`, `0.2` | `0.1`, `0.2` | `experimental` | [supervision.md](supervision.md#the-finding-record-and-its-log) |
-| Findings export (`guardana.control.findings-export`) | `0.1` | — | `experimental` | [supervision.md](supervision.md#findings-export) |
+| Finding records and log (`guardana.control.finding.v1alpha1`) | `0.1`, `0.2` | `0.1`, `0.2` | `experimental` | [findings.md](findings.md#the-finding-record-and-its-log) |
+| Findings export (`guardana.control.findings-export`) | `0.2` | — | `experimental` | [findings.md](findings.md#findings-export) |
 | Enforcement API (`guardana.control.enforce.v1alpha1`) | `v1alpha1` | `v1alpha1` | `experimental` | [contracts.md](../contracts.md#the-enforcement-api) |
 | Reaction route (`kind`) | — | `reaction-route/v1alpha2`, `reaction-route/v1alpha3`, `reaction-route/v1alpha4` | `experimental` | [contracts.md](../contracts.md#the-route) |
 | Stop list (`version`) | `3.0`, `4.0` | `2.0`, `3.0`, `4.0` | `experimental` | [contracts.md](../contracts.md#the-stop-list) |
@@ -147,14 +147,15 @@ No version above changed. 0.19 refuses some content 0.18 took
 - **Procedure.** A `0.1` document reads as before, with the same digest,
   rules and findings, and the records it gives keep schema `0.1`, unless the
   report names a source in doubt.
-- **Finding log.** A log with no header is read as it is; an empty one gains
-  a header when it is opened. A release that does not know a member of a
-  line, such as one reading schema `0.1` alone, or one without
-  `sources_in_doubt` reading a report that names a source, refuses the whole
-  log as damaged at that line; nothing is misread.
-- **Findings export.** A cursor holds only in its own log, known by the
-  header's `log_id`, or by its first line in a log that has no header; the
-  trailer's `identity` says which.
+- **Finding log.** Segmented logs have a manifest `log_id` and no header line.
+  Single files are read as before, including headerless files. A release
+  encountering an unknown line member refuses the whole log as damaged at that
+  line. Examples include schema `0.1`-only readers and readers without
+  `sources_in_doubt` handling reports that name sources.
+- **Findings export.** Cursors work only in their log. Segmented logs key
+  cursors by `log_id` and segment. Cursors for pruned segments are refused as
+  expired. Single-file cursors use the header's `log_id` or, without a header,
+  the first line. The trailer's `identity` names the key type.
 - **Observation records and the source descriptor.** Only the minors in the
   reader's table are read; another `0.x` is refused rather than read as the
   nearest one. A record is `0.3` exactly when it carries a connection,

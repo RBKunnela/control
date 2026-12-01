@@ -84,6 +84,7 @@
 <li><a href="/docs/reference/dev">Dev mode</a></li>
 <li><a href="/docs/reference/egress-access-log">Egress access log</a></li>
 <li><a href="/docs/reference/failure-modes">Failure modes</a></li>
+<li><a href="/docs/reference/findings">Findings</a></li>
 <li><a href="/docs/reference/mcp-coverage">MCP enforcement coverage</a></li>
 <li><a href="/docs/reference/metrics">Metrics</a></li>
 <li><a href="/docs/reference/obligations">Obligations</a></li>
@@ -303,7 +304,7 @@ profile's statuses, <a href="/docs/extending/runtime-profiles">extending/runtime
   guardana-control runs list &lt;dir&gt;
   guardana-control runs prune --expired-before &lt;time&gt; --archive &lt;dir&gt; &lt;dir&gt;
   guardana-control observe import --source &lt;file&gt; --log &lt;dir&gt; &lt;file&gt;
-  guardana-control observe export [--after] [--limit] [--max-bytes] &lt;file&gt;
+  guardana-control observe export [--after] [--limit] [--max-bytes] &lt;log&gt;
   guardana-control coverage --inventory &lt;file&gt; [--plane &lt;config&gt; [--evidence &lt;export&gt;]]...
       [--source &lt;descriptor&gt; --log &lt;dir&gt;]...
   guardana-control procedure lint &lt;file&gt;
@@ -378,9 +379,8 @@ request and exits 1 when a chain fails
 or cannot be read, nothing holds a trail, a partial last line has no <code>collect</code>
 holding it, or past 100,000 lines. <code>trail export</code> of a directory exports one
 segment and, as <code>trail</code>, refuses a file inside it and an expired cursor.
-<code>prune</code>
-removes sealed segments,
-tombstones first, while no <code>collect</code> holds them. <code>spool drain</code>:
+<code>prune</code> removes sealed segments, tombstones first, while no writer holds them.
+<code>spool drain</code>:
 <a href="/docs/concepts/evidence-and-the-spool">evidence-and-the-spool.md</a>.</p>
 <p><code>scenario run</code> holds a running plane to scenario files
 (<a href="/docs/reference/scenario-format">scenario-format.md</a>); it exits 1 when one differed, and
@@ -527,6 +527,7 @@ attempts
 <li><a href="/docs/reference/dev">Dev mode</a></li>
 <li><a href="/docs/reference/egress-access-log">Egress access log</a></li>
 <li><a href="/docs/reference/failure-modes">Failure modes</a></li>
+<li><a href="/docs/reference/findings">Findings</a></li>
 <li><a href="/docs/reference/mcp-coverage">MCP enforcement coverage</a></li>
 <li><a href="/docs/reference/metrics">Metrics</a></li>
 <li><a href="/docs/reference/obligations">Obligations</a></li>

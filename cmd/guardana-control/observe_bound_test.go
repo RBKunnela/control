@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/guardana/control/internal/segmentlog"
 )
 
 // TestTheImportInputBoundIsPinned: the reference states the bound as
@@ -39,7 +41,7 @@ func TestObserveImportRefusesAnInputOverTheBoundWhole(t *testing.T) {
 		if code != c.code {
 			t.Errorf("%s: exit %d, stdout %q, stderr %q; want exit %d", c.name, code, out, stderr, c.code)
 		}
-		_, statErr := os.Stat(filepath.Join(tr.log, "observations.jsonl"))
+		_, statErr := os.Stat(filepath.Join(tr.log, segmentlog.ManifestName))
 		if c.code == exitUsage && (out != "" || !strings.Contains(stderr, "over the size bound") || statErr == nil) {
 			t.Errorf("%s: stdout %q, stderr %q, log written %v; want nothing written and the size refusal", c.name, out, stderr, statErr == nil)
 		}

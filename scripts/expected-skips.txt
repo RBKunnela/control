@@ -23,6 +23,7 @@ github.com/guardana/control/internal/gatewayconfig TestAnotherSpellingOfALockedD
 github.com/guardana/control/internal/gatewayconfig TestAReadOnlyMountIsSeen no read-only mount to open
 github.com/guardana/control/internal/gatewayconfig TestAnACLIsSeen chmod +a cannot make an access control list here
 github.com/guardana/control/internal/holdjournal TestAnEntryAnotherAccountOwnsIsNotRead needs root
+github.com/guardana/control/internal/observelog TestAnotherSpellingOfTheSingleFileIsJudgedByItsDirectory the volume is case-sensitive, so Observations.jsonl is not another spelling of observations.jsonl
 github.com/guardana/control/internal/policykey TestReadPrivateRefusesAKeyOfAnotherAccount needs root
 github.com/guardana/control/internal/policystate TestHelperRaisesFromAnotherProcess run only as the other process of TestTwoProcessesAndTwoHandlesRaisingOneFloorNeverLowerIt
 github.com/guardana/control/internal/runs TestASetgidRunsDirectoryGivesRecordsItsBit a new directory does not take its parent's setgid bit on this platform

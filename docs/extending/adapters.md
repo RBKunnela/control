@@ -41,7 +41,7 @@ evidence consumer in
 [read the evidence from a program](../guides/read-the-evidence-from-a-program.md),
 a decision point in
 [what the decision point sees](../guides/let-a-decision-point-veto.md#what-the-decision-point-sees),
-a notifier in [notify](../reference/supervision.md#notify), and a trace
+a notifier in [notify](../reference/findings.md#notify), and a trace
 source in [the source descriptor](../reference/observations.md#the-source-descriptor).
 
 ## The seam

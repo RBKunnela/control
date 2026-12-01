@@ -17,8 +17,15 @@ const (
 	ErrNoLock Error = "findinglog: this platform has no file lock, so the log cannot be held"
 	// ErrPath is a directory path that is empty.
 	ErrPath Error = "findinglog: no directory named"
-	// ErrDirMode is a directory the group or others may enter, read or write.
-	ErrDirMode Error = "findinglog: the directory gives the group or others access"
+	// ErrSingleFile is a directory holding the single-file log, which is
+	// read and exported but never written: a log of segments takes a
+	// directory of its own.
+	ErrSingleFile Error = "findinglog: the directory holds the single-file log, " + FileName + ", which is read and exported but never written"
+	// ErrNoLog is a directory that holds no findings log of either form.
+	ErrNoLog Error = "findinglog: the directory holds no findings log"
+	// ErrBinding is a record of another tenant or project than the log is
+	// bound to.
+	ErrBinding Error = "findinglog: a record of another tenant or project than the log's"
 	// ErrFileMode is a log file the group or others may read or write.
 	ErrFileMode Error = "findinglog: the log file gives the group or others access"
 	// ErrNotRegular is a log file name that holds no regular file: a link, a
@@ -27,8 +34,7 @@ const (
 	// ErrLinks is a log file with a name besides the log's, or one whose
 	// names the platform does not count.
 	ErrLinks Error = "findinglog: the log file has another name"
-	// ErrTooLarge is a log file past MaxLogBytes, or a write that would take
-	// it past.
+	// ErrTooLarge is a log file past MaxLogBytes.
 	ErrTooLarge Error = "findinglog: the log file is larger than an open reads"
 	// ErrOwner is a directory or a log file another account owns, or one whose
 	// owner the platform does not name.
@@ -40,8 +46,10 @@ const (
 	// writes it, a line with a carriage return, bytes after the last newline
 	// that cannot be the start of a line the writer writes or are longer than
 	// any line it writes, one finding id and verdict carried twice, a
-	// report whose findings written miscounts the findings of its write, or
-	// a header anywhere but the first line. A record of a schema this build
+	// report whose findings written miscounts the findings of its write, a
+	// header anywhere but the first line of a single-file log, a record of
+	// another tenant or project than a log of segments is bound to, or a
+	// sealed segment not closed by a report. A record of a schema this build
 	// does not read, or carrying a member its schema does not have, is
 	// refused naming that field.
 	ErrDamaged Error = "findinglog: the log is damaged"

@@ -43,6 +43,9 @@ type Refusals struct {
 	// ByteBound is a next line longer than the byte bound, which no export
 	// under that bound can pass.
 	ByteBound error
+	// CursorExpired is a cursor naming a segment of a log that was pruned.
+	// Only an export of a log needs it.
+	CursorExpired error
 }
 
 // Format is what one export format names and bounds.

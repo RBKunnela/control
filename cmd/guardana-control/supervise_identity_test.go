@@ -10,10 +10,10 @@ import (
 )
 
 // TestSuperviseRefusesASourceOfAnotherProject: one log holds an import of
-// the run's project that refused a span claimed for the run, and a healthy
-// import under the same source id in another project. The run's reports and
-// observations are read under one identity, so the other project's
-// descriptor is refused, and the run's own still finds the run in doubt.
+// the run's project that refused a span claimed for the run; a healthy
+// import under the same source id in another project is refused by the log,
+// which is bound to the run's project. The other project's descriptor is
+// refused, and the run's own still finds the run in doubt.
 func TestSuperviseRefusesASourceOfAnotherProject(t *testing.T) {
 	const why = `not checked: source "agent-runtime" is in doubt: an import refused a copy that may be a call of a run judged`
 	tr := newSupTree(t)
@@ -25,8 +25,9 @@ func TestSuperviseRefusesASourceOfAnotherProject(t *testing.T) {
 	elsewhere := tr.descriptorAs(t, descriptor, "elsewhere.json", `"`+supProject+`"`, `"elsewhere"`)
 	healthy := filepath.Join(tr.dir, "healthy.jsonl")
 	writeFixture(t, healthy, spansLine(toolSpan("00f067aa0ba90009", "search_docs", tr.run, 1, end)))
-	if code, out, stderr := invoke(t, "observe", "import", "--source", elsewhere, "--log", log, healthy); code != exitOK {
-		t.Fatalf("import under the other project: exit %d, stdout %q, stderr %q", code, out, stderr)
+	if code, out, stderr := invoke(t, "observe", "import", "--source", elsewhere, "--log", log, healthy); code != exitUsage ||
+		!strings.Contains(stderr, `the source's descriptor names tenant "acme" and project "elsewhere"`) {
+		t.Fatalf("import under the other project: exit %d, stdout %q, stderr %q; want 2 naming the log's binding", code, out, stderr)
 	}
 	x := tr.export(t, tr.run, supBase, conformingCalls()...)
 	tr.closeRun(t, tr.run)

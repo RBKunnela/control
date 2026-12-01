@@ -15,6 +15,9 @@ const (
 	ErrConfig Error = "recordlog: the configuration is refused"
 	// ErrBinding is a log bound to another tenant or project.
 	ErrBinding Error = "recordlog: the log is bound to another tenant or project"
+	// ErrLogKind is a log that holds another kind of record than its opener
+	// was given.
+	ErrLogKind Error = "recordlog: the log holds another kind of record"
 	// ErrBudget is an append the log's byte bound refuses, or any append to a
 	// log opened with no bound.
 	ErrBudget Error = "recordlog: the log is at its byte bound; an operator prunes sealed segments"

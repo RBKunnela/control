@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
-	"path/filepath"
 
 	"github.com/guardana/control/internal/files"
 )
@@ -19,56 +18,14 @@ const forbidden fs.FileMode = 0o077
 // directory and for the log file alike.
 var ownerWanted = func(fs.FileInfo) int { return os.Geteuid() }
 
-// openDir opens dir and refuses it unless it is a directory of this account
-// that the group and others cannot reach, and no link stands at its name. The
-// open that refuses the link and the root the file is opened through are two
-// opens of one path, so the root has to be the directory that was judged.
-func openDir(dir string) (*os.Root, error) {
-	if dir == "" {
-		return nil, ErrPath
-	}
-	// A trailing separator would make the open follow a link at the name.
-	dir = filepath.Clean(dir)
-	d, err := files.OpenDir(dir)
-	if err != nil {
-		return nil, err
-	}
-	judged, err := d.Stat()
-	if err = errors.Join(err, d.Close()); err != nil {
-		return nil, err
-	}
-	if err := judgeDir(judged); err != nil {
-		return nil, err
-	}
-	root, err := os.OpenRoot(dir)
-	if err != nil {
-		return nil, err
-	}
-	opened, err := root.Stat(".")
-	if err == nil && !os.SameFile(judged, opened) {
-		err = fmt.Errorf("%w: another directory stood at the name when it was opened", ErrChanged)
-	}
-	if err != nil {
-		return nil, errors.Join(err, root.Close())
-	}
-	return root, nil
-}
-
-func judgeDir(info fs.FileInfo) error {
-	if info.Mode().Perm()&forbidden != 0 {
-		return fmt.Errorf("%w: %w: mode %04o", ErrDirMode, files.ErrMode, info.Mode().Perm())
-	}
-	return checkOwner(info)
-}
-
-// openFile opens the log file in root to append to it, creating it when
+// openFile opens the file name in root to append to it, creating it when
 // nothing is there. A root follows a symbolic link that stays inside the
 // directory whatever the open's flags say, so a link is refused by its
 // directory entry before the open, and the descriptor has to be the file that
 // entry named.
-func openFile(root *os.Root) (*os.File, error) {
+func openFile(root *os.Root, name string) (*os.File, error) {
 	flag := os.O_RDWR | os.O_APPEND | openFlags
-	before, err := root.Lstat(FileName)
+	before, err := root.Lstat(name)
 	switch {
 	case errors.Is(err, fs.ErrNotExist):
 		before, flag = nil, flag|os.O_CREATE|os.O_EXCL
@@ -77,7 +34,7 @@ func openFile(root *os.Root) (*os.File, error) {
 	case !before.Mode().IsRegular():
 		return nil, fmt.Errorf("%w: %s", ErrNotRegular, before.Mode().Type())
 	}
-	f, err := root.OpenFile(FileName, flag, 0o600)
+	f, err := root.OpenFile(name, flag, 0o600)
 	if err != nil {
 		return nil, err
 	}

@@ -15,10 +15,10 @@ var reportRules = []string{"STEP_OUTSIDE_PROCEDURE", ruleAround}
 
 // TestASourceThatMayHaveMissedACallLeavesTheReportRulesNotChecked: a call
 // around the plane that a sampled source dropped, that a silent source has
-// not sent, or that sits in a write its log has not closed, is a call no rule
-// saw; the rules that rest on a source's reports are then not checked, and
-// a complete source heard after the run with every write closed leaves them
-// checked.
+// not sent, that sits in a write its log has not closed, or in a segment of
+// its log that was pruned, is a call no rule saw; the rules that rest on a
+// source's reports are then not checked, and a complete source heard after
+// the run with every write closed and its log whole leaves them checked.
 func TestASourceThatMayHaveMissedACallLeavesTheReportRulesNotChecked(t *testing.T) {
 	sampled := source()
 	sampled.Sampling = observev1.Sampling_SAMPLING_PARTIAL
@@ -28,6 +28,8 @@ func TestASourceThatMayHaveMissedACallLeavesTheReportRulesNotChecked(t *testing.
 	lapsed.LastHeard = t0.Add(-time.Hour)
 	unclosed := source()
 	unclosed.Unclosed = true
+	pruned := source()
+	pruned.Pruned = 2
 	for name, c := range map[string]struct {
 		src  supervise.Source
 		want string
@@ -37,6 +39,8 @@ func TestASourceThatMayHaveMissedACallLeavesTheReportRulesNotChecked(t *testing.
 		"sampling not said":  {unsaid, `source "s1" is in doubt: its descriptor does not say it reports every call`},
 		"silent":             {lapsed, "a source is silent, never heard or not read"},
 		"a write not closed": {unclosed, `source "s1" is in doubt: its log holds a write no import report closes`},
+		"a log pruned": {pruned, `source "s1" is in doubt: 2 segment(s) of its log were pruned, ` +
+			`so what it holds is not its whole log`},
 	} {
 		t.Run(name, func(t *testing.T) {
 			res := retrySupervise(t, c.src, acts(denial()))

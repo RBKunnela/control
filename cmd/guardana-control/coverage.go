@@ -8,7 +8,6 @@ import (
 	"io"
 	"io/fs"
 	"os"
-	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
@@ -22,6 +21,7 @@ import (
 	"github.com/guardana/control/internal/ingest"
 	"github.com/guardana/control/internal/observe"
 	"github.com/guardana/control/internal/observelog"
+	"github.com/guardana/control/internal/segmentlog"
 )
 
 const (
@@ -154,7 +154,7 @@ func readCoverageInput(a *coverageArgs) (coverage.Input, error) {
 	}
 	var given []givenLog
 	for i := range a.sources {
-		src, present, err := readSource(a.sources[i], a.logs[i])
+		l, present, err := readSource(a.sources[i], a.logs[i])
 		if err != nil {
 			return in, err
 		}
@@ -162,17 +162,14 @@ func readCoverageInput(a *coverageArgs) (coverage.Input, error) {
 			in.AbsentDescriptors = append(in.AbsentDescriptors, a.sources[i])
 			continue
 		}
-		dir, err := os.Stat(a.logs[i])
-		if err != nil {
-			return in, refusedInput("log", a.logs[i], err)
-		}
-		in.Sources = append(in.Sources, src)
-		given = append(given, givenLog{descriptor: a.sources[i], dir: dir, source: src})
+		in.Sources = append(in.Sources, l.source)
+		given = append(given, l)
 	}
 	return in, egressClaimed(given)
 }
 
-// givenLog is a present --source and the --log directory read with it.
+// givenLog is a present --source and the --log directory read with it, as
+// segmentlog.DirOf names it.
 type givenLog struct {
 	descriptor string
 	dir        fs.FileInfo
@@ -220,6 +217,16 @@ func egressClaimed(given []givenLog) error {
 
 func refusedInput(flagName, path string, err error) error {
 	return fmt.Errorf("--%s %s: %w", flagName, strconv.Quote(path), err)
+}
+
+// logName is the log directory dir as segmentlog.DirOf names it, which every
+// writer and reader of it opens; dir as given when DirOf refuses it, as the
+// library's own refusal of dir then says.
+func logName(dir string) string {
+	if name, err := segmentlog.DirOf(dir); err == nil {
+		return name
+	}
+	return dir
 }
 
 // readInventoryFile reads the inventory as the descriptor is read: it states
@@ -276,36 +283,52 @@ func readPlane(path string) (coverage.Plane, error) {
 }
 
 // readSource reads one source's descriptor as observe import does, and its
-// log. A descriptor that does not exist is a removed source: it is not
+// log, the directory segmentlog.DirOf names by log, which every check of it
+// judges. A descriptor that does not exist is a removed source: it is not
 // passed, so the paths naming it are not covered by it, unless its log holds
 // records of a kind no path names, an egress source's, whose hosts the map
 // could then never show. A log directory that holds no log yet gives no
 // records, which is never heard.
-func readSource(descriptor, logDir string) (coverage.Source, bool, error) {
+func readSource(descriptor, log string) (givenLog, bool, error) {
+	logDir, err := segmentlog.DirOf(log)
+	if err != nil {
+		return givenLog{}, false, refusedInput("log", log, err)
+	}
 	raw, err := ondisk.ReadOwned(descriptor, maxDescriptorBytes, descriptorForbidden, os.Geteuid())
 	switch {
 	case errors.Is(err, fs.ErrNotExist):
-		return coverage.Source{}, false, absentSource(descriptor, logDir)
+		return givenLog{}, false, absentSource(descriptor, logDir)
 	case err != nil:
-		return coverage.Source{}, false, refusedInput("source", descriptor, err)
+		return givenLog{}, false, refusedInput("source", descriptor, err)
 	}
 	desc, err := ingest.ReadDescriptor(raw)
 	if err != nil {
-		return coverage.Source{}, false, refusedInput("source", descriptor, err)
+		return givenLog{}, false, refusedInput("source", descriptor, err)
 	}
-	log, err := readSourceLog(logDir)
+	read, err := readSourceLog(logDir)
 	if err != nil {
-		return coverage.Source{}, false, err
+		return givenLog{}, false, err
 	}
-	return coverage.Source{Descriptor: desc, Records: log.Records, Unclosed: log.Unclosed}, true, nil
+	dir, err := os.Stat(logDir)
+	if err != nil {
+		return givenLog{}, false, refusedInput("log", logDir, err)
+	}
+	src := coverage.Source{Descriptor: desc, Records: read.Records, Unclosed: read.Unclosed, Pruned: read.Pruned}
+	return givenLog{descriptor: descriptor, dir: dir, source: src}, true, nil
 }
 
+// readSourceLog reads the observation log in logDir, of either form, as the
+// reader reads it. A log some of whose segments were pruned is read for what
+// is left and counted in Pruned, which the map names not whole.
 func readSourceLog(logDir string) (observelog.Committed, error) {
 	if err := ondisk.CheckDir(logDir, 0); err != nil {
 		return observelog.Committed{}, refusedInput("log", logDir, err)
 	}
-	log, err := observelog.ReadCommitted(filepath.Join(logDir, observelog.FileName))
-	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+	log, err := observelog.ReadDir(logDir)
+	switch {
+	case errors.Is(err, observelog.ErrNoLog):
+		return observelog.Committed{}, nil
+	case err != nil:
 		return observelog.Committed{}, refusedInput("log", logDir, err)
 	}
 	return log, nil
@@ -314,7 +337,8 @@ func readSourceLog(logDir string) (observelog.Committed, error) {
 // absentSource refuses a removed descriptor whose log holds an egress
 // source's records: the map would print none of the hosts they reached and
 // none of the lines refused, and exit as if there were none. A log that
-// cannot be read is refused too, since what it holds is then unknown.
+// cannot be read, or some of whose segments were pruned, is refused too,
+// since what it held is then unknown.
 func absentSource(descriptor, logDir string) error {
 	if _, err := os.Lstat(logDir); errors.Is(err, fs.ErrNotExist) {
 		return nil
@@ -322,6 +346,11 @@ func absentSource(descriptor, logDir string) error {
 	log, err := readSourceLog(logDir)
 	if err != nil {
 		return err
+	}
+	if log.Pruned > 0 {
+		return refusedInput("source", descriptor, fmt.Errorf("absent, and %d segment(s) of its log were pruned, "+
+			"so whether they held records whose hosts the map would not show is unknown; restore its descriptor, "+
+			"or leave out the --source and its --log", log.Pruned))
 	}
 	for _, r := range log.Records {
 		if _, egress := egressRecordKey(r); egress {

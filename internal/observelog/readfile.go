@@ -39,6 +39,10 @@ type Committed struct {
 	// still under way or one cut short, whose observations are not in
 	// Records and may be of any run.
 	Unclosed bool
+	// Pruned is how many segments of a log of segments are gone, pruned or
+	// their tombstones dropped, so Records are not the whole log; a
+	// single-file log has none.
+	Pruned int
 }
 
 // ReadCommitted reads the log file at path as ReadFile does, and says

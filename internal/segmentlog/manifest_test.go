@@ -72,7 +72,7 @@ func TestAManifestNotSpelledAsWrittenIsRefused(t *testing.T) {
 		"an unknown member":          {`"tenant_id":"t1"`, `"tenant_id":"t1","x":1`, ErrManifest},
 		"no newline":                 {"]}\n", "]}", ErrManifest},
 		"a second document":          {"]}\n", "]}\n{}\n", ErrManifest},
-		"another minor":              {`"version":"0.1"`, `"version":"0.2"`, ErrVersion},
+		"another minor":              {`"version":"0.1"`, `"version":"0.3"`, ErrVersion},
 		"another major":              {`"version":"0.1"`, `"version":"1.0"`, ErrVersion},
 		"another format":             {brand.OTelNamespace + `.segments`, brand.OTelNamespace + `.segment`, ErrVersion},
 		"an empty tenant":            {`"tenant_id":"t1"`, `"tenant_id":""`, ErrManifest},
@@ -263,7 +263,7 @@ func fullOfTombstones(t *testing.T) settings {
 	}
 	segs = append(segs, Segment{Seq: MaxSegments, State: StateSealed, Lines: 1, Bytes: 4, First: sum("aaa"), Last: sum("aaa"),
 		SealedAt: at, File: segmentFile(MaxSegments)})
-	body, err := encodeManifest("t1", "p1", 0, segs)
+	body, err := encodeManifest("t1", "p1", "", "", 0, segs)
 	if err != nil {
 		t.Fatal(err)
 	}

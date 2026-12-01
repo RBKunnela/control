@@ -84,6 +84,7 @@
 <li><a href="/docs/reference/dev">Dev mode</a></li>
 <li><a href="/docs/reference/egress-access-log">Egress access log</a></li>
 <li><a href="/docs/reference/failure-modes">Failure modes</a></li>
+<li><a href="/docs/reference/findings">Findings</a></li>
 <li><a href="/docs/reference/mcp-coverage">MCP enforcement coverage</a></li>
 <li><a href="/docs/reference/metrics">Metrics</a></li>
 <li><a href="/docs/reference/obligations">Obligations</a></li>
@@ -317,14 +318,12 @@ with their calls, the three findings with the calls each cites, the four
 calls with a mark each (enforced, blocked, exception or approval), and every
 rule's state (<a href="/docs/reference/run-view">run-view.md</a>).</p>
 <h3 id="9-export-the-findings">9. Export the findings</h3>
-<pre><code>$ guardana-control findings export --findings findings &gt; findings.export.jsonl
-$ cut -c1-60 findings.export.jsonl
-{&#34;type&#34;:&#34;header&#34;,&#34;format&#34;:&#34;guardana.control.findings-export&#34;
-{&#34;type&#34;:&#34;finding_record&#34;,&#34;offset&#34;:85,&#34;cursor&#34;:&#34;v1:714ceed807
-…
-{&#34;type&#34;:&#34;supervise_report&#34;,&#34;offset&#34;:2637,&#34;cursor&#34;:&#34;v1:714cee
-{&#34;type&#34;:&#34;trailer&#34;,&#34;next_cursor&#34;:&#34;v1:714ceed807678d837cf64ff2
+<pre><code>guardana-control findings export --findings findings &gt; findings.export.jsonl
 </code></pre>
+<p>The <code>guardana.control.findings-export</code> <code>0.2</code> header gives <code>pruned_before</code>
+(segments pruned before the first exported segment) and <code>file</code> (the starting
+segment). The <code>finding_record</code> and <code>supervise_report</code> entries carry their line
+and cursor, and the trailer gives <code>next_cursor</code>.</p>
 <h3 id="10-stop-the-run">10. Stop the run</h3>
 <p><code>react</code> writes a stop for each new confirmed finding the route allows whose
 run is open and unexpired, or a covered line when a stop of that run already
@@ -456,6 +455,7 @@ later runs and calls with no run are refused <code>AGENT_OR_PRINCIPAL_STOPPED</c
 <li><a href="/docs/reference/dev">Dev mode</a></li>
 <li><a href="/docs/reference/egress-access-log">Egress access log</a></li>
 <li><a href="/docs/reference/failure-modes">Failure modes</a></li>
+<li><a href="/docs/reference/findings">Findings</a></li>
 <li><a href="/docs/reference/mcp-coverage">MCP enforcement coverage</a></li>
 <li><a href="/docs/reference/metrics">Metrics</a></li>
 <li><a href="/docs/reference/obligations">Obligations</a></li>

@@ -39,9 +39,21 @@ type Config struct {
 	// Tenant and Project bind the log: a new log records them, and an
 	// existing one bound to another is refused.
 	Tenant, Project string
-	// LogID names the log in its manifest; empty writes no name.
-	LogID  string
-	Bounds Bounds
+	// LogID names a log its writer makes; empty makes one named by none. A
+	// log that exists keeps its own name, and one named when LogID is
+	// empty, or named by none when it is set, is refused. A reader given
+	// one refuses a log named otherwise.
+	LogID string
+	// LogKind names the records a log a log id names holds, as its consumer
+	// calls them: a writer given a LogID gives one, and one given none gives
+	// none. A new log records it, and a writer or a reader given one refuses
+	// a log of another kind.
+	LogKind string
+	// AnyKind lets a reader given neither LogID nor LogKind read a log of
+	// any kind. Without it, that reader refuses a log a log id or a kind
+	// names as ErrLogKind, and no writer opens with it.
+	AnyKind bool
+	Bounds  Bounds
 	// Visit, when set, is handed every whole line the log holds at open,
 	// sealed segments first and in order; an error refuses the open.
 	Visit func(line []byte) error
@@ -177,5 +189,19 @@ const keyPrefix = brand.OTelNamespace + ".segments/"
 // twice.
 func SegmentKey(seq int, first Digest) Digest {
 	b := append(strconv.AppendInt([]byte(keyPrefix), int64(seq), 10), '/')
+	return sha256.Sum256(append(b, first[:]...))
+}
+
+// LogSegmentKey is SegmentKey of a log its manifest names logID: the
+// SHA-256 of the segments manifest's format name, "/", logID, "/", seq in
+// decimal, "/" and the 32 bytes of first. A key of one log is never a key of
+// another log named otherwise, nor of a log named by none, whose key is
+// SegmentKey's.
+func LogSegmentKey(logID string, seq int, first Digest) Digest {
+	if logID == "" {
+		return SegmentKey(seq, first)
+	}
+	b := append(append([]byte(keyPrefix), logID...), '/')
+	b = append(strconv.AppendInt(b, int64(seq), 10), '/')
 	return sha256.Sum256(append(b, first[:]...))
 }

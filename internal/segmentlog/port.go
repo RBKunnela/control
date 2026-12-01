@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/guardana/control/internal/recordlog"
+	"github.com/guardana/control/pkg/contract"
 )
 
 // Digest is recordlog.Digest.
@@ -63,7 +64,8 @@ type settings struct {
 	// Dir is the log's directory, created mode 0700 when absent.
 	Dir             string
 	Tenant, Project string
-	LogID           string
+	LogID, LogKind  string
+	AnyKind         bool
 	// SegmentBytes, MaxBytes and MaxLineBytes are the port's bounds; a live
 	// segment holding a line is sealed before an append would pass
 	// SegmentBytes, whatever the bound then says, so a full log holds a
@@ -80,6 +82,7 @@ type settings struct {
 
 func settingsOf(cfg recordlog.Config, opt Options) settings {
 	return settings{Kind: cfg.Kind, Dir: cfg.Location, Tenant: cfg.Tenant, Project: cfg.Project, LogID: cfg.LogID,
+		LogKind: cfg.LogKind, AnyKind: cfg.AnyKind,
 		SegmentBytes: cfg.Bounds.SegmentBytes, MaxBytes: cfg.Bounds.MaxBytes, MaxLineBytes: cfg.Bounds.MaxLineBytes,
 		MaxSegments: cfg.Bounds.MaxSegments, OpenLive: opt.OpenLive, Visit: cfg.Visit, Now: cfg.Now}
 }
@@ -98,23 +101,41 @@ func checkKind(k recordlog.Kind) error {
 	return nil
 }
 
-// checkShared refuses what neither a writer nor a reader opens with, and
-// resolves a MaxSegments of zero to this kind's own.
+// checkShared refuses what neither a writer nor a reader opens with, names
+// Dir as DirOf does, and resolves a MaxSegments of zero to this kind's own.
 func (s *settings) checkShared() error {
 	if err := checkKind(s.Kind); err != nil {
 		return err
 	}
+	if err := s.checkNames(); err != nil {
+		return err
+	}
+	dir, err := DirOf(s.Dir)
+	if err != nil {
+		return err
+	}
+	s.Dir = dir
 	switch {
-	case s.Dir == "":
-		return fmt.Errorf("%w: no directory", ErrConfig)
-	case s.LogID != "":
-		return fmt.Errorf("%w: a log id needs a manifest version this build does not write", ErrConfig)
 	case s.MaxLineBytes < 1:
 		return fmt.Errorf("%w: line bound %d", ErrConfig, s.MaxLineBytes)
 	case s.MaxSegments < 0 || s.MaxSegments > MaxSegments:
 		return fmt.Errorf("%w: a bound of %d segments, from 1 to %d", ErrConfig, s.MaxSegments, MaxSegments)
 	case s.MaxSegments == 0:
 		s.MaxSegments = MaxSegments
+	}
+	return nil
+}
+
+// checkNames refuses a log id or a log kind that is no identifier, and any
+// kind asked for beside either.
+func (s *settings) checkNames() error {
+	switch {
+	case s.LogID != "" && contract.CheckIdentifier(s.LogID) != nil:
+		return fmt.Errorf("%w: the log id is no identifier", ErrConfig)
+	case s.LogKind != "" && contract.CheckIdentifier(s.LogKind) != nil:
+		return fmt.Errorf("%w: the log kind is no identifier", ErrConfig)
+	case s.AnyKind && (s.LogID != "" || s.LogKind != ""):
+		return fmt.Errorf("%w: any kind is asked for with a log id or a log kind", ErrConfig)
 	}
 	return nil
 }
@@ -137,14 +158,15 @@ func Inspect(cfg recordlog.Config) (recordlog.Reader, error) {
 	return v, nil
 }
 
-// locate answers for key among segs and live.
-func locate(segs []Segment, live Segment, key Digest) SegmentAnswer {
+// locate answers for key, as the log logID names makes its keys, among segs
+// and live.
+func locate(logID string, segs []Segment, live Segment, key Digest) SegmentAnswer {
 	for _, s := range segs {
-		if recordlog.SegmentKey(s.Seq, s.First) == key {
+		if recordlog.LogSegmentKey(logID, s.Seq, s.First) == key {
 			return recordlog.Found(s)
 		}
 	}
-	if live.Lines > 0 && recordlog.SegmentKey(live.Seq, live.First) == key {
+	if live.Lines > 0 && recordlog.LogSegmentKey(logID, live.Seq, live.First) == key {
 		return recordlog.Found(live)
 	}
 	return recordlog.NotFound("no segment this log names has that key")

@@ -88,6 +88,9 @@ type Source struct {
 	// Unclosed is true when the log holds bytes after its last import
 	// report: a write in flight or one cut, whose calls Records lack.
 	Unclosed bool
+	// Pruned counts the segments of the source's log that are gone, pruned
+	// or their tombstones dropped, so Records are not its whole log.
+	Pruned int
 }
 
 // Input is everything one map is made from.
@@ -107,7 +110,7 @@ type Input struct {
 // order, then the hosts egress sources observed that no egress path declares,
 // then the egress sources whose imports refused a line, then the egress
 // sources that are not live, then the sources whose log holds an unclosed
-// write.
+// write, then those whose log is not whole.
 type Report struct {
 	Paths []PathCoverage
 	// Undeclared are those hosts by their bytes, at most MaxUndeclared.
@@ -123,6 +126,16 @@ type Report struct {
 	// Unclosed are the sources given whose log holds a write no import
 	// report closes, in the order the sources were given.
 	Unclosed []string
+	// NotWhole are the sources given whose log had segments pruned, in the
+	// order the sources were given.
+	NotWhole []PrunedSource
+}
+
+// PrunedSource is a source whose log is not whole, and how many of its
+// segments are gone.
+type PrunedSource struct {
+	SourceID string
+	Pruned   int
 }
 
 // PathCoverage is what covers one declared path, and on what basis.
@@ -197,6 +210,9 @@ func Map(in Input) (*Report, error) {
 	for i := range in.Sources {
 		if in.Sources[i].Unclosed {
 			r.Unclosed = append(r.Unclosed, in.Sources[i].Descriptor.GetSourceId())
+		}
+		if n := in.Sources[i].Pruned; n > 0 {
+			r.NotWhole = append(r.NotWhole, PrunedSource{SourceID: in.Sources[i].Descriptor.GetSourceId(), Pruned: n})
 		}
 	}
 	return r, nil
@@ -321,8 +337,8 @@ func ExitStatus(r *Report, err error) int {
 
 // gapRows reports whether the map prints a row after its paths: an
 // undeclared host or a count of those cut, a refused source, an unseen one or
-// one with an unclosed write.
+// one with an unclosed write or a log not whole.
 func (r *Report) gapRows() bool {
 	return len(r.Undeclared) > 0 || r.UndeclaredCut > 0 || len(r.Refused) > 0 || len(r.Unseen) > 0 ||
-		len(r.Unclosed) > 0
+		len(r.Unclosed) > 0 || len(r.NotWhole) > 0
 }

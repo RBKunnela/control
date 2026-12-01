@@ -4,6 +4,7 @@ package refundsupervision
 
 import (
 	"bufio"
+	"errors"
 	"os"
 	"path/filepath"
 	"slices"
@@ -116,11 +117,11 @@ func (tr tree) superviseUnder(t *testing.T, procedure, name, runID string, ra *r
 	s.code, s.out = run(t, tr.dir, tr.control, append([]string{"supervise", "--procedure", procedure, "--runs", "state/runs",
 		"--run", runID, "--findings", s.dir, "--evidence", filepath.Join(tr.root, "plane.export.jsonl"),
 		"--source", "runtime.source.json", "--log", filepath.Join(dir, "observations")}, extra...)...)
-	records, err := findinglog.ReadFile(filepath.Join(s.dir, findinglog.FileName))
-	if err != nil {
+	read, err := findinglog.ReadDir(s.dir)
+	if err != nil && !errors.Is(err, findinglog.ErrNoLog) {
 		t.Fatalf("%s: reading the findings log: %v\n%s", name, err, s.out)
 	}
-	for _, r := range records {
+	for _, r := range read.Records {
 		if f := r.GetFindingRecord(); f != nil {
 			s.findings = append(s.findings, f)
 		}

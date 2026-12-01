@@ -9,18 +9,22 @@ import (
 // TestASourceWithAnUnclosedWriteIsARow: a log holding a write no import
 // report closes may hold a call the map never read, so the source gets a row
 // before the standing one and the exit is 1; the same source closed adds no
-// row and exits 0.
+// row and exits 0. A log some of whose segments were pruned is not whole,
+// and gets its row the same way.
 func TestASourceWithAnUnclosedWriteIsARow(t *testing.T) {
 	for name, tc := range map[string]struct {
 		unclosed bool
+		pruned   int
 		rows     []string
 		exit     int
 	}{
-		"closed":   {false, nil, coverage.ExitCovered},
-		"unclosed": {true, []string{"unclosed write by s1: its log holds a write no import report closes, so what follows its last report is unread"}, coverage.ExitGaps},
+		"closed":   {false, 0, nil, coverage.ExitCovered},
+		"unclosed": {true, 0, []string{"unclosed write by s1: its log holds a write no import report closes, so what follows its last report is unread"}, coverage.ExitGaps},
+		"pruned": {false, 3, []string{"log of s1 not whole: 3 segment(s) of it were pruned, " +
+			"so what it holds is not the source's whole log"}, coverage.ExitGaps},
 	} {
 		src := liveSource(selfReported, observedA.record())
-		src.Unclosed = tc.unclosed
+		src.Unclosed, src.Pruned = tc.unclosed, tc.pruned
 		r := mustMap(t, coverage.Input{Inventory: toolInventory(t), Sources: []coverage.Source{src}})
 		want := append([]string{
 			"gh-create observed, self_reported, sampled: sources s1",

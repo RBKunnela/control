@@ -136,7 +136,7 @@ func collect(ctx context.Context, listen string, cfg collectorConfig, stdout, st
 	if _, err := fmt.Fprintf(stdout, "collect: listening on %s\ncollect: appending to %s for tenant %s, project %s\n"+
 		"collect: a plane sends here with export.endpoint: %s, %s and "+
 		"export.headers.Authorization: Bearer <the credential>\n",
-		c.url, oneLine(cfg.dir), shown(cfg.tenant), shown(cfg.project), c.url, c.planeSetting); err != nil {
+		c.url, oneLine(logName(cfg.dir)), shown(cfg.tenant), shown(cfg.project), c.url, c.planeSetting); err != nil {
 		return fail(stderr, "collect", errors.Join(fmt.Errorf("writing to standard output: %w", err), c.stop()))
 	}
 	select {
@@ -173,7 +173,7 @@ func startCollector(ln net.Listener, cfg collectorConfig, stderr io.Writer) (*co
 	w, err := trailfile.OpenLog(trailfile.LogConfig{Dir: cfg.dir, Tenant: cfg.tenant, Project: cfg.project,
 		SegmentBytes: cfg.segmentBytes, MaxBytes: cfg.maxBytes})
 	if err != nil {
-		return nil, errors.Join(fmt.Errorf("%s: %w", strconv.Quote(cfg.dir), err), ln.Close())
+		return nil, errors.Join(fmt.Errorf("%s: %w", strconv.Quote(logName(cfg.dir)), err), ln.Close())
 	}
 	log := slog.New(printableLog(slog.NewTextHandler(stderr, nil)))
 	receiver, err := otel.NewReceiver(w, log, cfg.cred)

@@ -93,25 +93,29 @@ its bounds.
 
 ## What react writes
 
-`react` verifies the route before reading a finding, refuses a list whose
-header names another route, reads the findings log and looks each finding's run up in the runs directory
-it never writes. It holds no key and never lifts. For each finding the
-list does not name yet, it writes a `covered` line when the run has an active
-stop lasting at least as long as the new one, and a `stop` otherwise, if:
+`react` verifies the route before reading findings and refuses a list whose
+header names another route. It reads the findings log and looks up each
+finding's run in the runs directory without writing there. It holds no key and
+never lifts. For each unlisted finding that meets all of these, it writes a
+`stop`, or a `covered` line if the run has an active stop lasting at least as
+long:
 
-- the finding is `DETERMINISTIC` and `CONFIRMED`; a suspected, indeterminate
-  or model's finding stops nothing, and no setting changes that;
-- its run is an opened run of its tenant and project, open and unexpired
-  under the lock, a child included;
-- the route permits it: its tenant, procedure and rule are a rule's.
+- the finding is `DETERMINISTIC` and `CONFIRMED`; no setting lets a suspected,
+  indeterminate or model's finding stop a run;
+- the run, a child included, was opened for the finding's tenant and project
+  and is open and unexpired under the lock;
+- the finding's tenant, procedure and rule match a rule of the route.
 
-A finding the list names in any line writes nothing again, so a lift holds:
-what a run did while stopped is covered; only a finding not yet listed, of any age, stops it again. A stop expires at `react`'s clock, read under the lock,
-plus the rule's lifetime, never after the run's expiry rounded up to the second. `react` prints each line it wrote and one
-count line, and exits 0 when every finding the route allows is on the list,
-and 1 on any refusal, naming each finding it could not write. An interrupt, or
-a lock wait that runs out, ends the pass after its writes.
-The operator runs `supervise` and `react` while the run is open.
+`react` skips listed findings, so a lift holds: what a run did while stopped is
+covered, and only an unlisted finding, of any age, stops it again. A stop
+expires at `react`'s clock, read under the lock, plus the rule's lifetime, never
+after the run's expiry rounded up to the second. `react` prints each line it
+wrote and one count line. It exits `1` on any refusal, naming each finding it
+could not write, or whenever the log has pruned segments, printing `findings
+log: <n> segment(s) pruned, their findings not read`; otherwise `0` when every
+finding the route allows is listed. An interrupt or lock timeout ends the pass
+after its writes. The operator runs `supervise` and `react` while the run is
+open.
 
 ## What a plane checks
 

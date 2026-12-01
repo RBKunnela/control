@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/guardana/control/internal/findinglog"
 	"github.com/guardana/control/internal/runview"
+	"github.com/guardana/control/internal/segmentlog"
 )
 
 // deviating is a 0.1 run with a denied refund and a call outside the
@@ -129,7 +129,7 @@ func TestSuperviseViewReplacesOnlyAPage(t *testing.T) {
 	for name, path := range map[string]string{
 		"the procedure": tr.procedure, "a page of other text": notAPage, "a link to a page": link,
 		"a directory": tr.findings, "a missing directory": filepath.Join(tr.dir, "none", "run.html"),
-		"the findings log": filepath.Join(tr.findings, findinglog.FileName),
+		"the findings log": filepath.Join(tr.findings, segmentlog.LiveName),
 	} {
 		t.Run(name, func(t *testing.T) {
 			before := pathState(t, path)
@@ -142,9 +142,7 @@ func TestSuperviseViewReplacesOnlyAPage(t *testing.T) {
 			if after := pathState(t, path); after != before {
 				t.Errorf("the refused path changed from %q to %q", before, after)
 			}
-			if _, err := os.Stat(filepath.Join(findings, findinglog.FileName)); !os.IsNotExist(err) {
-				t.Errorf("the findings log was written: %v", err)
-			}
+			noFindingsLog(t, findings)
 		})
 	}
 	for _, args := range [][]string{{"--view-all"}, {"--view", page, "--view", page}} {

@@ -7,7 +7,6 @@ import (
 	"errors"
 	"io"
 	"os"
-	"path/filepath"
 	"testing"
 
 	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
@@ -46,22 +45,23 @@ func TestAReopenedLogHoldsExactlyTheCommittedWrites(t *testing.T) {
 		"before the report's newline":         func(b []byte) int { return len(b) - 1 },
 	} {
 		dir := logDir(t)
-		l := openLog(t, dir)
-		path := filepath.Join(dir, FileName)
+		l, sw := openSwitchable(t, dir)
+		path := livePath(dir)
 		write(t, l, finding(idA, confirmed, "repeated_denial"))
 		before := contents(t, path)
-		l.ops = crashAt(cut)
+		sw.ops = crashAt(cut)
 		second := []*findingv1alpha1.FindingRecord{finding(idB, suspected, "outside"), finding(idA, suspected, "repeated_denial")}
-		if _, err := l.Write(second, report()); !errors.Is(err, ErrWrite) || !errors.Is(err, errCrash) || !errors.Is(err, errStuck) {
+		if _, err := l.Write(bg, second, report()); !errors.Is(err, ErrWrite) || !errors.Is(err, errCrash) || !errors.Is(err, errStuck) {
 			t.Errorf("%s: Write = %v, want ErrWrite carrying both causes", name, err)
 		}
 		if got := contents(t, path); len(got) == len(before) {
 			t.Fatalf("%s: the crash left nothing to cut, so the case examines nothing", name)
 		}
-		if _, err := l.Write(nil, report()); !errors.Is(err, ErrFailed) {
+		sw.ops = osOps
+		if _, err := l.Write(bg, nil, report()); !errors.Is(err, ErrFailed) {
 			t.Errorf("%s: a later Write = %v, want ErrFailed", name, err)
 		}
-		sameRecords(t, name+", read under the writer", readBack(t, dir), findingRecord(finding(idA, confirmed, "repeated_denial")), writtenReport(1))
+		sameRecords(t, name+", read under the writer", readAll(t, dir), findingRecord(finding(idA, confirmed, "repeated_denial")), writtenReport(1))
 		mustDo(t, l.Close())
 		l = openLog(t, dir)
 		if got := contents(t, path); !bytes.Equal(got, before) {
@@ -78,13 +78,13 @@ func TestAReopenedLogHoldsExactlyTheCommittedWrites(t *testing.T) {
 // keeps it, so its findings are duplicates from then on.
 func TestTheReportReachingTheFileWholeCommitsTheWrite(t *testing.T) {
 	dir := logDir(t)
-	l := openLog(t, dir)
-	l.ops = fileOps{
+	l, sw := openSwitchable(t, dir)
+	sw.ops = fileOps{
 		write:    (*os.File).Write,
 		sync:     func(*os.File) error { return errCrash },
 		truncate: func(*os.File, int64) error { return errStuck },
 	}
-	if _, err := l.Write([]*findingv1alpha1.FindingRecord{finding(idA, confirmed, "repeated_denial")}, report()); !errors.Is(err, ErrWrite) {
+	if _, err := l.Write(bg, []*findingv1alpha1.FindingRecord{finding(idA, confirmed, "repeated_denial")}, report()); !errors.Is(err, ErrWrite) {
 		t.Fatalf("Write = %v, want ErrWrite", err)
 	}
 	mustDo(t, l.Close())
@@ -92,7 +92,7 @@ func TestTheReportReachingTheFileWholeCommitsTheWrite(t *testing.T) {
 	if got := write(t, l, finding(idA, confirmed, "repeated_denial")); got.Written != 0 || got.Duplicates != 1 {
 		t.Errorf("writing the finding again = %+v, want a duplicate", got)
 	}
-	sameRecords(t, "the log", readBack(t, dir), findingRecord(finding(idA, confirmed, "repeated_denial")), writtenReport(1), writtenReport(0))
+	sameRecords(t, "the log", readAll(t, dir), findingRecord(finding(idA, confirmed, "repeated_denial")), writtenReport(1), writtenReport(0))
 }
 
 // TestAFailedWriteIsCutBackAndLeavesTheIndexAsItWas: the cut back works, so
@@ -104,19 +104,19 @@ func TestAFailedWriteIsCutBackAndLeavesTheIndexAsItWas(t *testing.T) {
 		"sync":        {write: (*os.File).Write, sync: func(*os.File) error { return errCrash }, truncate: (*os.File).Truncate},
 	} {
 		dir := logDir(t)
-		l := openLog(t, dir)
-		path := filepath.Join(dir, FileName)
+		l, sw := openSwitchable(t, dir)
+		path := livePath(dir)
 		write(t, l, finding(idA, confirmed, "repeated_denial"))
 		before := contents(t, path)
-		l.ops = ops
-		_, err := l.Write([]*findingv1alpha1.FindingRecord{finding(idB, suspected, "outside")}, report())
+		sw.ops = ops
+		_, err := l.Write(bg, []*findingv1alpha1.FindingRecord{finding(idB, suspected, "outside")}, report())
 		if !errors.Is(err, ErrWrite) || (!errors.Is(err, errCrash) && !errors.Is(err, io.ErrShortWrite)) {
 			t.Errorf("%s: Write = %v, want ErrWrite carrying the cause", name, err)
 		}
 		if got := contents(t, path); !bytes.Equal(got, before) {
 			t.Errorf("%s: the failed write left %q", name, got[len(before):])
 		}
-		l.ops = osOps
+		sw.ops = osOps
 		if got := write(t, l, finding(idB, suspected, "outside")); got.Written != 1 {
 			t.Errorf("%s: the failed write indexed the finding: %+v", name, got)
 		}
@@ -137,10 +137,11 @@ func TestAFileChangedUnderTheWriterRefusesEveryLaterWrite(t *testing.T) {
 		"extended during": {true, func(t *testing.T, path string) { appendTo(t, path, "{") }},
 	} {
 		dir := logDir(t)
-		l := openLog(t, dir)
-		path := filepath.Join(dir, FileName)
+		l, sw := openSwitchable(t, dir)
+		path := livePath(dir)
+		write(t, l, finding(idB, suspected, "outside"))
 		if c.during {
-			l.ops.write = func(f *os.File, b []byte) (int, error) {
+			sw.ops.write = func(f *os.File, b []byte) (int, error) {
 				n, err := f.Write(b)
 				c.change(t, path)
 				return n, err
@@ -148,11 +149,11 @@ func TestAFileChangedUnderTheWriterRefusesEveryLaterWrite(t *testing.T) {
 		} else {
 			c.change(t, path)
 		}
-		if _, err := l.Write([]*findingv1alpha1.FindingRecord{finding(idA, confirmed, "repeated_denial")}, report()); !errors.Is(err, ErrChanged) {
+		if _, err := l.Write(bg, []*findingv1alpha1.FindingRecord{finding(idA, confirmed, "repeated_denial")}, report()); !errors.Is(err, ErrChanged) {
 			t.Errorf("%s: Write = %v, want ErrChanged", name, err)
 		}
-		l.ops = osOps
-		if _, err := l.Write(nil, report()); !errors.Is(err, ErrChanged) {
+		sw.ops = osOps
+		if _, err := l.Write(bg, nil, report()); !errors.Is(err, ErrChanged) {
 			t.Errorf("%s: the next Write = %v, want ErrChanged", name, err)
 		}
 	}

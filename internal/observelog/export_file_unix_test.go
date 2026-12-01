@@ -25,7 +25,7 @@ func TestTheExportReadsALogAWriterHolds(t *testing.T) {
 	dir := logDir(t)
 	l := openLog(t, dir)
 	write(t, l, report("2026-10-04T10:05:00Z"), observation(spanA, "read_file", "2026-10-04T10:05:00Z"))
-	path := filepath.Join(dir, FileName)
+	path := livePath(dir)
 	appendTo(t, path, `{"observation":`)
 	var held bytes.Buffer
 	tr, err := ExportFile(path, Query{Limit: DefaultExportLimit}, &held)
@@ -53,7 +53,7 @@ func TestTheExportEndsAtTheLastImportReport(t *testing.T) {
 	dir := logDir(t)
 	l := openLog(t, dir)
 	write(t, l, report("2026-10-04T10:05:00Z"), observation(spanA, "read_file", "2026-10-04T10:05:00Z"))
-	path := filepath.Join(dir, FileName)
+	path := livePath(dir)
 	line, err := observe.MarshalLine(&observev1.Record{Record: &observev1.Record_Observation{
 		Observation: observation(spanB, "write_file", "2026-10-04T10:06:00Z")}})
 	mustDo(t, err)
@@ -84,7 +84,7 @@ func TestTheExportEndsAtTheLastImportReport(t *testing.T) {
 func TestACursorIntoAWriteStillOpenIsPastTheEnd(t *testing.T) {
 	dir := logDir(t)
 	write(t, openLog(t, dir), report("2026-10-04T10:05:00Z"), observation(spanA, "read_file", "2026-10-04T10:05:00Z"))
-	path := filepath.Join(dir, FileName)
+	path := livePath(dir)
 	line, err := observe.MarshalLine(&observev1.Record{Record: &observev1.Record_Observation{
 		Observation: observation(spanB, "write_file", "2026-10-04T10:06:00Z")}})
 	mustDo(t, err)
@@ -111,7 +111,7 @@ func TestACursorIntoAWriteStillOpenIsPastTheEnd(t *testing.T) {
 func TestADamagedLogIsExportedToItsLastNewline(t *testing.T) {
 	dir := logDir(t)
 	write(t, openLog(t, dir), report("2026-10-04T10:05:00Z"))
-	path := filepath.Join(dir, FileName)
+	path := livePath(dir)
 	appendTo(t, path, "{\"observation\":{}}\n")
 	var out bytes.Buffer
 	tr, err := ExportFile(path, Query{Limit: DefaultExportLimit}, &out)
@@ -150,7 +150,7 @@ func TestTheExportJudgesTheFileAsTheReaderDoes(t *testing.T) {
 	fresh := func() string {
 		dir := logDir(t)
 		write(t, openLog(t, dir), report("2026-10-04T10:05:00Z"))
-		return filepath.Join(dir, FileName)
+		return livePath(dir)
 	}
 	path := fresh()
 	if out, err := export(path); err != nil || !strings.Contains(out, `"type":"trailer"`) {
@@ -188,8 +188,8 @@ func TestTheExportJudgesTheFileAsTheReaderDoes(t *testing.T) {
 // runs.
 func TestAskingWhetherAWriterHoldsTheFileLetsItGo(t *testing.T) {
 	dir := logDir(t)
-	mustDo(t, openLogAndClose(dir))
-	f, err := os.Open(filepath.Join(dir, FileName)) //nolint:gosec // G304: the log this test made in its own directory
+	rawLive(t, dir, "")
+	f, err := os.Open(livePath(dir))
 	mustDo(t, err)
 	defer func() { _ = f.Close() }()
 	if held, err := heldByWriter(f); held || err != nil {

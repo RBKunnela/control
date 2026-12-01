@@ -16,6 +16,7 @@ import (
 
 	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
 	"github.com/guardana/control/internal/findinglog"
+	"github.com/guardana/control/internal/segmentlog"
 )
 
 // afterFile reads r only once the file at path exists, so the line reaches
@@ -173,7 +174,6 @@ func TestAnInterruptStopsARunWithNothingToDeliver(t *testing.T) {
 // stop at, so the run asks its context before reading it.
 func TestAnInterruptStopsARunOverAnEmptyLog(t *testing.T) {
 	r := newRig(t)
-	mustDo(t, os.Truncate(filepath.Join(r.findings, findinglog.FileName), 0))
 	wantSummary(t, r.run(t, r.options(true)), 0, 0, 0, 0)
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
@@ -190,10 +190,10 @@ func TestAnInterruptDuringARunStopsItAtTheNextRecord(t *testing.T) {
 		delivered bool
 		ops       func(cancel func()) fileOps
 	}{
-		"as the log opens": {true, func(cancel func()) fileOps {
-			return fileOps{write: osOps.write, sync: osOps.sync, openLog: func(path string) (*os.File, error) {
+		"as the log is read": {true, func(cancel func()) fileOps {
+			return fileOps{write: osOps.write, sync: osOps.sync, readLog: func(dir string) (findinglog.Committed, error) {
 				cancel()
-				return osOps.openLog(path)
+				return osOps.readLog(dir)
 			}}
 		}},
 		"after a delivery's mark": {false, func(cancel func()) fileOps {
@@ -201,7 +201,7 @@ func TestAnInterruptDuringARunStopsItAtTheNextRecord(t *testing.T) {
 				n, err := f.Write(b)
 				cancel()
 				return n, err
-			}, sync: osOps.sync, openLog: osOps.openLog}
+			}, sync: osOps.sync, readLog: osOps.readLog}
 		}},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -232,9 +232,9 @@ func TestAWriteNoReportClosesIsCountedWhenNoWriterHoldsTheLog(t *testing.T) {
 	rec := &findingv1alpha1.Record{Record: &findingv1alpha1.Record_FindingRecord{FindingRecord: finding(idB, confirmed, alert)}}
 	line, err := findinglog.Line(rec)
 	mustDo(t, err)
-	mustDo(t, appendFile(filepath.Join(r.findings, findinglog.FileName), append(line, '\n')))
+	mustDo(t, appendFile(filepath.Join(r.findings, segmentlog.LiveName), append(line, '\n')))
 
-	held, err := os.Open(filepath.Join(r.findings, findinglog.FileName))
+	held, err := os.Open(filepath.Join(r.findings, segmentlog.LiveName))
 	mustDo(t, err)
 	mustDo(t, syscall.Flock(int(held.Fd()), syscall.LOCK_EX|syscall.LOCK_NB))
 	s := r.run(t, r.options(false))

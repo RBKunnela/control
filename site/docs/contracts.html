@@ -84,6 +84,7 @@
 <li><a href="/docs/reference/dev">Dev mode</a></li>
 <li><a href="/docs/reference/egress-access-log">Egress access log</a></li>
 <li><a href="/docs/reference/failure-modes">Failure modes</a></li>
+<li><a href="/docs/reference/findings">Findings</a></li>
 <li><a href="/docs/reference/mcp-coverage">MCP enforcement coverage</a></li>
 <li><a href="/docs/reference/metrics">Metrics</a></li>
 <li><a href="/docs/reference/obligations">Obligations</a></li>
@@ -1511,6 +1512,28 @@ the 32 bytes of the SHA-256 of its first line. The header's <code>source</code> 
 cursor's <code>&lt;first&gt;</code> are that key, so two segments that begin with one line keep
 their cursors apart, and a segment keeps its key when it is sealed. The
 header's <code>file</code> is the segment's.</p>
+<p><code>observe export &lt;dir&gt;</code> and <code>findings export --findings &lt;dir&gt;</code> read a log of
+segments (ADR-0092) one segment per export, as <code>trail export</code> does. <code>trail export</code> refuses observation and findings logs and reports that the log holds
+another kind of record. The <code>0.2</code> manifest includes <code>log_id</code> followed by the
+required <code>kind</code> field (<code>observations</code> or <code>findings</code>). The segment key is the
+SHA-256 of <code>guardana.control.segments/</code>, the log id, <code>/</code>, the segment's number
+in decimal, <code>/</code>, and the 32 bytes of the SHA-256 of its first line. If a log is
+made again in the same directory, a cursor from the old log is refused as from
+another file. A record whose tenant or project differs from the log's is damage.
+Export stops before writing it and exits <code>2</code> without a trailer. Every reader of
+an observation or findings log, <code>observe export</code> of a file by its path included,
+refuses as damage, exit <code>2</code>, a directory holding a log of segments and the
+single file (<code>observations.jsonl</code> or <code>findings.jsonl</code>), and one holding segments
+no manifest names. Every writer and reader names a log directory by one absolute
+path: the path given, made absolute against the working directory as the shell
+names it (<code>PWD</code>, which keeps a link's name after <code>cd</code>), and cleaned as text. So
+<code>b/link/../log</code> names <code>b/log</code> whatever <code>b/link</code> points to, as does <code>../log</code>
+after <code>cd b/link</code>; a link before the path's last element is followed as usual.
+An empty path is refused. The header's <code>file</code> of all three exports names the
+segment's file, or <code>findings.jsonl</code>, in that absolute directory, with no link
+resolved. A directory that does not exist is no log, named by its absolute path;
+<code>supervise</code> and <code>observe import</code> create it. Trail logs use manifest <code>0.1</code> and their keys omit
+the log id.</p>
 <ul>
 <li>Without <code>--after</code> the export reads the first segment not pruned.</li>
 <li><code>end_reached</code> is <code>true</code> only at the end of the last segment that held a line,
@@ -2292,6 +2315,7 @@ closing records.</p>
 <li><a href="/docs/reference/dev">Dev mode</a></li>
 <li><a href="/docs/reference/egress-access-log">Egress access log</a></li>
 <li><a href="/docs/reference/failure-modes">Failure modes</a></li>
+<li><a href="/docs/reference/findings">Findings</a></li>
 <li><a href="/docs/reference/mcp-coverage">MCP enforcement coverage</a></li>
 <li><a href="/docs/reference/metrics">Metrics</a></li>
 <li><a href="/docs/reference/obligations">Obligations</a></li>

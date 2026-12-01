@@ -84,6 +84,7 @@
 <li><a href="/docs/reference/dev">Dev mode</a></li>
 <li><a href="/docs/reference/egress-access-log">Egress access log</a></li>
 <li><a href="/docs/reference/failure-modes">Failure modes</a></li>
+<li><a href="/docs/reference/findings">Findings</a></li>
 <li><a href="/docs/reference/mcp-coverage">MCP enforcement coverage</a></li>
 <li><a href="/docs/reference/metrics">Metrics</a></li>
 <li><a href="/docs/reference/obligations">Obligations</a></li>
@@ -226,6 +227,7 @@ not survive the next run.</p>
 <li><a href="/docs/reference/dev">Dev mode</a>: What guardana-gateway dev lays out, refuses, prints and stops, and how --scenario runs each scenario on a plane of its own.</li>
 <li><a href="/docs/reference/egress-access-log">Egress access log</a>: The descriptor of an egress proxy's access log, how its lines map to connection observations, what is never read, each refusal, and the trust it claims.</li>
 <li><a href="/docs/reference/failure-modes">Failure modes</a>: What a plane does when its collector, spool, decision point, upstream, pause file, stop list, freshness statement or clock fails, or it is killed holding calls.</li>
+<li><a href="/docs/reference/findings">Findings</a>: The finding records and reports supervise writes to the findings log, and how react, notify and findings export read them.</li>
 <li><a href="/docs/reference/mcp-coverage">MCP enforcement coverage</a>: Per revision, transport and method, what the gateway enforces today and what it does not.</li>
 <li><a href="/docs/reference/metrics">Metrics</a>: Every metric a plane answers on /metrics, with its type, its label, the statistic it reads and what it counts.</li>
 <li><a href="/docs/reference/obligations">Obligations</a>: The catalogue of obligation types a policy rule may name, the parameters each takes, and what the tree does with one.</li>
@@ -243,7 +245,7 @@ not survive the next run.</p>
 <li><a href="/docs/reference/runs">Runs</a>: The runs directory, what runs open, close, list and prune print and refuse, and what a plane with runs.dir does with a token.</li>
 <li><a href="/docs/reference/scenario-format">Scenario format</a>: Every member of an agent-scenario/v1alpha1 document, how scenario run holds a live plane to one, and what it exits with.</li>
 <li><a href="/docs/reference/starter-packs">Starter policy packs</a>: The read-only and approval-for-writes packs, what each decides, what it assumes about the plane, the cases that prove it, and what it leaves unguarded.</li>
-<li><a href="/docs/reference/supervision">Supervision</a>: The procedure document, what guardana-control supervise checks for one opened run, the finding record and its log, and how notify delivers findings.</li>
+<li><a href="/docs/reference/supervision">Supervision</a>: The procedure document, what guardana-control supervise checks for one opened run, its verdicts and its exit status.</li>
 <li><a href="/docs/reference/versions">Format versions</a>: Every versioned file and message a user writes or reads, the version this tree writes, the versions it reads, and how stable each is.</li>
 <li><a href="/docs/reference/wire/action_envelope">action_envelope.proto</a>: The messages and enums of action_envelope.proto as the compiled descriptor declares them, each field with its number, cardinality and type.</li>
 <li><a href="/docs/reference/wire/approval">approval.proto</a>: The messages and enums of approval.proto as the compiled descriptor declares them, each field with its number, cardinality and type.</li>
@@ -363,7 +365,7 @@ not survive the next run.</p>
 <li><a href="/docs/adr/0089-outside-signed-every-receiver-holds-its-input-to-the-planes-one-tenant-and-project">ADR-0089: Outside signed, every receiver holds its input to the plane's one tenant and project</a>: accepted</li>
 <li><a href="/docs/adr/0090-a-listener-authenticator-names-the-principal-a-stop-and-a-pause-match">ADR-0090: A listener authenticator names the principal a stop and a pause match</a>: accepted</li>
 <li><a href="/docs/adr/0091-the-record-log-port-moves-to-its-consumers-with-a-read-interface">ADR-0091: The record log port moves to its consumers, with a read interface</a>: accepted</li>
-<li><a href="/docs/adr/0092-the-observation-and-finding-logs-are-segment-logs-of-one-project">ADR-0092: The observation and finding logs are segment logs of one project</a>: proposed</li>
+<li><a href="/docs/adr/0092-the-observation-and-finding-logs-are-segment-logs-of-one-project">ADR-0092: The observation and finding logs are segment logs of one project</a>: accepted</li>
 </ul>
 <p class="src">Rendered from <a href="https://github.com/guardana/control/blob/main/docs/index.md">docs/index.md</a> on <code>main</code>. It describes the tree as it is now; a release's notes say what a tag holds. The latest release is v0.19.1, and <a href="https://github.com/guardana/control/tree/v0.19.1/docs">its documentation</a> is in its tag.</p>
 </main>
@@ -424,6 +426,7 @@ not survive the next run.</p>
 <li><a href="/docs/reference/dev">Dev mode</a></li>
 <li><a href="/docs/reference/egress-access-log">Egress access log</a></li>
 <li><a href="/docs/reference/failure-modes">Failure modes</a></li>
+<li><a href="/docs/reference/findings">Findings</a></li>
 <li><a href="/docs/reference/mcp-coverage">MCP enforcement coverage</a></li>
 <li><a href="/docs/reference/metrics">Metrics</a></li>
 <li><a href="/docs/reference/obligations">Obligations</a></li>

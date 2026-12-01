@@ -52,6 +52,9 @@ type Segment struct {
 // Manifest is a log at one moment.
 type Manifest struct {
 	Tenant, Project string
+	// LogID is the name the log was made with, empty for one named by none,
+	// and LogKind the records it was made to hold, empty when LogID is.
+	LogID, LogKind string
 	// Dropped is how many of the first segments were pruned and their
 	// tombstones dropped, to keep the log within its MaxSegments; Segments
 	// are the sealed and pruned segments after them, by Seq. Live is the live

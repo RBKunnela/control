@@ -107,6 +107,7 @@ Have a tool ask before it acts or a sensor report what happened, hold a client t
 - [Dev mode](reference/dev.md): What guardana-gateway dev lays out, refuses, prints and stops, and how --scenario runs each scenario on a plane of its own.
 - [Egress access log](reference/egress-access-log.md): The descriptor of an egress proxy's access log, how its lines map to connection observations, what is never read, each refusal, and the trust it claims.
 - [Failure modes](reference/failure-modes.md): What a plane does when its collector, spool, decision point, upstream, pause file, stop list, freshness statement or clock fails, or it is killed holding calls.
+- [Findings](reference/findings.md): The finding records and reports supervise writes to the findings log, and how react, notify and findings export read them.
 - [MCP enforcement coverage](reference/mcp-coverage.md): Per revision, transport and method, what the gateway enforces today and what it does not.
 - [Metrics](reference/metrics.md): Every metric a plane answers on /metrics, with its type, its label, the statistic it reads and what it counts.
 - [Obligations](reference/obligations.md): The catalogue of obligation types a policy rule may name, the parameters each takes, and what the tree does with one.
@@ -124,7 +125,7 @@ Have a tool ask before it acts or a sensor report what happened, hold a client t
 - [Runs](reference/runs.md): The runs directory, what runs open, close, list and prune print and refuse, and what a plane with runs.dir does with a token.
 - [Scenario format](reference/scenario-format.md): Every member of an agent-scenario/v1alpha1 document, how scenario run holds a live plane to one, and what it exits with.
 - [Starter policy packs](reference/starter-packs.md): The read-only and approval-for-writes packs, what each decides, what it assumes about the plane, the cases that prove it, and what it leaves unguarded.
-- [Supervision](reference/supervision.md): The procedure document, what guardana-control supervise checks for one opened run, the finding record and its log, and how notify delivers findings.
+- [Supervision](reference/supervision.md): The procedure document, what guardana-control supervise checks for one opened run, its verdicts and its exit status.
 - [Format versions](reference/versions.md): Every versioned file and message a user writes or reads, the version this tree writes, the versions it reads, and how stable each is.
 - [action_envelope.proto](reference/wire/action_envelope.md): The messages and enums of action_envelope.proto as the compiled descriptor declares them, each field with its number, cardinality and type.
 - [approval.proto](reference/wire/approval.md): The messages and enums of approval.proto as the compiled descriptor declares them, each field with its number, cardinality and type.
@@ -244,4 +245,4 @@ Have a tool ask before it acts or a sensor report what happened, hold a client t
 - [ADR-0089: Outside signed, every receiver holds its input to the plane's one tenant and project](adr/0089-outside-signed-every-receiver-holds-its-input-to-the-planes-one-tenant-and-project.md): accepted
 - [ADR-0090: A listener authenticator names the principal a stop and a pause match](adr/0090-a-listener-authenticator-names-the-principal-a-stop-and-a-pause-match.md): accepted
 - [ADR-0091: The record log port moves to its consumers, with a read interface](adr/0091-the-record-log-port-moves-to-its-consumers-with-a-read-interface.md): accepted
-- [ADR-0092: The observation and finding logs are segment logs of one project](adr/0092-the-observation-and-finding-logs-are-segment-logs-of-one-project.md): proposed
+- [ADR-0092: The observation and finding logs are segment logs of one project](adr/0092-the-observation-and-finding-logs-are-segment-logs-of-one-project.md): accepted

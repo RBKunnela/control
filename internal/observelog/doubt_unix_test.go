@@ -5,7 +5,6 @@ package observelog
 import (
 	"errors"
 	"fmt"
-	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -33,7 +32,7 @@ func claiming(span, name, run string) *observev1.Observation {
 // lastReport is the report the log's last line holds.
 func lastReport(t *testing.T, dir string) *observev1.ImportReport {
 	t.Helper()
-	recs := records(t, filepath.Join(dir, FileName))
+	recs := records(t, livePath(dir))
 	return recs[len(recs)-1].GetImportReport()
 }
 
@@ -137,14 +136,14 @@ func TestAReportInDoubtTheCodecRefusesRefusesTheWrite(t *testing.T) {
 			dir := logDir(t)
 			l := openLog(t, dir)
 			write(t, l, report("2026-10-04T10:05:00Z"), claiming(spanA, "read_file", runY))
-			before := contents(t, filepath.Join(dir, FileName))
+			before := contents(t, livePath(dir))
 			rep := report("2026-10-04T10:06:00Z")
 			rep.SchemaVersion, rep.DoubtedRunIds = "0.2", []string{runZ}
 			edit(rep)
-			if _, err := l.Write([]*observev1.Observation{claiming(spanA, "drop_table", runX)}, rep); !errors.Is(err, ErrRecord) {
+			if _, err := l.Write(bg, []*observev1.Observation{claiming(spanA, "drop_table", runX)}, rep); !errors.Is(err, ErrRecord) {
 				t.Fatalf("Write = %v, want ErrRecord", err)
 			}
-			if after := contents(t, filepath.Join(dir, FileName)); string(after) != string(before) {
+			if after := contents(t, livePath(dir)); string(after) != string(before) {
 				t.Fatalf("the refused write changed the file")
 			}
 		})

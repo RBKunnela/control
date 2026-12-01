@@ -9,6 +9,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 
 	"github.com/guardana/control/internal/files"
@@ -20,6 +21,7 @@ const (
 	lockName      = "lock"
 	deliveredName = "delivered.jsonl"
 	digestName    = "log-first-line.sha256"
+	throughName   = "log-read-through"
 )
 
 // forbidden is the permission bits neither the state directory nor a file
@@ -27,16 +29,19 @@ const (
 const forbidden fs.FileMode = 0o077
 
 // state is one state directory, held under its lock for one run. digest is
-// the hex SHA-256 of the findings log's first line, newline included, or
-// empty while the log the state started on had none.
+// the hex SHA-256 of what names the findings log: a log of segments' id, or
+// a single-file log's first line, newline included; it is empty while the
+// log the state started on held no record. through is the last sealed
+// segment of that log a run read through, zero before one did.
 type state struct {
-	root   *os.Root
-	lock   *os.File
-	list   *os.File
-	size   int64
-	keys   map[string]bool
-	digest string
-	ops    fileOps
+	root    *os.Root
+	lock    *os.File
+	list    *os.File
+	size    int64
+	keys    map[string]bool
+	digest  string
+	through int
+	ops     fileOps
 }
 
 // openState judges and holds the state in dir. Init starts one where no
@@ -69,6 +74,9 @@ func (s *state) open(init bool) error {
 		}
 	}
 	if err := s.readDigest(); err != nil {
+		return err
+	}
+	if err := s.readThroughMark(); err != nil {
 		return err
 	}
 	return s.openList()
@@ -151,10 +159,57 @@ func (s *state) readDigest() error {
 	return nil
 }
 
-// checkLog refuses a findings log whose first line is not the one the state
-// recorded, and records it when the state has none yet.
-func (s *state) checkLog(first []byte) error {
-	sum := sha256.Sum256(first)
+// maxThroughDigits bounds the mark: no segment number of a log has more.
+const maxThroughDigits = 19
+
+// readThroughMark reads the mark a run left. A state no run marked, as one
+// started before the mark was kept, has read through no segment.
+func (s *state) readThroughMark() error {
+	body, err := s.readSmall(throughName, maxThroughDigits+1)
+	switch {
+	case errors.Is(err, fs.ErrNotExist):
+		return nil
+	case err != nil:
+		return err
+	}
+	d, ok := strings.CutSuffix(string(body), "\n")
+	n, perr := strconv.Atoi(d)
+	if !ok || perr != nil || n <= 0 || strconv.Itoa(n) != d {
+		return fmt.Errorf("%w: %s is not a mark this package writes", ErrState, throughName)
+	}
+	s.through = n
+	return nil
+}
+
+// notAhead refuses a mark past through, the log's last sealed segment: a
+// state ahead of its log would count a later prune of segments it never
+// read as read.
+func (s *state) notAhead(through int) error {
+	if s.through <= through {
+		return nil
+	}
+	return fmt.Errorf("%w: it is ahead of its log: %s names segment %d and the log is sealed through %d; "+
+		"start a new, empty state directory with init, which delivers every alert again", ErrState, throughName, s.through, through)
+}
+
+// readThrough records that a run read the log through segment n, when that
+// is past the mark.
+func (s *state) readThrough(n int) error {
+	if n <= s.through {
+		return nil
+	}
+	if err := files.ReplaceIn(s.root, throughName, []byte(strconv.Itoa(n)+"\n"), 0o600); err != nil {
+		return err
+	}
+	s.through = n
+	return nil
+}
+
+// checkLog refuses a findings log whose identity, as deliveries.all names
+// it, is not the one the state recorded, and records it when the state has
+// none yet.
+func (s *state) checkLog(id []byte) error {
+	sum := sha256.Sum256(id)
 	got := hex.EncodeToString(sum[:])
 	switch {
 	case s.digest == got:

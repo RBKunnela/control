@@ -111,15 +111,16 @@ func readTrail(path string, absent bool) (trailRead, error) {
 
 // trailBytes is the trail file up to its last newline, or every segment of a
 // directory of segments not pruned, nil for a path that is absent where
-// absent is allowed.
+// absent is allowed. A directory is the one the trail readers take path for,
+// as trailfile.IsLog judges it.
 func trailBytes(path string, absent bool) ([]byte, error) {
-	info, err := os.Stat(path)
+	dir, err := trailfile.IsLog(path)
 	switch {
 	case absent && errors.Is(err, fs.ErrNotExist):
 		return nil, nil
 	case err != nil:
 		return nil, fmt.Errorf("the trail file: %w", err)
-	case info.IsDir():
+	case dir:
 		raw, err := trailfile.LogBytes(path, maxTrailBytes)
 		if errors.Is(err, trailfile.ErrTooLarge) {
 			return nil, fmt.Errorf("the trail's segments hold over %d bytes; point the plane's collector at a new directory", maxTrailBytes)
@@ -128,6 +129,11 @@ func trailBytes(path string, absent bool) ([]byte, error) {
 			return nil, fmt.Errorf("the trail directory: %w", err)
 		}
 		return raw, nil
+	}
+	info, err := os.Stat(path)
+	switch {
+	case err != nil:
+		return nil, fmt.Errorf("the trail file: %w", err)
 	case info.Size() > maxTrailBytes:
 		return nil, fmt.Errorf("the trail file is over %d bytes; point the plane's collector at a new one", maxTrailBytes)
 	}

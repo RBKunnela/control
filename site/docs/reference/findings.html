@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Findings · Guardana Control</title>
+<meta name="description" content="The finding records and reports supervise writes to the findings log, and how react, notify and findings export read them."/>
+<link rel="canonical" href="https://control.guardana.dev/docs/reference/findings"/>
+<meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)"/>
+<meta name="theme-color" content="#0A0A0A" media="(prefers-color-scheme: dark)"/>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
+<link rel="stylesheet" href="/assets/control/v2/tokens.css"/>
+<link rel="stylesheet" href="/assets/control/control.css"/>
+<link rel="stylesheet" href="/assets/control/docs.css"/>
+</head>
+<body class="doc">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="w">
+  <a class="logo" href="/"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.8 4.5 5.6v6.1c0 4.6 3.2 8.2 7.5 9.5 4.3-1.3 7.5-4.9 7.5-9.5V5.6z"/><path d="M10.2 8.4v7.8M10.2 12.3h5.3"/></svg>Guardana Control</a>
+  <a class="vlink" href="https://github.com/guardana/control/releases/tag/v0.19.1"><span class="ver">v0.19.1</span></a>
+  <nav class="links" aria-label="Primary"><a href="/#how">How it works</a><a href="/#signed">Signed</a><a href="/#get">What you get</a><a href="/#start">Quickstart</a><a href="/#limits">Limits</a><a href="/docs/">Docs</a></nav>
+  <div class="right">
+    <input type="checkbox" id="theme" aria-label="Switch between light and dark"/><label class="tgl" for="theme" title="Switch theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/></svg></label>
+    <a class="btn s sm" href="https://github.com/guardana/control">Star on GitHub</a>
+  </div>
+</div></header>
+<div class="w shell">
+<details class="mnav">
+<summary>Menu · <b>Findings</b></summary>
+<nav class="inner" aria-label="Documentation">
+<ul class="home"><li><a href="/docs/">Overview</a></li></ul>
+<h2>Get started</h2><ul>
+<li><a href="/docs/get-started/try-the-demo">Try the demo</a></li>
+<li><a href="/docs/get-started/try-the-rest-of-the-demo">Try the rest of the demo</a></li>
+</ul>
+<h2>Guides</h2><ul>
+<li><a href="/docs/guides/authenticate-mcp-callers">Authenticate the callers of an MCP listener</a></li>
+<li><a href="/docs/guides/back-up-and-restore-a-plane">Back up and restore a plane</a></li>
+<li><a href="/docs/guides/check-a-security-testing-agent">Check a security-testing agent&#39;s calls against a scope you declare</a></li>
+<li><a href="/docs/guides/compare-a-candidate-policy">Compare a candidate policy</a></li>
+<li><a href="/docs/guides/connect-an-existing-mcp-setup">Connect an existing MCP setup</a></li>
+<li><a href="/docs/guides/count-controlled-attempts">Count controlled attempts</a></li>
+<li><a href="/docs/guides/decide-a-tool-of-your-own">Decide a tool of your own</a></li>
+<li><a href="/docs/guides/keep-two-tasks-apart">Keep two tasks apart</a></li>
+<li><a href="/docs/guides/let-a-decision-point-veto">Let a decision point veto calls</a></li>
+<li><a href="/docs/guides/read-the-evidence-from-a-program">Read the evidence from a program</a></li>
+<li><a href="/docs/guides/run-in-a-container">Run the gateway in a container</a></li>
+<li><a href="/docs/guides/run-the-gateway">Run the gateway</a></li>
+<li><a href="/docs/guides/set-up-signed-operators">Set up signed operators</a></li>
+<li><a href="/docs/guides/supervise-and-stop-a-run">Supervise and stop a run</a></li>
+<li><a href="/docs/guides/test-a-procedure">Test a procedure</a></li>
+<li><a href="/docs/guides/troubleshoot-a-plane">Troubleshoot a plane</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-17">Upgrade a plane from 0.17</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-18">Upgrade a plane from 0.18</a></li>
+<li><a href="/docs/guides/watch-a-plane-without-a-collector">Watch a plane without a collector</a></li>
+<li><a href="/docs/guides/watch-an-egress-proxy">Watch an egress proxy</a></li>
+<li><a href="/docs/guides/write-and-test-a-policy">Write and test a policy</a></li>
+</ul>
+<h2>Concepts</h2><ul>
+<li><a href="/docs/concepts/agent-tool-call-controls">Which tools check AI agent tool calls against policy?</a></li>
+<li><a href="/docs/concepts/approvals-and-the-held-call">Approvals and the held request</a></li>
+<li><a href="/docs/concepts/architecture">Architecture</a></li>
+<li><a href="/docs/concepts/control-and-supervision">Control and supervision</a></li>
+<li><a href="/docs/concepts/enforcement-modes">Enforcement modes</a></li>
+<li><a href="/docs/concepts/evidence-and-the-spool">Evidence and the spool</a></li>
+<li><a href="/docs/concepts/glossary">Glossary</a></li>
+<li><a href="/docs/concepts/how-a-call-is-decided">How a call is decided</a></li>
+<li><a href="/docs/concepts/mcp-gateway">The MCP gateway</a></li>
+<li><a href="/docs/concepts/observations-coverage-and-supervision">Observations, coverage, supervision and a stop</a></li>
+<li><a href="/docs/concepts/privacy">Privacy</a></li>
+<li><a href="/docs/concepts/signed-operations">Signed operations</a></li>
+<li><a href="/docs/concepts/threat-model">Threat model</a></li>
+<li><a href="/docs/concepts/where-it-fits">Where it fits</a></li>
+</ul>
+<h2>Reference</h2><ul>
+<li><a href="/docs/reference/attempt-format">Attempt format</a></li>
+<li><a href="/docs/reference/benchmarks">Benchmarks</a></li>
+<li><a href="/docs/reference/channels">Channels</a></li>
+<li><a href="/docs/reference/claude-code-hooks">Claude Code hooks</a></li>
+<li><a href="/docs/reference/cli">Command line</a></li>
+<li><a href="/docs/reference/configuration">Configuration</a></li>
+<li><a href="/docs/reference/console">The approvals page</a></li>
+<li><a href="/docs/reference/coverage">Coverage</a></li>
+<li><a href="/docs/reference/dev">Dev mode</a></li>
+<li><a href="/docs/reference/egress-access-log">Egress access log</a></li>
+<li><a href="/docs/reference/failure-modes">Failure modes</a></li>
+<li><a href="/docs/reference/findings" aria-current="page">Findings</a></li>
+<li><a href="/docs/reference/mcp-coverage">MCP enforcement coverage</a></li>
+<li><a href="/docs/reference/metrics">Metrics</a></li>
+<li><a href="/docs/reference/obligations">Obligations</a></li>
+<li><a href="/docs/reference/observations">Observations</a></li>
+<li><a href="/docs/reference/policy-compare">Policy compare</a></li>
+<li><a href="/docs/reference/policy-explain">Policy explain</a></li>
+<li><a href="/docs/reference/policy-format">Policy document format</a></li>
+<li><a href="/docs/reference/reaction-signed">Signed reaction</a></li>
+<li><a href="/docs/reference/reaction">Reaction</a></li>
+<li><a href="/docs/reference/reason-codes">Reason codes</a></li>
+<li><a href="/docs/reference/risks/advisories">Advisories on agentic attacks</a></li>
+<li><a href="/docs/reference/risks/owasp-agentic-top-10">OWASP Top 10 for Agentic Applications</a></li>
+<li><a href="/docs/reference/risks/owasp-llm-top-10">OWASP Top 10 for LLM Applications</a></li>
+<li><a href="/docs/reference/run-view">Run view</a></li>
+<li><a href="/docs/reference/runs">Runs</a></li>
+<li><a href="/docs/reference/scenario-format">Scenario format</a></li>
+<li><a href="/docs/reference/starter-packs">Starter policy packs</a></li>
+<li><a href="/docs/reference/supervision">Supervision</a></li>
+<li><a href="/docs/reference/versions">Format versions</a></li>
+<li><a href="/docs/reference/wire/action_envelope">action_envelope.proto</a></li>
+<li><a href="/docs/reference/wire/approval">approval.proto</a></li>
+<li><a href="/docs/reference/wire/bundle">bundle.proto</a></li>
+<li><a href="/docs/reference/wire/common">common.proto</a></li>
+<li><a href="/docs/reference/wire/decision">decision.proto</a></li>
+<li><a href="/docs/reference/wire/event">event.proto</a></li>
+<li><a href="/docs/reference/wire/finding">finding.proto</a></li>
+<li><a href="/docs/reference/wire/result">result.proto</a></li>
+</ul>
+<h2>Specification</h2><ul>
+<li><a href="/docs/contracts">Wire contracts</a></li>
+</ul>
+<h2>Extending</h2><ul>
+<li><a href="/docs/extending/adapters">Writing an adapter</a></li>
+<li><a href="/docs/extending/runtime-profiles">Adding a coding runtime&#39;s hooks</a></li>
+</ul>
+<h2>Project</h2><ul>
+<li><a href="/docs/adoption-and-incident-workflows">Adoption and incident workflows</a></li>
+<li><a href="/docs/backlog">Delivery backlog</a></li>
+<li><a href="/docs/changelog">Changelog</a></li>
+<li><a href="/docs/dependencies">Dependencies</a></li>
+<li><a href="/docs/roadmap">Roadmap</a></li>
+<li><a href="/docs/status">Implementation status</a></li>
+<li><a href="/docs/#decision-records">Decision records</a></li>
+</ul>
+</nav>
+</details>
+<main id="main" class="prose">
+<h1 id="findings">Findings</h1>
+<p><code>supervise</code> writes finding records and reports to the findings log
+(<a href="/docs/reference/supervision">supervision</a>). <code>notify</code> and <code>findings export</code> read the log,
+and <code>react</code> reads it to turn a confirmed finding into a stop
+(<a href="/docs/reference/reaction">reaction</a>). The log is <code>experimental</code>, and no plane reads it.</p>
+<h2 id="the-finding-record-and-its-log">The finding record and its log</h2>
+<p>The finding record uses <code>guardana.control.finding.v1alpha1</code>, outside the <code>v1</code>
+promise. A <code>FindingRecord</code> holds the tenant, project, procedure (id, version and
+digest), escalation and a <code>v1</code> finding with its id, rule, severity, verdict and
+run. It also holds references to plane events and observations
+(<a href="/docs/reference/observations">observations</a>). The finding id is <code>fnd-</code> followed by 32 hex
+digits. It depends on the run, the procedure, the rule and its version, and what
+the finding is about, so a rerun produces the same ids.</p>
+<p><code>supervise --findings &lt;dir&gt;</code> writes JSON Lines to <code>live.jsonl</code> and seals
+segments as <code>segment-NNNNNNNN.jsonl</code>. The directory holds <code>segments.lock</code> and
+the manifest <code>segments.json</code>. The manifest uses <code>guardana.control.segments</code>
+<code>0.2</code> and names the <code>log_id</code>, the kind <code>findings</code>, and the tenant and project of
+the run that created the log; a reader or writer of findings refuses a log of
+another kind (exit <code>2</code>). The <code>log_id</code> identifies the log, which has no header
+line. A directory holding segment files that no <code>segments.json</code> names is
+damaged, and every reader refuses it (exit <code>2</code>).</p>
+<p>The log directory must be owner-only. <code>supervise</code> creates it with mode <code>0700</code> if
+it is missing. The parent must belong to this account or <code>root</code>. If the group or
+others can write to the parent, it must have the sticky bit set. <code>supervise</code>
+seals a segment past 64 MiB. If a write would take the remaining segments past 1
+GiB, <code>supervise</code> exits <code>2</code> without appending anything.</p>
+<p>If the run's tenant or project differs from the log's, <code>supervise</code> names the
+run's tenant and project and exits <code>2</code>. It also exits <code>2</code> if the directory holds
+<code>findings.jsonl</code>, leaving it untouched. <code>react</code>, <code>notify</code> and <code>findings export</code>
+can read either form and never write to the single file.</p>
+<p><code>supervise</code> writes only after reading an event of the run. It ends each write
+with a <code>SuperviseReport</code>, and readers take only writes that a report closes.</p>
+<p><code>guardana-gateway prune --through &lt;n&gt; &lt;dir&gt;</code> removes sealed segments through
+<code>&lt;n&gt;</code> and refuses to prune while <code>supervise</code> holds the log. The duplicate index
+covers only the remaining segments, so a rerun writes a finding from a pruned
+segment as new. If any segments were pruned, <code>react</code> prints <code>findings log: &lt;n&gt; segment(s) pruned, their findings not read</code> and exits <code>1</code>.</p>
+<p>A record is schema <code>0.2</code> exactly when it carries a member <code>0.1</code> lacks
+(<a href="/docs/adr/0047-a-procedure-states-its-exceptions-resources-and-children">ADR-0047</a>):</p>
+<div class="tbl">
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>In <code>0.2</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>EventRef.run_id</code></td>
+<td>the run of each plane event cited</td>
+</tr>
+<tr>
+<td><code>FindingRecord.refs_left_out</code></td>
+<td>references cut past ten, doubtful ones kept; the verdict weighed all</td>
+</tr>
+<tr>
+<td><code>SuperviseReport.children</code></td>
+<td>the procedure's <code>children</code>, as <code>CHILDREN_MODE_INHERIT</code> or <code>_SEPARATE</code></td>
+</tr>
+<tr>
+<td><code>SuperviseReport.run_tree</code></td>
+<td>each run's id and parent, the supervised run first, each other after its parent</td>
+</tr>
+<tr>
+<td><code>SuperviseReport.sources_in_doubt</code></td>
+<td>each <code>--source</code> unread (no id), unheard or silent</td>
+</tr>
+<tr>
+<td><code>LogHeader</code></td>
+<td>when present, the first line of the old single-file <code>findings.jsonl</code> log, carrying a <code>log_id</code> of <code>log-</code> followed by 32 random hex digits</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The reader refuses an unknown schema, a member its schema lacks or one at
+its default.</p>
+<h2 id="notify">notify</h2>
+<pre><code>guardana-control notify --findings &lt;dir&gt; --state &lt;dir&gt; [--init] [--timeout &lt;duration&gt;]
+    [--env &lt;name&gt;]... -- &lt;program&gt; [&lt;arg&gt;]...
+</code></pre>
+<p><code>notify</code> reads either log form. It sends each <code>alert</code> record in log order as one
+line on standard input to the program after <code>--</code>, without a shell. It passes
+only <code>PATH</code>, <code>HOME</code>, <code>LANG</code>, <code>LC_ALL</code>, <code>TMPDIR</code> and <code>USER</code> by default. Use
+<code>--env</code> to pass another variable. <code>notify</code> refuses <code>--env</code> if the named variable
+is unset. It kills the program's process group at the timeout (default 30 s) and
+on exit.</p>
+<p><code>notify</code> keys each delivery by finding id and verdict. It marks the delivery
+only after the program reads the whole line and exits <code>0</code>. It retries failed
+deliveries and repeats a delivery if it crashed before marking it. Receivers
+drop keys they have seen. With a new state, <code>notify</code> delivers previously
+delivered alerts again.</p>
+<p><code>notify</code> locks its owner-only state while in use. <code>--init</code> creates state and is
+refused if state already exists. For a segmented log, the state binds to the
+manifest's <code>log_id</code> even if the log is empty, and stays bound through pruning.
+For a single file, it binds to the first line. <code>notify</code> refuses state from
+another log with exit <code>2</code> before delivering anything. A single-file log counts
+as another log under a state whose <code>log-read-through</code> mark is above <code>0</code>, and,
+when it holds no line, under any state bound to a log. A new log needs an
+empty <code>--state</code> directory and <code>--init</code>.</p>
+<p>For a segmented log, <code>log-read-through</code> records the last sealed segment the run
+read through. <code>notify</code> updates it only after a run with no error or failed
+delivery. If any segment past that mark was pruned, it prints <code>pruned: &lt;n&gt; segment(s) of the log, whose alerts were not read</code> and exits <code>1</code>. A new state
+counts every pruned segment. If <code>log-read-through</code> names a segment past the
+log's last sealed segment, <code>notify</code> exits <code>2</code> without printing or delivering
+anything. Start again with a new, empty <code>--state</code> directory and <code>--init</code>, which
+delivers every alert again.</p>
+<p><code>notify</code> also exits <code>1</code> after a failed delivery, an interrupt, an unclosed write
+that no writer holds, or a run that stops after a program ran. It exits <code>2</code>
+without printing anything if it refuses the state, log or <code>--env</code> before any
+program runs. Otherwise it exits <code>0</code>.</p>
+<h2 id="findings-export">findings export</h2>
+<pre><code>guardana-control findings export --findings &lt;dir&gt; [--after &lt;cursor&gt;] [--limit &lt;n&gt;]
+    [--max-bytes &lt;n&gt;]
+</code></pre>
+<p><code>findings export</code> reads either log form and writes JSON Lines in the evidence
+export's shape, using <code>guardana.control.findings-export</code> <code>0.2</code>
+(<a href="/docs/adr/0048-one-run-drawn-as-a-page-and-findings-exported-with-a-cursor">ADR-0048</a>).
+It writes <code>header</code>, <code>finding_record</code>, <code>supervise_report</code>, <code>gap</code>, <code>duplicate</code> and
+<code>trailer</code> records. Each <code>finding_record</code> and <code>supervise_report</code> carries its log
+line.</p>
+<p>The header's <code>file</code> names the starting file (<code>live.jsonl</code>,
+<code>segment-NNNNNNNN.jsonl</code> or <code>findings.jsonl</code>) in <code>&lt;dir&gt;</code> made absolute. Its <code>pruned_before</code>
+counts segments pruned before the first one exported and is <code>0</code> for a single
+file.</p>
+<p>Like <code>notify</code>, the export reads without a lock through the last write a report
+closes. An open write counts toward the trailer's <code>tail_bytes</code> or appears as a
+gap if no writer holds the log. If a record in a segmented log belongs to
+another tenant or project, the export stops before that record and exits <code>2</code>
+without a trailer.</p>
+<p>The cursor format is unchanged. For a segmented log, the cursor is keyed by the
+log id, the segment number and the digest of the segment's first line. For a
+single file, the header's <code>log_id</code> or the first line identifies the log. The
+command rejects a cursor for a pruned segment as expired and rejects a cursor
+from another log, including a single-file cursor used with a segmented log. Both
+refusals exit <code>2</code>.</p>
+<p>The trailer's <code>identity</code> is <code>log_id</code> for a segmented log. For a single file, it
+is <code>log_id</code>, <code>content</code> or <code>none</code>. The command exits <code>0</code> for a complete export
+without a gap, <code>1</code> for a complete export with a gap and <code>2</code> if it refuses or
+cuts short the export.</p>
+<p class="src">Rendered from <a href="https://github.com/guardana/control/blob/main/docs/reference/findings.md">docs/reference/findings.md</a> on <code>main</code>. It describes the tree as it is now; a release's notes say what a tag holds. The latest release is v0.19.1, and <a href="https://github.com/guardana/control/tree/v0.19.1/docs">its documentation</a> is in its tag.</p>
+</main>
+<nav class="side" aria-label="Documentation">
+<ul class="home"><li><a href="/docs/">Overview</a></li></ul>
+<h2>Get started</h2><ul>
+<li><a href="/docs/get-started/try-the-demo">Try the demo</a></li>
+<li><a href="/docs/get-started/try-the-rest-of-the-demo">Try the rest of the demo</a></li>
+</ul>
+<h2>Guides</h2><ul>
+<li><a href="/docs/guides/authenticate-mcp-callers">Authenticate the callers of an MCP listener</a></li>
+<li><a href="/docs/guides/back-up-and-restore-a-plane">Back up and restore a plane</a></li>
+<li><a href="/docs/guides/check-a-security-testing-agent">Check a security-testing agent&#39;s calls against a scope you declare</a></li>
+<li><a href="/docs/guides/compare-a-candidate-policy">Compare a candidate policy</a></li>
+<li><a href="/docs/guides/connect-an-existing-mcp-setup">Connect an existing MCP setup</a></li>
+<li><a href="/docs/guides/count-controlled-attempts">Count controlled attempts</a></li>
+<li><a href="/docs/guides/decide-a-tool-of-your-own">Decide a tool of your own</a></li>
+<li><a href="/docs/guides/keep-two-tasks-apart">Keep two tasks apart</a></li>
+<li><a href="/docs/guides/let-a-decision-point-veto">Let a decision point veto calls</a></li>
+<li><a href="/docs/guides/read-the-evidence-from-a-program">Read the evidence from a program</a></li>
+<li><a href="/docs/guides/run-in-a-container">Run the gateway in a container</a></li>
+<li><a href="/docs/guides/run-the-gateway">Run the gateway</a></li>
+<li><a href="/docs/guides/set-up-signed-operators">Set up signed operators</a></li>
+<li><a href="/docs/guides/supervise-and-stop-a-run">Supervise and stop a run</a></li>
+<li><a href="/docs/guides/test-a-procedure">Test a procedure</a></li>
+<li><a href="/docs/guides/troubleshoot-a-plane">Troubleshoot a plane</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-17">Upgrade a plane from 0.17</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-18">Upgrade a plane from 0.18</a></li>
+<li><a href="/docs/guides/watch-a-plane-without-a-collector">Watch a plane without a collector</a></li>
+<li><a href="/docs/guides/watch-an-egress-proxy">Watch an egress proxy</a></li>
+<li><a href="/docs/guides/write-and-test-a-policy">Write and test a policy</a></li>
+</ul>
+<h2>Concepts</h2><ul>
+<li><a href="/docs/concepts/agent-tool-call-controls">Which tools check AI agent tool calls against policy?</a></li>
+<li><a href="/docs/concepts/approvals-and-the-held-call">Approvals and the held request</a></li>
+<li><a href="/docs/concepts/architecture">Architecture</a></li>
+<li><a href="/docs/concepts/control-and-supervision">Control and supervision</a></li>
+<li><a href="/docs/concepts/enforcement-modes">Enforcement modes</a></li>
+<li><a href="/docs/concepts/evidence-and-the-spool">Evidence and the spool</a></li>
+<li><a href="/docs/concepts/glossary">Glossary</a></li>
+<li><a href="/docs/concepts/how-a-call-is-decided">How a call is decided</a></li>
+<li><a href="/docs/concepts/mcp-gateway">The MCP gateway</a></li>
+<li><a href="/docs/concepts/observations-coverage-and-supervision">Observations, coverage, supervision and a stop</a></li>
+<li><a href="/docs/concepts/privacy">Privacy</a></li>
+<li><a href="/docs/concepts/signed-operations">Signed operations</a></li>
+<li><a href="/docs/concepts/threat-model">Threat model</a></li>
+<li><a href="/docs/concepts/where-it-fits">Where it fits</a></li>
+</ul>
+<h2>Reference</h2><ul>
+<li><a href="/docs/reference/attempt-format">Attempt format</a></li>
+<li><a href="/docs/reference/benchmarks">Benchmarks</a></li>
+<li><a href="/docs/reference/channels">Channels</a></li>
+<li><a href="/docs/reference/claude-code-hooks">Claude Code hooks</a></li>
+<li><a href="/docs/reference/cli">Command line</a></li>
+<li><a href="/docs/reference/configuration">Configuration</a></li>
+<li><a href="/docs/reference/console">The approvals page</a></li>
+<li><a href="/docs/reference/coverage">Coverage</a></li>
+<li><a href="/docs/reference/dev">Dev mode</a></li>
+<li><a href="/docs/reference/egress-access-log">Egress access log</a></li>
+<li><a href="/docs/reference/failure-modes">Failure modes</a></li>
+<li><a href="/docs/reference/findings" aria-current="page">Findings</a></li>
+<li><a href="/docs/reference/mcp-coverage">MCP enforcement coverage</a></li>
+<li><a href="/docs/reference/metrics">Metrics</a></li>
+<li><a href="/docs/reference/obligations">Obligations</a></li>
+<li><a href="/docs/reference/observations">Observations</a></li>
+<li><a href="/docs/reference/policy-compare">Policy compare</a></li>
+<li><a href="/docs/reference/policy-explain">Policy explain</a></li>
+<li><a href="/docs/reference/policy-format">Policy document format</a></li>
+<li><a href="/docs/reference/reaction-signed">Signed reaction</a></li>
+<li><a href="/docs/reference/reaction">Reaction</a></li>
+<li><a href="/docs/reference/reason-codes">Reason codes</a></li>
+<li><a href="/docs/reference/risks/advisories">Advisories on agentic attacks</a></li>
+<li><a href="/docs/reference/risks/owasp-agentic-top-10">OWASP Top 10 for Agentic Applications</a></li>
+<li><a href="/docs/reference/risks/owasp-llm-top-10">OWASP Top 10 for LLM Applications</a></li>
+<li><a href="/docs/reference/run-view">Run view</a></li>
+<li><a href="/docs/reference/runs">Runs</a></li>
+<li><a href="/docs/reference/scenario-format">Scenario format</a></li>
+<li><a href="/docs/reference/starter-packs">Starter policy packs</a></li>
+<li><a href="/docs/reference/supervision">Supervision</a></li>
+<li><a href="/docs/reference/versions">Format versions</a></li>
+<li><a href="/docs/reference/wire/action_envelope">action_envelope.proto</a></li>
+<li><a href="/docs/reference/wire/approval">approval.proto</a></li>
+<li><a href="/docs/reference/wire/bundle">bundle.proto</a></li>
+<li><a href="/docs/reference/wire/common">common.proto</a></li>
+<li><a href="/docs/reference/wire/decision">decision.proto</a></li>
+<li><a href="/docs/reference/wire/event">event.proto</a></li>
+<li><a href="/docs/reference/wire/finding">finding.proto</a></li>
+<li><a href="/docs/reference/wire/result">result.proto</a></li>
+</ul>
+<h2>Specification</h2><ul>
+<li><a href="/docs/contracts">Wire contracts</a></li>
+</ul>
+<h2>Extending</h2><ul>
+<li><a href="/docs/extending/adapters">Writing an adapter</a></li>
+<li><a href="/docs/extending/runtime-profiles">Adding a coding runtime&#39;s hooks</a></li>
+</ul>
+<h2>Project</h2><ul>
+<li><a href="/docs/adoption-and-incident-workflows">Adoption and incident workflows</a></li>
+<li><a href="/docs/backlog">Delivery backlog</a></li>
+<li><a href="/docs/changelog">Changelog</a></li>
+<li><a href="/docs/dependencies">Dependencies</a></li>
+<li><a href="/docs/roadmap">Roadmap</a></li>
+<li><a href="/docs/status">Implementation status</a></li>
+<li><a href="/docs/#decision-records">Decision records</a></li>
+</ul>
+</nav>
+</div>
+<footer class="ft"><div class="w">
+  <div class="fb"><a class="logo" href="/"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.8 4.5 5.6v6.1c0 4.6 3.2 8.2 7.5 9.5 4.3-1.3 7.5-4.9 7.5-9.5V5.6z"/><path d="M10.2 8.4v7.8M10.2 12.3h5.3"/></svg>Guardana Control</a><p>A control and supervision layer for AI agents. <a href="https://github.com/guardana/control/blob/main/LICENSE">Apache-2.0</a>.</p><p><a href="https://guardana.dev">Guardana</a> and Guardana Control are independent projects. See <a href="https://github.com/guardana/guardana">Guardana on GitHub</a>.</p></div>
+  <div><b>Product</b><a href="/#how">How it works</a><a href="/#get">What you get</a><a href="/#limits">Limits</a><a href="/docs/status">Status</a></div>
+  <div><b>Docs</b><a href="/docs/get-started/try-the-demo">Try the demo</a><a href="/docs/guides/connect-an-existing-mcp-setup">Connect an MCP setup</a><a href="/docs/guides/write-and-test-a-policy">Write a policy</a><a href="/docs/concepts/threat-model">Threat model</a></div>
+  <div><b>Project</b><a href="https://github.com/guardana/control">GitHub</a><a href="https://github.com/guardana/control/releases">Releases</a><a href="/docs/roadmap">Roadmap</a><a href="https://github.com/guardana/control/blob/main/SECURITY.md">Security</a><a href="https://github.com/guardana/control/blob/main/TRADEMARKS.md">Trademarks</a></div>
+</div></footer>
+</body>
+</html>

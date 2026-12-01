@@ -7,11 +7,16 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
+	"path/filepath"
+	"strconv"
 
 	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1alpha1"
 	"github.com/guardana/control/internal/brand"
 	"github.com/guardana/control/internal/lineexport"
 	"github.com/guardana/control/internal/observe"
+	"github.com/guardana/control/internal/recordlog"
+	"github.com/guardana/control/internal/segmentlog"
 )
 
 const (
@@ -19,7 +24,7 @@ const (
 	ExportFormat = brand.OTelNamespace + ".observation-export"
 	// ExportVersion is the format's version, read by the MAJOR.MINOR rules
 	// of the wire contracts.
-	ExportVersion = "0.1"
+	ExportVersion = "0.2"
 
 	// DefaultExportLimit is the records an export writes when not told.
 	DefaultExportLimit = 1000
@@ -72,11 +77,8 @@ type queryRecord struct {
 // A refused query or cursor writes nothing. An error after the header leaves
 // the output without its trailer, which is how a reader knows it was cut.
 func Export(src lineexport.Source, q Query, w io.Writer) (lineexport.Trailer, error) {
-	switch {
-	case q.Limit < 1 || q.Limit > MaxExportLimit:
-		return lineexport.Trailer{}, fmt.Errorf("%w: limit %d, want 1 to %d", ErrQuery, q.Limit, MaxExportLimit)
-	case q.MaxBytes < 0:
-		return lineexport.Trailer{}, fmt.Errorf("%w: byte bound %d", ErrQuery, q.MaxBytes)
+	if err := q.check(); err != nil {
+		return lineexport.Trailer{}, err
 	}
 	return lineexport.Export(exportFormat(), src,
 		lineexport.Query{After: q.After, Limit: q.Limit, MaxBytes: q.MaxBytes,
@@ -88,10 +90,173 @@ func Export(src lineexport.Source, q Query, w io.Writer) (lineexport.Trailer, er
 // import report's line digest.
 func exportFormat() lineexport.Format {
 	return lineexport.Format{Name: ExportFormat, Version: ExportVersion, Lines: []string{typeObservation, typeImportReport},
-		IDMember: "id", Conflict: gapConflict, MaxLineBytes: observe.MaxLineBytes, Refusals: lineexport.Refusals{
+		IDMember: "id", Conflict: gapConflict, MaxLineBytes: observe.MaxLineBytes, PrunedBefore: true,
+		Refusals: lineexport.Refusals{
 			CursorMalformed: ErrCursorMalformed, CursorOtherFile: ErrCursorOtherFile, CursorPastEnd: ErrCursorPastEnd,
 			CursorOffLine: ErrCursorOffLine, CursorChanged: ErrCursorChanged, ShortRead: ErrShortRead, ByteBound: ErrByteBound,
+			CursorExpired: ErrCursorExpired,
 		}}
+}
+
+// ExportPath exports the observation log at path: a log of segments, one
+// segment at a time, as ExportLog does when path is a directory, and the
+// single-file log as ExportFile does otherwise. path is a directory when
+// segmentlog.DirOf names one by it or the kernel reaches one by it, and that
+// directory is the one DirOf names, judged and read once. A directory
+// holding both forms, or a segment no manifest names, is ErrDamaged. A
+// directory named holding the single file alone is ErrSingleFileDir, and one
+// holding neither form ErrNoLog. A file is judged once opened, held to the
+// file path resolves to, and is ErrSegmentFile in a log of segments'
+// directory, as the text of path spells it or as its links resolve, naming
+// it. Nothing is written before any of these refusals.
+func ExportPath(path string, q Query, w io.Writer) (lineexport.Trailer, error) {
+	isDir, err := namesDir(path)
+	switch {
+	case err != nil:
+		return lineexport.Trailer{}, err
+	case isDir:
+		dir, err := readDir(path)
+		if err != nil {
+			return lineexport.Trailer{}, err
+		}
+		if err := judgeLogDir(dir); err != nil {
+			return lineexport.Trailer{}, err
+		}
+		return exportSegments(dir, q, w)
+	}
+	f, opened, err := openJudged(path)
+	if err != nil {
+		return lineexport.Trailer{}, err
+	}
+	defer func() { _ = f.Close() }()
+	if err := judgeOpened(path, opened); err != nil {
+		return lineexport.Trailer{}, err
+	}
+	return exportLog(path, f, opened.Size(), func() (bool, error) { return heldByWriter(f) }, q, w)
+}
+
+// namesDir reports whether path is exported as a directory: when
+// segmentlog.DirOf names one by it, or the kernel reaches one by the path as
+// spelled. An empty path names none.
+func namesDir(path string) (bool, error) {
+	dir, err := segmentlog.DirOf(path)
+	if err != nil {
+		return false, err
+	}
+	if info, err := os.Stat(dir); err == nil && info.IsDir() {
+		return true, nil
+	}
+	info, err := os.Stat(path)
+	if err != nil {
+		return false, err
+	}
+	return info.IsDir(), nil
+}
+
+// judgeLogDir refuses dir unless it holds a log of segments: the single
+// file there is exported by its own path.
+func judgeLogDir(dir string) error {
+	single, segments, err := forms(dir)
+	switch {
+	case err != nil:
+		return err
+	case segments:
+		return nil
+	case single:
+		if err := noOrphan(dir); err != nil {
+			return err
+		}
+		return fmt.Errorf("%w: %s", ErrSingleFileDir, strconv.Quote(filepath.Join(dir, FileName)))
+	}
+	return noLog(dir)
+}
+
+// judgeOpened refuses the file opened at path unless path, its links
+// resolved, names that file now, or when its directory, as the text of path
+// spells it or as the kernel reached it, holds a log of segments.
+func judgeOpened(path string, opened os.FileInfo) error {
+	resolved, err := filepath.EvalSymlinks(path)
+	if err != nil {
+		return err
+	}
+	at, err := os.Stat(resolved)
+	switch {
+	case err != nil:
+		return err
+	case !os.SameFile(opened, at):
+		return fmt.Errorf("observelog: %s named another file once opened", strconv.Quote(path))
+	}
+	if err := judgeFileDir(path, filepath.Dir(path)); err != nil {
+		return err
+	}
+	return judgeFileDir(path, filepath.Dir(resolved))
+}
+
+// judgeFileDir refuses the file at path when dir holds a log of segments or
+// a segment no manifest names.
+func judgeFileDir(path, dir string) error {
+	_, segments, err := forms(dir)
+	switch {
+	case err != nil:
+		return err
+	case segments:
+		return fmt.Errorf("%w: %s; export the log as %s", ErrSegmentFile, strconv.Quote(path), strconv.Quote(dir))
+	}
+	return noOrphan(dir)
+}
+
+// ExportLog exports one segment of the log of segments in dir as Export
+// does, holding no lock: with no cursor the first segment not pruned, else
+// the one the cursor names. dir is read as readDir names it, absolute, and
+// the header names a segment's file there. A segment is exported to its last import
+// report, as ReadLog reads it. A cursor is keyed by the log's id, so one of
+// another log is ErrCursorOtherFile, and one of a pruned segment is
+// ErrCursorExpired. The header's pruned_before counts the segments before
+// the one exported that are gone. A record of another tenant or project
+// than the log is bound to stops the export before it, as ErrDamaged, with
+// no trailer.
+func ExportLog(dir string, q Query, w io.Writer) (lineexport.Trailer, error) {
+	dir, err := readDir(dir)
+	if err != nil {
+		return lineexport.Trailer{}, err
+	}
+	return exportSegments(dir, q, w)
+}
+
+// exportSegments is ExportLog of dir, named as readDir names it.
+func exportSegments(dir string, q Query, w io.Writer) (lineexport.Trailer, error) {
+	if err := q.check(); err != nil {
+		return lineexport.Trailer{}, err
+	}
+	bound := &binding{}
+	src := lineexport.LogSource{Dir: dir,
+		Open: func() (recordlog.Reader, error) {
+			v, err := segmentlog.Inspect(recordConfig(dir))
+			if err == nil {
+				m := v.Manifest()
+				*bound = binding{tenant: m.Tenant, project: m.Project}
+			}
+			return v, err
+		},
+		Committed: func(r io.ReaderAt, size int64) (func() (int64, error), error) {
+			committed, cuttable, err := committedEnd(r, size)
+			if err != nil || !cuttable {
+				return nil, err
+			}
+			return func() (int64, error) { return committed, nil }, nil
+		}}
+	return lineexport.ExportLog(exportFormat(), src,
+		lineexport.Query{After: q.After, Limit: q.Limit, MaxBytes: q.MaxBytes, Echo: queryRecord(q)}, bound.judge, w)
+}
+
+func (q Query) check() error {
+	switch {
+	case q.Limit < 1 || q.Limit > MaxExportLimit:
+		return fmt.Errorf("%w: limit %d, want 1 to %d", ErrQuery, q.Limit, MaxExportLimit)
+	case q.MaxBytes < 0:
+		return fmt.Errorf("%w: byte bound %d", ErrQuery, q.MaxBytes)
+	}
+	return nil
 }
 
 // ExportFile exports the file at path as Export does, reading the length it
@@ -210,26 +375,44 @@ func lineEndingAt(r io.ReaderAt, end int64) (int64, []byte, error) {
 // again at a later receive time is a duplicate; an import report's id and
 // content are its line's digest.
 func judge(l lineexport.Line) lineexport.Verdict {
+	v, _ := judgeRecord(l)
+	return v
+}
+
+// judge is the package's judge for a log of segments bound to b: a record of
+// another tenant or project, which no writer bound to the log leaves, stops
+// the export before it.
+func (b *binding) judge(l lineexport.Line) lineexport.Verdict {
+	v, r := judgeRecord(l)
+	if r != nil && b.refuses(r) {
+		return lineexport.Verdict{Refuse: fmt.Errorf("%w: %w: the log is bound to tenant %q and project %q",
+			ErrDamaged, ErrBinding, b.tenant, b.project)}
+	}
+	return v
+}
+
+// judgeRecord is judge's verdict and, for a line that is a record, the record.
+func judgeRecord(l lineexport.Line) (lineexport.Verdict, *observev1.Record) {
 	r, err := observe.UnmarshalLine(l.Bytes)
 	switch {
 	case err != nil && (errors.Is(err, observe.ErrVersion) || unreadVersion(l.Body())):
-		return lineexport.Verdict{Type: lineexport.Gap, Reason: gapVersion}
+		return lineexport.Verdict{Type: lineexport.Gap, Reason: gapVersion}, nil
 	case err != nil:
-		return lineexport.Verdict{Type: lineexport.Gap, Reason: gapMalformed}
+		return lineexport.Verdict{Type: lineexport.Gap, Reason: gapMalformed}, nil
 	case bytes.IndexByte(l.Bytes, '\r') >= 0:
-		return lineexport.Verdict{Type: lineexport.Gap, Reason: gapCR}
+		return lineexport.Verdict{Type: lineexport.Gap, Reason: gapCR}, nil
 	case observe.CheckLineForm(l.Bytes) != nil:
-		return lineexport.Verdict{Type: lineexport.Gap, Reason: gapMalformed}
+		return lineexport.Verdict{Type: lineexport.Gap, Reason: gapMalformed}, nil
 	}
 	o := r.GetObservation()
 	if o == nil {
-		return lineexport.Verdict{Type: typeImportReport, ID: hex.EncodeToString(l.Sum[:]), Content: l.Sum}
+		return lineexport.Verdict{Type: typeImportReport, ID: hex.EncodeToString(l.Sum[:]), Content: l.Sum}, r
 	}
 	var content lineexport.Digest
 	if n, err := hex.Decode(content[:], []byte(observe.ContentDigest(o))); err != nil || n != len(content) {
-		return lineexport.Verdict{Type: lineexport.Gap, Reason: gapMalformed}
+		return lineexport.Verdict{Type: lineexport.Gap, Reason: gapMalformed}, nil
 	}
-	return lineexport.Verdict{Type: typeObservation, ID: o.GetObservationId(), Content: content}
+	return lineexport.Verdict{Type: typeObservation, ID: o.GetObservationId(), Content: content}, r
 }
 
 // unreadVersion reports a line the strict codec refused that names, as its

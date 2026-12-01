@@ -2,6 +2,7 @@ package egresslog_test
 
 import (
 	"bytes"
+	"context"
 	"os"
 	"path/filepath"
 	"slices"
@@ -23,7 +24,7 @@ func testLog(t *testing.T) *observelog.Log {
 	if err := os.Chmod(dir, 0o700); err != nil { //nolint:gosec // G302: a directory, owner-only, as the log requires
 		t.Fatal(err)
 	}
-	l, err := observelog.Open(dir)
+	l, err := observelog.Open(observelog.Config{Dir: dir, Tenant: "tenant-a", Project: "project-a"})
 	if err != nil {
 		t.Fatalf("Open: %v", err)
 	}
@@ -43,7 +44,7 @@ func write(t *testing.T, l *observelog.Log, in []byte, at time.Time) (egresslog.
 		t.Fatalf("Import: %v", err)
 	}
 	checkBatch(t, in, b)
-	w, err := l.Write(b.Observations, b.Report)
+	w, err := l.Write(context.Background(), b.Observations, b.Report)
 	if err != nil {
 		t.Fatalf("Write: %v", err)
 	}

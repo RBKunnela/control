@@ -86,19 +86,28 @@ whose parts each name a type is counted as unparsed, never as none.
 
 ## The log
 
-One file, `observations.jsonl`, in a directory of the operator's account that
-no other account can reach, held by one writer at a time. Each line holds one
-observation or one import report. A span's observation id is derived from its
-tenant, project, source, trace and span, and a connection's from its content,
-so input imported again adds only a report: a record in the log
-with the same content is a duplicate, and one whose content differs, apart
-from its receive time and the descriptor's digest, a conflict, not written,
-and the import exits 1. The observations an import keeps
-and its report are appended together and synced, the report last; after a crash
-in that append, the next open cuts everything after the last whole report;
-a tail no writer of this package leaves is refused, not cut. An append that
-would take the file past 1 GiB is refused and writes nothing: the log is then
-rotated by hand.
+`observe import --log <dir>` creates or appends to a single-writer log. A
+missing directory gets mode `0700`. Its parent must belong to this account or
+root and be sticky if writable by group or others. The `segments.json` manifest
+(`guardana.control.segments` version `0.2`) names `log_id`, kind `observations`,
+tenant and project. The log has `live.jsonl`, sealed `segment-NNNNNNNN.jsonl`
+files and `segments.lock`.
+
+Segments seal past 64 MiB. An append past 1 GiB of unpruned segments is refused,
+writing and pruning nothing. `guardana-gateway prune --through <n> <dir>`
+removes sealed segments through `<n>` unless an import holds the log. The
+descriptor that made the log binds its tenant and project. An import naming
+others is refused (exit `2`); a record of others is damage.
+
+Each line holds an observation or import report. Span observation ids derive
+from tenant, project, source, trace and span, connection ids from content. In
+unpruned segments, a record with the same content, receive time and descriptor
+digest aside, is a duplicate adding only a report; other content is a conflict,
+not written (exit `1`). Reimport writes pruned observations again. Import
+appends and syncs kept observations with its report last. Reopening cuts a
+crashed append after the last whole report and refuses tails no writer leaves.
+Import refuses directories holding `observations.jsonl` (exit `2`), naming a new
+`--log` directory. Readers still read that file.
 
 Each import ends with one report: the source, the descriptor's SHA-256, the
 receive time, the input's first-line digest and size, every count above, and
@@ -126,46 +135,48 @@ A record carrying a connection, `refused_by`, `callers_dropped` or a kind is
 refuses a version it lacks or its members do not call for, and a member at
 its default, which the writer leaves out.
 
-A doubt has no time bound, and a doubt of every run reaches every later run
-of the source. Only rotating the log ends it: with no import running, move
-`observations.jsonl` out of its directory. Its observations go with it; until
-the next import starts a new file, `supervise` finds the source never heard.
+Doubt never expires, and doubt about every run covers later runs. After a prune,
+`coverage` calls the source's log not whole and `supervise` holds the source in
+doubt, leaving the rules it backs not checked; both exit `1`. Only a new log
+ends either: with no import running, move the log directory away. Until the next
+import starts one, `supervise` finds the source never heard.
 
 ## Commands
 
 ```
 guardana-control observe import --source <descriptor> --log <dir> <file>
-guardana-control observe export [--after <cursor>] [--limit <n>] [--max-bytes <n>] <file>
+guardana-control observe export [--after <cursor>] [--limit <n>] [--max-bytes <n>] <log>
 ```
 
-`import` reads the input with its kind's importer
-([access logs](egress-access-log.md)). Spans come as OTLP/JSON trace lines,
-one `TracesData` object per line as an OpenTelemetry collector's file
-exporter writes them, up to the last newline; the bytes after it are left for
-the next import, since the exporter may still be writing them. A line with an
-unknown member, a member twice, an attribute twice, a `null`, an enum spelled
-as a string, values nested over 32 deep or more than 262,144 array elements is
-refused, and every span in it is counted as refused. A line over 16 MiB is
-refused. The import reads its whole input, at most 256 MiB, into memory.
-Exit 0: everything read was imported, skipped or a duplicate. Exit 1:
-something was refused or conflicted. Exit 2: the import did not complete, for
-a usage error, a refused descriptor or log, or a failed write; a write refused
-after its sync, or a log that would not close, can leave the import in the
-log, and importing the same file again counts it as duplicates.
+`import` loads the whole input into memory (at most 256 MiB) and uses its
+importer ([access logs](egress-access-log.md)). Spans use the OpenTelemetry
+collector's file export format, one OTLP/JSON `TracesData` object per line. It
+leaves possibly unfinished bytes past the last newline for reimport. Lines with
+unknown or repeated members, repeated attributes, `null`, string enums, nesting
+past 32 or arrays over 262,144 elements count as refused, as do their spans.
+Lines over 16 MiB are refused. Exit `0` covers imported, skipped or duplicate
+records. Refusal or conflict gives `1`. Usage errors, refused descriptors or
+logs and failed writes prevent completion (`2`). A write refused after sync, or
+a log that will not close, can leave the import recorded, so reimporting counts
+duplicates.
 
-`export` writes `guardana.control.observation-export` version `0.1`, in the
-evidence export's shape ([ADR-0035](../adr/0035-a-versioned-evidence-export-and-a-bounded-query.md)):
-a header, `observation` and `import_report` records, gaps (`malformed`,
+`observe export <log>` exports one segment by the log's directory, not a
+segment's path, or the single file by path. It refuses directories holding only
+`observations.jsonl`. It writes unfiltered `guardana.control.observation-export`
+`0.2` with the evidence export's shape and exit codes
+([ADR-0035](../adr/0035-a-versioned-evidence-export-and-a-bounded-query.md)).
+The header's `pruned_before` counts earlier pruned segments (`0` for single
+files). `observation` and `import_report` records, gaps (`malformed`,
 `unsupported_version`, `carriage_return`, `conflicting_observation_id`,
-`too_long`, `partial_tail`),
-duplicates and a trailer with the cursor to resume from, and the same exit
-codes. It has no filters. It reads only a file the writer would open: a
-regular file of this account, not a link, that the group and others cannot
-reach, with no other name. It reads to the last import report, as a writer
-keeps the log: what follows is a write still open, or one a crash left that
-the next writer cuts, counted in the trailer's `tail_bytes` while a writer
-holds the log and a `partial_tail` gap when none does. The bytes after that report
-are read back from the end and left out of `scanned_bytes`. A log over the size bound, or whose lines after that report no writer
-leaves, is read to its last newline. Each line after the report is judged
-alone, so one that repeats an earlier id with other contents, which no
-writer leaves, counts in that gap rather than as a conflict.
+`too_long`, `partial_tail`), duplicates and a trailer with a resume cursor
+follow. Segment cursors name `log_id`, segment number and first-line SHA-256.
+Cursors of pruned segments are expired, those of other or recreated logs another
+file's (exit `2`). Export stops before records outside the log's tenant or
+project (exit `2`, no trailer).
+
+It reads only this account's regular files without links, extra names or group
+or other access. It reads through the last import report and rereads unfinished
+appends from the end, outside `scanned_bytes`. They count as `tail_bytes` while
+a writer holds the log or a `partial_tail` gap otherwise. Oversize inputs and
+tails no writer leaves are read through the last newline. It judges later lines
+individually, counting conflicting repeats as gaps.

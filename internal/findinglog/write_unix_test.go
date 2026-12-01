@@ -5,7 +5,6 @@ package findinglog
 import (
 	"bytes"
 	"errors"
-	"path/filepath"
 	"slices"
 	"testing"
 
@@ -18,11 +17,11 @@ func TestWriteAppendsTheFindingsThenTheReport(t *testing.T) {
 	l := openLog(t, dir)
 	rep := report()
 	rep.FindingsWritten = 9
-	got, err := l.Write([]*findingv1alpha1.FindingRecord{finding(idA, confirmed, "repeated_denial"), finding(idB, suspected, "outside")}, rep)
+	got, err := l.Write(bg, []*findingv1alpha1.FindingRecord{finding(idA, confirmed, "repeated_denial"), finding(idB, suspected, "outside")}, rep)
 	if err != nil || got.Written != 2 || got.Duplicates != 0 || len(got.Conflicts) != 0 {
 		t.Fatalf("Write = %+v, %v; want 2 written", got, err)
 	}
-	sameRecords(t, "the log", readBack(t, dir),
+	sameRecords(t, "the log", readAll(t, dir),
 		findingRecord(finding(idA, confirmed, "repeated_denial")), findingRecord(finding(idB, suspected, "outside")), writtenReport(2))
 	if rep.FindingsWritten != 9 {
 		t.Errorf("Write changed the caller's report to %d findings written", rep.FindingsWritten)
@@ -44,7 +43,7 @@ func TestADuplicateAndAConflictAreNotWrittenAndTheWriteCommits(t *testing.T) {
 	if got.Written != 1 || got.Duplicates != 1 || !slices.Equal(got.Conflicts, []string{idA}) {
 		t.Errorf("Write = %+v, want 1 written, 1 duplicate and %s a conflict", got, idA)
 	}
-	sameRecords(t, "the log", readBack(t, dir),
+	sameRecords(t, "the log", readAll(t, dir),
 		findingRecord(finding(idA, confirmed, "repeated_denial")), writtenReport(1),
 		findingRecord(finding(idA, suspected, "repeated_denial")), writtenReport(1))
 }
@@ -64,7 +63,7 @@ func TestOneWriteFindsTheKeysItAppendsItself(t *testing.T) {
 	if got.Written != 0 || got.Duplicates != 1 {
 		t.Errorf("the same finding in the next write = %+v, want a duplicate", got)
 	}
-	sameRecords(t, "the log", readBack(t, dir), findingRecord(finding(idA, confirmed, "repeated_denial")), writtenReport(1), writtenReport(0))
+	sameRecords(t, "the log", readAll(t, dir), findingRecord(finding(idA, confirmed, "repeated_denial")), writtenReport(1), writtenReport(0))
 }
 
 // refusedFindings are records the writer refuses, each a valid finding with
@@ -138,24 +137,24 @@ func TestWriteRefusesARecordItWillNotWriteAndWritesNothing(t *testing.T) {
 	cases := map[string]func(*Log) error{}
 	for name, bad := range refusedFindings(t) {
 		cases["finding: "+name] = func(l *Log) error {
-			_, err := l.Write([]*findingv1alpha1.FindingRecord{finding(idA, confirmed, "repeated_denial"), bad}, report())
+			_, err := l.Write(bg, []*findingv1alpha1.FindingRecord{finding(idA, confirmed, "repeated_denial"), bad}, report())
 			return err
 		}
 	}
 	for name, bad := range refusedReports() {
 		cases["report: "+name] = func(l *Log) error {
-			_, err := l.Write([]*findingv1alpha1.FindingRecord{finding(idA, confirmed, "repeated_denial")}, bad)
+			_, err := l.Write(bg, []*findingv1alpha1.FindingRecord{finding(idA, confirmed, "repeated_denial")}, bad)
 			return err
 		}
 	}
 	for name, refused := range cases {
 		dir := logDir(t)
 		l := openLog(t, dir)
-		opened := contents(t, filepath.Join(dir, FileName))
+		opened := heldBytes(t, livePath(dir))
 		if err := refused(l); !errors.Is(err, ErrRecord) {
 			t.Errorf("%s: Write = %v, want ErrRecord", name, err)
 		}
-		if b := contents(t, filepath.Join(dir, FileName)); !bytes.Equal(b, opened) {
+		if b := heldBytes(t, livePath(dir)); !bytes.Equal(b, opened) {
 			t.Errorf("%s: the refused Write left %q", name, b)
 		}
 		if got := write(t, l, finding(idA, confirmed, "repeated_denial"), finding(idB, suspected, "outside")); got.Written != 2 {
@@ -172,45 +171,22 @@ func TestWriteTakesALineOfTheBound(t *testing.T) {
 	if got := write(t, openLog(t, dir), at); got.Written != 1 {
 		t.Fatalf("Write = %+v, want the finding written", got)
 	}
-	sameRecords(t, "the log", readBack(t, dir), padded(t, MaxLineBytes), writtenReport(1))
-}
-
-// TestAWriteThatWouldPassTheFileBoundIsRefused: the bound is lowered to the
-// length one write leaves, measured on another log.
-func TestAWriteThatWouldPassTheFileBoundIsRefused(t *testing.T) {
-	measured := logDir(t)
-	write(t, openLog(t, measured), finding(idA, confirmed, "repeated_denial"))
-	size := int64(len(contents(t, filepath.Join(measured, FileName))))
-	for _, c := range []struct {
-		limit int64
-		want  error
-	}{{size, nil}, {size - 1, ErrTooLarge}} {
-		dir := logDir(t)
-		l := openLog(t, dir)
-		l.limit = c.limit
-		_, err := l.Write([]*findingv1alpha1.FindingRecord{finding(idA, confirmed, "repeated_denial")}, report())
-		if !errors.Is(err, c.want) || (err == nil) != (c.want == nil) {
-			t.Errorf("limit %d: Write = %v, want %v", c.limit, err, c.want)
-		}
-		if got := int64(len(contents(t, filepath.Join(dir, FileName)))); (c.want == nil) != (got == size) || (c.want != nil && got != int64(len(header02))) {
-			t.Errorf("limit %d: the log holds %d bytes", c.limit, got)
-		}
-	}
+	sameRecords(t, "the log", readAll(t, dir), padded(t, MaxLineBytes), writtenReport(1))
 }
 
 func TestAClosedLogRefusesAWrite(t *testing.T) {
 	dir := logDir(t)
 	l := openLog(t, dir)
-	opened := contents(t, filepath.Join(dir, FileName))
+	opened := heldBytes(t, livePath(dir))
 	mustDo(t, l.Close())
 	mustDo(t, l.Close())
-	if _, err := l.Write(nil, report()); !errors.Is(err, ErrClosed) {
+	if _, err := l.Write(bg, nil, report()); !errors.Is(err, ErrClosed) {
 		t.Errorf("Write = %v, want ErrClosed", err)
 	}
-	if _, err := (&Log{}).Write(nil, report()); !errors.Is(err, ErrClosed) {
+	if _, err := (&Log{}).Write(bg, nil, report()); !errors.Is(err, ErrClosed) {
 		t.Errorf("a zero Log: Write = %v, want ErrClosed", err)
 	}
-	if b := contents(t, filepath.Join(dir, FileName)); !bytes.Equal(b, opened) {
+	if b := heldBytes(t, livePath(dir)); !bytes.Equal(b, opened) {
 		t.Errorf("the refused writes left %q", b)
 	}
 }
@@ -222,14 +198,14 @@ func TestLineIsTheBytesTheWriterWrites(t *testing.T) {
 	dir := logDir(t)
 	a, b := finding(idA, confirmed, "repeated\u0085denial"), finding(idB, suspected, "outside")
 	l := openLog(t, dir)
-	want := contents(t, filepath.Join(dir, FileName))
+	want := heldBytes(t, livePath(dir))
 	write(t, l, a, b)
 	for _, r := range []*findingv1alpha1.Record{findingRecord(a), findingRecord(b), writtenReport(2)} {
 		l, err := Line(r)
 		mustDo(t, err)
 		want = append(append(want, l...), '\n')
 	}
-	if got := contents(t, filepath.Join(dir, FileName)); !bytes.Equal(got, want) {
+	if got := heldBytes(t, livePath(dir)); !bytes.Equal(got, want) {
 		t.Errorf("the log is\n%q\nwant\n%q", got, want)
 	}
 	if l, err := Line(&findingv1alpha1.Record{}); err == nil || l != nil {

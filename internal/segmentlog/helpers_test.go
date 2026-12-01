@@ -71,7 +71,7 @@ func config(dir string, segmentBytes, maxBytes int64) settings {
 // does.
 func openKind(cfg settings) (recordlog.Log, error) {
 	return Open(recordlog.Config{Kind: cfg.Kind, Location: cfg.Dir, Tenant: cfg.Tenant, Project: cfg.Project,
-		LogID: cfg.LogID, Bounds: recordlog.Bounds{SegmentBytes: cfg.SegmentBytes, MaxBytes: cfg.MaxBytes,
+		LogID: cfg.LogID, LogKind: cfg.LogKind, Bounds: recordlog.Bounds{SegmentBytes: cfg.SegmentBytes, MaxBytes: cfg.MaxBytes,
 			MaxLineBytes: cfg.MaxLineBytes, MaxSegments: cfg.MaxSegments}, Visit: cfg.Visit, Now: cfg.Now},
 		Options{OpenLive: cfg.OpenLive})
 }

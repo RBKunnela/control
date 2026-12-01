@@ -1237,6 +1237,30 @@ cursor's `<first>` are that key, so two segments that begin with one line keep
 their cursors apart, and a segment keeps its key when it is sealed. The
 header's `file` is the segment's.
 
+`observe export <dir>` and `findings export --findings <dir>` read a log of
+segments (ADR-0092) one segment per export, as `trail export` does. `trail
+export` refuses observation and findings logs and reports that the log holds
+another kind of record. The `0.2` manifest includes `log_id` followed by the
+required `kind` field (`observations` or `findings`). The segment key is the
+SHA-256 of `guardana.control.segments/`, the log id, `/`, the segment's number
+in decimal, `/`, and the 32 bytes of the SHA-256 of its first line. If a log is
+made again in the same directory, a cursor from the old log is refused as from
+another file. A record whose tenant or project differs from the log's is damage.
+Export stops before writing it and exits `2` without a trailer. Every reader of
+an observation or findings log, `observe export` of a file by its path included,
+refuses as damage, exit `2`, a directory holding a log of segments and the
+single file (`observations.jsonl` or `findings.jsonl`), and one holding segments
+no manifest names. Every writer and reader names a log directory by one absolute
+path: the path given, made absolute against the working directory as the shell
+names it (`PWD`, which keeps a link's name after `cd`), and cleaned as text. So
+`b/link/../log` names `b/log` whatever `b/link` points to, as does `../log`
+after `cd b/link`; a link before the path's last element is followed as usual.
+An empty path is refused. The header's `file` of all three exports names the
+segment's file, or `findings.jsonl`, in that absolute directory, with no link
+resolved. A directory that does not exist is no log, named by its absolute path;
+`supervise` and `observe import` create it. Trail logs use manifest `0.1` and their keys omit
+the log id.
+
 - Without `--after` the export reads the first segment not pruned.
 - `end_reached` is `true` only at the end of the last segment that held a line,
   or bytes no newline ends, when the export began. At the end of an earlier one

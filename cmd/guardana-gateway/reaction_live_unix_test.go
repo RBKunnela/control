@@ -3,6 +3,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -164,7 +165,7 @@ func writeFinding(t *testing.T, dir, run string) {
 	if err := os.Mkdir(dir, 0o700); err != nil {
 		t.Fatal(err)
 	}
-	log, err := findinglog.Open(dir)
+	log, err := findinglog.Open(findinglog.Config{Dir: dir, Tenant: runsTenant, Project: "orders"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -181,7 +182,7 @@ func writeFinding(t *testing.T, dir, run string) {
 	}
 	report := &findingv1alpha1.SuperviseReport{SchemaVersion: "0.1", TenantId: runsTenant, ProjectId: "orders",
 		RunId: run, Procedure: proc(), Read: &findingv1alpha1.ReadCounts{EventsTaken: 1}}
-	if _, err := log.Write([]*findingv1alpha1.FindingRecord{f}, report); err != nil {
+	if _, err := log.Write(context.Background(), []*findingv1alpha1.FindingRecord{f}, report); err != nil {
 		t.Fatal(err)
 	}
 }

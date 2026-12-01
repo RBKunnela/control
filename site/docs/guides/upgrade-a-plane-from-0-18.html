@@ -84,6 +84,7 @@
 <li><a href="/docs/reference/dev">Dev mode</a></li>
 <li><a href="/docs/reference/egress-access-log">Egress access log</a></li>
 <li><a href="/docs/reference/failure-modes">Failure modes</a></li>
+<li><a href="/docs/reference/findings">Findings</a></li>
 <li><a href="/docs/reference/mcp-coverage">MCP enforcement coverage</a></li>
 <li><a href="/docs/reference/metrics">Metrics</a></li>
 <li><a href="/docs/reference/obligations">Obligations</a></li>
@@ -209,7 +210,7 @@ refused with exit 2, naming the member
 and <code>USER</code> of its own environment. Name each other variable the program
 needs with <code>--env</code>; a
 name not set is refused with exit 2 before any program runs
-(<a href="/docs/reference/supervision#notify">supervision</a>). A program that loses a
+(<a href="/docs/reference/findings#notify">findings</a>). A program that loses a
 variable may still exit 0, so check that the alert arrived.</p>
 <pre><code>guardana-control notify --findings findings --state notify-state \
   --env WEBHOOK_TOKEN --env HTTPS_PROXY -- ./post-alert
@@ -366,6 +367,7 @@ owner with <code>chmod u+w</code> before 0.18's <code>react</code> writes to it.
 <li><a href="/docs/reference/dev">Dev mode</a></li>
 <li><a href="/docs/reference/egress-access-log">Egress access log</a></li>
 <li><a href="/docs/reference/failure-modes">Failure modes</a></li>
+<li><a href="/docs/reference/findings">Findings</a></li>
 <li><a href="/docs/reference/mcp-coverage">MCP enforcement coverage</a></li>
 <li><a href="/docs/reference/metrics">Metrics</a></li>
 <li><a href="/docs/reference/obligations">Obligations</a></li>

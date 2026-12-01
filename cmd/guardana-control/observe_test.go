@@ -6,6 +6,8 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/guardana/control/internal/segmentlog"
 )
 
 // observeTree is a descriptor, a log directory and an input, each as an
@@ -90,7 +92,7 @@ func TestObserveExportReadsTheLog(t *testing.T) {
 		}
 	}
 	_, first, _ := invoke(t, "observe", "import", "--source", tr.source, "--log", tr.log, tr.input)
-	code, out, stderr := invoke(t, "observe", "export", filepath.Join(tr.log, "observations.jsonl"))
+	code, out, stderr := invoke(t, "observe", "export", tr.log)
 	if code != exitOK || stderr != "" {
 		t.Fatalf("export: exit %d, stderr %q", code, stderr)
 	}
@@ -159,7 +161,7 @@ func TestObserveImportRefusesWhatItCannotTrust(t *testing.T) {
 		if code != exitUsage || out != "" || stderr == "" {
 			t.Errorf("%s: exit %d, stdout %q, stderr %q", name, code, out, stderr)
 		}
-		if _, err := os.Stat(filepath.Join(tr.log, "observations.jsonl")); err == nil {
+		if _, err := os.Stat(filepath.Join(tr.log, segmentlog.ManifestName)); err == nil {
 			t.Errorf("%s: the log was written", name)
 		}
 	}

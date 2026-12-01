@@ -84,6 +84,7 @@
 <li><a href="/docs/reference/dev">Dev mode</a></li>
 <li><a href="/docs/reference/egress-access-log">Egress access log</a></li>
 <li><a href="/docs/reference/failure-modes">Failure modes</a></li>
+<li><a href="/docs/reference/findings">Findings</a></li>
 <li><a href="/docs/reference/mcp-coverage">MCP enforcement coverage</a></li>
 <li><a href="/docs/reference/metrics">Metrics</a></li>
 <li><a href="/docs/reference/obligations">Obligations</a></li>
@@ -265,11 +266,10 @@ egress path is never decided or enforced.</p>
 <code>refusedBy</code> holds <code>&quot;port&quot;:&quot;1&quot;</code>. A line refused for another reason is
 counted under its own key (<a href="/docs/reference/egress-access-log#refusals-and-drops">the reference</a>).</p>
 <h2 id="roll-back">Roll back</h2>
-<p>Leave <code>--source</code> and <code>--log</code> off the <code>coverage</code> command line and nothing reads
-the log again. To start the log afresh, with no import running, move
-<code>egress/log/observations.jsonl</code> out of its directory
-(<a href="/docs/reference/observations#the-log">observations</a>). A log that holds a
-connection cannot be read by 0.14.</p>
+<p>Omit both <code>--source</code> and <code>--log</code> and <code>coverage</code> skips the log. With no import
+running, move the <code>egress/log</code> directory aside to start afresh
+(<a href="/docs/reference/observations#the-log">observations</a>). <code>0.14</code> cannot read logs
+containing connections. <code>0.19</code> cannot read segmented logs.</p>
 <p class="src">Rendered from <a href="https://github.com/guardana/control/blob/main/docs/guides/watch-an-egress-proxy.md">docs/guides/watch-an-egress-proxy.md</a> on <code>main</code>. It describes the tree as it is now; a release's notes say what a tag holds. The latest release is v0.19.1, and <a href="https://github.com/guardana/control/tree/v0.19.1/docs">its documentation</a> is in its tag.</p>
 </main>
 <nav class="side" aria-label="Documentation">
@@ -329,6 +329,7 @@ connection cannot be read by 0.14.</p>
 <li><a href="/docs/reference/dev">Dev mode</a></li>
 <li><a href="/docs/reference/egress-access-log">Egress access log</a></li>
 <li><a href="/docs/reference/failure-modes">Failure modes</a></li>
+<li><a href="/docs/reference/findings">Findings</a></li>
 <li><a href="/docs/reference/mcp-coverage">MCP enforcement coverage</a></li>
 <li><a href="/docs/reference/metrics">Metrics</a></li>
 <li><a href="/docs/reference/obligations">Obligations</a></li>

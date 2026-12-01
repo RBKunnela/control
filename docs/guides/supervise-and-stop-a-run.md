@@ -253,14 +253,13 @@ rule's state ([run-view.md](../reference/run-view.md)).
 ### 9. Export the findings
 
 ```
-$ guardana-control findings export --findings findings > findings.export.jsonl
-$ cut -c1-60 findings.export.jsonl
-{"type":"header","format":"guardana.control.findings-export"
-{"type":"finding_record","offset":85,"cursor":"v1:714ceed807
-…
-{"type":"supervise_report","offset":2637,"cursor":"v1:714cee
-{"type":"trailer","next_cursor":"v1:714ceed807678d837cf64ff2
+guardana-control findings export --findings findings > findings.export.jsonl
 ```
+
+The `guardana.control.findings-export` `0.2` header gives `pruned_before`
+(segments pruned before the first exported segment) and `file` (the starting
+segment). The `finding_record` and `supervise_report` entries carry their line
+and cursor, and the trailer gives `next_cursor`.
 
 ### 10. Stop the run
 

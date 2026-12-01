@@ -7,7 +7,6 @@ import (
 	"errors"
 	"io/fs"
 	"os"
-	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
@@ -31,7 +30,7 @@ func TestWriteAppendsTheObservationsThenTheReportWithItsCounts(t *testing.T) {
 	if got != (Written{Observations: 2}) {
 		t.Errorf("Written = %+v, want 2 observations", got)
 	}
-	recs := records(t, filepath.Join(dir, FileName))
+	recs := records(t, livePath(dir))
 	if len(recs) != 3 {
 		t.Fatalf("the log holds %d records, want 3", len(recs))
 	}
@@ -63,7 +62,7 @@ func TestAReimportAfterReopeningIsCountedAsDuplicates(t *testing.T) {
 	if got := write(t, l, report("2026-10-04T11:00:00Z"), a, b); got != (Written{Duplicates: 2}) {
 		t.Errorf("Written = %+v, want 2 duplicates", got)
 	}
-	recs := records(t, filepath.Join(dir, FileName))
+	recs := records(t, livePath(dir))
 	if len(recs) != 4 || recs[3].GetImportReport().GetCounts().GetDuplicate() != 2 || recs[3].GetImportReport().GetCounts().GetConflict() != 0 {
 		t.Fatalf("the log holds %d records ending in %v; want 4, the last report counting 2 duplicates", len(recs), recs[len(recs)-1])
 	}
@@ -81,10 +80,10 @@ func TestAResendWithOtherContentIsAConflictAndNotWritten(t *testing.T) {
 	if got != (Written{Observations: 1, Conflicts: 1}) {
 		t.Errorf("Written = %+v, want 1 observation and 1 conflict", got)
 	}
-	if bytes.Contains(contents(t, filepath.Join(dir, FileName)), []byte("delete_file")) {
+	if bytes.Contains(contents(t, livePath(dir)), []byte("delete_file")) {
 		t.Error("the conflicting observation was written")
 	}
-	recs := records(t, filepath.Join(dir, FileName))
+	recs := records(t, livePath(dir))
 	if c := recs[len(recs)-1].GetImportReport().GetCounts(); c.GetConflict() != 1 || c.GetDuplicate() != 0 {
 		t.Errorf("the report's counts = %v, want conflict 1", c)
 	}
@@ -100,7 +99,7 @@ func TestADuplicateWithinOneBatchIsCounted(t *testing.T) {
 	if got != (Written{Observations: 1, Duplicates: 1, Conflicts: 1}) {
 		t.Errorf("Written = %+v, want 1 of each", got)
 	}
-	if recs := records(t, filepath.Join(dir, FileName)); len(recs) != 2 {
+	if recs := records(t, livePath(dir)); len(recs) != 2 {
 		t.Errorf("the log holds %d records, want the observation and the report", len(recs))
 	}
 }
@@ -121,10 +120,10 @@ func TestWriteRefusesARecordTheCodecRefusesAndWritesNothing(t *testing.T) {
 	} {
 		dir := logDir(t)
 		l := openLog(t, dir)
-		if _, err := l.Write(c.obs, c.rep); !errors.Is(err, ErrRecord) {
+		if _, err := l.Write(bg, c.obs, c.rep); !errors.Is(err, ErrRecord) {
 			t.Errorf("%s: Write = %v, want ErrRecord", name, err)
 		}
-		if b := contents(t, filepath.Join(dir, FileName)); len(b) != 0 {
+		if b := heldBytes(t, livePath(dir)); len(b) != 0 {
 			t.Errorf("%s: the refused Write left %q", name, b)
 		}
 		if got := write(t, l, report("2026-10-04T10:05:00Z"), observation(spanA, "read_file", "2026-10-04T10:05:00Z")); got.Observations != 1 {
@@ -140,17 +139,17 @@ func TestAFailedWriteIsCutBackAndLeavesTheIndexAsItWas(t *testing.T) {
 		"sync":  {write: (*os.File).Write, sync: func(*os.File) error { return failing }, truncate: (*os.File).Truncate},
 	} {
 		dir := logDir(t)
-		l := openLog(t, dir)
+		l, sw := openSwitchable(t, dir)
 		write(t, l, report("2026-10-04T10:05:00Z"), observation(spanA, "read_file", "2026-10-04T10:05:00Z"))
-		before := contents(t, filepath.Join(dir, FileName))
-		l.ops = ops
-		if _, err := l.Write([]*observev1.Observation{observation(spanB, "write_file", "2026-10-04T10:05:00Z")}, report("2026-10-04T10:06:00Z")); !errors.Is(err, ErrWrite) || !errors.Is(err, failing) {
+		before := contents(t, livePath(dir))
+		sw.ops = ops
+		if _, err := l.Write(bg, []*observev1.Observation{observation(spanB, "write_file", "2026-10-04T10:05:00Z")}, report("2026-10-04T10:06:00Z")); !errors.Is(err, ErrWrite) || !errors.Is(err, failing) {
 			t.Errorf("%s: Write = %v, want ErrWrite carrying the cause", name, err)
 		}
-		if got := contents(t, filepath.Join(dir, FileName)); !bytes.Equal(got, before) {
+		if got := contents(t, livePath(dir)); !bytes.Equal(got, before) {
 			t.Errorf("%s: the failed write left %q", name, got[len(before):])
 		}
-		l.ops = osOps
+		sw.ops = osOps
 		if got := write(t, l, report("2026-10-04T10:07:00Z"), observation(spanB, "write_file", "2026-10-04T10:05:00Z")); got.Observations != 1 {
 			t.Errorf("%s: the failed write indexed the observation: %+v", name, got)
 		}
@@ -168,7 +167,7 @@ func TestAFileChangedUnderTheWriterRefusesEveryLaterWrite(t *testing.T) {
 	} {
 		dir := logDir(t)
 		l := openLog(t, dir)
-		path := filepath.Join(dir, FileName)
+		path := livePath(dir)
 		write(t, l, report("2026-10-04T10:05:00Z"), observation(spanA, "read_file", "2026-10-04T10:05:00Z"))
 		before := contents(t, path)
 		change(t, path)
@@ -178,7 +177,7 @@ func TestAFileChangedUnderTheWriterRefusesEveryLaterWrite(t *testing.T) {
 		}
 		changedTo := contents(t, held)
 		for range 2 {
-			if _, err := l.Write(nil, report("2026-10-04T10:06:00Z")); !errors.Is(err, ErrChanged) {
+			if _, err := l.Write(bg, nil, report("2026-10-04T10:06:00Z")); !errors.Is(err, ErrChanged) {
 				t.Errorf("%s: Write = %v, want ErrChanged", name, err)
 			}
 		}
@@ -211,7 +210,7 @@ func logWithTail(t *testing.T, tail string) (string, int) {
 	l := openLog(t, dir)
 	write(t, l, report("2026-10-04T10:05:00Z"), observation(spanA, "read_file", "2026-10-04T10:05:00Z"))
 	mustDo(t, l.Close())
-	path := filepath.Join(dir, FileName)
+	path := livePath(dir)
 	whole := len(contents(t, path))
 	appendTo(t, path, tail)
 	return dir, whole
@@ -226,7 +225,7 @@ func TestOpenCutsATornLastLine(t *testing.T) {
 	for _, tail := range []string{`{`, `{"observation":{"schemaVer`, `{"importReport":{"schemaVersion":"0.1","tenantId":"t`, string(line[:len(line)-1])} {
 		dir, whole := logWithTail(t, tail)
 		l := openLog(t, dir)
-		if got := len(contents(t, filepath.Join(dir, FileName))); got != whole {
+		if got := len(contents(t, livePath(dir))); got != whole {
 			t.Errorf("tail %.30q: the file is %d bytes after Open, want %d", tail, got, whole)
 		}
 		if got := write(t, l, report("2026-10-04T10:06:00Z"), observation(spanB, "write_file", "2026-10-04T10:05:00Z")); got.Observations != 1 {
@@ -238,10 +237,10 @@ func TestOpenCutsATornLastLine(t *testing.T) {
 func TestOpenRefusesATailNoWriteLeaves(t *testing.T) {
 	for _, tail := range []string{"x", `{"eventId":"e`, `{"observation":{}}x`, `{"observation":{}}`, "{}", `{"observation":{}}{"observation":`} {
 		dir, whole := logWithTail(t, tail)
-		if l, err := Open(dir); !errors.Is(err, ErrDamaged) || l != nil {
+		if l, err := Open(cfg(dir)); !errors.Is(err, ErrDamaged) || l != nil {
 			t.Errorf("tail %q: Open = %v, %v; want ErrDamaged", tail, l, err)
 		}
-		if got := len(contents(t, filepath.Join(dir, FileName))); got != whole+len(tail) {
+		if got := len(contents(t, livePath(dir))); got != whole+len(tail) {
 			t.Errorf("tail %q: the refused Open changed the file to %d bytes", tail, got)
 		}
 	}
@@ -256,8 +255,8 @@ func TestATailLongerThanAnyLineIsDamaged(t *testing.T) {
 		want error
 	}{{observe.MaxLineBytes, nil}, {observe.MaxLineBytes + 1, ErrDamaged}} {
 		dir := logDir(t)
-		writeFile(t, filepath.Join(dir, FileName), head+strings.Repeat("a", c.size-len(head)))
-		l, err := Open(dir)
+		rawLive(t, dir, head+strings.Repeat("a", c.size-len(head)))
+		l, err := Open(cfg(dir))
 		if !errors.Is(err, c.want) || (err == nil) != (c.want == nil) {
 			t.Errorf("a tail of %d bytes: Open = %v, want %v", c.size, err, c.want)
 		}
@@ -286,8 +285,8 @@ func TestOpenRefusesAWholeLineNoWriteLeaves(t *testing.T) {
 		"a space":             strings.Replace(string(a), `"tenantId":`, `"tenantId": `, 1),
 	} {
 		dir := logDir(t)
-		writeFile(t, filepath.Join(dir, FileName), body)
-		if l, err := Open(dir); !errors.Is(err, ErrDamaged) || l != nil {
+		rawLive(t, dir, body)
+		if l, err := Open(cfg(dir)); !errors.Is(err, ErrDamaged) || l != nil {
 			t.Errorf("%s: Open = %v, %v; want ErrDamaged", name, l, err)
 		}
 	}
@@ -295,9 +294,9 @@ func TestOpenRefusesAWholeLineNoWriteLeaves(t *testing.T) {
 	rep, err := observe.MarshalLine(&observev1.Record{Record: &observev1.Record_ImportReport{ImportReport: report("2026-10-04T11:05:00Z")}})
 	mustDo(t, err)
 	body := string(a) + string(later) + string(rep)
-	writeFile(t, filepath.Join(dir, FileName), body)
+	rawLive(t, dir, body)
 	openLog(t, dir)
-	if got := string(contents(t, filepath.Join(dir, FileName))); got != body {
+	if got := string(contents(t, livePath(dir))); got != body {
 		t.Errorf("Open changed an accepted log to %q", got)
 	}
 }
@@ -326,7 +325,7 @@ func openHeldBeforeLock(t *testing.T, dir string) (resume func() (*Log, error)) 
 	}
 	done := make(chan opened, 1)
 	go func() {
-		l, err := Open(dir)
+		l, err := Open(cfg(dir))
 		done <- opened{l, err}
 	}()
 	<-held
@@ -348,34 +347,6 @@ func openHeldBeforeLock(t *testing.T, dir string) (resume func() (*Log, error)) 
 	return resume
 }
 
-// TestOpenCutsByTheLengthItFindsUnderItsLock: a second Open takes the log
-// while the first waits to lock it, cuts the torn tail and commits a batch;
-// the first then keeps that batch and indexes it.
-func TestOpenCutsByTheLengthItFindsUnderItsLock(t *testing.T) {
-	dir, whole := logWithTail(t, `{`)
-	path := filepath.Join(dir, FileName)
-	resume := openHeldBeforeLock(t, dir)
-
-	b := openLog(t, dir)
-	write(t, b, report("2026-10-04T10:06:00Z"), observation(spanB, "write_file", "2026-10-04T10:06:00Z"))
-	mustDo(t, b.Close())
-	committed := contents(t, path)
-	if len(committed) <= whole {
-		t.Fatalf("the second Open's batch left %d bytes, no more than the %d before it", len(committed), whole)
-	}
-
-	a, err := resume()
-	if err != nil {
-		t.Fatalf("the first Open = %v", err)
-	}
-	if got := contents(t, path); !bytes.Equal(got, committed) {
-		t.Errorf("after the first Open the file holds %d bytes, want the %d the second one committed", len(got), len(committed))
-	}
-	if got := write(t, a, report("2026-10-04T10:07:00Z"), observation(spanB, "write_file", "2026-10-04T10:06:00Z")); got != (Written{Duplicates: 1}) {
-		t.Errorf("importing the second Open's observation again = %+v, want a duplicate", got)
-	}
-}
-
 // TestOpenJudgesTheLogFileAgainUnderItsLock: the file is judged as it is
 // once locked, not only as it was before.
 func TestOpenJudgesTheLogFileAgainUnderItsLock(t *testing.T) {
@@ -390,7 +361,7 @@ func TestOpenJudgesTheLogFileAgainUnderItsLock(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			dir, whole := logWithTail(t, `{`)
-			path := filepath.Join(dir, FileName)
+			path := livePath(dir)
 			resume := openHeldBeforeLock(t, dir)
 			c.change(t, path)
 			if l, err := resume(); !errors.Is(err, c.want) || l != nil {

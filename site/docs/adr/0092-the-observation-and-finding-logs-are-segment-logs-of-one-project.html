@@ -4,7 +4,7 @@
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
 <title>ADR-0092: The observation and finding logs are segment logs of one project · Guardana Control</title>
-<meta name="description" content="Decision record, proposed."/>
+<meta name="description" content="Decision record, accepted."/>
 <link rel="canonical" href="https://control.guardana.dev/docs/adr/0092-the-observation-and-finding-logs-are-segment-logs-of-one-project"/>
 <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)"/>
 <meta name="theme-color" content="#0A0A0A" media="(prefers-color-scheme: dark)"/>
@@ -84,6 +84,7 @@
 <li><a href="/docs/reference/dev">Dev mode</a></li>
 <li><a href="/docs/reference/egress-access-log">Egress access log</a></li>
 <li><a href="/docs/reference/failure-modes">Failure modes</a></li>
+<li><a href="/docs/reference/findings">Findings</a></li>
 <li><a href="/docs/reference/mcp-coverage">MCP enforcement coverage</a></li>
 <li><a href="/docs/reference/metrics">Metrics</a></li>
 <li><a href="/docs/reference/obligations">Obligations</a></li>
@@ -132,7 +133,7 @@
 </details>
 <main id="main" class="prose">
 <h1 id="adr-0092-the-observation-and-finding-logs-are-segment-logs-of-one-project">ADR-0092: The observation and finding logs are segment logs of one project</h1>
-<p>Status: proposed
+<p>Status: accepted
 Date: 2026-11-27</p>
 <p>Amends <a href="/docs/adr/0040-observations-a-record-a-log-and-one-importer">ADR-0040</a> on how
 observations are stored and <a href="/docs/adr/0078-a-restore-only-raises">ADR-0078</a> on what a
@@ -161,18 +162,32 @@ key <code>state backup</code> could name.</p>
 bound to one tenant and one project. <code>observe import</code> binds an observation log
 to its source descriptor's tenant and project and refuses a source of another.
 <code>supervise</code> binds the findings log to the project it supervises.</li>
-<li>The manifest goes to <code>guardana.control.segments</code> <code>0.2</code>, which adds a required
-<code>log_id</code>, written when the log is made. The evidence trail keeps <code>0.1</code> and is
-never converted. A <code>0.2</code> manifest is read only in its one spelling.</li>
+<li>The <code>guardana.control.segments</code> <code>0.2</code> manifest requires <code>log_id</code> and <code>kind</code>
+(<code>observations</code> or <code>findings</code>). Both are written when the log is made. A
+writer or reader of one kind refuses a log of the other. The evidence trail
+keeps <code>0.1</code> and is never converted. A trail reader refuses a <code>0.2</code> manifest.
+Only <code>guardana-gateway prune</code> and <code>trail segments</code> accept a log of any kind.
+Readers accept the <code>0.2</code> manifest in only one spelling. A directory that
+contains segment files no manifest names is damaged. Every reader refuses
+it, even when the old single file sits beside the segments.</li>
 <li>The bound refuses and nothing prunes on its own: an append past the log's byte
 bound is refused, and the operator prunes sealed segments with
 <code>guardana-gateway prune</code>, the command that prunes a trail directory today.</li>
-<li>The observation export and the findings export go to format <code>0.2</code>: the header
-names <code>pruned_before</code>, a cursor names its segment by a key that folds in the
-log's <code>log_id</code>, and a cursor of a pruned segment is refused as expired. A
-cursor of another log is refused as another file, never read as another
-position. <code>coverage</code> and <code>supervise</code> refuse an export as whole while
-<code>pruned_before</code> is above zero, as coverage does for the trail.</li>
+<li>Both the observation and findings exports use format <code>0.2</code>. The header
+names <code>pruned_before</code>. A cursor identifies its segment with a key that
+incorporates the log's <code>log_id</code>. A cursor from a pruned segment is refused
+as expired. A cursor from another log is refused as belonging to another
+file before it can select a position. If a record's tenant or project
+differs from the log's, the export stops before that record, exits 2, and
+writes no trailer.</li>
+<li><code>coverage</code> and <code>supervise</code> refuse an export as whole while <code>pruned_before</code>
+is above zero, as <code>coverage</code> does for the trail. After a prune, <code>coverage</code>
+reads what is left and calls the source's log not whole (exit 1).
+<code>supervise</code> holds the source in doubt and skips the rules that depend on it
+(exit 1). <code>notify</code> keeps the number of the last sealed segment it read
+through and exits 1 if a prune removes a segment past that mark. It refuses
+a mark past the log's last sealed segment. <code>react</code> keeps no state and exits
+1 whenever its log has pruned segments.</li>
 <li>A resend after its segment was pruned is written again, as in the trail; the
 duplicate index covers the segments not pruned.</li>
 <li>The single-file form is still read and exported, never written: <code>observe import</code> and <code>supervise</code> refuse to append to it and name the directory option
@@ -211,14 +226,23 @@ evidence nobody chose to drop).</li>
 an operator's prune, with the same commands as the trail; their consumers
 update to export <code>0.2</code>.</p>
 <h2 id="validation">Validation</h2>
-<p>For observations and findings, as for the evidence trail: a seal at the
-segment bound, a refusal at the log bound, a prune by an operator, a cursor of
-a pruned segment refused as expired, an export cut at every record and resumed
-that writes every record once, a duplicate across a seal and a reopen written
-once, a cursor of another log refused; <code>log backup</code> refused while a writer holds
-the log; a restore only into an absent directory; a cursor taken after a backup
-refused after its restore; the single file read and exported, and refused for
-appends; the inspection purity tests hold the new readers and <code>log backup</code>.</p>
+<p>For observations and findings, as for the evidence trail, validation covers a
+seal at the segment bound, a refusal at the log bound, and a prune by an
+operator. A cursor from a pruned segment is refused as expired. Validation cuts
+and resumes an export at every record and checks that each run writes every
+record once. A duplicate across a seal and a reopen is written once. A cursor
+from another log is refused. <code>log backup</code> is refused while a writer holds the
+log. A restore requires an absent destination directory. A cursor taken after a
+backup is refused after that backup is restored. The single file is read and
+exported and is refused for appends. Validation also checks that observation and
+findings consumers refuse each other's logs, that a trail reader refuses a <code>0.2</code>
+manifest, and that readers refuse a directory of segments with no manifest, even
+when the single file sits beside them. Validation checks that <code>coverage</code> and
+<code>supervise</code> refuse to treat a pruned log as whole. It checks that <code>notify</code> exits
+1 when a later prune removes a segment past its mark. It also checks that
+<code>notify</code> refuses a mark past the log's last sealed segment and that <code>react</code>
+exits 1 on a pruned log. An export stops before a record from another project.
+The inspection purity tests cover the new readers and <code>log backup</code>.</p>
 <p class="src">Rendered from <a href="https://github.com/guardana/control/blob/main/docs/adr/0092-the-observation-and-finding-logs-are-segment-logs-of-one-project.md">docs/adr/0092-the-observation-and-finding-logs-are-segment-logs-of-one-project.md</a> on <code>main</code>. It describes the tree as it is now; a release's notes say what a tag holds. The latest release is v0.19.1, and <a href="https://github.com/guardana/control/tree/v0.19.1/docs">its documentation</a> is in its tag.</p>
 </main>
 <nav class="side" aria-label="Documentation">
@@ -278,6 +302,7 @@ appends; the inspection purity tests hold the new readers and <code>log backup</
 <li><a href="/docs/reference/dev">Dev mode</a></li>
 <li><a href="/docs/reference/egress-access-log">Egress access log</a></li>
 <li><a href="/docs/reference/failure-modes">Failure modes</a></li>
+<li><a href="/docs/reference/findings">Findings</a></li>
 <li><a href="/docs/reference/mcp-coverage">MCP enforcement coverage</a></li>
 <li><a href="/docs/reference/metrics">Metrics</a></li>
 <li><a href="/docs/reference/obligations">Obligations</a></li>

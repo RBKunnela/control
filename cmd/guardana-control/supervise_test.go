@@ -10,6 +10,7 @@ import (
 
 	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
 	"github.com/guardana/control/internal/findinglog"
+	"github.com/guardana/control/internal/segmentlog"
 )
 
 func everyRule(state string) string {
@@ -23,14 +24,24 @@ func everyRule(state string) string {
 
 func readLog(t *testing.T, dir string) []*findingv1alpha1.Record {
 	t.Helper()
-	records, err := findinglog.ReadFile(filepath.Join(dir, findinglog.FileName))
+	read, err := findinglog.ReadDir(dir)
 	if err != nil {
 		t.Fatalf("reading the findings log: %v", err)
 	}
-	if len(records) == 0 || records[0].GetLogHeader() == nil {
-		t.Fatalf("a log supervise created starts with no header: %v", records)
+	for _, r := range read.Records {
+		if r.GetLogHeader() != nil {
+			t.Fatalf("a log supervise wrote holds a header: %v", read.Records)
+		}
 	}
-	return records[1:]
+	return read.Records
+}
+
+// noFindingsLog fails t unless dir, a --findings directory, holds nothing.
+func noFindingsLog(t *testing.T, dir string) {
+	t.Helper()
+	if names, err := os.ReadDir(dir); err != nil || len(names) != 0 {
+		t.Errorf("the findings directory holds %v, %v; want nothing", names, err)
+	}
 }
 
 // TestSuperviseAConformingRunExitsZero: a closed run that keeps to its
@@ -135,9 +146,7 @@ func TestSuperviseRefusesARunItCannotSupervise(t *testing.T) {
 			args := tr.args()
 			args[6] = c.run
 			supRefused(t, args, "--run", c.want)
-			if _, err := os.Stat(filepath.Join(tr.findings, findinglog.FileName)); err == nil {
-				t.Error("a refused run created the findings log")
-			}
+			noFindingsLog(t, tr.findings)
 		})
 	}
 }
@@ -170,7 +179,7 @@ func TestSuperviseRefusesAnEditedProcedureUnderItsVersion(t *testing.T) {
 			t.Fatalf("exit %d, stderr %q, stdout %q", code, stderr, stdout)
 		}
 	}
-	path := filepath.Join(tr.findings, findinglog.FileName)
+	path := filepath.Join(tr.findings, segmentlog.LiveName)
 	before, err := os.ReadFile(path) //nolint:gosec // G304: a path in this test's own directory
 	if err != nil {
 		t.Fatal(err)
@@ -258,9 +267,7 @@ func TestSuperviseRefusesAnExportAnotherAccountCouldWrite(t *testing.T) {
 				t.Fatal(err)
 			}
 			supRefused(t, tr.args("--evidence", x), "--evidence", x, "mode")
-			if _, err := os.Stat(filepath.Join(tr.findings, findinglog.FileName)); err == nil {
-				t.Error("a refused export created the findings log")
-			}
+			noFindingsLog(t, tr.findings)
 		})
 	}
 }

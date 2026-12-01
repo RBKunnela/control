@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"errors"
-	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -36,10 +35,11 @@ func TestAPassSpendsNoLockWaitOutsideALock(t *testing.T) {
 func readyReactor(ctx context.Context, t *testing.T, tr stopTree, findings string, now time.Time,
 	lookup func(plane lookupRun) lookupRun) (*reactor, []*findingv1alpha1.Record) {
 	t.Helper()
-	records, err := findinglog.ReadFile(filepath.Join(findings, findinglog.FileName))
+	read, err := findinglog.ReadDir(findings)
 	if err != nil {
 		t.Fatal(err)
 	}
+	records := read.Records
 	plane, err := runs.OpenPlane(tr.runs)
 	if err != nil {
 		t.Fatal(err)

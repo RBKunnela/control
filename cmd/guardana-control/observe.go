@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"flag"
 	"fmt"
@@ -16,13 +17,14 @@ import (
 	"github.com/guardana/control/internal/ingest/egresslog"
 	"github.com/guardana/control/internal/observe"
 	"github.com/guardana/control/internal/observelog"
+	"github.com/guardana/control/internal/recordlog"
 )
 
 const (
 	observeImportName = "observe import"
 	observeExportName = "observe export"
 	observeImportForm = "--source <file> --log <dir> <file>"
-	observeExportForm = "[--after] [--limit] [--max-bytes] <file>"
+	observeExportForm = "[--after] [--limit] [--max-bytes] <log>"
 )
 
 // maxDescriptorBytes bounds the descriptor read; ingest.ReadDescriptor
@@ -37,7 +39,8 @@ func observeImportFlags(command string, out io.Writer) (*flag.FlagSet, *string, 
 	flags := flag.NewFlagSet(command, flag.ContinueOnError)
 	flags.SetOutput(out)
 	source := flags.String("source", "", "the source descriptor, a JSON file of this account that no other account may write")
-	logDir := flags.String("log", "", "the observation log's directory, of this account and reachable by no other")
+	logDir := flags.String("log", "", "the observation log's `dir`, a log of segments of this account and reachable by no other, "+
+		"made bound to the source's tenant and project when absent")
 	return flags, source, logDir
 }
 
@@ -89,11 +92,11 @@ func observeImportCommand(args []string, stdout, stderr io.Writer) int {
 	if err != nil {
 		return usageError(stderr, observeImportName, err.Error())
 	}
-	log, err := observelog.Open(*logDir)
+	log, err := openImportLog(*logDir, desc.GetTenantId(), desc.GetProjectId())
 	if err != nil {
 		return usageError(stderr, observeImportName, "--log: "+err.Error())
 	}
-	written, err := log.Write(batch.Observations, batch.Report)
+	written, err := log.Write(context.Background(), batch.Observations, batch.Report)
 	closeErr := log.Close()
 	switch {
 	case err != nil:
@@ -102,6 +105,20 @@ func observeImportCommand(args []string, stdout, stderr io.Writer) int {
 		return usageError(stderr, observeImportName, "--log: the import was written; closing the log failed: "+closeErr.Error())
 	}
 	return printImport(kind.Labels, batch.Report.GetCounts(), written, stdout, stderr)
+}
+
+// openImportLog opens the observation log in dir bound to the descriptor's
+// tenant and project, saying what replaces a refused one.
+func openImportLog(dir, tenant, project string) (*observelog.Log, error) {
+	log, err := observelog.Open(observelog.Config{Dir: dir, Tenant: tenant, Project: project})
+	switch {
+	case errors.Is(err, observelog.ErrSingleFile):
+		return nil, fmt.Errorf("%w; give --log a new directory, which the import makes a log of segments", err)
+	case errors.Is(err, recordlog.ErrBinding):
+		return nil, fmt.Errorf("%w; the source's descriptor names tenant %s and project %s; give each project's sources a log of their own",
+			err, strconv.Quote(tenant), strconv.Quote(project))
+	}
+	return log, err
 }
 
 // maxInputBytes bounds one import's input, which is read whole.
@@ -147,15 +164,16 @@ func printImport(labels ingest.Labels, c *observev1.ImportCounts, w observelog.W
 	return exitOK
 }
 
-// observeExportCommand writes the observation export of one log file. It
-// exits 0 when the export holds no gap, 1 when it is whole and holds one, and
-// 2 when it was refused or cut short.
+// observeExportCommand writes the observation export of one log: a log of
+// segments, a segment at a time, or the single-file log. It exits 0 when the
+// export holds no gap, 1 when it is whole and holds one, and 2 when it was
+// refused or cut short.
 func observeExportCommand(args []string, stdout, stderr io.Writer) int {
 	flags, q := observeExportFlags(observeExportName, io.Discard)
 	if err := flags.Parse(args); err != nil || flags.NArg() != 1 {
-		return usageError(stderr, observeExportName, "takes one observation log file")
+		return usageError(stderr, observeExportName, "takes one observation log: its directory, or the single file "+observelog.FileName)
 	}
-	tr, err := observelog.ExportFile(flags.Arg(0), *q, stdout)
+	tr, err := observelog.ExportPath(flags.Arg(0), *q, stdout)
 	if err != nil {
 		return usageError(stderr, observeExportName, err.Error())
 	}

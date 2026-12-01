@@ -3,14 +3,9 @@
 package findinglog
 
 import (
-	"bytes"
 	"errors"
 	"fmt"
-	"io/fs"
-	"os"
-	"path/filepath"
 	"strings"
-	"sync"
 	"testing"
 )
 
@@ -22,7 +17,7 @@ func logWithTail(t *testing.T, tail string) (string, int) {
 	l := openLog(t, dir)
 	write(t, l, finding(idA, confirmed, "repeated_denial"))
 	mustDo(t, l.Close())
-	path := filepath.Join(dir, FileName)
+	path := livePath(dir)
 	whole := len(contents(t, path))
 	appendTo(t, path, tail)
 	return dir, whole
@@ -45,7 +40,7 @@ func TestOpenCutsWhatACrashLeftAfterTheLastReport(t *testing.T) {
 	} {
 		dir, whole := logWithTail(t, tail)
 		l := openLog(t, dir)
-		if got := len(contents(t, filepath.Join(dir, FileName))); got != whole {
+		if got := len(contents(t, livePath(dir))); got != whole {
 			t.Errorf("%s: after Open the file holds %d bytes, want %d", name, got, whole)
 		}
 		if got := write(t, l, finding(idB, suspected, "outside")); got.Written != 1 {
@@ -65,25 +60,25 @@ func TestOpenRefusesAWholeLogNoWriterLeaves(t *testing.T) {
 		tail   string
 		number int
 	}{
-		"an unknown member, committed":                {planted + r, 4},
-		"an unknown member, uncommitted":              {planted, 4},
-		"a key the log holds":                         {again + r, 4},
-		"a key twice in one write":                    {line(t, findingRecord(finding(idB, suspected, "outside"))) + line(t, findingRecord(finding(idB, suspected, "planted"))), 5},
-		"a report counting a finding its write lacks": {r, 4},
+		"an unknown member, committed":                {planted + r, 3},
+		"an unknown member, uncommitted":              {planted, 3},
+		"a key the log holds":                         {again + r, 3},
+		"a key twice in one write":                    {line(t, findingRecord(finding(idB, suspected, "outside"))) + line(t, findingRecord(finding(idB, suspected, "planted"))), 4},
+		"a report counting a finding its write lacks": {r, 3},
 		"a report counting fewer than its write holds": {line(t, findingRecord(finding(idB, suspected, "outside"))) +
-			line(t, writtenReport(0)), 5},
-		"a carriage return":        {strings.Replace(r, "\n", "\r\n", 1), 4},
-		"a line that is no record": {"{}\n" + r, 4},
-		"a line over the bound":    {`{"findingRecord":"` + strings.Repeat("p", MaxLineBytes) + "\"}\n" + r, 4},
+			line(t, writtenReport(0)), 4},
+		"a carriage return":        {strings.Replace(r, "\n", "\r\n", 1), 3},
+		"a line that is no record": {"{}\n" + r, 3},
+		"a line over the bound":    {`{"findingRecord":"` + strings.Repeat("p", MaxLineBytes) + "\"}\n" + r, 3},
 	} {
 		dir, whole := logWithTail(t, c.tail)
-		l, err := Open(dir)
+		l, err := Open(cfg(dir))
 		if !errors.Is(err, ErrDamaged) || l != nil {
 			t.Errorf("%s: Open = %v, %v; want ErrDamaged", name, l, err)
 			continue
 		}
 		offset := whole + strings.Index(c.tail, "\n") + 1
-		if c.number == 4 {
+		if c.number == 3 {
 			offset = whole
 		}
 		if want := fmt.Sprintf("line %d, at byte %d", c.number, offset); !strings.Contains(err.Error(), want) {
@@ -92,7 +87,7 @@ func TestOpenRefusesAWholeLogNoWriterLeaves(t *testing.T) {
 		if strings.Contains(err.Error(), "planted") || strings.Contains(err.Error(), "ppp") {
 			t.Errorf("%s: %q carries the line's bytes", name, err)
 		}
-		if got := len(contents(t, filepath.Join(dir, FileName))); got != whole+len(c.tail) {
+		if got := len(contents(t, livePath(dir))); got != whole+len(c.tail) {
 			t.Errorf("%s: the refused Open changed the file to %d bytes", name, got)
 		}
 	}
@@ -101,10 +96,10 @@ func TestOpenRefusesAWholeLogNoWriterLeaves(t *testing.T) {
 func TestOpenRefusesATailNoWriteLeaves(t *testing.T) {
 	for _, tail := range []string{"x", `{"eventId":"e`, `{"findingRecord":{}}x`, `{"findingRecord":{}}`, "{}", `{"findingRecord":{}}{"findingRecord":`} {
 		dir, whole := logWithTail(t, tail)
-		if l, err := Open(dir); !errors.Is(err, ErrDamaged) || l != nil {
+		if l, err := Open(cfg(dir)); !errors.Is(err, ErrDamaged) || l != nil {
 			t.Errorf("tail %q: Open = %v, %v; want ErrDamaged", tail, l, err)
 		}
-		if got := len(contents(t, filepath.Join(dir, FileName))); got != whole+len(tail) {
+		if got := len(contents(t, livePath(dir))); got != whole+len(tail) {
 			t.Errorf("tail %q: the refused Open changed the file to %d bytes", tail, got)
 		}
 	}
@@ -119,114 +114,13 @@ func TestATailLongerThanAnyLineIsDamaged(t *testing.T) {
 		want error
 	}{{MaxLineBytes, nil}, {MaxLineBytes + 1, ErrDamaged}} {
 		dir := logDir(t)
-		writeFile(t, filepath.Join(dir, FileName), head+strings.Repeat("a", c.size-len(head)))
-		l, err := Open(dir)
+		rawLive(t, dir, head+strings.Repeat("a", c.size-len(head)))
+		l, err := Open(cfg(dir))
 		if !errors.Is(err, c.want) || (err == nil) != (c.want == nil) {
 			t.Errorf("a tail of %d bytes: Open = %v, want %v", c.size, err, c.want)
 		}
 		if l != nil {
 			mustDo(t, l.Close())
 		}
-	}
-}
-
-// openHeldBeforeLock starts an Open of dir, returns once it has judged the
-// log file and before it locks it, and gives back what lets it go on.
-func openHeldBeforeLock(t *testing.T, dir string) (resume func() (*Log, error)) {
-	t.Helper()
-	held, release := make(chan struct{}), make(chan struct{})
-	var first sync.Once
-	prev := ownerWanted
-	ownerWanted = func(info fs.FileInfo) int {
-		if info.Mode().IsRegular() {
-			stop := false
-			first.Do(func() { stop = true })
-			if stop {
-				close(held)
-				<-release
-			}
-		}
-		return prev(info)
-	}
-	type opened struct {
-		l   *Log
-		err error
-	}
-	done := make(chan opened, 1)
-	go func() {
-		l, err := Open(dir)
-		done <- opened{l, err}
-	}()
-	<-held
-	var r opened
-	var finish sync.Once
-	resume = func() (*Log, error) {
-		finish.Do(func() {
-			close(release)
-			r = <-done
-		})
-		return r.l, r.err
-	}
-	t.Cleanup(func() {
-		if l, _ := resume(); l != nil {
-			_ = l.Close()
-		}
-		ownerWanted = prev
-	})
-	return resume
-}
-
-// TestOpenCutsByTheLengthItFindsUnderItsLock: a second Open takes the log
-// while the first waits to lock it, cuts the torn tail and commits a write;
-// the first then keeps that write and indexes it.
-func TestOpenCutsByTheLengthItFindsUnderItsLock(t *testing.T) {
-	dir, whole := logWithTail(t, `{`)
-	path := filepath.Join(dir, FileName)
-	resume := openHeldBeforeLock(t, dir)
-
-	b := openLog(t, dir)
-	write(t, b, finding(idB, suspected, "outside"))
-	mustDo(t, b.Close())
-	committed := contents(t, path)
-	if len(committed) <= whole {
-		t.Fatalf("the second Open's write left %d bytes, no more than the %d before it", len(committed), whole)
-	}
-
-	a, err := resume()
-	if err != nil {
-		t.Fatalf("the first Open = %v", err)
-	}
-	if got := contents(t, path); !bytes.Equal(got, committed) {
-		t.Errorf("after the first Open the file holds %d bytes, want the %d the second one committed", len(got), len(committed))
-	}
-	if got := write(t, a, finding(idB, suspected, "outside")); got.Written != 0 || got.Duplicates != 1 {
-		t.Errorf("writing the second Open's finding again = %+v, want a duplicate", got)
-	}
-}
-
-// TestOpenJudgesTheLogFileAgainUnderItsLock: the file is judged as it is
-// once locked, not only as it was before.
-func TestOpenJudgesTheLogFileAgainUnderItsLock(t *testing.T) {
-	for name, c := range map[string]struct {
-		change func(t *testing.T, path string)
-		want   error
-	}{
-		"a mode the group may read": {func(t *testing.T, path string) {
-			mustDo(t, os.Chmod(path, 0o640)) //nolint:gosec // G302: the mode under test
-		}, ErrFileMode},
-		"a second name": {func(t *testing.T, path string) { mustDo(t, os.Link(path, path+".2")) }, ErrLinks},
-	} {
-		t.Run(name, func(t *testing.T) {
-			dir, whole := logWithTail(t, `{`)
-			path := filepath.Join(dir, FileName)
-			resume := openHeldBeforeLock(t, dir)
-			c.change(t, path)
-			if l, err := resume(); !errors.Is(err, c.want) || l != nil {
-				t.Errorf("Open = %v, %v; want %v", l, err, c.want)
-			}
-			if got := len(contents(t, path)); got != whole+1 {
-				t.Errorf("the refused Open changed the file to %d bytes, want %d", got, whole+1)
-			}
-		})
 	}
 }

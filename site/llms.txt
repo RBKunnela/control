@@ -63,6 +63,7 @@ This is alpha software and not a security boundary: do not deploy it as one. Wha
 - [Dev mode](https://control.guardana.dev/docs/reference/dev): What guardana-gateway dev lays out, refuses, prints and stops, and how --scenario runs each scenario on a plane of its own.
 - [Egress access log](https://control.guardana.dev/docs/reference/egress-access-log): The descriptor of an egress proxy's access log, how its lines map to connection observations, what is never read, each refusal, and the trust it claims.
 - [Failure modes](https://control.guardana.dev/docs/reference/failure-modes): What a plane does when its collector, spool, decision point, upstream, pause file, stop list, freshness statement or clock fails, or it is killed holding calls.
+- [Findings](https://control.guardana.dev/docs/reference/findings): The finding records and reports supervise writes to the findings log, and how react, notify and findings export read them.
 - [MCP enforcement coverage](https://control.guardana.dev/docs/reference/mcp-coverage): Per revision, transport and method, what the gateway enforces today and what it does not.
 - [Metrics](https://control.guardana.dev/docs/reference/metrics): Every metric a plane answers on /metrics, with its type, its label, the statistic it reads and what it counts.
 - [Obligations](https://control.guardana.dev/docs/reference/obligations): The catalogue of obligation types a policy rule may name, the parameters each takes, and what the tree does with one.
@@ -80,7 +81,7 @@ This is alpha software and not a security boundary: do not deploy it as one. Wha
 - [Runs](https://control.guardana.dev/docs/reference/runs): The runs directory, what runs open, close, list and prune print and refuse, and what a plane with runs.dir does with a token.
 - [Scenario format](https://control.guardana.dev/docs/reference/scenario-format): Every member of an agent-scenario/v1alpha1 document, how scenario run holds a live plane to one, and what it exits with.
 - [Starter policy packs](https://control.guardana.dev/docs/reference/starter-packs): The read-only and approval-for-writes packs, what each decides, what it assumes about the plane, the cases that prove it, and what it leaves unguarded.
-- [Supervision](https://control.guardana.dev/docs/reference/supervision): The procedure document, what guardana-control supervise checks for one opened run, the finding record and its log, and how notify delivers findings.
+- [Supervision](https://control.guardana.dev/docs/reference/supervision): The procedure document, what guardana-control supervise checks for one opened run, its verdicts and its exit status.
 - [Format versions](https://control.guardana.dev/docs/reference/versions): Every versioned file and message a user writes or reads, the version this tree writes, the versions it reads, and how stable each is.
 - [action_envelope.proto](https://control.guardana.dev/docs/reference/wire/action_envelope): The messages and enums of action_envelope.proto as the compiled descriptor declares them, each field with its number, cardinality and type.
 - [approval.proto](https://control.guardana.dev/docs/reference/wire/approval): The messages and enums of approval.proto as the compiled descriptor declares them, each field with its number, cardinality and type.
@@ -202,4 +203,4 @@ This is alpha software and not a security boundary: do not deploy it as one. Wha
 - [ADR-0089: Outside signed, every receiver holds its input to the plane's one tenant and project](https://control.guardana.dev/docs/adr/0089-outside-signed-every-receiver-holds-its-input-to-the-planes-one-tenant-and-project): Decision record, accepted.
 - [ADR-0090: A listener authenticator names the principal a stop and a pause match](https://control.guardana.dev/docs/adr/0090-a-listener-authenticator-names-the-principal-a-stop-and-a-pause-match): Decision record, accepted.
 - [ADR-0091: The record log port moves to its consumers, with a read interface](https://control.guardana.dev/docs/adr/0091-the-record-log-port-moves-to-its-consumers-with-a-read-interface): Decision record, accepted.
-- [ADR-0092: The observation and finding logs are segment logs of one project](https://control.guardana.dev/docs/adr/0092-the-observation-and-finding-logs-are-segment-logs-of-one-project): Decision record, proposed.
+- [ADR-0092: The observation and finding logs are segment logs of one project](https://control.guardana.dev/docs/adr/0092-the-observation-and-finding-logs-are-segment-logs-of-one-project): Decision record, accepted.

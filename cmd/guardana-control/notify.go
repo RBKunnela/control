@@ -49,8 +49,9 @@ func notifyFlagSet(command string, out io.Writer) *flag.FlagSet {
 
 // notifyCommand delivers each alert of the findings log the state has not
 // marked to the program. It exits 0 when no delivery failed, 1 when one did,
-// the log ends in a write no report closed and no writer holds, or the run
-// stopped after a program ran, and 2, printing nothing, on a usage error or a
+// the log ends in a write no report closed and no writer holds, a segment
+// of the log was pruned past the last one the state had read through, or
+// the run stopped after a program ran, and 2, printing nothing, on a usage error or a
 // refusal before any program ran.
 func notifyCommand(args []string, stdout, stderr io.Writer) int {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -76,7 +77,7 @@ func runNotify(ctx context.Context, args []string, stdout, stderr io.Writer) int
 	if err != nil {
 		return fail(stderr, notifyName, err)
 	}
-	if sum.Failed != 0 || sum.Unclosed != 0 {
+	if sum.Failed != 0 || sum.Unclosed != 0 || sum.PrunedUnread != 0 {
 		return exitFail
 	}
 	return exitOK
@@ -119,6 +120,9 @@ func notifyLines(sum notify.Summary) []string {
 	}
 	if sum.Unclosed != 0 {
 		out = append(out, fmt.Sprintf("unclosed: %d bytes after the last write a report closed, and no writer holds the log", sum.Unclosed))
+	}
+	if sum.Pruned != 0 {
+		out = append(out, fmt.Sprintf("pruned: %d segment(s) of the log, whose alerts were not read", sum.Pruned))
 	}
 	return append(out, fmt.Sprintf("%d delivered, %d already delivered, %d failed, %d inform left",
 		sum.Delivered, sum.AlreadyDelivered, sum.Failed, sum.Inform))

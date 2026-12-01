@@ -8,17 +8,25 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/guardana/control/internal/files"
+	"github.com/guardana/control/internal/segmentlog"
 )
 
 func TestOpenTakesAnOwnerOnlyDirectoryAndCreatesTheFileOwnerOnly(t *testing.T) {
-	dir := logDir(t)
-	openLog(t, dir)
-	info, err := os.Lstat(filepath.Join(dir, "observations.jsonl"))
-	if err != nil {
-		t.Fatal(err)
+	dir := filepath.Join(logDir(t), "made")
+	write(t, openLog(t, dir), report("2026-10-04T10:05:00Z"))
+	for path, want := range map[string]fs.FileMode{dir: fs.ModeDir | 0o700, livePath(dir): 0o600} {
+		info, err := os.Lstat(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if info.Mode() != want {
+			t.Errorf("%s is %v, want %v", filepath.Base(path), info.Mode(), want)
+		}
 	}
-	if !info.Mode().IsRegular() || info.Mode().Perm() != 0o600 {
-		t.Errorf("the log file is %v, want a regular file of mode 0600", info.Mode())
+	if _, err := os.Lstat(filepath.Join(dir, FileName)); !errors.Is(err, fs.ErrNotExist) {
+		t.Errorf("the log wrote the single file: %v", err)
 	}
 }
 
@@ -30,10 +38,10 @@ func TestOpenRefusesADirectoryTheGroupOrOthersMayReach(t *testing.T) {
 		if err := os.Chmod(dir, mode); err != nil {
 			t.Fatal(err)
 		}
-		if l, err := Open(dir); !errors.Is(err, ErrDirMode) || l != nil {
-			t.Errorf("mode %04o: Open = %v, %v; want ErrDirMode", mode, l, err)
+		if l, err := Open(cfg(dir)); !errors.Is(err, segmentlog.ErrDirectory) || !errors.Is(err, files.ErrMode) || l != nil {
+			t.Errorf("mode %04o: Open = %v, %v; want segmentlog.ErrDirectory for its mode", mode, l, err)
 		}
-		if _, err := os.Lstat(filepath.Join(dir, FileName)); !errors.Is(err, fs.ErrNotExist) {
+		if _, err := os.Lstat(livePath(dir)); !errors.Is(err, fs.ErrNotExist) {
 			t.Errorf("mode %04o: the refused Open left a file: %v", mode, err)
 		}
 	}
@@ -42,12 +50,12 @@ func TestOpenRefusesADirectoryTheGroupOrOthersMayReach(t *testing.T) {
 func TestOpenRefusesALogFileTheGroupOrOthersMayRead(t *testing.T) {
 	for _, mode := range []fs.FileMode{0o640, 0o604, 0o620, 0o602} {
 		dir := logDir(t)
-		path := filepath.Join(dir, FileName)
-		writeFile(t, path, "")
+		path := livePath(dir)
+		rawLive(t, dir, "")
 		if err := os.Chmod(path, mode); err != nil {
 			t.Fatal(err)
 		}
-		if l, err := Open(dir); !errors.Is(err, ErrFileMode) || l != nil {
+		if l, err := Open(cfg(dir)); !errors.Is(err, ErrFileMode) || l != nil {
 			t.Errorf("mode %04o: Open = %v, %v; want ErrFileMode", mode, l, err)
 		}
 	}
@@ -59,27 +67,16 @@ func wantOwner(t *testing.T, f func(fs.FileInfo) int) {
 	t.Cleanup(func() { ownerWanted = func(fs.FileInfo) int { return os.Geteuid() } })
 }
 
-func TestOpenRefusesADirectoryAnotherAccountOwns(t *testing.T) {
-	dir := logDir(t)
-	wantOwner(t, func(fs.FileInfo) int { return os.Geteuid() + 1 })
-	if l, err := Open(dir); !errors.Is(err, ErrOwner) || l != nil {
-		t.Errorf("Open = %v, %v; want ErrOwner", l, err)
-	}
-	if _, err := os.Lstat(filepath.Join(dir, FileName)); !errors.Is(err, fs.ErrNotExist) {
-		t.Errorf("the refused Open left a file: %v", err)
-	}
-}
-
 func TestOpenRefusesALogFileOfAnotherAccount(t *testing.T) {
 	dir := logDir(t)
-	writeFile(t, filepath.Join(dir, FileName), "")
+	rawLive(t, dir, "")
 	wantOwner(t, func(info fs.FileInfo) int {
 		if info.IsDir() {
 			return os.Geteuid()
 		}
 		return os.Geteuid() + 1
 	})
-	if l, err := Open(dir); !errors.Is(err, ErrOwner) || l != nil {
+	if l, err := Open(cfg(dir)); !errors.Is(err, ErrOwner) || l != nil {
 		t.Errorf("Open = %v, %v; want ErrOwner", l, err)
 	}
 }
@@ -93,11 +90,11 @@ func TestOpenRefusesALinkAtTheDirectory(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, path := range []string{link, link + "/"} {
-		if l, err := Open(path); err == nil || l != nil {
+		if l, err := Open(cfg(path)); err == nil || l != nil {
 			t.Errorf("Open(%q) = %v, %v; want a refusal", path, l, err)
 		}
 	}
-	if _, err := os.Lstat(filepath.Join(target, FileName)); !errors.Is(err, fs.ErrNotExist) {
+	if _, err := os.Lstat(filepath.Join(target, segmentlog.ManifestName)); !errors.Is(err, fs.ErrNotExist) {
 		t.Errorf("the refused Open left a file in the link's target: %v", err)
 	}
 	openLog(t, target)
@@ -105,22 +102,24 @@ func TestOpenRefusesALinkAtTheDirectory(t *testing.T) {
 
 func TestOpenRefusesALinkAtTheLogFile(t *testing.T) {
 	dir := logDir(t)
-	target := filepath.Join(dir, "elsewhere.jsonl")
+	mustDo(t, openLogAndClose(dir))
+	target := filepath.Join(filepath.Dir(dir), "elsewhere.jsonl")
 	writeFile(t, target, "")
-	if err := os.Symlink("elsewhere.jsonl", filepath.Join(dir, FileName)); err != nil {
+	if err := os.Symlink(target, livePath(dir)); err != nil {
 		t.Fatal(err)
 	}
-	if l, err := Open(dir); !errors.Is(err, ErrNotRegular) || l != nil {
+	if l, err := Open(cfg(dir)); !errors.Is(err, ErrNotRegular) || l != nil {
 		t.Errorf("Open = %v, %v; want ErrNotRegular", l, err)
 	}
 }
 
 func TestOpenRefusesADirectoryAtTheLogFile(t *testing.T) {
 	dir := logDir(t)
-	if err := os.Mkdir(filepath.Join(dir, FileName), 0o700); err != nil {
+	mustDo(t, openLogAndClose(dir))
+	if err := os.Mkdir(livePath(dir), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	if l, err := Open(dir); !errors.Is(err, ErrNotRegular) || l != nil {
+	if l, err := Open(cfg(dir)); !errors.Is(err, ErrNotRegular) || l != nil {
 		t.Errorf("Open = %v, %v; want ErrNotRegular", l, err)
 	}
 }
@@ -129,8 +128,8 @@ func TestOpenRefusesAPathThatIsNoDirectory(t *testing.T) {
 	dir := logDir(t)
 	file := filepath.Join(dir, "plain")
 	writeFile(t, file, "")
-	for _, path := range []string{"", file, filepath.Join(dir, "missing")} {
-		if l, err := Open(path); err == nil || l != nil {
+	for _, path := range []string{"", file, filepath.Join(dir, "missing", "deeper")} {
+		if l, err := Open(cfg(path)); err == nil || l != nil {
 			t.Errorf("Open(%q) = %v, %v; want a refusal", path, l, err)
 		}
 	}
@@ -138,11 +137,11 @@ func TestOpenRefusesAPathThatIsNoDirectory(t *testing.T) {
 
 func TestASecondOpenIsRefusedUntilTheFirstCloses(t *testing.T) {
 	dir := logDir(t)
-	first, err := Open(dir)
+	first, err := Open(cfg(dir))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if l, err := Open(dir); !errors.Is(err, ErrLocked) || l != nil {
+	if l, err := Open(cfg(dir)); !errors.Is(err, ErrLocked) || l != nil {
 		t.Errorf("a second Open = %v, %v; want ErrLocked", l, err)
 	}
 	if err := first.Close(); err != nil {
@@ -151,7 +150,7 @@ func TestASecondOpenIsRefusedUntilTheFirstCloses(t *testing.T) {
 	if err := first.Close(); err != nil {
 		t.Errorf("a second Close = %v", err)
 	}
-	if _, err := first.Write(nil, report("2026-10-04T10:05:00Z")); !errors.Is(err, ErrClosed) {
+	if _, err := first.Write(bg, nil, report("2026-10-04T10:05:00Z")); !errors.Is(err, ErrClosed) {
 		t.Errorf("Write after Close = %v; want ErrClosed", err)
 	}
 	openLog(t, dir)
@@ -161,30 +160,35 @@ func TestASecondOpenIsRefusedUntilTheFirstCloses(t *testing.T) {
 // writer's checks of the first one do not watch.
 func TestOpenRefusesALogFileWithASecondName(t *testing.T) {
 	dir := logDir(t)
-	mustDo(t, openLogAndClose(dir))
-	mustDo(t, os.Link(filepath.Join(dir, FileName), filepath.Join(dir, "second")))
-	l, err := Open(dir)
+	held := openLog(t, dir)
+	write(t, held, report("2026-10-04T10:05:00Z"))
+	mustDo(t, held.Close())
+	second := filepath.Join(filepath.Dir(dir), "second")
+	mustDo(t, os.Link(livePath(dir), second))
+	l, err := Open(cfg(dir))
 	if !errors.Is(err, ErrLinks) || l != nil {
 		t.Errorf("Open = %v, %v; want ErrLinks", l, err)
 	}
 	if l != nil {
 		mustDo(t, l.Close())
 	}
-	mustDo(t, os.Remove(filepath.Join(dir, "second")))
+	mustDo(t, os.Remove(second))
 	openLog(t, dir)
 }
 
 func TestALinkMadeUnderTheWriterRefusesEveryLaterWrite(t *testing.T) {
 	dir := logDir(t)
 	l := openLog(t, dir)
-	mustDo(t, os.Link(filepath.Join(dir, FileName), filepath.Join(dir, "second")))
+	write(t, l, report("2026-10-04T10:05:00Z"))
+	before := contents(t, livePath(dir))
+	mustDo(t, os.Link(livePath(dir), filepath.Join(filepath.Dir(dir), "second")))
 	for range 2 {
-		if _, err := l.Write(nil, report("2026-10-04T10:05:00Z")); !errors.Is(err, ErrChanged) || !errors.Is(err, ErrLinks) {
+		if _, err := l.Write(bg, nil, report("2026-10-04T10:05:00Z")); !errors.Is(err, ErrChanged) || !errors.Is(err, ErrLinks) {
 			t.Errorf("Write = %v, want ErrChanged for ErrLinks", err)
 		}
 	}
-	if b := contents(t, filepath.Join(dir, FileName)); len(b) != 0 {
-		t.Errorf("the refused writes left %q", b)
+	if b := contents(t, livePath(dir)); len(b) != len(before) {
+		t.Errorf("the refused writes left %q", b[len(before):])
 	}
 }
 
@@ -197,10 +201,10 @@ func TestOpenRefusesALogLargerThanItsBound(t *testing.T) {
 		want error
 	}{{1 << 30, ErrDamaged}, {1<<30 + 1, ErrTooLarge}} {
 		dir := logDir(t)
-		path := filepath.Join(dir, FileName)
-		writeFile(t, path, "")
+		path := livePath(dir)
+		rawLive(t, dir, "")
 		mustDo(t, os.Truncate(path, c.size))
-		l, err := Open(dir)
+		l, err := Open(cfg(dir))
 		if !errors.Is(err, c.want) || l != nil {
 			t.Errorf("%d bytes: Open = %v, %v; want %v", c.size, l, err, c.want)
 		}
@@ -211,12 +215,4 @@ func TestOpenRefusesALogLargerThanItsBound(t *testing.T) {
 	if MaxLogBytes != 1<<30 {
 		t.Errorf("MaxLogBytes = %d, want 1 GiB", MaxLogBytes)
 	}
-}
-
-func openLogAndClose(dir string) error {
-	l, err := Open(dir)
-	if err != nil {
-		return err
-	}
-	return l.Close()
 }

@@ -22,7 +22,8 @@ func openRecordLog(cfg recordlog.Config, visit func([]byte) error) (recordlog.Lo
 }
 
 // InspectLog opens the log of trail segments in dir to read it as it is now,
-// holding no lock and writing nothing.
+// holding no lock and writing nothing. A log a log id names, an observation
+// or a findings log, is no trail and is refused as recordlog.ErrLogKind.
 func InspectLog(dir string) (recordlog.Reader, error) {
 	return segmentlog.Inspect(recordConfig(dir))
 }

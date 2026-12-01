@@ -5,7 +5,6 @@ package observelog
 import (
 	"bytes"
 	"errors"
-	"path/filepath"
 	"strings"
 	"testing"
 
@@ -39,7 +38,7 @@ func TestOpenCutsABatchACrashLeftWithoutItsReport(t *testing.T) {
 		"no report":                    obsB,
 	} {
 		dir, whole := logWithTail(t, tail)
-		path := filepath.Join(dir, FileName)
+		path := livePath(dir)
 		kept := contents(t, path)[:whole]
 		l := openLog(t, dir)
 		if got := contents(t, path); !bytes.Equal(got, kept) {
@@ -63,9 +62,9 @@ func TestOpenCutsAFirstBatchACrashLeftWithoutItsReport(t *testing.T) {
 		"a torn first line":                string(obsA[:40]),
 	} {
 		dir := logDir(t)
-		writeFile(t, filepath.Join(dir, FileName), body)
+		rawLive(t, dir, body)
 		l := openLog(t, dir)
-		if got := contents(t, filepath.Join(dir, FileName)); len(got) != 0 {
+		if got := contents(t, livePath(dir)); len(got) != 0 {
 			t.Errorf("%s: after Open the file holds %q, want nothing", name, got)
 		}
 		if got := write(t, l, report("2026-10-04T10:06:00Z"), observation(spanA, "read_file", "2026-10-04T10:05:00Z")); got != (Written{Observations: 1}) {
@@ -82,7 +81,7 @@ func TestOpenKeepsEveryBatchItsReportCloses(t *testing.T) {
 	write(t, l, report("2026-10-04T10:05:00Z"), observation(spanA, "read_file", "2026-10-04T10:05:00Z"))
 	write(t, l, report("2026-10-04T10:06:00Z"), observation(spanB, "write_file", "2026-10-04T10:06:00Z"))
 	mustDo(t, l.Close())
-	path := filepath.Join(dir, FileName)
+	path := livePath(dir)
 	kept := contents(t, path)
 	other := observation(spanA, "read_file", "2026-10-04T10:05:00Z")
 	other.Correlation.SpanId = "1111111111111111"
@@ -113,10 +112,10 @@ func TestOpenRefusesABatchNoWriterLeaves(t *testing.T) {
 		"a tail that is no line's start":          obsB + "x",
 	} {
 		dir, whole := logWithTail(t, tail)
-		if l, err := Open(dir); !errors.Is(err, ErrDamaged) || l != nil {
+		if l, err := Open(cfg(dir)); !errors.Is(err, ErrDamaged) || l != nil {
 			t.Errorf("%s: Open = %v, %v; want ErrDamaged", name, l, err)
 		}
-		if got := len(contents(t, filepath.Join(dir, FileName))); got != whole+len(tail) {
+		if got := len(contents(t, livePath(dir))); got != whole+len(tail) {
 			t.Errorf("%s: the refused Open changed the file to %d bytes", name, got)
 		}
 	}

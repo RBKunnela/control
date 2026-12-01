@@ -182,7 +182,7 @@ usage:
   guardana-control runs list <dir>
   guardana-control runs prune --expired-before <time> --archive <dir> <dir>
   guardana-control observe import --source <file> --log <dir> <file>
-  guardana-control observe export [--after] [--limit] [--max-bytes] <file>
+  guardana-control observe export [--after] [--limit] [--max-bytes] <log>
   guardana-control coverage --inventory <file> [--plane <config> [--evidence <export>]]...
       [--source <descriptor> --log <dir>]...
   guardana-control procedure lint <file>
@@ -261,9 +261,8 @@ request and exits 1 when a chain fails
 or cannot be read, nothing holds a trail, a partial last line has no `collect`
 holding it, or past 100,000 lines. `trail export` of a directory exports one
 segment and, as `trail`, refuses a file inside it and an expired cursor.
-`prune`
-removes sealed segments,
-tombstones first, while no `collect` holds them. `spool drain`:
+`prune` removes sealed segments, tombstones first, while no writer holds them.
+`spool drain`:
 [evidence-and-the-spool.md](../concepts/evidence-and-the-spool.md).
 
 `scenario run` holds a running plane to scenario files

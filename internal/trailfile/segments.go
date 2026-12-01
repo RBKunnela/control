@@ -28,8 +28,17 @@ const ErrSegmentFile Error = "trailfile: the file is a segment of a log; name th
 const moveRetries = 3
 
 // IsLog reports whether path names a directory, which only a log of trail
-// segments is to a reader of trails.
+// segments is to a reader of trails: when segmentlog.DirOf names one by it,
+// the directory a writer given path opens, or the kernel reaches one by the
+// path as spelled. An empty path names none.
 func IsLog(path string) (bool, error) {
+	dir, err := segmentlog.DirOf(path)
+	if err != nil {
+		return false, err
+	}
+	if info, err := os.Stat(dir); err == nil && info.IsDir() {
+		return true, nil
+	}
 	info, err := os.Stat(path)
 	if err != nil {
 		return false, err
@@ -114,11 +123,15 @@ func ExportPath(path string, q Query, w io.Writer) (Trailer, error) {
 // that held a line when the export began; at the end of an earlier one its
 // next_cursor leads into the next. A cursor of a pruned segment is
 // ErrCursorExpired, and one no segment the log names has the key of is
-// ErrCursorOtherFile. The header's file is the segment's. A segment opened is
-// read to the end from its descriptor, so a seal or a prune while it is read
-// changes nothing read.
+// ErrCursorOtherFile. The header's file is the segment's, in dir as
+// segmentlog.DirOf names it. A segment opened is read to the end from its
+// descriptor, so a seal or a prune while it is read changes nothing read.
 func ExportLog(dir string, q Query, w io.Writer) (Trailer, error) {
 	if _, err := q.filter(); err != nil {
+		return Trailer{}, err
+	}
+	dir, err := segmentlog.DirOf(dir)
+	if err != nil {
 		return Trailer{}, err
 	}
 	for range moveRetries {

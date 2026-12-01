@@ -1,13 +1,12 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"flag"
 	"fmt"
 	"io"
-	"io/fs"
 	"os"
-	"path/filepath"
 	"strconv"
 	"strings"
 
@@ -15,6 +14,7 @@ import (
 	"github.com/guardana/control/internal/brand"
 	ondisk "github.com/guardana/control/internal/files"
 	"github.com/guardana/control/internal/findinglog"
+	"github.com/guardana/control/internal/recordlog"
 	"github.com/guardana/control/internal/supervise"
 )
 
@@ -44,7 +44,8 @@ func superviseFlags(command string, out io.Writer) (*flag.FlagSet, *superviseArg
 	flags.Var(&a.evidence, "evidence", "an evidence `export` as the gateway's trail export wrote it; repeatable")
 	flags.Var(&a.sources, "source", "a source descriptor `file`, paired in order with --log; one that does not exist is left out; repeatable, at most "+strconv.Itoa(supervise.MaxSources))
 	flags.Var(&a.logs, "log", "the observation log `dir` of the --source in the same place; one with no log yet was never heard; repeatable")
-	flags.Var(&a.findings, "findings", "the findings log `dir`, owner-only; given once")
+	flags.Var(&a.findings, "findings", "the findings log `dir`, a log of segments of this account and reachable by no other, "+
+		"made bound to the run's tenant and project when absent; given once")
 	flags.Var(&a.view, "view", "a `file` to draw the run in as one page, mode 0600, replacing only a page drawn before; given once")
 	a.read.declare(flags)
 	flags.BoolVar(&a.viewAll, "view-all", false, "draw every call on the --view page, up to its bound, not each finding's neighbourhood")
@@ -103,7 +104,7 @@ func recordSupervision(a *superviseArgs, view string, in supervise.Input, res *s
 	}
 	logged, err := appendFindings(a.findings[0], in.Procedure, res)
 	if err != nil {
-		return refuseSupervise(stderr, refusedInput("findings", a.findings[0], err).Error())
+		return refuseSupervise(stderr, refusedInput("findings", logName(a.findings[0]), err).Error())
 	}
 	if err := writeView(view, page); err != nil {
 		return refuseSupervise(stderr, err.Error()+"; the findings log was written")
@@ -136,26 +137,14 @@ func superviseStatus(res *supervise.Result, unread []string) int {
 	return exitOK
 }
 
-// appendFindings writes the findings and the report to the log in dir, and
-// returns nil when there was nothing to write. A procedure id and version the
-// log holds under another digest is refused before the log is opened, so
-// the refusal leaves the file as it was, and again once the log is held, so
-// no write that came between is missed: findings under one version must rest
-// on one document.
+// appendFindings writes the findings and the report to the log in dir,
+// bound to the tenant and project the run supervised is of, and returns nil
+// when there was nothing to write. A procedure id and version the log holds
+// under another digest is refused before the log is opened, so the refusal
+// leaves it as it was, and again once the log is held, so no write that came
+// between is missed: findings under one version must rest on one document.
 func appendFindings(dir string, p *supervise.Procedure, res *supervise.Result) (*findinglog.Result, error) {
-	if err := checkOneDigest(dir, p, true); err != nil {
-		return nil, err
-	}
-	log, err := findinglog.Open(dir)
-	if err != nil {
-		return nil, err
-	}
-	logged, err := writeUnderOneDigest(log, dir, p, res)
-	return logged, errors.Join(err, log.Close())
-}
-
-func writeUnderOneDigest(log *findinglog.Log, dir string, p *supervise.Procedure, res *supervise.Result) (*findinglog.Result, error) {
-	if err := checkOneDigest(dir, p, false); err != nil {
+	if err := checkOneDigest(dir, p); err != nil {
 		return nil, err
 	}
 	// A run none of whose events was read names no project, and the log
@@ -163,24 +152,51 @@ func writeUnderOneDigest(log *findinglog.Log, dir string, p *supervise.Procedure
 	if res.Report.GetRead().GetEventsTaken() == 0 {
 		return nil, nil
 	}
-	logged, err := log.Write(res.Findings, res.Report)
+	log, err := openFindings(dir, res.Report.GetTenantId(), res.Report.GetProjectId())
+	if err != nil {
+		return nil, err
+	}
+	logged, err := writeUnderOneDigest(log, dir, p, res)
+	return logged, errors.Join(err, log.Close())
+}
+
+// openFindings opens the findings log in dir bound to tenant and project,
+// saying what replaces a refused one.
+func openFindings(dir, tenant, project string) (*findinglog.Log, error) {
+	log, err := findinglog.Open(findinglog.Config{Dir: dir, Tenant: tenant, Project: project})
+	switch {
+	case errors.Is(err, findinglog.ErrSingleFile):
+		return nil, fmt.Errorf("%w; give --findings a new directory, which supervise makes a log of segments", err)
+	case errors.Is(err, recordlog.ErrBinding):
+		return nil, fmt.Errorf("%w; the run supervised is of tenant %s and project %s; give each project a findings log of its own",
+			err, strconv.Quote(tenant), strconv.Quote(project))
+	}
+	return log, err
+}
+
+func writeUnderOneDigest(log *findinglog.Log, dir string, p *supervise.Procedure, res *supervise.Result) (*findinglog.Result, error) {
+	if err := checkOneDigest(dir, p); err != nil {
+		return nil, err
+	}
+	logged, err := log.Write(context.Background(), res.Findings, res.Report)
 	if err != nil {
 		return nil, err
 	}
 	return &logged, nil
 }
 
-// checkOneDigest refuses p when the log in dir holds its id and version
-// under another digest. A log not there yet holds nothing when absentOK.
-func checkOneDigest(dir string, p *supervise.Procedure, absentOK bool) error {
-	records, err := findinglog.ReadFile(filepath.Join(dir, findinglog.FileName))
+// checkOneDigest refuses p when the log in dir, of either form, holds its id
+// and version under another digest. A directory holding no log yet holds
+// nothing; a log's pruned segments are not read.
+func checkOneDigest(dir string, p *supervise.Procedure) error {
+	c, err := findinglog.ReadDir(dir)
 	switch {
-	case absentOK && errors.Is(err, fs.ErrNotExist):
+	case errors.Is(err, findinglog.ErrNoLog):
 		return nil
 	case err != nil:
 		return err
 	}
-	for _, r := range records {
+	for _, r := range c.Records {
 		ref := r.GetSuperviseReport().GetProcedure()
 		if f := r.GetFindingRecord(); f != nil {
 			ref = f.GetProcedure()

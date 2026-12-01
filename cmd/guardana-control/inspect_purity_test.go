@@ -19,6 +19,8 @@ import (
 	"github.com/guardana/control/internal/findinglog"
 	"github.com/guardana/control/internal/observelog"
 	"github.com/guardana/control/internal/reaction/stoplist"
+	"github.com/guardana/control/internal/recordlog"
+	"github.com/guardana/control/internal/segmentlog"
 )
 
 // inspection is one way the purity test reaches a command the table
@@ -36,12 +38,15 @@ type inspection struct {
 // passing of time leave it: an approvals directory holding a record in every
 // state, one of them past its expiry; a pause file with an entry; a runs
 // directory with open, closed, child and foreign runs; a stop list and a
-// findings log and two observation logs, each ending in half a line; and the
-// policy and procedure files the lint and test commands read.
+// findings log and two observation logs, each ending in half a line, and a
+// findings and an observation log in the single-file form, which no command
+// writes, ending so too; and the policy and procedure files the lint and
+// test commands read.
 type damagedState struct {
 	roots                         []string
 	approvals, pause, runs, stops string
 	findings, observe, coverage   string
+	singleFindings, singleObserve string
 	route, routePub               string
 	policy, procedure             string
 	coverageArgs                  []string
@@ -75,12 +80,32 @@ func newDamagedState(t *testing.T) damagedState {
 	copyTree(t, filepath.Join("..", "..", "testdata", "procedure"), st.procedure)
 	copyTree(t, casesDir, filepath.Join(copies, "cases"))
 	tearHalfALine(t, filepath.Join(st.stops, stoplist.FileName))
-	tearHalfALine(t, filepath.Join(st.findings, findinglog.FileName))
-	tearHalfALine(t, filepath.Join(st.observe, observelog.FileName))
-	tearHalfALine(t, filepath.Join(st.coverage, observelog.FileName))
+	tearHalfALine(t, filepath.Join(st.findings, segmentlog.LiveName))
+	tearHalfALine(t, filepath.Join(st.observe, segmentlog.LiveName))
+	tearHalfALine(t, filepath.Join(st.coverage, segmentlog.LiveName))
+	singles := t.TempDir()
+	st.singleFindings = singleCopy(t, filepath.Join(singles, "findings"), st.findings, findinglog.FileName)
+	st.singleObserve = singleCopy(t, filepath.Join(singles, "observe"), st.observe, observelog.FileName)
 	st.roots = []string{filepath.Dir(approvalsDir), filepath.Dir(filepath.Dir(st.pause)), stopTr.dir,
-		filepath.Dir(obs.log), cov.dir, copies}
+		filepath.Dir(obs.log), cov.dir, copies, singles}
 	return st
+}
+
+// singleCopy makes dir, owner-only, holding the live segment of the log in
+// from, half a line and all, as the single-file log name.
+func singleCopy(t *testing.T, dir, from, name string) string {
+	t.Helper()
+	raw, err := os.ReadFile(filepath.Join(from, segmentlog.LiveName)) //nolint:gosec // G304: a file under the test's temp dir
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(dir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, name), raw, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	return dir
 }
 
 // everyStateClosed is everyState's directory with the plane that made it
@@ -135,7 +160,8 @@ func copyTree(t *testing.T, from, to string) {
 // holdAsWriters opens what holds a lock on this state while it works: the
 // approvals plane on its directory, and the writers of the findings log and
 // of both observation logs, each repairing what its open repairs, and then
-// leaves half a line in each log again, as a writer between two records.
+// leaves half a line in each log again, as a writer between two records; and
+// takes the writer's lock on each single-file log.
 func (st damagedState) holdAsWriters(t *testing.T) {
 	t.Helper()
 	plane, err := approvals.OpenPlane(st.approvals)
@@ -143,19 +169,35 @@ func (st damagedState) holdAsWriters(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = plane.Close() })
-	findings, err := findinglog.Open(st.findings)
+	findings, err := findinglog.Open(findinglog.Config{Dir: st.findings, Tenant: "acme", Project: "orders"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = findings.Close() })
-	tearHalfALine(t, filepath.Join(st.findings, findinglog.FileName))
+	tearHalfALine(t, filepath.Join(st.findings, segmentlog.LiveName))
 	for _, dir := range []string{st.observe, st.coverage} {
-		log, err := observelog.Open(dir)
+		bound, err := segmentlog.Inspect(recordlog.Config{Kind: recordlog.KindSegments, Location: dir, AnyKind: true,
+			Bounds: recordlog.Bounds{MaxLineBytes: 1 << 10}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		m := bound.Manifest()
+		log, err := observelog.Open(observelog.Config{Dir: dir, Tenant: m.Tenant, Project: m.Project})
 		if err != nil {
 			t.Fatal(err)
 		}
 		t.Cleanup(func() { _ = log.Close() })
-		tearHalfALine(t, filepath.Join(dir, observelog.FileName))
+		tearHalfALine(t, filepath.Join(dir, segmentlog.LiveName))
+	}
+	for _, path := range []string{filepath.Join(st.singleFindings, findinglog.FileName), filepath.Join(st.singleObserve, observelog.FileName)} {
+		f, err := os.Open(path) //nolint:gosec // G304: a file under the test's temp dir
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { _ = f.Close() })
+		if err := segmentlog.Lock(f); err != nil {
+			t.Fatal(err)
+		}
 	}
 }
 
@@ -173,7 +215,9 @@ func (st damagedState) inspections() map[string][]inspection {
 			says: []string{"approval " + waitingID + "\n", "approval " + staleID + "\n"}}},
 		"pause list": {{args: []string{"pause", "list", st.pause}, says: []string{` provider orders `, `"orders misbehave"`}}},
 		"runs list":  {{args: []string{"runs", "list", st.runs}, says: []string{st.stoppedRun + " open root "}}},
-		"observe export": {{args: []string{"observe", "export", filepath.Join(st.observe, observelog.FileName)},
+		"observe export": {{args: []string{"observe", "export", st.observe},
+			says: observed, free: []string{`"reason":"partial_tail"`}, held: []string{`"writer_held":true`},
+			freeExit: exitFail}, {args: []string{"observe", "export", filepath.Join(st.singleObserve, observelog.FileName)},
 			says: observed, free: []string{`"reason":"partial_tail"`}, held: []string{`"writer_held":true`},
 			freeExit: exitFail}},
 		"coverage": {{args: st.coverageArgs, says: []string{"orders.read-file observed", "unclosed write by agent-runtime: "},
@@ -183,6 +227,8 @@ func (st damagedState) inspections() map[string][]inspection {
 		"procedure test": {{args: []string{"procedure", "test", filepath.Join(st.procedure, "cases-0.2.json")},
 			says: []string{"3 cases, 3 passed, 0 failed"}}},
 		"findings export": {{args: []string{"findings", "export", "--findings", st.findings},
+			says: []string{`"type":"finding_record"`}, free: []string{`"reason":"partial_tail"`}, held: []string{`"writer_held":true`},
+			freeExit: exitFail}, {args: []string{"findings", "export", "--findings", st.singleFindings},
 			says: []string{`"type":"finding_record"`}, free: []string{`"reason":"partial_tail"`}, held: []string{`"writer_held":true`},
 			freeExit: exitFail}},
 		"stops list": {{args: []string{"stops", "list", "--route", st.route, "--public-key", st.routePub, st.stops},

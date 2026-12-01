@@ -799,7 +799,8 @@ them.
 - `internal/observe/` (the version table, the table of source kinds and their
   neutral checks, the observation and connection ids and the line codec)
 - `internal/ingest/` (the one descriptor reader and the importer of each kind)
-- `internal/observelog/` (the log under one writer's lock and its export)
+- `internal/observelog/` (the log of segments under one writer's locks, and its
+  export)
 - `internal/ingest/otelgenai/` (OTLP/JSON trace lines under the GenAI
   conventions 1.41.0)
 - `internal/ingest/egresslog/` (an egress proxy's JSON access log under the
@@ -814,6 +815,7 @@ them.
 - [ADR-0040](adr/0040-observations-a-record-a-log-and-one-importer.md)
 - [ADR-0058](adr/0058-a-copy-an-import-never-read-is-doubt-for-the-runs-it-claimed.md)
 - [ADR-0069](adr/0069-an-egress-proxys-access-log-is-an-independent-sensor-on-a-kind-neutral-descriptor.md)
+- [ADR-0092](adr/0092-the-observation-and-finding-logs-are-segment-logs-of-one-project.md)
 
 The record is `guardana.control.observe.v1alpha1`, version `0.1`, `0.2` for an
 import report naming the runs its refused copies claimed, or `0.3` for a
@@ -824,6 +826,11 @@ operator's word that the agent cannot write the log; no connection names a run,
 and `supervise` refuses such a source; `buf breaking` ignores that package and
 `scripts/proto-breaking-probe.sh` shows v1 still compared.
 
+`observe import --log <dir>` writes a log of segments bound to the descriptor's
+tenant and project (another is refused, exit `2`), which `guardana-gateway prune
+--through <n> <dir>` prunes while no import holds it
+([ADR-0092](adr/0092-the-observation-and-finding-logs-are-segment-logs-of-one-project.md)).
+
 No content is kept and a capture setting is refused; the plane never reads an
 observation; `guardana-control coverage` joins one to a plane event by trace and
 span id against a whole evidence export ([row below](#coverage-map)).
@@ -832,7 +839,7 @@ span id against a whole evidence export ([row below](#coverage-map)).
 
 `internal/coverage/` (the inventory, the evidence export reader, one state per
 declared path, the join), `coverage` in `cmd/guardana-control/`,
-`observelog.ReadFile`, [reference/coverage.md](reference/coverage.md),
+`observelog.ReadDir`, [reference/coverage.md](reference/coverage.md),
 [ADR-0041](adr/0041-coverage-per-declared-path.md),
 [ADR-0044](adr/0044-coverage-judges-each-plane-and-joins-only-a-whole-export.md).
 It reads files and contacts no plane: a configuration is not proof a plane runs
@@ -900,13 +907,14 @@ closes, until `runs prune` archives the expired trees.
   one table of the rules, six under `0.1` and eleven under `0.2`, which adds
   `RESOURCE_OUTSIDE_RUN`, `DENIED_ACTION_RETRIED_ARGUMENTS`, `_RESOURCE` and
   `_AROUND`, and `EXCEPTION_TAKEN`; the verdict, the finding id)
-- `internal/findinglog/` (the log, and its export with a cursor)
+- `internal/findinglog/` (the log of segments, and its export with a cursor)
 - `internal/notify/`, `supervise`, `notify`, `findings export`, `procedure lint`
   and `procedure test` in `cmd/guardana-control/`
 - `testdata/procedure/`, the contract `guardana.control.finding.v1alpha1`
 - `examples/refund-supervision/`
 - `internal/runview/` (one run as a static page, `supervise --view`)
 - [reference/supervision.md](reference/supervision.md)
+- [reference/findings.md](reference/findings.md)
 - [reference/run-view.md](reference/run-view.md)
 - [guides/test-a-procedure.md](guides/test-a-procedure.md)
 - [guides/supervise-and-stop-a-run.md](guides/supervise-and-stop-a-run.md)
@@ -915,6 +923,7 @@ closes, until `runs prune` archives the expired trees.
 - [ADR-0048](adr/0048-one-run-drawn-as-a-page-and-findings-exported-with-a-cursor.md)
 - [ADR-0058](adr/0058-a-copy-an-import-never-read-is-doubt-for-the-runs-it-claimed.md)
 - [ADR-0088](adr/0088-a-verdict-that-compares-two-events-times-is-at-most-suspected.md)
+- [ADR-0092](adr/0092-the-observation-and-finding-logs-are-segment-logs-of-one-project.md)
 
 It reads exports and logs when an operator runs it; nothing in a plane reads a
 finding, and `react` turns a confirmed one into a stop of the run it names, a
@@ -925,6 +934,12 @@ two events' times no event ties to one plane
 names each source not read, never heard or silent. `notify` gives its program
 only `PATH`, `HOME`, `LANG`, `LC_ALL`, `TMPDIR`, `USER` and each variable
 `--env` names.
+
+`supervise --findings <dir>` writes a log of segments bound to the supervised
+run's tenant and project (another is refused, exit `2`), which `guardana-gateway
+prune --through <n> <dir>` prunes while `supervise` does not hold it; a rerun
+writes a finding of a pruned segment again as new
+([ADR-0092](adr/0092-the-observation-and-finding-logs-are-segment-logs-of-one-project.md)).
 
 ### run-stop
 

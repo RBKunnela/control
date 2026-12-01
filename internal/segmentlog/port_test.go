@@ -35,23 +35,6 @@ func TestInspectTakesOnlyAKnownKind(t *testing.T) {
 	}
 }
 
-// TestALogIDIsRefusedUntilItsManifestIsWritten: no writer and no reader of
-// this build takes a log id, which manifest 0.1 cannot hold.
-func TestALogIDIsRefusedUntilItsManifestIsWritten(t *testing.T) {
-	cfg := config(logDir(t), 8, 64)
-	cfg.LogID = "l1"
-	if l, err := openKind(cfg); l != nil || !errors.Is(err, ErrConfig) {
-		t.Errorf("a writer with a log id: %v, %v; want ErrConfig", l, err)
-	}
-	cfg.LogID = ""
-	openLog(t, cfg)
-	rc := readConfig(cfg.Dir)
-	rc.LogID = "l1"
-	if r, err := Inspect(rc); r != nil || !errors.Is(err, ErrConfig) {
-		t.Errorf("a reader with a log id: %v, %v; want ErrConfig", r, err)
-	}
-}
-
 // TestTheSegmentBoundIsTheConfigs: a bound of two segments refuses the third
 // seal, the kind's own bound and none below it open, and a negative bound or
 // one past the kind's is refused.
