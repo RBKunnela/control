@@ -35,7 +35,7 @@ listed, as the compiled descriptor declares it, under
 the three packages outside the v1 promise, `guardana.control.observe.v1alpha1`
 and `guardana.control.finding.v1alpha1` are described on
 [reference/observations.md](reference/observations.md) and
-[reference/supervision.md](reference/supervision.md), and
+[reference/findings.md](reference/findings.md), and
 `guardana.control.enforce.v1alpha1` under
 [The enforcement API](#the-enforcement-api) below.
 

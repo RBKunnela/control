@@ -61,7 +61,7 @@ A record is schema `0.2` exactly when it carries a member `0.1` lacks
 | `SuperviseReport.children` | the procedure's `children`, as `CHILDREN_MODE_INHERIT` or `_SEPARATE` |
 | `SuperviseReport.run_tree` | each run's id and parent, the supervised run first, each other after its parent |
 | `SuperviseReport.sources_in_doubt` | each `--source` unread (no id), unheard or silent |
-| `LogHeader` | when present, the first line of the old single-file `findings.jsonl` log, carrying a `log_id` of `log-` followed by 32 random hex digits |
+| `LogHeader` | when present, the first line of a single-file `findings.jsonl` log, carrying a `log_id` of `log-` followed by 32 random hex digits |
 
 The reader refuses an unknown schema, a member its schema lacks or one at
 its default.

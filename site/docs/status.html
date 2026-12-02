@@ -160,8 +160,9 @@ compare a candidate policy with the current one over test cases and a plane's
 recorded requests, every result simulated, and run scripted attempts against
 the demo's victims, counted at the victims.</li>
 <li>The limits: the gateway sees only the calls routed through it, the caller's
-identity comes from its configuration rather than a login, and the evidence
-trail is not tamper-evident. It is not a security boundary.</li>
+principal comes from configuration or an MCP HTTP listener's token file rather
+than a login, and the evidence trail is not tamper-evident. It is not a
+security boundary.</li>
 <li>What to download: the
 <a href="https://github.com/guardana/control/releases">latest release</a>'s demo
 archive runs the demo with no Go and no model key, its platform archive holds
@@ -1653,7 +1654,7 @@ this:</p>
 </tr>
 <tr>
 <td>Stopping an agent</td>
-<td>A pause of every call, of one upstream, of one tool, of one opened run or every run under a root, of one agent or of one principal, for calls not yet running; a stop of one opened run's later calls, a root's or a child's, from a confirmed finding a signed route allows, when the operator runs <code>react</code>, and of the plane's configured agent or principal, which stops every call of the plane for the rule's lifetime; a stop not of a whole tree</td>
+<td>A pause of every call, of one upstream, of one tool, of one opened run or every run under a root, of one agent or of one principal, for calls not yet running; a stop of one opened run's later calls, a root's or a child's, from a confirmed finding a signed route allows, when the operator runs <code>react</code>, or of the run's agent or principal for the rule's lifetime, which refuses every call of the plane, except that a principal stop under <code>token_file</code> refuses only the calls whose bearer token names that principal; a stop not of a whole tree</td>
 </tr>
 <tr>
 <td>A run drawn as a graph</td>

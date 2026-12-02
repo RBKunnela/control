@@ -17,11 +17,11 @@ decisions.
 
 | Listener | Serves | Identity per call comes from | Notes |
 | --- | --- | --- | --- |
-| `stateless_http` | `2026-07-28`, and older | the listener's configuration | No session; a `2026-07-28` request carries its protocol version and client claim in `_meta` |
-| `stateful_http` | `2025-11-25` and older | the listener's configuration | A `2026-07-28` request gets `-32022` and the versions served, so a client renegotiates. Sessions end idle after `listener.session_idle`; past `listener.max_sessions` live, an open gets `503` |
+| `stateless_http` | `2026-07-28`, and older | configuration, or bearer token's principal | No session; a `2026-07-28` request carries its protocol version and client claim in `_meta` |
+| `stateful_http` | `2025-11-25` and older | configuration, or bearer token's principal | A `2026-07-28` request gets `-32022` and the versions served, so a client renegotiates. Sessions end idle after `listener.session_idle`; past `listener.max_sessions` live, an open gets `503` |
 | `stdio` | one agent over a pipe | the listener's configuration | Nothing authenticates a pipe |
 
-Each call's principal is the configured one, or under `token_file` its token's
+Under `token_file`, the bearer token names the principal
 ([authenticate callers](../guides/authenticate-mcp-callers.md)).
 `_meta.clientInfo` is a run-context tag no
 digest covers. A request with a body gets 30 seconds for it, and 30 seconds

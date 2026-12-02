@@ -111,14 +111,13 @@ stop lasts the rule's lifetime from when `react` wrote it, whatever the run's
 expiry. A finding is covered only by an active stop of the same scope and
 subject that lasts as long, whichever run either was about.
 
-A plane matches such a stop against its listener's configured agent and
-principal, within the listener's tenant, never against the envelope or a run
-record; a principal stop matches the id alone, never the type. Every opened run
-carries the listener's identity, so **on one plane a stop of its agent or
-principal stops the plane**: every run, a run opened after the stop, and a call
-with no run, each `AGENT_OR_PRINCIPAL_STOPPED` (48, `DENY`). The tool listing is
-not stopped. A call already handed out, or being handed out, finishes under a
-stop of any
+A plane matches such a stop within the listener's tenant against the configured
+agent and principal (under `token_file`, the token's principal), never the
+envelope or run record. A principal stop matches the id alone, never the type.
+**On one plane an agent stop, or a principal stop without an authenticator,
+stops the plane**. Matching calls, in any run, a later run or none, get
+`AGENT_OR_PRINCIPAL_STOPPED` (48, `DENY`). The tool listing is not stopped. A
+call already handed out, or being handed out, finishes under a stop of any
 scope.
 A call under a stop of its run and of its agent lists both codes,
 `RUN_STOPPED` first. An active stop of either scope whose subject the call

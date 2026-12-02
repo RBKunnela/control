@@ -169,10 +169,12 @@ verify one.
 - Outside `signed`, `react` writes `4.0` stop and covered lines naming the
   finding's project, the rule's scope and the run's subject. A `4.0` list
   accepts an `agent` or `principal` stop line only for `REPEATED_DENIAL` `2`.
-  Until per-caller principals land, an agent or principal stop matches the
-  plane's configured listener agent or principal in its project, blocking
-  every call until `expires_at` or a valid lift of that scope and subject
-  through its line (a run lift ends no agent stop). `stops lift --agent <id>`
+  An agent stop, or a principal stop without an authenticator, matches the
+  listener's configured agent or principal in its project and blocks every
+  call of the plane; under `token_file`, a principal stop blocks only the
+  calls whose token names that principal. Either holds until `expires_at` or
+  a valid lift of that scope and subject through its line (a run lift ends no
+  agent stop). `stops lift --agent <id>`
   and `--principal <id>` now work with `--public-key` as well as with
   `--roster`, outputting `lift line <n> <scope> <subject> through line <m>`.
 - Outside `signed`, `doctor` fails its `reaction` check over a `v1alpha1`

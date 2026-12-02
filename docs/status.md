@@ -37,8 +37,9 @@ In short:
   recorded requests, every result simulated, and run scripted attempts against
   the demo's victims, counted at the victims.
 - The limits: the gateway sees only the calls routed through it, the caller's
-  identity comes from its configuration rather than a login, and the evidence
-  trail is not tamper-evident. It is not a security boundary.
+  principal comes from configuration or an MCP HTTP listener's token file rather
+  than a login, and the evidence trail is not tamper-evident. It is not a
+  security boundary.
 - What to download: the
   [latest release](https://github.com/guardana/control/releases)'s demo
   archive runs the demo with no Go and no model key, its platform archive holds
@@ -1292,7 +1293,7 @@ this:
 | Attempts to gain access | Each refusal the pipeline decides is counted in `/metrics`, and recorded with its reason codes unless the call's identifiers name no trail, its request id already has an open trail, or the sink refuses one of its events; a request the listener refuses for its origin or its run token is not recorded, and only run token refusals are counted; within one run, `supervise` reports repeated denials of a tool and, under a `0.2` procedure, a denied action retried with other arguments, through another tool or upstream on the same resource, or around the plane as a source reports it, and the calls of one resource binding that reach more than one resource |
 | Quality: finished, not degraded, nothing skipped | A result's status and hash; within one run, `supervise` reports a skipped step, an order broken and a run that carried on after a failure |
 | Running beside the agents, reporting deviations | The plane writes evidence to a spool for export; `supervise` reads an export when an operator runs it, `notify` hands its alerts to a program, and `findings export` writes the findings out for a program that resumes from a cursor; nothing runs on its own |
-| Stopping an agent | A pause of every call, of one upstream, of one tool, of one opened run or every run under a root, of one agent or of one principal, for calls not yet running; a stop of one opened run's later calls, a root's or a child's, from a confirmed finding a signed route allows, when the operator runs `react`, and of the plane's configured agent or principal, which stops every call of the plane for the rule's lifetime; a stop not of a whole tree |
+| Stopping an agent | A pause of every call, of one upstream, of one tool, of one opened run or every run under a root, of one agent or of one principal, for calls not yet running; a stop of one opened run's later calls, a root's or a child's, from a confirmed finding a signed route allows, when the operator runs `react`, or of the run's agent or principal for the rule's lifetime, which refuses every call of the plane, except that a principal stop under `token_file` refuses only the calls whose bearer token names that principal; a stop not of a whole tree |
 | A run drawn as a graph | A static page per run from `supervise --view`: the expected steps beside the calls observed, each marked by shape and line as well as colour; a table, not a graph, and not live |
 
 ## Open source, and what may be commercial

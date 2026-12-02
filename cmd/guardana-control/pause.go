@@ -203,7 +203,7 @@ func pauseAddFlags(command string, out io.Writer) (*flag.FlagSet, *scopeFlags) {
 	flags.StringVar(&s.name, "name", "", "the tool, by the name the plane routes by; a prompt or a resource is paused by its provider only")
 	flags.StringVar(&s.run, "run", "", "the opened run whose calls to pause, or the root whose every run to pause")
 	flags.StringVar(&s.agent, "agent", "", "the agent, as the listener's configuration names it, whose calls to pause")
-	flags.StringVar(&s.principal, "principal", "", "the principal, as the listener's configuration names it, whose calls to pause")
+	flags.StringVar(&s.principal, "principal", "", "the principal, as the listener's configuration (without an authenticator) or the token file names it, whose calls to pause")
 	flags.StringVar(&s.reason, "reason", "", "why, for whoever lifts the pause; it decides nothing")
 	s.sign = pauseSignFlagsOf(flags)
 	return flags, &s

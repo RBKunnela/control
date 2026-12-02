@@ -105,7 +105,8 @@ go install github.com/guardana/control/cmd/guardana-control@latest
 
 It is an AI agent supervision framework in alpha, not a security boundary: do
 not deploy it as one. It decides only the calls that go through it. The
-caller's identity is configured, not logged in. The evidence trail is checked
+caller's principal comes from configuration or an MCP HTTP listener's token
+file, not a login. The evidence trail is checked
 for order, not yet for tampering (`planned`, [B29](docs/backlog.md)).
 Supervision runs when you start it, and a stop refuses later calls without
 undoing what already ran. No model grants authority, and prompt and tool

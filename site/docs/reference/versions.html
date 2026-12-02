@@ -171,7 +171,7 @@ version. <a href="/docs/status">status.md</a> is the inventory.</p>
 <td><a href="/docs/contracts#the-evidence-export">contracts.md</a></td>
 </tr>
 <tr>
-<td>Trail segment manifest (<code>guardana.control.segments</code>)</td>
+<td>Segment manifest (<code>guardana.control.segments</code>)</td>
 <td><code>0.1</code>, <code>0.2</code></td>
 <td><code>0.1</code>, <code>0.2</code></td>
 <td><code>experimental</code></td>
@@ -524,9 +524,9 @@ in doubt or sets <code>every_run_doubted</code> and carries neither. A descripto
 keeps its digest. A release whose table lacks a version refuses its lines:
 0.14's <code>observe import</code> and <code>coverage</code> refuse a log holding a <code>0.3</code> line as
 damaged. The observation export carries each record's line as the log
-holds it, so its reader meets <code>0.2</code> and <code>0.3</code> lines inside an export whose
-own version stays <code>0.1</code>; an earlier release's export counts such a line as
-an <code>unsupported_version</code> gap.</li>
+holds it, whatever the export's own version, so its reader meets <code>0.2</code> and
+<code>0.3</code> lines; an earlier release's export counts such a line as an
+<code>unsupported_version</code> gap.</li>
 </ul>
 <p><code>internal/docscheck/versions_test.go</code> holds the table to the constants and
 readers in the code. It fails when a version changes there, when a format is

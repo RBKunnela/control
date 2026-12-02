@@ -352,13 +352,16 @@ them, so this guide supervises from the plane's trail alone, and
 `DENIED_ACTION_RETRIED_AROUND` is not checked. Observations and the coverage
 map have their own pages: [observations.md](../reference/observations.md) and
 [coverage.md](../reference/coverage.md). The example's README describes its
-`0.1` run; `notify` and child runs are in
-[supervision.md](../reference/supervision.md).
+`0.1` run; `notify` is in [findings.md](../reference/findings.md#notify) and
+child runs are in [supervision.md](../reference/supervision.md).
 
 A `v1alpha4` route outside `signed` or a `v1alpha3` route under `signed` may
 stop the run's agent or principal in place of the run, for `REPEATED_DENIAL` `2`
-alone, for the rule's lifetime. Every opened run of a plane carries the
-listener's identity, so on one plane such a stop stops the plane: every run,
-later runs and calls with no run are refused `AGENT_OR_PRINCIPAL_STOPPED`, and
-`stops lift --agent` or `--principal` ends it; a lift of the run does not
-([signed reaction](../reference/reaction-signed.md#a-stop-of-an-agent-or-a-principal)).
+alone, for the rule's lifetime. An agent stop, or a principal stop without a
+listener authenticator, refuses every call of the plane. Under
+`listener.authenticator.kind: token_file`
+([authenticate the callers](authenticate-mcp-callers.md)), a principal stop
+refuses only the calls whose bearer token names that principal. Matching calls
+in opened runs, later runs or no run are refused `AGENT_OR_PRINCIPAL_STOPPED`;
+`stops lift --agent` or `--principal` ends the stop, and a lift of the run does
+not ([signed reaction](../reference/reaction-signed.md#a-stop-of-an-agent-or-a-principal)).

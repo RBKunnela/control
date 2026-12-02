@@ -168,7 +168,7 @@ egress path is never decided or enforced.
 ## Verify
 
 ```sh
-guardana-control observe export egress/log/observations.jsonl
+guardana-control observe export egress/log
 ```
 
 It writes the three connection observations and the import report, whose

@@ -260,7 +260,7 @@ destination could not be imported. An undeclared host or a refused line makes
 the command exit 1. No plane decides a connection, so an
 egress path is never decided or enforced.</p>
 <h2 id="verify">Verify</h2>
-<pre><code class="language-sh">guardana-control observe export egress/log/observations.jsonl
+<pre><code class="language-sh">guardana-control observe export egress/log
 </code></pre>
 <p>It writes the three connection observations and the import report, whose
 <code>refusedBy</code> holds <code>&quot;port&quot;:&quot;1&quot;</code>. A line refused for another reason is

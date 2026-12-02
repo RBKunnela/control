@@ -231,6 +231,15 @@ remain unexpired.</p>
 <p>To revoke a token, remove its line and restart the plane, or let the token
 expire. A token is a bearer secret. Whoever holds it acts as its principal until
 its line expires or you remove the line and restart the plane.</p>
+<h2 id="roll-back">Roll back</h2>
+<p>Remove <code>authenticator</code> from <code>listener</code> in the configuration and restart the
+plane. Every call then carries <code>listener.principal.id</code> again.</p>
+<p>The plane starts with token-file principal stops or pauses in place, matching
+no call. Without an authenticator, a principal stop or pause matches every call
+when it names <code>listener.principal.id</code>, otherwise none. Lift or remove them as
+in step 3 (<code>stops lift</code> with <code>--principal</code>, <code>pause remove</code>), and stop or pause
+<code>listener.principal.id</code> to reach the plane's calls.</p>
+<p>The token file is unread; keep or delete it like any credential.</p>
 <h2 id="what-this-does-not-cover">What this does not cover</h2>
 <ul>
 <li>The listener has no TLS setting. For connections beyond the host's loopback

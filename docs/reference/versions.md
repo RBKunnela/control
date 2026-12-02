@@ -26,7 +26,7 @@ version. [status.md](../status.md) is the inventory.
 | --- | --- | --- | --- | --- |
 | Wire messages (`guardana.control.v1`, `schema_version`) | `1.0` | `1.x` | `stable` | [contracts.md](../contracts.md#schema-versioning) |
 | Evidence export (`guardana.control.evidence-export`) | `1.1` | `1.x` | `experimental` | [contracts.md](../contracts.md#the-evidence-export) |
-| Trail segment manifest (`guardana.control.segments`) | `0.1`, `0.2` | `0.1`, `0.2` | `experimental` | [ADR-0092](../adr/0092-the-observation-and-finding-logs-are-segment-logs-of-one-project.md) |
+| Segment manifest (`guardana.control.segments`) | `0.1`, `0.2` | `0.1`, `0.2` | `experimental` | [ADR-0092](../adr/0092-the-observation-and-finding-logs-are-segment-logs-of-one-project.md) |
 | Policy document (`apiVersion`) | — | `agent-policy/v1alpha1` | alpha | [policy-format.md](policy-format.md#the-document) |
 | Freshness statement (`kind`) | `agent-policy-freshness/v1alpha1` | `agent-policy-freshness/v1alpha1` | `experimental` | [ADR-0038](../adr/0038-a-signed-freshness-statement-and-a-serial-floor.md) |
 | Trust roster (`kind`) | `trust-roster/v1alpha1` | `trust-roster/v1alpha1` | `experimental` | [ADR-0071](../adr/0071-operators-are-named-by-a-signed-roster.md) |
@@ -166,9 +166,9 @@ No version above changed. 0.19 refuses some content 0.18 took
   keeps its digest. A release whose table lacks a version refuses its lines:
   0.14's `observe import` and `coverage` refuse a log holding a `0.3` line as
   damaged. The observation export carries each record's line as the log
-  holds it, so its reader meets `0.2` and `0.3` lines inside an export whose
-  own version stays `0.1`; an earlier release's export counts such a line as
-  an `unsupported_version` gap.
+  holds it, whatever the export's own version, so its reader meets `0.2` and
+  `0.3` lines; an earlier release's export counts such a line as an
+  `unsupported_version` gap.
 
 `internal/docscheck/versions_test.go` holds the table to the constants and
 readers in the code. It fails when a version changes there, when a format is

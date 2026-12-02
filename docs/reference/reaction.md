@@ -9,8 +9,8 @@ covers: [internal/reaction/**, internal/policystate/route.go, cmd/guardana-contr
 
 `guardana-control react` turns a confirmed finding of `supervise` into a stop
 of the run it is about, under a route the operator signed. A plane with that
-route refuses the run's later calls `RUN_STOPPED`, and no other run's; under
-`signed` a stop of its agent or principal stops every call
+route refuses the run's later calls `RUN_STOPPED`, and no other run's; a route
+may instead stop the run's agent or principal
 ([signed reaction](reaction-signed.md#a-stop-of-an-agent-or-a-principal)). It is
 `experimental`: [status.md](../status.md) is the inventory,
 [ADR-0046](../adr/0046-a-finding-stops-one-run-through-a-signed-route.md) and
@@ -46,9 +46,10 @@ Sources: `cmd/guardana-control/react.go`, `cmd/guardana-control/stops.go`, `inte
 
 ## The route
 
-The route says which findings may stop a run: its tenant, and rules, each a
-procedure by id, version and digest and a supervise rule, with an optional
-lifetime for the stops it allows. Without one a stop lasts as long as its run.
+The route says which findings may stop a run: its tenant and project, and
+rules, each a procedure by id, version and digest, a supervise rule, a scope
+and a lifetime, required for an `agent` or `principal` scope. Without one, a
+stop ends with its run.
 `route sign` signs it, mode `0644`, replacing only the route it judged by a
 swap, locked against this program's writers only. It refuses any rule but the three whose finding
 may stop a run, each at its version: `REPEATED_DENIAL` at `2`, and
@@ -104,7 +105,8 @@ long:
   indeterminate or model's finding stop a run;
 - the run, a child included, was opened for the finding's tenant and project
   and is open and unexpired under the lock;
-- the finding's tenant, procedure and rule match a rule of the route.
+- the finding matches the route's tenant and project, and a rule's procedure
+  and rule.
 
 `react` skips listed findings, so a lift holds: what a run did while stopped is
 covered, and only an unlisted finding, of any age, stops it again. A stop

@@ -70,7 +70,7 @@ func versionSpecs() map[string]versionSpec {
 			},
 			refuses: evidenceExportRefuses,
 		},
-		"Trail segment manifest": {
+		"Segment manifest": {
 			name: func() string { return segmentlog.ManifestFormat },
 			cites: []versionCite{
 				{"internal/segmentlog/manifest.go#ManifestVersion", writes | reads},

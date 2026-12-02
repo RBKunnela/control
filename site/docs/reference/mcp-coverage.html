@@ -153,13 +153,13 @@ decisions.</p>
 <tr>
 <td><code>stateless_http</code></td>
 <td><code>2026-07-28</code>, and older</td>
-<td>the listener's configuration</td>
+<td>configuration, or bearer token's principal</td>
 <td>No session; a <code>2026-07-28</code> request carries its protocol version and client claim in <code>_meta</code></td>
 </tr>
 <tr>
 <td><code>stateful_http</code></td>
 <td><code>2025-11-25</code> and older</td>
-<td>the listener's configuration</td>
+<td>configuration, or bearer token's principal</td>
 <td>A <code>2026-07-28</code> request gets <code>-32022</code> and the versions served, so a client renegotiates. Sessions end idle after <code>listener.session_idle</code>; past <code>listener.max_sessions</code> live, an open gets <code>503</code></td>
 </tr>
 <tr>
@@ -171,7 +171,7 @@ decisions.</p>
 </tbody>
 </table>
 </div>
-<p>Each call's principal is the configured one, or under <code>token_file</code> its token's
+<p>Under <code>token_file</code>, the bearer token names the principal
 (<a href="/docs/guides/authenticate-mcp-callers">authenticate callers</a>).
 <code>_meta.clientInfo</code> is a run-context tag no
 digest covers. A request with a body gets 30 seconds for it, and 30 seconds

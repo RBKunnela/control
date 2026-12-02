@@ -150,7 +150,7 @@ What it does not do:
   operator's to arrange.
 - It knows the end user only under `token_file`, where a call's bearer token
   names its principal; otherwise every call on a listener is the one configured
-  principal ([MCP coverage](../reference/mcp-coverage.md)), and a pause names no tenant.
+  principal ([MCP coverage](../reference/mcp-coverage.md)).
 - The flow state is a lower bound: a run starts clean, and the user's prompt,
   tool descriptions, listed resources and prompts, and tools outside the
   plane are not tracked
