@@ -2,7 +2,7 @@
 title: Upgrade a plane from 0.19
 summary: Upgrade a plane's configuration, pause file, reaction route, stop list and observation and findings logs from 0.19 to 0.20.
 type: how-to
-covers: [cmd/guardana-gateway/doctor.go, cmd/guardana-gateway/doctor_upstreams.go, cmd/guardana-gateway/logcopy.go, cmd/guardana-gateway/listenerauth.go, cmd/guardana-gateway/reaction.go, cmd/guardana-control/pause.go, cmd/guardana-control/route.go, cmd/guardana-control/stops.go, cmd/guardana-control/observe.go, cmd/guardana-control/supervise.go, internal/gatewayconfig/ids.go, internal/pause/document.go, internal/reaction/route4.go, internal/observelog/readlog.go, internal/findinglog/errors.go, internal/notify/run.go, internal/approvals/record.go, internal/gateway/authority.go]
+covers: [cmd/guardana-gateway/doctor.go, cmd/guardana-gateway/doctor_upstreams.go, cmd/guardana-gateway/logcopy.go, cmd/guardana-gateway/listenerauth.go, cmd/guardana-gateway/reaction.go, cmd/guardana-control/pause.go, cmd/guardana-control/route.go, cmd/guardana-control/stops.go, cmd/guardana-control/observe.go, cmd/guardana-control/supervise.go, internal/gatewayconfig/ids.go, internal/pause/document.go, internal/reaction/route4.go, internal/observelog/readlog.go, internal/findinglog/errors.go, internal/notify/run.go, internal/approvals/record.go, internal/gateway/authority.go, internal/gateway/reconcile.go, internal/segmentlog/dir.go]
 ---
 
 # Upgrade a plane from 0.19
@@ -117,8 +117,9 @@ call to a duplicate name is blocked `ACTION_UNCLASSIFIED`.
 ### 5. Start an observation log
 
 Per project, give `observe import --log` an empty `0700` directory the
-running account owns (made if absent); one reachable by group or others, the
-old single-file directory and a log of another tenant or project are refused
+running account owns (made if absent), in a parent that account or root
+owns, sticky if group or others can write it. Any other directory, the old
+single-file directory and another tenant's or project's log are refused
 (exit 2).
 
 ```sh
@@ -153,15 +154,14 @@ With the new log, 0.19 `notify` state binds if it never recorded a log.
 Otherwise `notify` exits 2 before delivery with
 `notify: the findings log is not the one this state delivers from`.
 
-### 7. Let unmatched holds expire
+### 7. Have agents reissue held calls
 
-Under `directory` and `memory`, answers must name the hold's tenant,
-project and authority `directory`. 0.19 holds (`2.1`) stay answerable
-unless `listener.principal.tenant_id` was set and differed from
-`tenant_id`. Such a hold names the old listener tenant and is `other_hold`.
-Retrying its call returns `INDETERMINATE` `EVIDENCE_UNAVAILABLE`. A restart
-closes it with `APPROVAL_STATE_UNKNOWN`. Let it expire within
-`approvals.ttl`, then have the agent issue the call again.
+Stopping the plane ends every 0.19 hold. At startup, `run` closes journaled
+holds with `APPROVAL_NOT_RESUMED` (approved), `APPROVAL_REJECTED` (rejected),
+`APPROVAL_EXPIRED` (unanswered or expired) or `APPROVAL_STATE_UNKNOWN`
+(otherwise). Under `directory` and `signed`, spent approvals block identical
+calls (`APPROVAL_ALREADY_USED`) until expiry. Under `directory` and `memory`,
+answers must name the hold's tenant, project and authority `directory`.
 
 ### 8. Update scripts that read output
 

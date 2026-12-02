@@ -185,7 +185,7 @@
     <div><i class="ln c"></i><b>Watched afterwards</b><p>Runtime traces and an outbound proxy's log.</p><small>A report, not proof of every action.</small></div>
     <div><i class="ln d"></i><b>Unknown</b><p>Anything nobody connected or logged.</p><small>Shown as unknown, never as safe.</small></div>
   </div>
-  <div class="also"><span>Without login, MCP uses HTTP token files (outside signed approvals) or configured identity; enforcement API calls carry none.</span><span data-backlog="B29" title="Make the evidence trail tamper-evident">The evidence trail is checked for order, not yet for tampering (<code>planned</code>, <a class="id" href="/docs/backlog">B29</a>).</span><span>A stop refuses later calls. It does not undo what already ran.</span></div>
+  <div class="also"><span>Opt-in <code>token_file</code> identifies MCP HTTP callers by bearer token outside signed approvals. Otherwise, identity is configured. Enforcement API calls carry no principal.</span><span data-backlog="B29" title="Make the evidence trail tamper-evident">The evidence trail is checked for order, not yet for tampering (<code>planned</code>, <a class="id" href="/docs/backlog">B29</a>).</span><span>A stop refuses later calls. It does not undo what already ran.</span></div>
 </div></section>
 
 <section class="sec" id="risks"><div class="w">

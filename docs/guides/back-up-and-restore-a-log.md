@@ -81,10 +81,11 @@ guardana-gateway log: back a log of segments up or restore it: guardana-gateway 
 
    Restore requires `renameat2` with `RENAME_NOREPLACE` on Linux or
    `renameatx_np` with `RENAME_EXCL` on macOS. Without file system or
-   platform support, it refuses. In the error below, `<cause>` is the
-   system error on Linux (`EINVAL`, `ENOSYS` or `EOPNOTSUPP`) or macOS
-   (`EINVAL` or `ENOTSUP`), or the platform (`runtime.GOOS`) on other
-   platforms.
+   platform support, it refuses. In the error below, `<cause>` is "invalid
+   argument" (`EINVAL`) on Linux or macOS, "function not implemented" (Linux
+   `ENOSYS`), "operation not supported" (Linux `EOPNOTSUPP` or macOS
+   `ENOTSUP`) or the platform name (`runtime.GOOS`, such as `freebsd`)
+   elsewhere.
 
    ```text
    files: this platform cannot rename a name only to one that is absent: <cause>

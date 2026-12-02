@@ -379,11 +379,11 @@ them), is unreadable: a retry is blocked <code>INDETERMINATE</code>
 <code>EVIDENCE_UNAVAILABLE</code> and the hold stays; at restart the hold closes
 <code>APPROVAL_STATE_UNKNOWN</code>. Each is counted in
 <code>guardana_control_pipeline_answers_refused_total</code> under cause <code>other_hold</code>.
-Holds 0.19 made are <code>2.1</code> records naming the authority, tenant and project.
-They stay answerable unless <code>listener.principal.tenant_id</code> was set and
-differed from <code>tenant_id</code>. Such a hold names the old listener tenant and
-is <code>other_hold</code>. Let it expire within <code>approvals.ttl</code>, then have the agent
-issue the call again, which makes a new hold to answer.</p>
+0.19 <code>directory</code> records name the authority, the plane's <code>tenant_id</code> and
+<code>project_id</code>. Stopping the plane ends every 0.19 hold. With a hold journal
+(<code>directory</code>, <code>signed</code>), <code>run</code> closes them at startup and spent approvals
+block identical calls (<code>APPROVAL_ALREADY_USED</code>) until expiry. Have the
+agent reissue the calls. Answer the new holds.</p>
 </li>
 <li>
 <p><strong>Breaking:</strong> The unsigned pause file is version <code>5</code> and names <code>tenant</code> and

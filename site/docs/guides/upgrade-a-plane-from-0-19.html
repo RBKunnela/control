@@ -216,8 +216,9 @@ duplicate, prints <code>unknown</code> for <code>upstreams</code> and exits 1. O
 call to a duplicate name is blocked <code>ACTION_UNCLASSIFIED</code>.</p>
 <h3 id="5-start-an-observation-log">5. Start an observation log</h3>
 <p>Per project, give <code>observe import --log</code> an empty <code>0700</code> directory the
-running account owns (made if absent); one reachable by group or others, the
-old single-file directory and a log of another tenant or project are refused
+running account owns (made if absent), in a parent that account or root
+owns, sticky if group or others can write it. Any other directory, the old
+single-file directory and another tenant's or project's log are refused
 (exit 2).</p>
 <pre><code class="language-sh">guardana-control observe import --source source.json \
   --log observations-020 input.jsonl
@@ -241,14 +242,13 @@ guardana-control notify --findings findings-020 --state notify-state-020 \
 <p>With the new log, 0.19 <code>notify</code> state binds if it never recorded a log.
 Otherwise <code>notify</code> exits 2 before delivery with
 <code>notify: the findings log is not the one this state delivers from</code>.</p>
-<h3 id="7-let-unmatched-holds-expire">7. Let unmatched holds expire</h3>
-<p>Under <code>directory</code> and <code>memory</code>, answers must name the hold's tenant,
-project and authority <code>directory</code>. 0.19 holds (<code>2.1</code>) stay answerable
-unless <code>listener.principal.tenant_id</code> was set and differed from
-<code>tenant_id</code>. Such a hold names the old listener tenant and is <code>other_hold</code>.
-Retrying its call returns <code>INDETERMINATE</code> <code>EVIDENCE_UNAVAILABLE</code>. A restart
-closes it with <code>APPROVAL_STATE_UNKNOWN</code>. Let it expire within
-<code>approvals.ttl</code>, then have the agent issue the call again.</p>
+<h3 id="7-have-agents-reissue-held-calls">7. Have agents reissue held calls</h3>
+<p>Stopping the plane ends every 0.19 hold. At startup, <code>run</code> closes journaled
+holds with <code>APPROVAL_NOT_RESUMED</code> (approved), <code>APPROVAL_REJECTED</code> (rejected),
+<code>APPROVAL_EXPIRED</code> (unanswered or expired) or <code>APPROVAL_STATE_UNKNOWN</code>
+(otherwise). Under <code>directory</code> and <code>signed</code>, spent approvals block identical
+calls (<code>APPROVAL_ALREADY_USED</code>) until expiry. Under <code>directory</code> and <code>memory</code>,
+answers must name the hold's tenant, project and authority <code>directory</code>.</p>
 <h3 id="8-update-scripts-that-read-output">8. Update scripts that read output</h3>
 <ul>
 <li>Unsigned <code>pause list</code> and the console print a tenancy line first;

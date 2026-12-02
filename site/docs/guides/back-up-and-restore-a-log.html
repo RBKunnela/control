@@ -197,10 +197,11 @@ checks the copy, then renames it in one step that never replaces what
 stands at <code>&lt;dir&gt;</code>, an empty directory included.</p>
 <p>Restore requires <code>renameat2</code> with <code>RENAME_NOREPLACE</code> on Linux or
 <code>renameatx_np</code> with <code>RENAME_EXCL</code> on macOS. Without file system or
-platform support, it refuses. In the error below, <code>&lt;cause&gt;</code> is the
-system error on Linux (<code>EINVAL</code>, <code>ENOSYS</code> or <code>EOPNOTSUPP</code>) or macOS
-(<code>EINVAL</code> or <code>ENOTSUP</code>), or the platform (<code>runtime.GOOS</code>) on other
-platforms.</p>
+platform support, it refuses. In the error below, <code>&lt;cause&gt;</code> is &quot;invalid
+argument&quot; (<code>EINVAL</code>) on Linux or macOS, &quot;function not implemented&quot; (Linux
+<code>ENOSYS</code>), &quot;operation not supported&quot; (Linux <code>EOPNOTSUPP</code> or macOS
+<code>ENOTSUP</code>) or the platform name (<code>runtime.GOOS</code>, such as <code>freebsd</code>)
+elsewhere.</p>
 <pre><code class="language-text">files: this platform cannot rename a name only to one that is absent: &lt;cause&gt;
 </code></pre>
 </li>

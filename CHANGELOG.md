@@ -231,11 +231,11 @@ verify one.
   `EVIDENCE_UNAVAILABLE` and the hold stays; at restart the hold closes
   `APPROVAL_STATE_UNKNOWN`. Each is counted in
   `guardana_control_pipeline_answers_refused_total` under cause `other_hold`.
-  Holds 0.19 made are `2.1` records naming the authority, tenant and project.
-  They stay answerable unless `listener.principal.tenant_id` was set and
-  differed from `tenant_id`. Such a hold names the old listener tenant and
-  is `other_hold`. Let it expire within `approvals.ttl`, then have the agent
-  issue the call again, which makes a new hold to answer.
+  0.19 `directory` records name the authority, the plane's `tenant_id` and
+  `project_id`. Stopping the plane ends every 0.19 hold. With a hold journal
+  (`directory`, `signed`), `run` closes them at startup and spent approvals
+  block identical calls (`APPROVAL_ALREADY_USED`) until expiry. Have the
+  agent reissue the calls. Answer the new holds.
 - **Breaking:** The unsigned pause file is version `5` and names `tenant` and
   `project`
   (`{"schema_version":"5","tenant":"<t>","project":"<p>","entries":[...]}`).
