@@ -250,18 +250,20 @@ seconds and abandons open executions. Either exits 1 when it cut a call, lost
 a closing record or could not close the spool; `doctor` exits 1 if its plane
 does not close or stdout refuses its report.
 
-`collect`, `trail` and `prune` read no configuration:
-[guides/watch-a-plane-without-a-collector.md](../guides/watch-a-plane-without-a-collector.md)
-is their page. `collect` appends what a plane exports, previews cleared, to
-segments bound to one tenant and project. It answers 401 without its
-credential, 400 to another project's event and 503 past `--max-bytes`, and
-prunes nothing; a directory holding what it does not write is refused,
-gaining a lock file, losing temporary files. `trail` prints one line per
-request and exits 1 when a chain fails
-or cannot be read, nothing holds a trail, a partial last line has no `collect`
-holding it, or past 100,000 lines. `trail export` of a directory exports one
-segment and, as `trail`, refuses a file inside it and an expired cursor.
+`collect`, `trail`, `prune`
+([guides/watch-a-plane-without-a-collector.md](../guides/watch-a-plane-without-a-collector.md))
+and `log` read no configuration. `collect` appends plane exports, previews
+cleared, to segments bound to one tenant and project. It answers 401 without
+its credential, 400 to another project's event and 503 past `--max-bytes`,
+pruning nothing. A directory with foreign entries is refused, gaining a lock
+file, losing temporary files. `trail` prints one line per request, exiting 1
+on failed or unreadable chains, no trail, partial last lines unheld by
+`collect`, or past 100,000 lines. `trail export` of a directory exports one
+segment and, as `trail`, refuses a file inside it and expired cursors.
 `prune` removes sealed segments, tombstones first, while no writer holds them.
+`log backup` and `log restore` copy any kind of stopped log into a new
+directory and back:
+[guides/back-up-and-restore-a-log.md](../guides/back-up-and-restore-a-log.md).
 `spool drain`:
 [evidence-and-the-spool.md](../concepts/evidence-and-the-spool.md).
 
@@ -273,7 +275,7 @@ segment and, as `trail`, refuses a file inside it and an expired cursor.
 
 <!-- generated: go test ./cmd/guardana-gateway -run TestCLIPage -->
 ```
-usage: guardana-gateway [run --config <file> [--run-token-file <file>] | doctor --config <file> | collect --listen unix:///<path> --dir <dir> --tenant <id> --project <id> --credential-file <file> [--segment-bytes <n>] [--max-bytes <n>] | trail [segments] [export [--after <cursor>] [--limit <n>] [--max-bytes <n>] [--request <id>]... [--run <id>]... [--tenant <id>]... [--project <id>]... [--kind <kind>]...] <file or dir> | prune --through <segment> <dir> | spool drain <dir> <out> | scenario run --config <file> --trail <file> [--control <file>] [--timeout <d>] <path>... | dev --config <file> --policy <file> [--decision-point=silent] [--state <dir>] [--scenario <file>]... | attempts run --manifest <file> --report <file> [--state <dir>]]
+usage: guardana-gateway [run --config <file> [--run-token-file <file>] | doctor --config <file> | collect --listen unix:///<path> --dir <dir> --tenant <id> --project <id> --credential-file <file> [--segment-bytes <n>] [--max-bytes <n>] | trail [segments] [export [--after <cursor>] [--limit <n>] [--max-bytes <n>] [--request <id>]... [--run <id>]... [--tenant <id>]... [--project <id>]... [--kind <kind>]...] <file or dir> | prune --through <segment> <dir> | log {backup <dir> <dest>|restore <src> <dir>} | spool drain <dir> <out> | scenario run --config <file> --trail <file> [--control <file>] [--timeout <d>] <path>... | dev --config <file> --policy <file> [--decision-point=silent] [--state <dir>] [--scenario <file>]... | attempts run --manifest <file> --report <file> [--state <dir>]]
 
 run
   -config string
@@ -322,6 +324,8 @@ trail
 prune
   -through segment
     	prune every sealed segment up to and including this segment number
+
+log
 
 spool
 

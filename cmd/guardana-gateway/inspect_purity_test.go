@@ -38,10 +38,11 @@ type inspection struct {
 
 // damagedTree is a plane's tree as a crash leaves it: a spool segment that
 // ends in five bytes no record holds, a lost hold in the file provider's
-// directories that a start would close, an expired pause entry, an open run,
-// a trail file that ends in a partial line, and a directory of trail
-// segments, one sealed, whose live segment ends in one. Every writer of it
-// would change something at its next open.
+// directories that a start would close and a ledger mark beside it, an
+// expired pause entry, an open run, a trail file that ends in a partial line,
+// a directory of trail segments, one sealed, whose live segment ends in one,
+// and an observation and a findings log of segments that end in one too.
+// Every writer of it would change something at its next open.
 func damagedTree(t *testing.T) (tree, string) {
 	t.Helper()
 	tr := newTree(t)
@@ -65,7 +66,7 @@ func damagedTree(t *testing.T) (tree, string) {
 	appendTail(t, segments[0], "torn!")
 
 	records, holds := tr.fileProvider(t)
-	lostHold(t, records, holds, time.Now().Add(-time.Minute))
+	markLedger(t, holds, lostHold(t, records, holds, time.Now().Add(-time.Minute)))
 
 	tr.withPauseFile(t, pauseDocument(pauseEntry("p-1", scopeElsewhere)), time.Second)
 
@@ -92,6 +93,7 @@ func damagedTree(t *testing.T) (tree, string) {
 		t.Fatal(err)
 	}
 	segmentedTrail(t, segmentsOf(trailPath))
+	namedLogs(t, tr.dir)
 	return tr, trailPath
 }
 
@@ -155,7 +157,7 @@ func appendTail(t *testing.T, path, tail string) {
 func inspections(tr tree, trailPath string) map[string][]inspection {
 	everyCheck := []string{
 		"\nok      evidence      ", "a start would cut a torn tail of 5 byte(s)",
-		"\nok      approvals     ", "a restart would close 1 lost hold(s)",
+		"\nok      approvals     ", "a restart would close 1 lost hold(s)", "the spent ledger holds 1 mark(s)",
 		"\nok      pause         ", "\nok      runs          ", "\nok      seams         ", "\nok      upstreams     ",
 	}
 	return map[string][]inspection{
@@ -166,7 +168,7 @@ func inspections(tr tree, trailPath string) map[string][]inspection {
 			whileSpoolFree: everyCheck,
 			freeExit:       exitOK, heldExit: exitFail, spoolFreeExit: exitOK,
 		}},
-		"trail": {
+		"trail": append([]inspection{
 			{
 				args:           []string{"trail", trailPath},
 				free:           []string{"request=req-1 ", "no collector holds it"},
@@ -202,7 +204,7 @@ func inspections(tr tree, trailPath string) map[string][]inspection {
 				whileSpoolFree: []string{"segment=1 state=sealed lines=1", "collector=holds it"},
 				freeExit:       exitOK, heldExit: exitOK, spoolFreeExit: exitOK,
 			},
-		},
+		}, namedLogInspections(tr.dir)...),
 	}
 }
 
@@ -235,14 +237,16 @@ const (
 	everyWriterButTheSpool
 )
 
-// TestInspectionChangesNothing runs every command classified inspects over
+// TestInspectionChangesNothing runs every command classified inspects, and
+// log backup of each log of segments into a directory outside the tree, over
 // the damaged tree three times: with no writer at work; beside a plane built
-// to serve it and a collector writing its trail, each holding its locks and
-// part way through an append; and beside the plane's approval directories and
-// the collector with the spool free, so that every check doctor makes after
-// the spool's runs beside a lock. It requires every name under the tree to
-// keep its bytes, mode, owner, modification time and link count, and prints
-// what moved.
+// to serve it, a collector writing its trail and the writers of the
+// observation and findings logs, each holding its locks and part way through
+// an append; and beside the plane's approval directories and those writers
+// with the spool free, so that every check doctor makes after the spool's
+// runs beside a lock. It requires every name under the tree to keep its
+// bytes, mode, owner, modification time and link count, and prints what
+// moved.
 func TestInspectionChangesNothing(t *testing.T) {
 	for _, beside := range []int{noWriter, everyWriter, everyWriterButTheSpool} {
 		t.Run([]string{"free", "held", "held but the spool"}[beside], func(t *testing.T) {
@@ -253,7 +257,9 @@ func TestInspectionChangesNothing(t *testing.T) {
 			case everyWriterButTheSpool:
 				holdButTheSpool(t, tr, trailPath)
 			}
-			for name, ways := range inspections(tr, trailPath) {
+			cases := inspections(tr, trailPath)
+			cases["log backup"] = logBackups(tr, trailPath, t.TempDir())
+			for name, ways := range cases {
 				for _, c := range ways {
 					t.Run(strings.Join(c.args[:2], " "), func(t *testing.T) {
 						pinTree(t, tr.dir)
@@ -297,6 +303,7 @@ func holdAsWriters(t *testing.T, tr tree, trailPath string) {
 	}
 	appendTail(t, segments[0], "in flight")
 	collectInto(t, trailPath)
+	holdNamedLogs(t, tr.dir)
 }
 
 // holdButTheSpool opens the approval records and the hold journal as a
@@ -315,6 +322,7 @@ func holdButTheSpool(t *testing.T, tr tree, trailPath string) {
 	}
 	t.Cleanup(func() { _ = journal.Close() })
 	collectInto(t, trailPath)
+	holdNamedLogs(t, tr.dir)
 }
 
 // collectInto opens the trail file and the directory of segments as the

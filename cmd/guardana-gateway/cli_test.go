@@ -157,6 +157,12 @@ var answers = map[string]answer{
 		refusal: brand.Gateway + ": prune: ",
 		status:  exitFail,
 	},
+	"log": {
+		bare:    brand.Gateway + " log: back a log of segments up or restore it: " + brand.Gateway + " log " + logForm + "\n",
+		refused: func(missing string) []string { return []string{"backup", missing, missing + ".backup"} },
+		refusal: brand.Gateway + ": log backup: ",
+		status:  exitFail,
+	},
 	"spool": {
 		bare:    brand.Gateway + " spool: the one thing to do with a spool here is drain its quarantine: " + brand.Gateway + " spool " + spoolForm + "\n",
 		refused: func(missing string) []string { return []string{"drain", missing, missing + ".drained"} },

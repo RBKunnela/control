@@ -133,14 +133,15 @@ refused, exit 2: export the directory, whose header counts the segments
 pruned before. `evidence-report -state` follows the log from segment to
 segment.
 
-`trail segments` prints the manifest, whether a collect holds it, the log's
-kind and line bound, with the collector's byte bounds and budget refusals
-printed `unknown`; it exits 1 when whether a collect holds it is unknown.
-`prune` removes sealed segments through the named one, writing tombstones
-first with lines, bytes and digests. A file is unlinked only while its name
-names the one read, though POSIX leaves a moment between check and unlink.
-Stop collect first: a held directory or a clock before the seal is refused.
-The live segment is never pruned.
+`trail segments` prints the manifest, whether `collect` holds the log (exiting
+1 if unknown), its kind and line bound, and `unknown` for collector byte
+bounds and budget refusals. `prune` removes sealed segments through the named
+one, writing tombstones first with lines, bytes and digests. It unlinks only
+names still naming the file read, though POSIX leaves a moment between check
+and unlink. Stop `collect` first: held directories and clocks before the seal
+are refused. Live segments are never pruned.
+`guardana-gateway log` copies a stopped log out and back:
+[back up and restore a log](back-up-and-restore-a-log.md).
 
 ## What the collector promises
 

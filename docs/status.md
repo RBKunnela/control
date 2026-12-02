@@ -380,9 +380,11 @@ pause under `signed` or into a signed pause file; a `dev` plane runs `signed`
 with an operator key in its own state directory, so its own account approves and
 pauses; a `memory` plane keeps no hold journal and does not close a lost hold; a
 hold journal restored from a copy older than its approval's spend is read as
-live, so the next start closes a hold that ran `APPROVAL_NOT_RESUMED` on a trail
-already closed and its chain forks, though nothing runs twice: restore is B14's,
-`planned`; the page's printed token and the session it trades for are the only
+live, and no generation floor refuses it, so the next start closes a hold that
+ran `APPROVAL_NOT_RESUMED` on a trail already closed and its chain forks, though
+nothing runs twice: a test puts an older journal and ledger back with a call
+held, mid-resume and mid-close, replays it within its expiry and counts one run
+at the upstream in each; the page's printed token and the session it trades for are the only
 thing between it and another local account or a web page, and it cannot tell
 whether a plane reads its pause file; signed webhook callbacks are `planned`.
 Two spenders that hit a give-up each hold anew, so approving both runs the
@@ -756,6 +758,14 @@ quarantines what a collector refuses, and drains one run at a time;
   prints the log's statistics; `guardana-gateway collect` (a unix socket,
   `--tenant`, `--project`, `--credential-file`), `trail`, `trail segments` and
   `prune`
+- `guardana-gateway log backup` and `log restore` (`experimental`,
+  [guides/back-up-and-restore-a-log.md](guides/back-up-and-restore-a-log.md),
+  [ADR-0092](adr/0092-the-observation-and-finding-logs-are-segment-logs-of-one-project.md))
+  copy a stopped trail, observation or findings segment log into a new
+  directory and back, checking the copy byte for byte against what was read.
+  Restore seals the live segment so a cursor taken after the backup is
+  refused, and renames without replacing; tamper at rest is not detected
+  (B29).
 - [guides/watch-a-plane-without-a-collector.md](guides/watch-a-plane-without-a-collector.md)
 - [ADR-0020](adr/0020-a-trail-and-counters-without-a-collector.md)
 - [ADR-0072](adr/0072-the-collector-keeps-bounded-segments-of-one-project-behind-a-credential.md)

@@ -20,7 +20,7 @@ func (e Error) Error() string { return string(e) }
 
 // One sentinel per refusal. Each is returned wrapped, beside what it refers to.
 const (
-	// ErrExists is a name CreateNoReplaceIn found taken.
+	// ErrExists is a name CreateNoReplaceIn or RenameNoReplaceIn found taken.
 	ErrExists Error = "files: the name exists already"
 	// ErrNotRegular is a path that is not a regular file: a directory, a named
 	// pipe, a device or a socket.
@@ -48,6 +48,12 @@ const (
 	// ErrNoExchange is ReplaceJudgedIn on a platform, or a file system, that
 	// cannot exchange two names in one step.
 	ErrNoExchange Error = "files: this platform cannot exchange two names in one step"
+	// ErrNoRenameNoReplace is RenameNoReplaceIn on a platform, or a file
+	// system, that cannot refuse a rename onto a name that is taken.
+	ErrNoRenameNoReplace Error = "files: this platform cannot rename a name only to one that is absent"
+	// ErrRenamedNotClosed is a RenameNoReplaceIn that renamed the entry and
+	// then failed to close the directory it renamed it in.
+	ErrRenamedNotClosed Error = "files: renamed, but the directory it was renamed in did not close"
 	// ErrNotPutBack is a ReplaceJudgedIn refused once the exchange was made
 	// whose exchange back failed: the new file holds the name, and the error
 	// names where what stood there is.

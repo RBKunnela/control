@@ -160,11 +160,13 @@ func withTransferOverride(t *testing.T, tr tree, fingerprint string) {
 
 // counted is the upstream server, with how many times its tool actually ran.
 // It lives in this process, so it counts what the plane in the other one sent.
+// ranHook, when set, runs inside each run once it is counted.
 type counted struct {
 	url string
 
-	mu  sync.Mutex
-	ran int
+	mu      sync.Mutex
+	ran     int
+	ranHook func()
 }
 
 func (c *counted) count() int {
@@ -187,7 +189,11 @@ func materialUpstream(t *testing.T) *counted {
 		func(context.Context, *sdk.CallToolRequest) (*sdk.CallToolResult, error) {
 			up.mu.Lock()
 			up.ran++
+			hook := up.ranHook
 			up.mu.Unlock()
+			if hook != nil {
+				hook()
+			}
 			return &sdk.CallToolResult{Content: []sdk.Content{&sdk.TextContent{Text: "the transfer ran"}}}, nil
 		})
 	handler := sdk.NewStreamableHTTPHandler(

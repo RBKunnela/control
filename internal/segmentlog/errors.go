@@ -41,6 +41,15 @@ const (
 	// opened it: an opener that cuts nothing, as a prune's, found what a
 	// crash left, which the log's own writer cuts when it opens the log.
 	ErrLiveTorn Error = "segmentlog: the live file ends in part of a line"
+	// ErrHeld is a log a backup or a restore copies while a writer holds it,
+	// or whether one does is unknown.
+	ErrHeld Error = "segmentlog: a writer holds the log, or whether one does is unknown; stop it before a copy"
+	// ErrTarget is a backup or a restore pointed at a directory that exists,
+	// or inside the log it copies.
+	ErrTarget Error = "segmentlog: a copy of a log goes only to a new directory outside it"
+	// ErrCopy is a copy of a log that, opened to read, does not hold what was
+	// copied.
+	ErrCopy Error = "segmentlog: the copy does not hold what the log held"
 )
 
 // The port's refusals, as this kind returns them.

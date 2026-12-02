@@ -33,6 +33,14 @@ func BeforeLocked(t interface{ Cleanup(func()) }, f func(name string)) {
 	t.Cleanup(func() { beforeLocked = saved })
 }
 
+// CloseRenamed sets what closes the directory RenameNoReplaceIn renamed in,
+// for the test's length.
+func CloseRenamed(t interface{ Cleanup(func()) }, f func(*os.File) error) {
+	saved := closeRenamed
+	closeRenamed = f
+	t.Cleanup(func() { closeRenamed = saved })
+}
+
 // InSettle sets what runs once ReplaceJudgedIn's settle removed the judged
 // file and before it judges what the name holds, for the test's length.
 func InSettle(t interface{ Cleanup(func()) }, f func()) {

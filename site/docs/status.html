@@ -35,6 +35,7 @@
 </ul>
 <h2>Guides</h2><ul>
 <li><a href="/docs/guides/authenticate-mcp-callers">Authenticate the callers of an MCP listener</a></li>
+<li><a href="/docs/guides/back-up-and-restore-a-log">Back up and restore a log</a></li>
 <li><a href="/docs/guides/back-up-and-restore-a-plane">Back up and restore a plane</a></li>
 <li><a href="/docs/guides/check-a-security-testing-agent">Check a security-testing agent&#39;s calls against a scope you declare</a></li>
 <li><a href="/docs/guides/compare-a-candidate-policy">Compare a candidate policy</a></li>
@@ -822,9 +823,11 @@ pause under <code>signed</code> or into a signed pause file; a <code>dev</code> 
 with an operator key in its own state directory, so its own account approves and
 pauses; a <code>memory</code> plane keeps no hold journal and does not close a lost hold; a
 hold journal restored from a copy older than its approval's spend is read as
-live, so the next start closes a hold that ran <code>APPROVAL_NOT_RESUMED</code> on a trail
-already closed and its chain forks, though nothing runs twice: restore is B14's,
-<code>planned</code>; the page's printed token and the session it trades for are the only
+live, and no generation floor refuses it, so the next start closes a hold that
+ran <code>APPROVAL_NOT_RESUMED</code> on a trail already closed and its chain forks, though
+nothing runs twice: a test puts an older journal and ledger back with a call
+held, mid-resume and mid-close, replays it within its expiry and counts one run
+at the upstream in each; the page's printed token and the session it trades for are the only
 thing between it and another local account or a web page, and it cannot tell
 whether a plane reads its pause file; signed webhook callbacks are <code>planned</code>.
 Two spenders that hit a give-up each hold anew, so approving both runs the
@@ -1159,6 +1162,14 @@ file or every segment back with each trail's chain checked; <code>trail segments
 prints the log's statistics; <code>guardana-gateway collect</code> (a unix socket,
 <code>--tenant</code>, <code>--project</code>, <code>--credential-file</code>), <code>trail</code>, <code>trail segments</code> and
 <code>prune</code></li>
+<li><code>guardana-gateway log backup</code> and <code>log restore</code> (<code>experimental</code>,
+<a href="/docs/guides/back-up-and-restore-a-log">guides/back-up-and-restore-a-log.md</a>,
+<a href="/docs/adr/0092-the-observation-and-finding-logs-are-segment-logs-of-one-project">ADR-0092</a>)
+copy a stopped trail, observation or findings segment log into a new
+directory and back, checking the copy byte for byte against what was read.
+Restore seals the live segment so a cursor taken after the backup is
+refused, and renames without replacing; tamper at rest is not detected
+(B29).</li>
 <li><a href="/docs/guides/watch-a-plane-without-a-collector">guides/watch-a-plane-without-a-collector.md</a></li>
 <li><a href="/docs/adr/0020-a-trail-and-counters-without-a-collector">ADR-0020</a></li>
 <li><a href="/docs/adr/0072-the-collector-keeps-bounded-segments-of-one-project-behind-a-credential">ADR-0072</a></li>
@@ -1729,6 +1740,7 @@ never withheld from the open build, whatever its status above.</p>
 </ul>
 <h2>Guides</h2><ul>
 <li><a href="/docs/guides/authenticate-mcp-callers">Authenticate the callers of an MCP listener</a></li>
+<li><a href="/docs/guides/back-up-and-restore-a-log">Back up and restore a log</a></li>
 <li><a href="/docs/guides/back-up-and-restore-a-plane">Back up and restore a plane</a></li>
 <li><a href="/docs/guides/check-a-security-testing-agent">Check a security-testing agent&#39;s calls against a scope you declare</a></li>
 <li><a href="/docs/guides/compare-a-candidate-policy">Compare a candidate policy</a></li>

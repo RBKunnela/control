@@ -35,6 +35,7 @@
 </ul>
 <h2>Guides</h2><ul>
 <li><a href="/docs/guides/authenticate-mcp-callers">Authenticate the callers of an MCP listener</a></li>
+<li><a href="/docs/guides/back-up-and-restore-a-log">Back up and restore a log</a></li>
 <li><a href="/docs/guides/back-up-and-restore-a-plane">Back up and restore a plane</a></li>
 <li><a href="/docs/guides/check-a-security-testing-agent">Check a security-testing agent&#39;s calls against a scope you declare</a></li>
 <li><a href="/docs/guides/compare-a-candidate-policy">Compare a candidate policy</a></li>
@@ -482,8 +483,23 @@ you meant for one principal.</p>
 <h3 id="added">Added</h3>
 <ul>
 <li>
+<p>Experimental <code>guardana-gateway log backup &lt;dir&gt; &lt;dest&gt;</code> and
+<code>guardana-gateway log restore &lt;src&gt; &lt;dir&gt;</code> copy trails, observation logs and
+findings logs without reading configuration. Both exit 1 if a writer holds
+or may hold the log. Both apply the writer's checks to the source and refuse
+a target that exists or lies inside the source. Backup copies sealed
+segments, whole live lines and the manifest without changing the source.
+Both reopen the copy read-only, bound to the source's tenant, project, log
+id and kind, and compare every segment's bytes; a copy that differs is
+removed. Restore stages the copy beside the target, seals its live segment
+so a cursor taken after the backup is refused, and requires a rename that
+cannot replace the target. Backups lack tamper evidence (B29).
+<code>guardana-control state backup</code> still leaves logs out
+(<a href="/docs/guides/back-up-and-restore-a-log">back up and restore a log</a>).</p>
+</li>
+<li>
 <p>Added the experimental <code>token_file</code> authenticator for MCP HTTP. The plane
-reads <code>listener.authenticator.token_file</code> at startup. <code>guardana-gateway state backup</code> never copies that file of token digests; keep it yourself, since the
+reads <code>listener.authenticator.token_file</code> at startup. <code>guardana-control state backup</code> never copies that file of token digests; keep it yourself, since the
 plane refuses to start without it. The listener checks
 bearer tokens before forwarding requests and uses the authenticated principal
 for runs and principal stops and pauses. It answers <code>401</code> to a request without
@@ -4197,6 +4213,7 @@ independence of this project from Guardana
 </ul>
 <h2>Guides</h2><ul>
 <li><a href="/docs/guides/authenticate-mcp-callers">Authenticate the callers of an MCP listener</a></li>
+<li><a href="/docs/guides/back-up-and-restore-a-log">Back up and restore a log</a></li>
 <li><a href="/docs/guides/back-up-and-restore-a-plane">Back up and restore a plane</a></li>
 <li><a href="/docs/guides/check-a-security-testing-agent">Check a security-testing agent&#39;s calls against a scope you declare</a></li>
 <li><a href="/docs/guides/compare-a-candidate-policy">Compare a candidate policy</a></li>

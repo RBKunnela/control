@@ -12,6 +12,7 @@ This is alpha software and not a security boundary: do not deploy it as one. Wha
 ## Guides
 
 - [Authenticate the callers of an MCP listener](https://control.guardana.dev/docs/guides/authenticate-mcp-callers): Give each caller of an MCP HTTP listener its own bearer token, so a principal stop or pause names one caller instead of the whole plane.
+- [Back up and restore a log](https://control.guardana.dev/docs/guides/back-up-and-restore-a-log): Back up a stopped trail, observation log or findings log and restore it to a new directory.
 - [Back up and restore a plane](https://control.guardana.dev/docs/guides/back-up-and-restore-a-plane): Copy a stopped plane's floors, runs, pause file and stop list, and after a loss raise them back so no floor ends lower, every run is closed and no hold resumes.
 - [Check a security-testing agent's calls against a scope you declare](https://control.guardana.dev/docs/guides/check-a-security-testing-agent): Test the policy (implemented). Check MCP calls through the plane, stop the run after four denials and compare proxy logs with the host list (experimental).
 - [Compare a candidate policy](https://control.guardana.dev/docs/guides/compare-a-candidate-policy): Before signing a changed policy, decide your cases and a plane's evidence under both versions, and read what changes and what cannot be judged.

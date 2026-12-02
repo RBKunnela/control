@@ -35,6 +35,7 @@
 </ul>
 <h2>Guides</h2><ul>
 <li><a href="/docs/guides/authenticate-mcp-callers">Authenticate the callers of an MCP listener</a></li>
+<li><a href="/docs/guides/back-up-and-restore-a-log">Back up and restore a log</a></li>
 <li><a href="/docs/guides/back-up-and-restore-a-plane">Back up and restore a plane</a></li>
 <li><a href="/docs/guides/check-a-security-testing-agent">Check a security-testing agent&#39;s calls against a scope you declare</a></li>
 <li><a href="/docs/guides/compare-a-candidate-policy">Compare a candidate policy</a></li>
@@ -368,25 +369,27 @@ plus ten seconds and any <code>pdp.timeout</code>. An <code>enforce_api</code> p
 seconds and abandons open executions. Either exits 1 when it cut a call, lost
 a closing record or could not close the spool; <code>doctor</code> exits 1 if its plane
 does not close or stdout refuses its report.</p>
-<p><code>collect</code>, <code>trail</code> and <code>prune</code> read no configuration:
-<a href="/docs/guides/watch-a-plane-without-a-collector">guides/watch-a-plane-without-a-collector.md</a>
-is their page. <code>collect</code> appends what a plane exports, previews cleared, to
-segments bound to one tenant and project. It answers 401 without its
-credential, 400 to another project's event and 503 past <code>--max-bytes</code>, and
-prunes nothing; a directory holding what it does not write is refused,
-gaining a lock file, losing temporary files. <code>trail</code> prints one line per
-request and exits 1 when a chain fails
-or cannot be read, nothing holds a trail, a partial last line has no <code>collect</code>
-holding it, or past 100,000 lines. <code>trail export</code> of a directory exports one
-segment and, as <code>trail</code>, refuses a file inside it and an expired cursor.
+<p><code>collect</code>, <code>trail</code>, <code>prune</code>
+(<a href="/docs/guides/watch-a-plane-without-a-collector">guides/watch-a-plane-without-a-collector.md</a>)
+and <code>log</code> read no configuration. <code>collect</code> appends plane exports, previews
+cleared, to segments bound to one tenant and project. It answers 401 without
+its credential, 400 to another project's event and 503 past <code>--max-bytes</code>,
+pruning nothing. A directory with foreign entries is refused, gaining a lock
+file, losing temporary files. <code>trail</code> prints one line per request, exiting 1
+on failed or unreadable chains, no trail, partial last lines unheld by
+<code>collect</code>, or past 100,000 lines. <code>trail export</code> of a directory exports one
+segment and, as <code>trail</code>, refuses a file inside it and expired cursors.
 <code>prune</code> removes sealed segments, tombstones first, while no writer holds them.
+<code>log backup</code> and <code>log restore</code> copy any kind of stopped log into a new
+directory and back:
+<a href="/docs/guides/back-up-and-restore-a-log">guides/back-up-and-restore-a-log.md</a>.
 <code>spool drain</code>:
 <a href="/docs/concepts/evidence-and-the-spool">evidence-and-the-spool.md</a>.</p>
 <p><code>scenario run</code> holds a running plane to scenario files
 (<a href="/docs/reference/scenario-format">scenario-format.md</a>); it exits 1 when one differed, and
 2, a failure too, when one could not run.</p>
 <p><code>dev</code>: <a href="/docs/reference/dev">dev.md</a>.</p>
-<pre><code>usage: guardana-gateway [run --config &lt;file&gt; [--run-token-file &lt;file&gt;] | doctor --config &lt;file&gt; | collect --listen unix:///&lt;path&gt; --dir &lt;dir&gt; --tenant &lt;id&gt; --project &lt;id&gt; --credential-file &lt;file&gt; [--segment-bytes &lt;n&gt;] [--max-bytes &lt;n&gt;] | trail [segments] [export [--after &lt;cursor&gt;] [--limit &lt;n&gt;] [--max-bytes &lt;n&gt;] [--request &lt;id&gt;]... [--run &lt;id&gt;]... [--tenant &lt;id&gt;]... [--project &lt;id&gt;]... [--kind &lt;kind&gt;]...] &lt;file or dir&gt; | prune --through &lt;segment&gt; &lt;dir&gt; | spool drain &lt;dir&gt; &lt;out&gt; | scenario run --config &lt;file&gt; --trail &lt;file&gt; [--control &lt;file&gt;] [--timeout &lt;d&gt;] &lt;path&gt;... | dev --config &lt;file&gt; --policy &lt;file&gt; [--decision-point=silent] [--state &lt;dir&gt;] [--scenario &lt;file&gt;]... | attempts run --manifest &lt;file&gt; --report &lt;file&gt; [--state &lt;dir&gt;]]
+<pre><code>usage: guardana-gateway [run --config &lt;file&gt; [--run-token-file &lt;file&gt;] | doctor --config &lt;file&gt; | collect --listen unix:///&lt;path&gt; --dir &lt;dir&gt; --tenant &lt;id&gt; --project &lt;id&gt; --credential-file &lt;file&gt; [--segment-bytes &lt;n&gt;] [--max-bytes &lt;n&gt;] | trail [segments] [export [--after &lt;cursor&gt;] [--limit &lt;n&gt;] [--max-bytes &lt;n&gt;] [--request &lt;id&gt;]... [--run &lt;id&gt;]... [--tenant &lt;id&gt;]... [--project &lt;id&gt;]... [--kind &lt;kind&gt;]...] &lt;file or dir&gt; | prune --through &lt;segment&gt; &lt;dir&gt; | log {backup &lt;dir&gt; &lt;dest&gt;|restore &lt;src&gt; &lt;dir&gt;} | spool drain &lt;dir&gt; &lt;out&gt; | scenario run --config &lt;file&gt; --trail &lt;file&gt; [--control &lt;file&gt;] [--timeout &lt;d&gt;] &lt;path&gt;... | dev --config &lt;file&gt; --policy &lt;file&gt; [--decision-point=silent] [--state &lt;dir&gt;] [--scenario &lt;file&gt;]... | attempts run --manifest &lt;file&gt; --report &lt;file&gt; [--state &lt;dir&gt;]]
 
 run
   -config string
@@ -436,6 +439,8 @@ prune
   -through segment
     	prune every sealed segment up to and including this segment number
 
+log
+
 spool
 
 scenario
@@ -478,6 +483,7 @@ attempts
 </ul>
 <h2>Guides</h2><ul>
 <li><a href="/docs/guides/authenticate-mcp-callers">Authenticate the callers of an MCP listener</a></li>
+<li><a href="/docs/guides/back-up-and-restore-a-log">Back up and restore a log</a></li>
 <li><a href="/docs/guides/back-up-and-restore-a-plane">Back up and restore a plane</a></li>
 <li><a href="/docs/guides/check-a-security-testing-agent">Check a security-testing agent&#39;s calls against a scope you declare</a></li>
 <li><a href="/docs/guides/compare-a-candidate-policy">Compare a candidate policy</a></li>

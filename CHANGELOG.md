@@ -326,8 +326,22 @@ verify one.
 
 ### Added
 
+- Experimental `guardana-gateway log backup <dir> <dest>` and
+  `guardana-gateway log restore <src> <dir>` copy trails, observation logs and
+  findings logs without reading configuration. Both exit 1 if a writer holds
+  or may hold the log. Both apply the writer's checks to the source and refuse
+  a target that exists or lies inside the source. Backup copies sealed
+  segments, whole live lines and the manifest without changing the source.
+  Both reopen the copy read-only, bound to the source's tenant, project, log
+  id and kind, and compare every segment's bytes; a copy that differs is
+  removed. Restore stages the copy beside the target, seals its live segment
+  so a cursor taken after the backup is refused, and requires a rename that
+  cannot replace the target. Backups lack tamper evidence (B29).
+  `guardana-control state backup` still leaves logs out
+  ([back up and restore a log](docs/guides/back-up-and-restore-a-log.md)).
+
 - Added the experimental `token_file` authenticator for MCP HTTP. The plane
-  reads `listener.authenticator.token_file` at startup. `guardana-gateway state
+  reads `listener.authenticator.token_file` at startup. `guardana-control state
   backup` never copies that file of token digests; keep it yourself, since the
   plane refuses to start without it. The listener checks
   bearer tokens before forwarding requests and uses the authenticated principal
