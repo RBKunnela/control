@@ -22,13 +22,15 @@ import (
 // A test changes these: copied runs once a backup or a restore has written
 // its copy, named by its path, and before the copy is opened to check it;
 // checked runs once a restore's copy passed its check, before its rename;
-// syncParent syncs the directory a finished copy is named in; renameIn
-// renames a restore's checked copy to its name.
+// parentOpened runs once a copy's parent, named by its path, is open and
+// before that path is resolved; syncParent syncs the directory a finished
+// copy is named in; renameIn renames a restore's checked copy to its name.
 var (
-	copied     = func(string) {}
-	checked    = func(string) {}
-	syncParent = syncRoot
-	renameIn   = files.RenameNoReplaceIn
+	copied       = func(string) {}
+	checked      = func(string) {}
+	parentOpened = func(string) {}
+	syncParent   = syncRoot
+	renameIn     = files.RenameNoReplaceIn
 )
 
 // Backup copies the log in dir, of any kind, into dest, a directory it makes
@@ -210,6 +212,7 @@ func (t *target) outside(v *view) error {
 	if err != nil {
 		return err
 	}
+	parentOpened(t.dir)
 	resolved, err := filepath.EvalSymlinks(t.dir)
 	if err != nil {
 		return fmt.Errorf("%w: %s: %w", ErrTarget, strconv.Quote(t.dir), err)

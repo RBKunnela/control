@@ -42,7 +42,7 @@ func trailSegments(dir string, stdout, stderr io.Writer) int {
 	var b strings.Builder
 	fmt.Fprintf(&b, "tenant=%s project=%s retained_bytes=%d collector=%s", shown(m.Tenant), shown(m.Project), st.Retained, collector)
 	if m.LogID != "" {
-		fmt.Fprintf(&b, " log_id=%s records=%s", m.LogID, m.LogKind)
+		fmt.Fprintf(&b, " log_id=%s records=%s", shown(m.LogID), shown(m.LogKind))
 	}
 	b.WriteString("\n")
 	fmt.Fprintf(&b, "segments sealed=%d pruned=%d dropped=%d most=%d\n", st.Sealed, st.Pruned, st.Dropped,

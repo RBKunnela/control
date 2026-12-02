@@ -2,12 +2,15 @@ package main
 
 import (
 	"encoding/hex"
+	"os"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 	"testing"
 
 	"github.com/guardana/control/internal/recordlog"
+	"github.com/guardana/control/internal/segmentlog"
 )
 
 // TestTrailSegmentsPrintsTheKeysItsLogLocates: every key trail segments
@@ -37,6 +40,45 @@ func TestTrailSegmentsPrintsTheKeysItsLogLocates(t *testing.T) {
 			t.Errorf("trail segments %s printed\n%s\nwithout %q", dir, stdout, named)
 		}
 		keysLocated(t, v, stdout)
+	}
+}
+
+// TestTrailSegmentsQuotesTheLogIDAndKind: a manifest's log id and kind may
+// hold spaces and equals signs, so they are printed quoted, as the tenant and
+// project are, and forge no field of the first line.
+func TestTrailSegmentsQuotesTheLogIDAndKind(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "observations")
+	l := threeSegmentObservationLog(t, dir)
+	id := l.Manifest().LogID
+	if err := l.Close(); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(dir, segmentlog.ManifestName)
+	raw, err := os.ReadFile(path) //nolint:gosec // G304: the test's own directory
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := string(raw)
+	named := `"log_id":"` + id + `","kind":"observations",`
+	if !strings.Contains(m, named) {
+		t.Fatalf("the manifest is not the one this test edits: %s", m)
+	}
+	m = strings.Replace(m, named, `"log_id":"x segment=7 state=sealed key=forged","kind":"y state=live",`, 1)
+	if err := os.WriteFile(path, []byte(m), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	status, stdout, stderr := trailCommand(t, "segments", dir)
+	if status != exitOK {
+		t.Fatalf("trail segments: exit %d, %q", status, stderr)
+	}
+	first, _, _ := strings.Cut(stdout, "\n")
+	if !strings.HasSuffix(first, ` log_id="x segment=7 state=sealed key=forged" records="y state=live"`) {
+		t.Errorf("trail segments printed the first line\n%s\nwithout the log id and kind quoted", first)
+	}
+	for field := range strings.FieldsSeq(regexp.MustCompile(`"[^"]*"`).ReplaceAllString(first, `""`)) {
+		if name, _, _ := strings.Cut(field, "="); name == "segment" || name == "state" || name == "key" {
+			t.Errorf("the first line %s carries a forged field %s", first, field)
+		}
 	}
 }
 

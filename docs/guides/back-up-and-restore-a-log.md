@@ -18,11 +18,14 @@ trail, observation log or findings log ([status.md](../status.md)).
 
 - Stop `collect` for a trail, `guardana-control observe import` for an
   observation log or `supervise` for a findings log. Backup checks the
-  directory, `segments.lock` and live segment locks without creating files. A
-  held lock or a missing `segments.lock` gives this error.
+  directory, `segments.lock` and live segment locks without creating files.
+  Refusal lines start with `guardana-gateway: log backup:` (or
+  `log restore:`). Held locks print the first form; unknown state (such as
+  missing `segments.lock`) prints the second.
 
   ```text
   segmentlog: a writer holds the log, or whether one does is unknown; stop it before a copy: "<dir>"
+  segmentlog: a writer holds the log, or whether one does is unknown; stop it before a copy: "<dir>": recordlog: whether a writer holds the log is unknown
   ```
 
 - The running account must own the source and its files. The parent must
@@ -78,10 +81,13 @@ guardana-gateway log: back a log of segments up or restore it: guardana-gateway 
 
    Restore requires `renameat2` with `RENAME_NOREPLACE` on Linux or
    `renameatx_np` with `RENAME_EXCL` on macOS. Without file system or
-   platform support, it refuses.
+   platform support, it refuses. In the error below, `<cause>` is the
+   system error on Linux (`EINVAL`, `ENOSYS` or `EOPNOTSUPP`) or macOS
+   (`EINVAL` or `ENOTSUP`), or the platform (`runtime.GOOS`) on other
+   platforms.
 
    ```text
-   files: this platform cannot rename a name only to one that is absent: <errno>
+   files: this platform cannot rename a name only to one that is absent: <cause>
    ```
 
 Both commands reopen the copy read-only under the source's tenant, project,
@@ -147,8 +153,9 @@ restoring to its name
 
 ## Roll back
 
-Remove the restored directory. Neither command writes its source: files,
-locks, modes and times stay as they were. A refused restore removes its
-temporary copy. A kill between copy and rename leaves an unreported full copy
-in `.<name>.restore-<random>` beside `<dir>`, mode `0700`. Remove it by hand;
-a later restore to `<dir>` works.
+Remove the restored directory. Neither command writes its source. File bytes,
+locks, modes, owners and modification times stay as they were. Reading source
+files updates their access times. A refused restore removes its temporary
+copy. A kill between copy and rename leaves an unreported full copy in
+`.<name>.restore-<random>` beside `<dir>`, mode `0700`. Remove it by hand; a
+later restore to `<dir>` works.

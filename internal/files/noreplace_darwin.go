@@ -14,7 +14,12 @@ import (
 // RENAME_EXCL.
 func renameNoReplace(d *os.File, a, b string) error {
 	fd := int(d.Fd())
-	err := unix.RenameatxNp(fd, a, fd, b, unix.RENAME_EXCL)
+	return noReplaceError(unix.RenameatxNp(fd, a, fd, b, unix.RENAME_EXCL), a, b)
+}
+
+// noReplaceError is the error renameatx_np answered for a rename of a to b as
+// RenameNoReplaceIn answers it.
+func noReplaceError(err error, a, b string) error {
 	switch {
 	case err == nil:
 		return nil

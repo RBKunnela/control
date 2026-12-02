@@ -146,9 +146,12 @@ trail, observation log or findings log (<a href="/docs/status">status.md</a>).
 <li>
 <p>Stop <code>collect</code> for a trail, <code>guardana-control observe import</code> for an
 observation log or <code>supervise</code> for a findings log. Backup checks the
-directory, <code>segments.lock</code> and live segment locks without creating files. A
-held lock or a missing <code>segments.lock</code> gives this error.</p>
+directory, <code>segments.lock</code> and live segment locks without creating files.
+Refusal lines start with <code>guardana-gateway: log backup:</code> (or
+<code>log restore:</code>). Held locks print the first form; unknown state (such as
+missing <code>segments.lock</code>) prints the second.</p>
 <pre><code class="language-text">segmentlog: a writer holds the log, or whether one does is unknown; stop it before a copy: &#34;&lt;dir&gt;&#34;
+segmentlog: a writer holds the log, or whether one does is unknown; stop it before a copy: &#34;&lt;dir&gt;&#34;: recordlog: whether a writer holds the log is unknown
 </code></pre>
 </li>
 <li>
@@ -194,8 +197,11 @@ checks the copy, then renames it in one step that never replaces what
 stands at <code>&lt;dir&gt;</code>, an empty directory included.</p>
 <p>Restore requires <code>renameat2</code> with <code>RENAME_NOREPLACE</code> on Linux or
 <code>renameatx_np</code> with <code>RENAME_EXCL</code> on macOS. Without file system or
-platform support, it refuses.</p>
-<pre><code class="language-text">files: this platform cannot rename a name only to one that is absent: &lt;errno&gt;
+platform support, it refuses. In the error below, <code>&lt;cause&gt;</code> is the
+system error on Linux (<code>EINVAL</code>, <code>ENOSYS</code> or <code>EOPNOTSUPP</code>) or macOS
+(<code>EINVAL</code> or <code>ENOTSUP</code>), or the platform (<code>runtime.GOOS</code>) on other
+platforms.</p>
+<pre><code class="language-text">files: this platform cannot rename a name only to one that is absent: &lt;cause&gt;
 </code></pre>
 </li>
 </ol>
@@ -249,11 +255,12 @@ passes it.</li>
 restore refuses.</li>
 </ul>
 <h2 id="roll-back">Roll back</h2>
-<p>Remove the restored directory. Neither command writes its source: files,
-locks, modes and times stay as they were. A refused restore removes its
-temporary copy. A kill between copy and rename leaves an unreported full copy
-in <code>.&lt;name&gt;.restore-&lt;random&gt;</code> beside <code>&lt;dir&gt;</code>, mode <code>0700</code>. Remove it by hand;
-a later restore to <code>&lt;dir&gt;</code> works.</p>
+<p>Remove the restored directory. Neither command writes its source. File bytes,
+locks, modes, owners and modification times stay as they were. Reading source
+files updates their access times. A refused restore removes its temporary
+copy. A kill between copy and rename leaves an unreported full copy in
+<code>.&lt;name&gt;.restore-&lt;random&gt;</code> beside <code>&lt;dir&gt;</code>, mode <code>0700</code>. Remove it by hand; a
+later restore to <code>&lt;dir&gt;</code> works.</p>
 <p class="src">Rendered from <a href="https://github.com/guardana/control/blob/main/docs/guides/back-up-and-restore-a-log.md">docs/guides/back-up-and-restore-a-log.md</a> on <code>main</code>. It describes the tree as it is now; a release's notes say what a tag holds. The latest release is v0.19.1, and <a href="https://github.com/guardana/control/tree/v0.19.1/docs">its documentation</a> is in its tag.</p>
 </main>
 <nav class="side" aria-label="Documentation">

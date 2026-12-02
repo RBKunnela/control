@@ -71,6 +71,47 @@ func TestACopyWhoseParentDoesNotSyncSaysItIsInPlace(t *testing.T) {
 	}
 }
 
+// TestACopyWhoseParentIsSwappedWhileOpenIsRefused: a copy's parent that a
+// link to another directory replaces between its open and the resolving of
+// its path refuses a backup and a restore, and nothing is written in either
+// directory.
+func TestACopyWhoseParentIsSwappedWhileOpenIsRefused(t *testing.T) {
+	src := backedUpLog(t)
+	for name, copyLog := range map[string]func(dir string) error{
+		"backup":  func(dir string) error { _, err := Backup(src, dir, 1<<10); return err },
+		"restore": func(dir string) error { _, err := restoreOf(src, dir); return err },
+	} {
+		t.Run(name, func(t *testing.T) {
+			base := t.TempDir()
+			parent, moved, other := filepath.Join(base, "parent"), filepath.Join(base, "moved"), filepath.Join(base, "other")
+			for _, dir := range []string{parent, other} {
+				if err := os.Mkdir(dir, 0o700); err != nil {
+					t.Fatal(err)
+				}
+			}
+			was := parentOpened
+			parentOpened = func(string) {
+				if err := os.Rename(parent, moved); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.Symlink(other, parent); err != nil {
+					t.Fatal(err)
+				}
+			}
+			t.Cleanup(func() { parentOpened = was })
+			err := copyLog(filepath.Join(parent, "copy"))
+			if !errors.Is(err, ErrTarget) || !strings.Contains(err.Error(), strconv.Quote(parent)+" changed while it was opened") {
+				t.Errorf("a %s whose parent was swapped while open: %v; want ErrTarget naming it changed while it was opened", name, err)
+			}
+			for _, dir := range []string{moved, other} {
+				if names := dirNames(t, dir); len(names) != 0 {
+					t.Errorf("the %s wrote %q in %s", name, names, dir)
+				}
+			}
+		})
+	}
+}
+
 func lstatOf(t *testing.T, path string) os.FileInfo {
 	t.Helper()
 	info, err := os.Lstat(path)
