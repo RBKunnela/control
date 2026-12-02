@@ -53,6 +53,7 @@
 <li><a href="/docs/guides/troubleshoot-a-plane">Troubleshoot a plane</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-17">Upgrade a plane from 0.17</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-18">Upgrade a plane from 0.18</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-19">Upgrade a plane from 0.19</a></li>
 <li><a href="/docs/guides/watch-a-plane-without-a-collector">Watch a plane without a collector</a></li>
 <li><a href="/docs/guides/watch-an-egress-proxy">Watch an egress proxy</a></li>
 <li><a href="/docs/guides/write-and-test-a-policy">Write and test a policy</a></li>
@@ -255,6 +256,7 @@ to the plane, no field of the contract holds it, and no adapter reads it.</p>
 <li><p class="rt">the spool, <code>evidence.dir</code></p><dl><dt>What</dt><dd>every event, one framed JSON line each, until a collector accepts it or it is moved to <code>quarantine.log</code></dd><dt>Who can read it</dt><dd>the plane's account: new files are <code>0600</code>; the directory must be the plane's account's and writable by no one else, and an existing segment or <code>quarantine.log</code> is refused when another account owns it or a group or others may write it</dd></dl></li>
 <li><p class="rt">the collector at <code>export.endpoint</code></p><dl><dt>What</dt><dd>every event, as the body of one OTLP log record, with its ids, kind and mode as attributes</dd><dt>Who can read it</dt><dd>whoever runs that collector and wherever it sends them; <code>https</code>, or a unix socket whose peer is <code>export.collector_uid</code>; never plaintext</dd></dl></li>
 <li><p class="rt">the trail segments <code>collect</code> writes</p><dl><dt>What</dt><dd>every event the collector accepted, at least once</dd><dt>Who can read it</dt><dd>the account that ran <code>collect</code>: the directory is <code>0700</code> and each file <code>0600</code>; a directory the group or others may reach, a file they may write, or either of another account is refused</dd></dl></li>
+<li><p class="rt">the new directory <code>guardana-gateway log backup &lt;dir&gt; &lt;dest&gt;</code> or <code>log restore &lt;src&gt; &lt;dir&gt;</code> writes</p><dl><dt>What</dt><dd>a full copy of trail events, observation records or findings, kept until an operator removes it (<a href="/docs/guides/back-up-and-restore-a-log">back up and restore a log</a>)</dd><dt>Who can read it</dt><dd>the account that ran it: directory <code>0700</code>, files <code>0600</code></dd></dl></li>
 <li><p class="rt">the approvals directory</p><dl><dt>What</dt><dd>per held call, the approval record and a projection: principal, agent, tool, upstream, resource type and id, effect class, rule ids, times</dd><dt>Who can read it</dt><dd>the plane's account: records are <code>0600</code>, and the directory is refused when another account owns it or others may write it; under <code>approvals.authority: signed</code> the plane writes them <code>0640</code> for an operators' group</dd></dl></li>
 <li><p class="rt">the inbox, <code>approvals.inbox_dir</code></p><dl><dt>What</dt><dd>per signed answer, the tenant, project, request and approval ids, both digests, the decision, its time, the optional reason and the signer's key id</dd><dt>Who can read it</dt><dd>the operators' group the directory admits; each answer is <code>0644</code></dd></dl></li>
 <li><p class="rt">the approvals page and <code>approvals list</code></p><dl><dt>What</dt><dd>the projection, and the approval's state, ids, digests, expiry and approver; no arguments, no preview, no trail</dd><dt>Who can read it</dt><dd>the page: whoever holds its session, on <code>127.0.0.1</code> (<a href="/docs/reference/console">reference/console</a>); <code>approvals list</code>: any account that can read the approvals directory</dd></dl></li>
@@ -330,6 +332,7 @@ and they send no usage data, crash report or update check.</p>
 <li><a href="/docs/guides/troubleshoot-a-plane">Troubleshoot a plane</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-17">Upgrade a plane from 0.17</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-18">Upgrade a plane from 0.18</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-19">Upgrade a plane from 0.19</a></li>
 <li><a href="/docs/guides/watch-a-plane-without-a-collector">Watch a plane without a collector</a></li>
 <li><a href="/docs/guides/watch-an-egress-proxy">Watch an egress proxy</a></li>
 <li><a href="/docs/guides/write-and-test-a-policy">Write and test a policy</a></li>

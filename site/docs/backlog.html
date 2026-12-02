@@ -53,6 +53,7 @@
 <li><a href="/docs/guides/troubleshoot-a-plane">Troubleshoot a plane</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-17">Upgrade a plane from 0.17</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-18">Upgrade a plane from 0.18</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-19">Upgrade a plane from 0.19</a></li>
 <li><a href="/docs/guides/watch-a-plane-without-a-collector">Watch a plane without a collector</a></li>
 <li><a href="/docs/guides/watch-an-egress-proxy">Watch an egress proxy</a></li>
 <li><a href="/docs/guides/write-and-test-a-policy">Write and test a policy</a></li>
@@ -297,15 +298,9 @@ mappings.</p>
 <td>Under <code>approvals.authority: signed</code>, each receiver enforces operate and admin from the signed roster (<a href="/docs/adr/0071-operators-are-named-by-a-signed-roster">ADR-0071</a>, <a href="/docs/adr/0073-an-approval-counts-only-as-the-plane-judges-it">ADR-0073</a>). Reads are checked by peer uid against <code>health.socket_uid</code> on the health socket and by file modes; the roster's <code>read</code> grant is reserved. A client's <code>Run-Token</code>, <code>Authorization</code> and <code>Cookie</code> reach no MCP upstream, and the paths that need a second account are tested under real accounts in a CI job declared required (<a href="/docs/adr/0081-tests-that-need-a-second-account-run-in-a-required-job">ADR-0081</a>). A plane serves one tenant under every authority: a configuration whose <code>listener.principal.tenant_id</code> differs from <code>tenant_id</code> is refused at load (<a href="/docs/adr/0082-a-signed-document-names-its-plane-and-a-signed-plane-serves-one-tenant">ADR-0082</a>, <a href="/docs/adr/0089-outside-signed-every-receiver-holds-its-input-to-the-planes-one-tenant-and-project">ADR-0089</a>). An MCP HTTP listener outside <code>signed</code> can identify an end user with a token file. A signed route may stop a finding's agent or principal, matched against the identity the listener's configuration names or, for a principal stop under <code>token_file</code>, the principal the listener authenticates (<a href="/docs/adr/0083-a-finding-may-stop-an-agent-or-a-principal">ADR-0083</a>). Open: reads and operations of another project are refused at every receiver, not only at the signed ones <a href="/docs/contracts#signed-files-and-their-project-checks">contracts.md</a> lists. Under <code>directory</code> and <code>memory</code>, an answer and the pause file are held to the plane's tenant and project, and runs and stops to its project, each an unsigned claim of whoever may write where it is read. Support for another kind of authenticator and for identifying the enforcement API's caller remains open. Two operators with overlapping runs pass adversarial tests</td>
 </tr>
 <tr>
-<td>B14</td>
-<td>Add retention and recovery</td>
-<td>none</td>
-<td>Rotation, disk budget, cursor expiry, duplicates, interrupted export and backup/restore are tested for evidence and observations. A restored process cannot reuse spent approval authority. Read-only inspection cannot mutate recovery state without saying so. The findings and observation logs take the RecordLog port, with a kind selector and its diagnostics (<a href="/docs/adr/0072-the-collector-keeps-bounded-segments-of-one-project-behind-a-credential">ADR-0072</a>)</td>
-</tr>
-<tr>
 <td>B26</td>
 <td>Review findings and export an incident package</td>
-<td>B13, B14</td>
+<td>B13</td>
 <td>A separate review log records scoped author, time, reason and revision for open/in-review/closed and disposition changes without changing the finding's verdict. Grouped occurrences retain source finding ids, rule versions, tenant/project and run references. Reopening, cross-project access, concurrent edits, export gaps and hostile text have cases. A metadata-only package joins the findings, decisions, approvals, policy/procedure digests, coverage and actual reaction results, marks missing inputs, and is read by an external consumer. Closing a case neither lifts a stop nor grants an approval. Evidence presets are versioned mappings from a named requirement to the records that bear on it, exported with their sources, missing inputs and scope and read by an external consumer; a preset never states a compliance verdict</td>
 </tr>
 <tr>
@@ -329,7 +324,7 @@ mappings.</p>
 <tr>
 <td>B28</td>
 <td>Run continuous supervision and authorized reaction</td>
-<td>B12, B13, B14, B21, B35</td>
+<td>B12, B13, B21, B35</td>
 <td>An operator-configured service follows versioned evidence and observation exports with durable cursors, checks procedures and delivers findings through bounded queues. Source silence, export gaps, sampling, lag and unreadable inputs remain visible and never look like completed work. Restart and replay do not duplicate an authority-bearing reaction. Every stop uses the existing confirmed-finding bar and a signed, scoped, expiring route; unknown or observation-only findings cannot stop a run. Tests exercise concurrent runs, source outage, partial exports, expired authority, replay and notifier failure. A notifier failure cannot grant authority or change a verdict; no reaction cancels an effect already running</td>
 </tr>
 <tr>
@@ -386,7 +381,7 @@ measured voids it, and each release candidate reruns the programme.</p>
 <tr>
 <td>B32</td>
 <td>Test isolation, offline use and recovery</td>
-<td>B13, B14</td>
+<td>B13</td>
 <td>Cross-run, cross-tenant and cross-account attempts are refused in tests; the release archives' supported workflows run with external networking unavailable and fail visibly where a configured service is needed; crash points in the spool, the journals, the floors and the runs directory recover without reusing spent authority. 1.0 bar: <code>own evidence</code></td>
 </tr>
 <tr>
@@ -425,7 +420,7 @@ measured voids it, and each release candidate reruns the programme.</p>
 <tr>
 <td>B16</td>
 <td>Add fleet operations and protocol breadth from demand</td>
-<td>B13, B14</td>
+<td>B13</td>
 <td>It starts as a read-only inventory of planes: each plane's project, version, last contact, declared paths and gaps. An emergency pause sent to several planes reports each plane's acknowledgement, or unknown where none came. Beyond that, independent deployments demonstrate need; design covers tenant isolation, signed distribution, authenticated APIs and tested recovery. New HTTP/A2A adapters pass conformance. HA and additional stores have reproducible benchmarks before scale claims</td>
 </tr>
 <tr>
@@ -478,6 +473,7 @@ sessions and feedback, consistent with the no-phone-home decision.</p>
 <li><a href="/docs/guides/troubleshoot-a-plane">Troubleshoot a plane</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-17">Upgrade a plane from 0.17</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-18">Upgrade a plane from 0.18</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-19">Upgrade a plane from 0.19</a></li>
 <li><a href="/docs/guides/watch-a-plane-without-a-collector">Watch a plane without a collector</a></li>
 <li><a href="/docs/guides/watch-an-egress-proxy">Watch an egress proxy</a></li>
 <li><a href="/docs/guides/write-and-test-a-policy">Write and test a policy</a></li>

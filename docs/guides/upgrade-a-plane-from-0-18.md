@@ -10,11 +10,13 @@ covers: [internal/reaction/maystop.go, internal/reaction/permits.go, internal/re
 ## When to use this
 
 A plane ran 0.18 and is to run 0.19. No format changed its version ([format
-versions](../reference/versions.md#what-019-changed)), but 0.19 refuses some
-routes, documents and settings 0.18 took. Every plane follows the first part,
-in its order; a plane under `approvals.authority: signed` also follows the
-second before it starts. For a plane on 0.17, follow [upgrade a plane from
-0.17](upgrade-a-plane-from-0-17.md) with the 0.19 binaries first.
+versions](../reference/versions.md)), but 0.19 refuses some routes, documents
+and settings 0.18 took. Every plane follows the first part in order, and the
+second under `approvals.authority: signed` before start. Use 0.19 binaries:
+0.20's `route sign` refuses the first part's `reaction-route/v1alpha1` route.
+On 0.17, first follow
+[upgrade a plane from 0.17](upgrade-a-plane-from-0-17.md) with them; for
+0.20, then follow [upgrade a plane from 0.19](upgrade-a-plane-from-0-19.md).
 
 ## Prerequisites
 

@@ -106,7 +106,7 @@ Nothing here is a security boundary. Do not deploy it as one.
 | otel-export | OpenTelemetry export | `experimental` | Sends evidence as OpenTelemetry logs over HTTPS or a Unix socket, counting a batch delivered only on the collector's own answer and quarantining what it refuses. [details](#otel-export) |
 | trail-collector | Collector and trail segments | `experimental` | A collector of the project's own that takes exported evidence behind a credential and keeps it as bounded segments of one tenant and project, read back as trails. [details](#trail-collector) |
 | evidence-export | Evidence export and a bounded query | `experimental` | Writes a trail's events in a versioned JSON Lines format, resumable from a cursor and filtered by request, run, tenant, project and kind, exiting 1 on any gap. [details](#evidence-export) |
-| observations | Observations from sensors | `experimental` | Imports OpenTelemetry GenAI traces and an egress proxy's access log as observation records, each source described by a descriptor, and keeps no content. [details](#observations) |
+| observations | Observations from sensors | `experimental` | Imports OpenTelemetry GenAI traces and an egress proxy's access log as observation records in a bounded log of segments, each source described by a descriptor, keeping no content. [details](#observations) |
 | coverage-map | Coverage map per declared path | `experimental` | Reads plane configurations, evidence exports and observations from files and says, per declared path, whether its calls were enforced, decided but not enforced, observed, unknown or not covered. [details](#coverage-map) |
 | host-process-events | Host process events | `planned` | Process events from the host an agent runs on, a second sensor independent of the agent, as [backlog B35](backlog.md) describes. [details](#host-process-events) |
 
@@ -115,7 +115,7 @@ Nothing here is a security boundary. Do not deploy it as one.
 | ID | Component | Status | What it does |
 | --- | --- | --- | --- |
 | operator-runs | Runs an operator opens | `experimental` | An operator opens a run with its own token and durable flow state, and a plane with a runs directory admits a call only under a live run's token. [details](#operator-runs) |
-| run-supervision | Supervision of a run against its procedure | `experimental` | Checks one opened run, or a root and its tree, against its procedure when an operator asks, reports findings, draws the run as a page and alerts a notifier. [details](#run-supervision) |
+| run-supervision | Supervision of a run against its procedure | `experimental` | Checks one opened run, or a root and its tree, against its procedure on request, keeps findings in a bounded log of segments, draws a page and alerts a notifier. [details](#run-supervision) |
 | run-stop | Stopping a run through a signed route | `experimental` | A confirmed finding stops one opened run's later calls, or its agent or principal, where a signed route allows it; a call already running is not cut. [details](#run-stop) |
 | finding-review | Finding review and an incident package | `planned` | Reviewing findings with a case history and exporting a joined incident package; findings export exists, and neither of these is built. [details](#finding-review) |
 | web-ui | Web UI | `planned` | A web interface; no path is chosen, and one run is drawn as a static page by `supervise --view`. [details](#web-ui) |
@@ -633,6 +633,10 @@ It declares `Cooperative`: the client sends the bytes, so nothing proves it
 obeyed. The socket checks read mode bits, not darwin access control lists, and
 cover the socket's directory, not the directories above it: an account that may
 write one of those can move the socket's directory aside.
+An enforcement API call carries no principal: a pause of any principal pauses
+every call, and any active principal stop of the plane's tenant blocks every
+call `INDETERMINATE` `STOP_STATE_UNAVAILABLE`. `doctor` says so on its
+`listener.authenticator` line.
 
 ### hook-bridge
 
@@ -958,7 +962,10 @@ writes a finding of a pruned segment again as new
   one of them that may stop an agent or a principal, the rule versions only a
   carried list's stops still name, the stop list's grammar
   and judge, the snapshot a plane decides under and its matcher of a run, an
-  agent and a principal)
+  agent and a principal; outside `signed`, `reaction-route/v1alpha4` naming
+  tenant, project and each rule's scope, `reaction-lift/v1alpha4` lifts and
+  `4.0` stops naming project, scope and subject; `reaction-route/v1alpha1`
+  blocks every call and a `1.0` list refuses the start)
 - `internal/reaction/stoplist/` (the reader a plane polls)
 - `internal/reaction/stopwrite/` (the writer, which the gateway binary does not
   link)
@@ -1142,6 +1149,14 @@ and raises the stop list floor. After the route was replaced, the restore
 refuses the backup's stop list, and a signed stop list floor put back at the
 backup's serial refuses a list carried twice since, each until an operator takes
 the guide's way back.
+
+`state backup` copies no trail, observation log or findings log;
+`guardana-gateway log backup` copies one stopped log and `log restore` puts
+it into a new directory
+([back up and restore a log](guides/back-up-and-restore-a-log.md)).
+`state restore` carries a backup's `1` or `2` pause file to `5` for the
+plane's tenant and project. Outside `signed`, it refuses a `1.0` stop list or
+`reaction-route/v1alpha1` route before writing.
 
 The manifest is unsigned: its hashes catch corruption, not a hostile writer of
 the backup; under `signed` both commands refuse a key the environment sets; a signed restore of a `0.1` manifest, which names no plane, says

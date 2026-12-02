@@ -53,6 +53,7 @@
 <li><a href="/docs/guides/troubleshoot-a-plane">Troubleshoot a plane</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-17">Upgrade a plane from 0.17</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-18">Upgrade a plane from 0.18</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-19">Upgrade a plane from 0.19</a></li>
 <li><a href="/docs/guides/watch-a-plane-without-a-collector">Watch a plane without a collector</a></li>
 <li><a href="/docs/guides/watch-an-egress-proxy">Watch an egress proxy</a></li>
 <li><a href="/docs/guides/write-and-test-a-policy">Write and test a policy</a></li>
@@ -430,7 +431,7 @@ already holds a package doc and a test holds nothing that decides.</li>
 <td>observations</td>
 <td>Observations from sensors</td>
 <td><code>experimental</code></td>
-<td>Imports OpenTelemetry GenAI traces and an egress proxy's access log as observation records, each source described by a descriptor, and keeps no content. <a href="#observations">details</a></td>
+<td>Imports OpenTelemetry GenAI traces and an egress proxy's access log as observation records in a bounded log of segments, each source described by a descriptor, keeping no content. <a href="#observations">details</a></td>
 </tr>
 <tr>
 <td>coverage-map</td>
@@ -469,7 +470,7 @@ already holds a package doc and a test holds nothing that decides.</li>
 <td>run-supervision</td>
 <td>Supervision of a run against its procedure</td>
 <td><code>experimental</code></td>
-<td>Checks one opened run, or a root and its tree, against its procedure when an operator asks, reports findings, draws the run as a page and alerts a notifier. <a href="#run-supervision">details</a></td>
+<td>Checks one opened run, or a root and its tree, against its procedure on request, keeps findings in a bounded log of segments, draws a page and alerts a notifier. <a href="#run-supervision">details</a></td>
 </tr>
 <tr>
 <td>run-stop</td>
@@ -1060,7 +1061,11 @@ a defecting client under one policy,
 <p>It declares <code>Cooperative</code>: the client sends the bytes, so nothing proves it
 obeyed. The socket checks read mode bits, not darwin access control lists, and
 cover the socket's directory, not the directories above it: an account that may
-write one of those can move the socket's directory aside.</p>
+write one of those can move the socket's directory aside.
+An enforcement API call carries no principal: a pause of any principal pauses
+every call, and any active principal stop of the plane's tenant blocks every
+call <code>INDETERMINATE</code> <code>STOP_STATE_UNAVAILABLE</code>. <code>doctor</code> says so on its
+<code>listener.authenticator</code> line.</p>
 <h3 id="hook-bridge">hook-bridge</h3>
 <p><code>internal/hookbridge/</code> and <code>guardana-control hook</code>
 (<a href="/docs/adr/0056-a-coding-runtimes-hooks-reach-the-plane-through-one-bridge">ADR-0056</a>,
@@ -1344,7 +1349,10 @@ writes a finding of a pruned segment again as new
 one of them that may stop an agent or a principal, the rule versions only a
 carried list's stops still name, the stop list's grammar
 and judge, the snapshot a plane decides under and its matcher of a run, an
-agent and a principal)</li>
+agent and a principal; outside <code>signed</code>, <code>reaction-route/v1alpha4</code> naming
+tenant, project and each rule's scope, <code>reaction-lift/v1alpha4</code> lifts and
+<code>4.0</code> stops naming project, scope and subject; <code>reaction-route/v1alpha1</code>
+blocks every call and a <code>1.0</code> list refuses the start)</li>
 <li><code>internal/reaction/stoplist/</code> (the reader a plane polls)</li>
 <li><code>internal/reaction/stopwrite/</code> (the writer, which the gateway binary does not
 link)</li>
@@ -1506,6 +1514,13 @@ and raises the stop list floor. After the route was replaced, the restore
 refuses the backup's stop list, and a signed stop list floor put back at the
 backup's serial refuses a list carried twice since, each until an operator takes
 the guide's way back.</p>
+<p><code>state backup</code> copies no trail, observation log or findings log;
+<code>guardana-gateway log backup</code> copies one stopped log and <code>log restore</code> puts
+it into a new directory
+(<a href="/docs/guides/back-up-and-restore-a-log">back up and restore a log</a>).
+<code>state restore</code> carries a backup's <code>1</code> or <code>2</code> pause file to <code>5</code> for the
+plane's tenant and project. Outside <code>signed</code>, it refuses a <code>1.0</code> stop list or
+<code>reaction-route/v1alpha1</code> route before writing.</p>
 <p>The manifest is unsigned: its hashes catch corruption, not a hostile writer of
 the backup; under <code>signed</code> both commands refuse a key the environment sets; a signed restore of a <code>0.1</code> manifest, which names no plane, says
 <code>plane not checked</code>. A raw volume restore is unsupported.</p>
@@ -1758,6 +1773,7 @@ never withheld from the open build, whatever its status above.</p>
 <li><a href="/docs/guides/troubleshoot-a-plane">Troubleshoot a plane</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-17">Upgrade a plane from 0.17</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-18">Upgrade a plane from 0.18</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-19">Upgrade a plane from 0.19</a></li>
 <li><a href="/docs/guides/watch-a-plane-without-a-collector">Watch a plane without a collector</a></li>
 <li><a href="/docs/guides/watch-an-egress-proxy">Watch an egress proxy</a></li>
 <li><a href="/docs/guides/write-and-test-a-policy">Write and test a policy</a></li>

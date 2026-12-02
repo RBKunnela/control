@@ -23,8 +23,8 @@ part, what the plane does when a part it depends on fails. The gateway is
 reason codes, though `OBSERVE` enforces nothing the policy decides.
 
 **Cause.** What the plane refuses on its own account it refuses in every
-mode: an operator's pause (`PAUSED`), a stopped run (`RUN_STOPPED`) or,
-under `signed`, a stopped agent or principal (`AGENT_OR_PRINCIPAL_STOPPED`), a pause
+mode: an operator's pause (`PAUSED`), a stopped run (`RUN_STOPPED`) or a
+stopped agent or principal (`AGENT_OR_PRINCIPAL_STOPPED`), a pause
 file or stop list it cannot read (`PAUSE_STATE_UNAVAILABLE`,
 `STOP_STATE_UNAVAILABLE`), on the enforcement API any active principal stop of
 the plane's tenant (`STOP_STATE_UNAVAILABLE`), a halt after unauthorized bytes ran
@@ -65,6 +65,14 @@ under the same policy bundle, before it expires
   `APPROVAL_ALREADY_USED` until the approval expires.
 - Under `signed`, the answer counts only from a roster operator granted the
   call's tenant and project ([set up signed operators](set-up-signed-operators.md)).
+- Under `approvals.authority` `directory` or `memory`, an answer counts only
+  when it names the hold's tenant, project and authority `directory`.
+  Otherwise it is read as another hold's
+  (`guardana_control_pipeline_answers_refused_total`, `cause="other_hold"`,
+  [metrics](../reference/metrics.md)). The retry is blocked `INDETERMINATE`
+  `EVIDENCE_UNAVAILABLE`, the hold stays and restart closes it
+  `APPROVAL_STATE_UNKNOWN`. Let it expire within `approvals.ttl`, then have
+  the agent resend the call.
 
 **Show it.** `guardana-control approvals list /var/lib/guardana/approvals`
 prints each record's state and digests; the retry's answer carries its
@@ -94,6 +102,32 @@ policy is not confirmed, rerun `policy renew` and copy the statement
 ([a policy that is not confirmed](../reference/failure-modes.md#a-policy-that-is-not-confirmed));
 if the stop list is degraded, start a new one with `stops init --carry` and
 restart ([reaction](../reference/reaction.md)).
+
+## A plane will not start, or blocks every call, after 0.20
+
+**Symptom.** Outside `approvals.authority: signed`, after upgrading from
+0.19, `run` exits 1, or the plane starts and blocks every call
+`STOP_STATE_UNAVAILABLE`, logging
+`the reaction route is not served; every call is blocked`.
+
+**Cause.** A version `1` or `2` pause file makes `run` exit 1 printing
+`pause.file: ` and `unknown version`. A `reaction-route/v1alpha4` route over
+a `1.0` stop list refuses the start, naming `stops init`.
+`listener.principal.tenant_id` other than `tenant_id` also refuses the start.
+On a `reaction-route/v1alpha1` route the plane starts with every call
+blocked.
+
+**Show it.**
+
+```
+guardana-gateway doctor --config gateway.yaml
+```
+
+`doctor` fails its `configuration`, `pause` or `reaction` check and names the
+fix; for `v1alpha1` its line ends `run starts on it with every call blocked`.
+`guardana-control pause init --tenant <t> --project <p> <file>` rewrites the
+pause file as `5` and keeps its entries;
+[upgrade a plane from 0.19](upgrade-a-plane-from-0-19.md) lists every step.
 
 ## A signed plane will not start
 

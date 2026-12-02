@@ -22,7 +22,7 @@ the product model and today's limits.
 | --- | --- | --- |
 | Observe | Join tool and API evidence with runtime, proxy and process observations; show coverage, sampling and silence. | B21, B35, B12 |
 | Supervise | Check procedures, permissions, resources, exceptions and child runs; report deviations and uncertain outcomes. | Existing supervision, B12, B26, B28 |
-| React | Inform, alert, request review, approve one exact action, pause calls or stop later actions within authenticated run, agent or principal scopes. | Existing controls, B12–B14, B26, B28, B38 |
+| React | Inform, alert, request review, approve one exact action, pause calls or stop later actions within authenticated run, agent or principal scopes. | Existing controls, B12, B13, B26, B28, B38 |
 | Integrate | MCP and custom tools share policy, approvals and evidence; publish each integration's enforcement and bypasses. | Existing hook bridge, B11, B12 |
 
 Signatures exist today on the policy and its freshness, the operator roster,
@@ -50,10 +50,9 @@ and B44 go alongside.
 ## 3. A small team
 
 Authenticated operators hold scoped read, approve, pause and stop rights.
-Retention, export and recovery work without a managed service. Finding
-review and incident packages (B26) do not change verdicts or lift stops.
-Approvals may need several operators (B41). A run is drawn as a graph beside
-a rule editor (B39).
+Finding review and incident packages (B26) do not change verdicts or lift
+stops. Approvals may need several operators (B41). A run is drawn as a graph
+beside a rule editor (B39).
 
 ## 4. A fleet and wider protocols, when adopters need them
 

@@ -53,6 +53,7 @@
 <li><a href="/docs/guides/troubleshoot-a-plane">Troubleshoot a plane</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-17">Upgrade a plane from 0.17</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-18">Upgrade a plane from 0.18</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-19">Upgrade a plane from 0.19</a></li>
 <li><a href="/docs/guides/watch-a-plane-without-a-collector">Watch a plane without a collector</a></li>
 <li><a href="/docs/guides/watch-an-egress-proxy">Watch an egress proxy</a></li>
 <li><a href="/docs/guides/write-and-test-a-policy">Write and test a policy</a></li>
@@ -181,8 +182,10 @@ trail and refuses while an import holds the log. Reimport writes observations
 again if their segments were pruned. Import refuses a directory holding
 <code>observations.jsonl</code> (exit <code>2</code>), leaves it untouched and prints
 <code>give --log a new directory, which the import makes a log of segments</code>.
-Give <code>--log</code> a new, empty directory per project. <code>coverage</code>, <code>supervise</code> and
-<code>observe export</code> still read the old file. If observation segments were pruned,
+Per project, give <code>--log</code> an empty <code>0700</code> directory the running account owns
+(made if absent); any reachable by group or others is refused (exit <code>2</code>).
+<code>coverage</code>, <code>supervise</code> and <code>observe export</code> still read the old file. If
+observation segments were pruned,
 <code>coverage</code> reads what remains, prints
 <code>log of &lt;source id&gt; not whole: &lt;n&gt; segment(s) of it were pruned, so what it holds is not the source's whole log</code>, and exits <code>1</code>. <code>supervise</code> holds the
 source in doubt, names the count, skips the two rules that rest on it and
@@ -212,9 +215,10 @@ write there, and <code>coverage</code>, <code>supervise</code>, <code>react</cod
 there. An empty path is refused. An abandoned partial line is a gap (exit
 <code>1</code>), and a directory holding both forms is damage (exit <code>2</code>). The header's
 <code>file</code> of all three exports names the segment's file, or <code>findings.jsonl</code>, in
-that absolute directory, a relative path included, with no link resolved. <code>observe export &lt;file&gt;</code> exits <code>2</code>
-without writing when the file's directory, as written or as resolved, holds a
-manifest, naming the log's directory to export instead, or holds segments no
+that absolute directory, a relative path included, with no link resolved.
+<code>observe export &lt;file&gt;</code> exits <code>2</code> without writing when the file's directory,
+as written or as resolved, holds a manifest, naming the log's directory to
+export instead, or holds segments no
 manifest names or both forms (damage), or when the path no longer names the
 file it opened; a file alone in its directory is exported, also through a
 link. <code>observe export &lt;dir&gt;</code> exits <code>2</code> for a directory holding only
@@ -260,11 +264,13 @@ project differs from the log's and exits <code>2</code> without a trailer.
 For segments, trailer <code>identity</code> is <code>log_id</code>. A <code>0.1</code> single-file cursor
 still resumes its file. <code>notify</code> binds state to a segmented log's <code>log_id</code>
 immediately, even if the log has no records. For a single file, it binds
-state to the first line. It refuses as another log's (exit <code>2</code>, nothing
-delivered) state from <code>findings.jsonl</code> used with the new log, a state whose
-<code>log-read-through</code> mark is above <code>0</code> used with a single-file log, and a state
-bound to a log used with a single-file log that holds no line. <code>notify --init</code> refuses existing state (exit
-<code>2</code>). Finish exporting the old file before switching to a new or absent
+state to the first line. It refuses these states as another log's (exit <code>2</code>,
+nothing delivered): one from <code>findings.jsonl</code> that recorded that log and is
+used with the new log, one with a <code>log-read-through</code> mark above <code>0</code> used with
+a single-file log and one bound to a log used with a single-file log that
+holds no line; a state that never recorded a log binds to the new log.
+<code>notify --init</code> refuses existing state (exit <code>2</code>). Finish exporting the old
+file before switching to a new or absent
 directory per project. Use a new, empty <code>--state</code> directory and run <code>notify --init</code> for the new log. If <code>log-read-through</code> names a segment past the log's
 last sealed segment, <code>notify</code> exits <code>2</code> without printing or delivering
 anything; a new, empty <code>--state</code> directory and <code>notify --init</code> deliver every
@@ -296,9 +302,9 @@ upgrade a 0.19 plane outside <code>signed</code>: stop the plane; write a
 <code>guardana-control route sign --key &lt;route key&gt; --out &lt;file&gt; &lt;doc&gt;</code>; move the
 old stop list aside and run
 <code>guardana-control stops init --route &lt;file&gt; --public-key &lt;file&gt; &lt;dir&gt;</code>
-without <code>--carry</code>; start the plane and run <code>react</code> again over the findings.
-A stop lifted on the old list returns after <code>react</code> and must be lifted
-again.</p>
+without <code>--carry</code>; run <code>react</code> again over the findings (<code>react</code> needs no
+running plane), lift again any stop lifted on the old list and then start
+the plane.</p>
 </li>
 <li>
 <p>Outside <code>signed</code>, <code>react</code> writes <code>4.0</code> stop and covered lines naming the
@@ -373,27 +379,30 @@ them), is unreadable: a retry is blocked <code>INDETERMINATE</code>
 <code>EVIDENCE_UNAVAILABLE</code> and the hold stays; at restart the hold closes
 <code>APPROVAL_STATE_UNKNOWN</code>. Each is counted in
 <code>guardana_control_pipeline_answers_refused_total</code> under cause <code>other_hold</code>.
-A hold made before the upgrade is a <code>2.0</code> record, and answering it after the
-upgrade keeps it <code>2.0</code>, so it never releases its call: let it expire within
-<code>approvals.ttl</code>, then have the agent issue the call again, which makes a new
-hold to answer.</p>
+Holds 0.19 made are <code>2.1</code> records naming the authority, tenant and project.
+They stay answerable unless <code>listener.principal.tenant_id</code> was set and
+differed from <code>tenant_id</code>. Such a hold names the old listener tenant and
+is <code>other_hold</code>. Let it expire within <code>approvals.ttl</code>, then have the agent
+issue the call again, which makes a new hold to answer.</p>
 </li>
 <li>
 <p><strong>Breaking:</strong> The unsigned pause file is version <code>5</code> and names <code>tenant</code> and
 <code>project</code>
 (<code>{&quot;schema_version&quot;:&quot;5&quot;,&quot;tenant&quot;:&quot;&lt;t&gt;&quot;,&quot;project&quot;:&quot;&lt;p&gt;&quot;,&quot;entries&quot;:[...]}</code>).
-A plane reads a file of another tenant or project as unknown: every call
-blocked <code>PAUSE_STATE_UNAVAILABLE</code>, <code>/healthz</code> 503 and <code>doctor</code> naming
-<code>another tenant or project</code>. Versions <code>1</code> and <code>2</code> are refused as an unknown
-version, naming the fix. <code>pause init</code> now requires <code>--tenant</code> and
-<code>--project</code>; it creates a version <code>5</code> file or rewrites a version <code>1</code> or <code>2</code>
-file in place as <code>5</code>, keeping its entries. <code>pause add</code>, <code>pause remove</code> and
+A plane reads a pause file of another tenant or project as unknown: <code>run</code>
+exits 1 at start, and a running plane blocks every call
+<code>PAUSE_STATE_UNAVAILABLE</code>. <code>/healthz</code> answers 503 and <code>doctor</code> fails its
+<code>pause</code> check, both naming <code>another tenant or project</code>. Versions <code>1</code> and <code>2</code>
+are refused as an unknown version, naming the fix. <code>pause init</code> now requires
+<code>--tenant</code> and <code>--project</code>; it creates a version <code>5</code> file or rewrites a
+version <code>1</code> or <code>2</code> file in place as <code>5</code>, keeping its entries. <code>pause add</code>,
+<code>pause remove</code> and
 the console keep the file's tenant and project and refuse a version <code>1</code> or
 <code>2</code> file. <code>state restore</code> carries a backup's version <code>1</code> or <code>2</code> pause file
 to <code>5</code> for the plane's tenant and project. To upgrade: stop the plane, then
 run <code>guardana-control pause init --tenant &lt;tenant_id&gt; --project &lt;project_id&gt; &lt;pause.file&gt;</code>
-as the file's owner before <code>run</code>; with the old file the plane blocks every
-call.</p>
+as the file's owner before <code>run</code>. With the old file, <code>run</code> exits 1 at
+start and reports <code>pause.file</code> with the cause <code>unknown version</code>.</p>
 </li>
 <li>
 <p><strong>Breaking:</strong> <code>pause list</code> of an unsigned file now prints a first line
@@ -506,7 +515,11 @@ for runs and principal stops and pauses. It answers <code>401</code> to a reques
 a valid token and <code>503</code> when it cannot judge one. The plane refuses
 <code>token_file</code> on stdio, on the enforcement API and under <code>approvals.authority: signed</code>. No change is needed to keep the default <code>none</code>. Before switching to
 <code>token_file</code>, lift any active stop for <code>listener.principal.id</code> and remove any
-pause for that id.</p>
+pause for that id.
+The health answer (<code>/healthz</code> and <code>health.socket</code>, still schema <code>3</code>) gains a
+<code>listener</code> member: <code>authenticator</code>, <code>principals</code> (the token file's count),
+<code>refused</code> (requests refused) and <code>principal_source</code>; it holds no token or
+digest.</p>
 </li>
 <li>
 <p><code>make check-demo-files</code>, in <code>make quality</code> on every pull request, reads
@@ -595,9 +608,10 @@ as a runs directory, and an archive under <code>state/</code> was made, after wh
 the plane refused to start.</p>
 </li>
 <li>
-<p><code>guardana-gateway doctor</code> now fails its <code>upstreams</code> check, in every mode
-(<code>OBSERVE</code> included), when a tool name is listed more than once, within or
-across upstreams. It names each (<code>&lt;name&gt; is listed more than once, so a call to it is unclassified</code>) and counts them on the check line (<code>N tool name(s) listed more than once</code>). Names from withheld definitions print as <code>&lt;withheld name&gt;</code>, here and for unclassified tools, since they may hold the scan's
+<p><code>guardana-gateway doctor</code> now reports its <code>upstreams</code> check <code>unknown</code> and
+exits 1, in every mode (<code>OBSERVE</code> included), when a tool name is listed more
+than once, within or across upstreams. It names each
+(<code>&lt;name&gt; is listed more than once, so a call to it is unclassified</code>) and counts them on the check line (<code>N tool name(s) listed more than once</code>). Names from withheld definitions print as <code>&lt;withheld name&gt;</code>, here and for unclassified tools, since they may hold the scan's
 configured value. Before, <code>doctor</code> passed the check while the plane treated
 calls to that tool as unclassified.</p>
 </li>
@@ -4231,6 +4245,7 @@ independence of this project from Guardana
 <li><a href="/docs/guides/troubleshoot-a-plane">Troubleshoot a plane</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-17">Upgrade a plane from 0.17</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-18">Upgrade a plane from 0.18</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-19">Upgrade a plane from 0.19</a></li>
 <li><a href="/docs/guides/watch-a-plane-without-a-collector">Watch a plane without a collector</a></li>
 <li><a href="/docs/guides/watch-an-egress-proxy">Watch an egress proxy</a></li>
 <li><a href="/docs/guides/write-and-test-a-policy">Write and test a policy</a></li>

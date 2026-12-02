@@ -53,6 +53,7 @@
 <li><a href="/docs/guides/troubleshoot-a-plane" aria-current="page">Troubleshoot a plane</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-17">Upgrade a plane from 0.17</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-18">Upgrade a plane from 0.18</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-19">Upgrade a plane from 0.19</a></li>
 <li><a href="/docs/guides/watch-a-plane-without-a-collector">Watch a plane without a collector</a></li>
 <li><a href="/docs/guides/watch-an-egress-proxy">Watch an egress proxy</a></li>
 <li><a href="/docs/guides/write-and-test-a-policy">Write and test a policy</a></li>
@@ -147,8 +148,8 @@ configuration file, and the health address it serves.</li>
 <p><strong>Symptom.</strong> The answer is marked <code>blocked</code>, <code>isError: true</code>, its text the
 reason codes, though <code>OBSERVE</code> enforces nothing the policy decides.</p>
 <p><strong>Cause.</strong> What the plane refuses on its own account it refuses in every
-mode: an operator's pause (<code>PAUSED</code>), a stopped run (<code>RUN_STOPPED</code>) or,
-under <code>signed</code>, a stopped agent or principal (<code>AGENT_OR_PRINCIPAL_STOPPED</code>), a pause
+mode: an operator's pause (<code>PAUSED</code>), a stopped run (<code>RUN_STOPPED</code>) or a
+stopped agent or principal (<code>AGENT_OR_PRINCIPAL_STOPPED</code>), a pause
 file or stop list it cannot read (<code>PAUSE_STATE_UNAVAILABLE</code>,
 <code>STOP_STATE_UNAVAILABLE</code>), on the enforcement API any active principal stop of
 the plane's tenant (<code>STOP_STATE_UNAVAILABLE</code>), a halt after unauthorized bytes ran
@@ -182,6 +183,14 @@ start closes an approved one <code>APPROVAL_NOT_RESUMED</code>.</li>
 <code>APPROVAL_ALREADY_USED</code> until the approval expires.</li>
 <li>Under <code>signed</code>, the answer counts only from a roster operator granted the
 call's tenant and project (<a href="/docs/guides/set-up-signed-operators">set up signed operators</a>).</li>
+<li>Under <code>approvals.authority</code> <code>directory</code> or <code>memory</code>, an answer counts only
+when it names the hold's tenant, project and authority <code>directory</code>.
+Otherwise it is read as another hold's
+(<code>guardana_control_pipeline_answers_refused_total</code>, <code>cause=&quot;other_hold&quot;</code>,
+<a href="/docs/reference/metrics">metrics</a>). The retry is blocked <code>INDETERMINATE</code>
+<code>EVIDENCE_UNAVAILABLE</code>, the hold stays and restart closes it
+<code>APPROVAL_STATE_UNKNOWN</code>. Let it expire within <code>approvals.ttl</code>, then have
+the agent resend the call.</li>
 </ul>
 <p><strong>Show it.</strong> <code>guardana-control approvals list /var/lib/guardana/approvals</code>
 prints each record's state and digests; the retry's answer carries its
@@ -204,6 +213,25 @@ policy is not confirmed, rerun <code>policy renew</code> and copy the statement
 (<a href="/docs/reference/failure-modes#a-policy-that-is-not-confirmed">a policy that is not confirmed</a>);
 if the stop list is degraded, start a new one with <code>stops init --carry</code> and
 restart (<a href="/docs/reference/reaction">reaction</a>).</p>
+<h2 id="a-plane-will-not-start-or-blocks-every-call-after-020">A plane will not start, or blocks every call, after 0.20</h2>
+<p><strong>Symptom.</strong> Outside <code>approvals.authority: signed</code>, after upgrading from
+0.19, <code>run</code> exits 1, or the plane starts and blocks every call
+<code>STOP_STATE_UNAVAILABLE</code>, logging
+<code>the reaction route is not served; every call is blocked</code>.</p>
+<p><strong>Cause.</strong> A version <code>1</code> or <code>2</code> pause file makes <code>run</code> exit 1 printing
+<code>pause.file: </code> and <code>unknown version</code>. A <code>reaction-route/v1alpha4</code> route over
+a <code>1.0</code> stop list refuses the start, naming <code>stops init</code>.
+<code>listener.principal.tenant_id</code> other than <code>tenant_id</code> also refuses the start.
+On a <code>reaction-route/v1alpha1</code> route the plane starts with every call
+blocked.</p>
+<p><strong>Show it.</strong></p>
+<pre><code>guardana-gateway doctor --config gateway.yaml
+</code></pre>
+<p><code>doctor</code> fails its <code>configuration</code>, <code>pause</code> or <code>reaction</code> check and names the
+fix; for <code>v1alpha1</code> its line ends <code>run starts on it with every call blocked</code>.
+<code>guardana-control pause init --tenant &lt;t&gt; --project &lt;p&gt; &lt;file&gt;</code> rewrites the
+pause file as <code>5</code> and keeps its entries;
+<a href="/docs/guides/upgrade-a-plane-from-0-19">upgrade a plane from 0.19</a> lists every step.</p>
 <h2 id="a-signed-plane-will-not-start">A signed plane will not start</h2>
 <p><strong>Symptom.</strong> Under <code>approvals.authority: signed</code>, <code>run</code> exits naming a key and
 <code>under the signed authority the plane's own account may not be able to change it</code>, or naming the environment, <code>approvals.inbox_dir</code> or <code>records/</code>.</p>
@@ -255,6 +283,7 @@ lists the layout that passes.</p>
 <li><a href="/docs/guides/troubleshoot-a-plane" aria-current="page">Troubleshoot a plane</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-17">Upgrade a plane from 0.17</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-18">Upgrade a plane from 0.18</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-19">Upgrade a plane from 0.19</a></li>
 <li><a href="/docs/guides/watch-a-plane-without-a-collector">Watch a plane without a collector</a></li>
 <li><a href="/docs/guides/watch-an-egress-proxy">Watch an egress proxy</a></li>
 <li><a href="/docs/guides/write-and-test-a-policy">Write and test a policy</a></li>

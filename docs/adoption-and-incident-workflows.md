@@ -175,7 +175,7 @@ and subject id. Concurrent updates cannot silently overwrite each other.
 Closing or dismissing a case cannot alter the finding's verdict, authorize a
 call, consume an approval, lift a stop or retune a policy. New evidence can
 reopen a case and retains its history. Cross-project grouping, reads and
-updates are refused. This depends on B13's authentication and B14's recovery;
+updates are refused. This depends on B13's authentication;
 the CLI's current configured principal is not proof of a reviewer identity.
 
 Export a bounded, versioned incident package with finding and review records;
@@ -197,7 +197,7 @@ and a failed reaction that must not be displayed as a successful stop.
 ## Delivery and communication
 
 B23 belongs to first value. B25 belongs to integrations; B26
-belongs to a small team. Existing trust, API, identity and retention work
+belongs to a small team. Existing trust, API and identity work
 remain prerequisites. No schedule or SLA is implied.
 
 Describe a capability with its consequence, covered path, enforcing mode,

@@ -53,6 +53,7 @@
 <li><a href="/docs/guides/troubleshoot-a-plane">Troubleshoot a plane</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-17">Upgrade a plane from 0.17</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-18" aria-current="page">Upgrade a plane from 0.18</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-19">Upgrade a plane from 0.19</a></li>
 <li><a href="/docs/guides/watch-a-plane-without-a-collector">Watch a plane without a collector</a></li>
 <li><a href="/docs/guides/watch-an-egress-proxy">Watch an egress proxy</a></li>
 <li><a href="/docs/guides/write-and-test-a-policy">Write and test a policy</a></li>
@@ -135,12 +136,14 @@
 <main id="main" class="prose">
 <h1 id="upgrade-a-plane-from-018">Upgrade a plane from 0.18</h1>
 <h2 id="when-to-use-this">When to use this</h2>
-<p>A plane ran 0.18 and is to run 0.19. No format changed its version (<a href="/docs/reference/versions#what-019-changed">format
-versions</a>), but 0.19 refuses some
-routes, documents and settings 0.18 took. Every plane follows the first part,
-in its order; a plane under <code>approvals.authority: signed</code> also follows the
-second before it starts. For a plane on 0.17, follow <a href="/docs/guides/upgrade-a-plane-from-0-17">upgrade a plane from
-0.17</a> with the 0.19 binaries first.</p>
+<p>A plane ran 0.18 and is to run 0.19. No format changed its version (<a href="/docs/reference/versions">format
+versions</a>), but 0.19 refuses some routes, documents
+and settings 0.18 took. Every plane follows the first part in order, and the
+second under <code>approvals.authority: signed</code> before start. Use 0.19 binaries:
+0.20's <code>route sign</code> refuses the first part's <code>reaction-route/v1alpha1</code> route.
+On 0.17, first follow
+<a href="/docs/guides/upgrade-a-plane-from-0-17">upgrade a plane from 0.17</a> with them; for
+0.20, then follow <a href="/docs/guides/upgrade-a-plane-from-0-19">upgrade a plane from 0.19</a>.</p>
 <h2 id="prerequisites">Prerequisites</h2>
 <ul>
 <li>The plane is stopped.</li>
@@ -337,6 +340,7 @@ owner with <code>chmod u+w</code> before 0.18's <code>react</code> writes to it.
 <li><a href="/docs/guides/troubleshoot-a-plane">Troubleshoot a plane</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-17">Upgrade a plane from 0.17</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-18" aria-current="page">Upgrade a plane from 0.18</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-19">Upgrade a plane from 0.19</a></li>
 <li><a href="/docs/guides/watch-a-plane-without-a-collector">Watch a plane without a collector</a></li>
 <li><a href="/docs/guides/watch-an-egress-proxy">Watch an egress proxy</a></li>
 <li><a href="/docs/guides/write-and-test-a-policy">Write and test a policy</a></li>

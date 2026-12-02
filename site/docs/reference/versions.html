@@ -53,6 +53,7 @@
 <li><a href="/docs/guides/troubleshoot-a-plane">Troubleshoot a plane</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-17">Upgrade a plane from 0.17</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-18">Upgrade a plane from 0.18</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-19">Upgrade a plane from 0.19</a></li>
 <li><a href="/docs/guides/watch-a-plane-without-a-collector">Watch a plane without a collector</a></li>
 <li><a href="/docs/guides/watch-an-egress-proxy">Watch an egress proxy</a></li>
 <li><a href="/docs/guides/write-and-test-a-policy">Write and test a policy</a></li>
@@ -439,10 +440,10 @@ format 0.18 writes under <code>signed</code>
 (<a href="/docs/guides/upgrade-a-plane-from-0-17">upgrade a plane</a>).</p>
 <ul>
 <li>Pause file: <code>4</code>, naming <code>plane_id</code>, under <code>signed</code>; <code>5</code>, naming tenant and
-project, elsewhere. A plane refuses <code>1</code>, <code>2</code> and <code>3</code>, blocking every call;
-<code>pause init</code> and <code>state restore</code> carry <code>1</code> and <code>2</code> to <code>5</code>, and <code>pause sign</code>
-alone signs <code>3</code> again as <code>4</code>. A <code>4</code> file blocks every call of 0.17 (<code>3</code> alone
-under <code>signed</code>), a <code>5</code> file every call of 0.19 (<code>1</code> and <code>2</code> alone elsewhere).</li>
+project, elsewhere. A plane does not start on <code>1</code>, <code>2</code> or <code>3</code>; <code>pause init</code>
+and <code>state restore</code> carry <code>1</code> and <code>2</code> to <code>5</code>, and <code>pause sign</code> alone signs
+<code>3</code> again as <code>4</code>. 0.17 does not start on <code>4</code> (<code>3</code> alone under <code>signed</code>);
+0.19 does not start on <code>5</code> (<code>1</code> and <code>2</code> alone elsewhere).</li>
 <li>State backup manifest: <code>0.2</code> is written, naming <code>plane_id</code> under <code>signed</code>;
 any <code>0.x</code> is read, and a signed restore of a <code>0.1</code> manifest, which names no
 plane, says <code>plane not checked</code>. 0.17 restores <code>0.2</code> only where it names no
@@ -463,24 +464,29 @@ schema <code>2</code> named <code>unheld_runs</code> and <code>unread_runs</code
 </ul>
 <p>A <code>1.0</code> list is not carried into <code>3.0</code>: start a new list, and <code>react</code> stops
 again the findings that still may stop a run.</p>
-<h2 id="what-019-changed">What 0.19 changed</h2>
-<p>No version above changed. 0.19 refuses some content 0.18 took
-(<a href="/docs/guides/upgrade-a-plane-from-0-18">upgrade a plane</a>):</p>
+<h2 id="what-020-changed">What 0.20 changed</h2>
+<p>0.20 changes these formats
+(<a href="/docs/guides/upgrade-a-plane-from-0-19">upgrade a plane</a>):</p>
 <ul>
-<li>Route: no route may name <code>DEADLINE_EXCEEDED</code>,
-<code>DENIED_ACTION_RETRIED_ARGUMENTS</code> or <code>DENIED_ACTION_RETRIED_RESOURCE</code>, at
-<code>1</code> or <code>2</code>; <code>--carry-route</code> and <code>stops lift</code> take them at <code>1</code> alone. 0.18
-reads a route 0.19 signs.</li>
-<li>Stop list: a carry keeps a stop of those rules at <code>1</code> only within what the
-new route grants. 0.18 refuses such a line and will not start on that list.</li>
-<li>Finding records: those rules are at <code>2</code>, <code>SUSPECTED</code> at most, so the same
-evidence gives a new finding id. 0.18 reads them.</li>
-<li>Procedure test cases: <code>project</code> is required in <code>run</code> and each run of
-<code>tree</code>; 0.18 refuses it as a member it does not have.</li>
-<li>Enforcement API: a <code>complete</code>'s <code>resultHash</code> is <code>sha256:</code> and 64 lower-case
-hex digits, or absent; 0.18 took any text up to 1 KiB.</li>
-<li>Configuration file: a block written twice or a key holding a <code>.</code> is
-refused; 0.18 merged or read them.</li>
+<li>Segment manifest <code>guardana.control.segments</code>: <code>0.2</code> names <code>log_id</code> and
+<code>kind</code> (<code>observations</code> or <code>findings</code>); a trail stays <code>0.1</code>. 0.19 reads
+<code>0.1</code> only.</li>
+<li>Observation and findings logs: segments only; a single-file directory is
+read and exported, never written. 0.19 reads only the single file.</li>
+<li>Both exports: <code>0.2</code>, with <code>pruned_before</code>; a pruned segment's cursor is
+expired; a single-file <code>0.1</code> findings cursor resumes.</li>
+<li>Pause file: <code>5</code> outside <code>signed</code>; a plane does not start on <code>1</code> or <code>2</code>.
+0.19 does not start on <code>5</code>.</li>
+<li>Route: <code>reaction-route/v1alpha4</code> outside <code>signed</code>; on <code>v1alpha1</code> a plane
+starts and blocks every call; <code>route sign</code> refuses it. 0.19 does not start
+on <code>v1alpha4</code>.</li>
+<li>Stop list and lift: <code>4.0</code> lines and <code>reaction-lift/v1alpha4</code> outside
+<code>signed</code>; <code>1.0</code> is not carried and refuses start under <code>v1alpha4</code>. 0.19
+does not start on <code>4.0</code>.</li>
+<li>Notify state: bound to the findings <code>log_id</code> with <code>log-read-through</code>;
+another log's state is refused.</li>
+<li>Unchanged: approval records, hold journal, spent ledger, floors, state
+backup manifest and health schema <code>3</code> (gains <code>listener</code>).</li>
 </ul>
 <h2 id="reading-files-an-older-release-wrote">Reading files an older release wrote</h2>
 <ul>
@@ -561,6 +567,7 @@ accepts a version the page does not name.</p>
 <li><a href="/docs/guides/troubleshoot-a-plane">Troubleshoot a plane</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-17">Upgrade a plane from 0.17</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-18">Upgrade a plane from 0.18</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-19">Upgrade a plane from 0.19</a></li>
 <li><a href="/docs/guides/watch-a-plane-without-a-collector">Watch a plane without a collector</a></li>
 <li><a href="/docs/guides/watch-an-egress-proxy">Watch an egress proxy</a></li>
 <li><a href="/docs/guides/write-and-test-a-policy">Write and test a policy</a></li>

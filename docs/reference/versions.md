@@ -77,10 +77,10 @@ format 0.18 writes under `signed`
 ([upgrade a plane](../guides/upgrade-a-plane-from-0-17.md)).
 
 - Pause file: `4`, naming `plane_id`, under `signed`; `5`, naming tenant and
-  project, elsewhere. A plane refuses `1`, `2` and `3`, blocking every call;
-  `pause init` and `state restore` carry `1` and `2` to `5`, and `pause sign`
-  alone signs `3` again as `4`. A `4` file blocks every call of 0.17 (`3` alone
-  under `signed`), a `5` file every call of 0.19 (`1` and `2` alone elsewhere).
+  project, elsewhere. A plane does not start on `1`, `2` or `3`; `pause init`
+  and `state restore` carry `1` and `2` to `5`, and `pause sign` alone signs
+  `3` again as `4`. 0.17 does not start on `4` (`3` alone under `signed`);
+  0.19 does not start on `5` (`1` and `2` alone elsewhere).
 - State backup manifest: `0.2` is written, naming `plane_id` under `signed`;
   any `0.x` is read, and a signed restore of a `0.1` manifest, which names no
   plane, says `plane not checked`. 0.17 restores `0.2` only where it names no
@@ -103,25 +103,30 @@ format 0.18 writes under `signed`
 A `1.0` list is not carried into `3.0`: start a new list, and `react` stops
 again the findings that still may stop a run.
 
-## What 0.19 changed
+## What 0.20 changed
 
-No version above changed. 0.19 refuses some content 0.18 took
-([upgrade a plane](../guides/upgrade-a-plane-from-0-18.md)):
+0.20 changes these formats
+([upgrade a plane](../guides/upgrade-a-plane-from-0-19.md)):
 
-- Route: no route may name `DEADLINE_EXCEEDED`,
-  `DENIED_ACTION_RETRIED_ARGUMENTS` or `DENIED_ACTION_RETRIED_RESOURCE`, at
-  `1` or `2`; `--carry-route` and `stops lift` take them at `1` alone. 0.18
-  reads a route 0.19 signs.
-- Stop list: a carry keeps a stop of those rules at `1` only within what the
-  new route grants. 0.18 refuses such a line and will not start on that list.
-- Finding records: those rules are at `2`, `SUSPECTED` at most, so the same
-  evidence gives a new finding id. 0.18 reads them.
-- Procedure test cases: `project` is required in `run` and each run of
-  `tree`; 0.18 refuses it as a member it does not have.
-- Enforcement API: a `complete`'s `resultHash` is `sha256:` and 64 lower-case
-  hex digits, or absent; 0.18 took any text up to 1 KiB.
-- Configuration file: a block written twice or a key holding a `.` is
-  refused; 0.18 merged or read them.
+- Segment manifest `guardana.control.segments`: `0.2` names `log_id` and
+  `kind` (`observations` or `findings`); a trail stays `0.1`. 0.19 reads
+  `0.1` only.
+- Observation and findings logs: segments only; a single-file directory is
+  read and exported, never written. 0.19 reads only the single file.
+- Both exports: `0.2`, with `pruned_before`; a pruned segment's cursor is
+  expired; a single-file `0.1` findings cursor resumes.
+- Pause file: `5` outside `signed`; a plane does not start on `1` or `2`.
+  0.19 does not start on `5`.
+- Route: `reaction-route/v1alpha4` outside `signed`; on `v1alpha1` a plane
+  starts and blocks every call; `route sign` refuses it. 0.19 does not start
+  on `v1alpha4`.
+- Stop list and lift: `4.0` lines and `reaction-lift/v1alpha4` outside
+  `signed`; `1.0` is not carried and refuses start under `v1alpha4`. 0.19
+  does not start on `4.0`.
+- Notify state: bound to the findings `log_id` with `log-read-through`;
+  another log's state is refused.
+- Unchanged: approval records, hold journal, spent ledger, floors, state
+  backup manifest and health schema `3` (gains `listener`).
 
 ## Reading files an older release wrote
 
