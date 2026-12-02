@@ -504,6 +504,15 @@ It would have caught the 0.19.0 loss.</p>
 <h3 id="fixed">Fixed</h3>
 <ul>
 <li>
+<p><code>guardana-gateway trail segments</code> now prints, for an observation or findings
+log (logs a log id names, new in this release), the segment keys that the
+log's lookup and export cursors use, and adds <code>log_id=&lt;id&gt; records=&lt;kind&gt;</code>
+(<code>observations</code> or <code>findings</code>) to its first line. Those keys include the log
+id; before, the command computed the key without it, printing segment keys
+that no export cursor of that log uses. A trail's keys were and are right,
+and its output is unchanged.</p>
+</li>
+<li>
 <p><code>guardana-gateway dev --state &lt;dir&gt;</code> (including scenarios) and
 <code>guardana-gateway attempts --state &lt;dir&gt;</code> resolve a relative <code>--state</code> against
 the working directory as named by the shell, using the same absolute path to

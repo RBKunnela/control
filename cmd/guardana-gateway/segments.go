@@ -20,10 +20,10 @@ import (
 const pruneForm = "--through <segment> <dir>"
 
 // trailSegments prints what the log in a directory of segments holds: its
-// statistics, the counts of sealed, pruned and dropped segments against the
-// most a manifest holds, then one line per segment and one for the live
-// segment, each with the key a cursor names it by, reading and writing
-// nothing else. It exits 1 when the directory is no log this build reads, or
+// statistics, the log id and kind of records of a log a log id names, the
+// counts of sealed, pruned and dropped segments against the most a manifest
+// holds, then one line per segment and one for the live segment, each with
+// the key a cursor names it by, reading and writing nothing else. It exits 1 when the directory is no log this build reads, or
 // whether a collector holds it is unknown.
 func trailSegments(dir string, stdout, stderr io.Writer) int {
 	v, err := inspectAny(dir)
@@ -40,7 +40,11 @@ func trailSegments(dir string, stdout, stderr io.Writer) int {
 		collector = "holds it"
 	}
 	var b strings.Builder
-	fmt.Fprintf(&b, "tenant=%s project=%s retained_bytes=%d collector=%s\n", shown(m.Tenant), shown(m.Project), st.Retained, collector)
+	fmt.Fprintf(&b, "tenant=%s project=%s retained_bytes=%d collector=%s", shown(m.Tenant), shown(m.Project), st.Retained, collector)
+	if m.LogID != "" {
+		fmt.Fprintf(&b, " log_id=%s records=%s", m.LogID, m.LogKind)
+	}
+	b.WriteString("\n")
 	fmt.Fprintf(&b, "segments sealed=%d pruned=%d dropped=%d most=%d\n", st.Sealed, st.Pruned, st.Dropped,
 		st.Bounds.MaxSegments)
 	// The byte bounds and the budget's refusals are the collector's, which a
@@ -48,7 +52,7 @@ func trailSegments(dir string, stdout, stderr io.Writer) int {
 	fmt.Fprintf(&b, "kind=%s max_line_bytes=%d segment_bytes=unknown max_bytes=unknown budget_refusals=unknown\n", st.Kind,
 		st.Bounds.MaxLineBytes)
 	for _, s := range m.Segments {
-		k := recordlog.SegmentKey(s.Seq, s.First)
+		k := recordlog.LogSegmentKey(m.LogID, s.Seq, s.First)
 		fmt.Fprintf(&b, "segment=%d state=%s lines=%d bytes=%d key=%s sealed_at=%s", s.Seq, s.State, s.Lines, s.Bytes,
 			hex.EncodeToString(k[:]), s.SealedAt.Format(time.RFC3339))
 		if s.State == recordlog.StatePruned {
@@ -58,7 +62,7 @@ func trailSegments(dir string, stdout, stderr io.Writer) int {
 	}
 	key := "none"
 	if m.Live.Lines > 0 {
-		k := recordlog.SegmentKey(m.Live.Seq, m.Live.First)
+		k := recordlog.LogSegmentKey(m.LogID, m.Live.Seq, m.Live.First)
 		key = hex.EncodeToString(k[:])
 	}
 	fmt.Fprintf(&b, "segment=%d state=live lines=%d bytes=%d key=%s tail_bytes=%d\n", m.Live.Seq, m.Live.Lines,

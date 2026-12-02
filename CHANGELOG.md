@@ -347,6 +347,13 @@ verify one.
 
 ### Fixed
 
+- `guardana-gateway trail segments` now prints, for an observation or findings
+  log (logs a log id names, new in this release), the segment keys that the
+  log's lookup and export cursors use, and adds `log_id=<id> records=<kind>`
+  (`observations` or `findings`) to its first line. Those keys include the log
+  id; before, the command computed the key without it, printing segment keys
+  that no export cursor of that log uses. A trail's keys were and are right,
+  and its output is unchanged.
 - `guardana-gateway dev --state <dir>` (including scenarios) and
   `guardana-gateway attempts --state <dir>` resolve a relative `--state` against
   the working directory as named by the shell, using the same absolute path to
