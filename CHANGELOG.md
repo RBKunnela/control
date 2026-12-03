@@ -11,6 +11,48 @@ verify one.
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-12-03
+
+Observation and findings logs are now segmented. Use new per-project
+directories for `observe import --log` and `supervise --findings`. Each must
+be absent (created as `0700`) or empty `0700` owned by the running account.
+The parent must be owned by the running account or root and be sticky if
+writable by the group or others. Finish exporting `observations.jsonl` and
+`findings.jsonl` first; both are still read and exported, never written.
+Exports are `0.2` with `pruned_before`. Bind `notify` state to the findings
+log using a new state directory and one `notify --init`. Leave
+`listener.principal.tenant_id` unset or equal to `tenant_id`. A mismatch
+blocks startup (`doctor` fails `configuration`). With `directory` or `memory`,
+answers must name the hold's tenant, project and authority `directory`.
+Stopping the plane ends every 0.19 hold. Agents must issue those calls again.
+On an enforcement API listener (`listener.kind: enforce_api`), calls carry no
+principal. There, an active principal stop for the plane's tenant blocks every
+call (`STOP_STATE_UNAVAILABLE`) and any principal pause applies to every call.
+Outside `approvals.authority: signed`, startup with `pause.file` set requires
+a version `5` file naming the plane's tenant and project and fails on versions
+`1` and `2`. Rewrite `1` or `2` in place with `pause init --tenant --project`.
+Write routes as `reaction-route/v1alpha4` and sign them with `route sign`. A
+`v1alpha1` route allows startup but blocks every call. Use `stops init` for a
+fresh `4.0` stop list, leaving `1.0` behind. Rerun `react` on findings and
+lift previously lifted stops before startup. Under
+`approvals.authority: signed`, the plane keeps its pause file, route and stop
+list formats. See
+[upgrade a plane from 0.19](docs/guides/upgrade-a-plane-from-0-19.md).
+
+New: Experimental `guardana-gateway log backup` and `log restore` copy a
+stopped trail, observation log or findings log to a new directory and check
+the copy
+([ADR-0092](docs/adr/0092-the-observation-and-finding-logs-are-segment-logs-of-one-project.md)).
+Outside `signed`, experimental `token_file` authenticates MCP HTTP bearer
+tokens. Listeners use that principal for runs, principal stops and pauses
+([ADR-0090](docs/adr/0090-a-listener-authenticator-names-the-principal-a-stop-and-a-pause-match.md)).
+Confirmed `REPEATED_DENIAL` findings (version `2`) can now stop a run's agent
+or principal outside `signed` too. `collect` runs write-time file checks on
+resent records' earlier copies. The MCP client check's example server takes
+fixed `glob`, `cross-spawn` and `minimatch` versions. Nothing shipped uses
+them. The hook profile, qualified on two runtime releases, was not
+requalified.
+
 ### Security
 
 - `collect` checks for an earlier copy of a resent record through the open
@@ -3790,7 +3832,8 @@ yet.
   independence of this project from Guardana
   ([ADR-0024](docs/adr/0024-control-and-guardana-are-independent.md)).
 
-[Unreleased]: https://github.com/guardana/control/compare/v0.19.1...HEAD
+[Unreleased]: https://github.com/guardana/control/compare/v0.20.0...HEAD
+[0.20.0]: https://github.com/guardana/control/releases/tag/v0.20.0
 [0.19.1]: https://github.com/guardana/control/releases/tag/v0.19.1
 [0.19.0]: https://github.com/guardana/control/releases/tag/v0.19.0
 [0.18.0]: https://github.com/guardana/control/releases/tag/v0.18.0

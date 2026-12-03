@@ -142,7 +142,46 @@
 <a href="/docs/adr/0008-branching-and-release-policy">ADR-0008</a>. Each release is built,
 signed and attested from its tag; <a href="https://github.com/guardana/control/blob/main/RELEASING.md">RELEASING.md</a> shows how to
 verify one.</p>
-<h2 id="unreleased"><a href="https://github.com/guardana/control/compare/v0.19.1...HEAD">Unreleased</a></h2>
+<h2 id="unreleased"><a href="https://github.com/guardana/control/compare/v0.20.0...HEAD">Unreleased</a></h2>
+<h2 id="0200---2026-12-03"><a href="https://github.com/guardana/control/releases/tag/v0.20.0">0.20.0</a> - 2026-12-03</h2>
+<p>Observation and findings logs are now segmented. Use new per-project
+directories for <code>observe import --log</code> and <code>supervise --findings</code>. Each must
+be absent (created as <code>0700</code>) or empty <code>0700</code> owned by the running account.
+The parent must be owned by the running account or root and be sticky if
+writable by the group or others. Finish exporting <code>observations.jsonl</code> and
+<code>findings.jsonl</code> first; both are still read and exported, never written.
+Exports are <code>0.2</code> with <code>pruned_before</code>. Bind <code>notify</code> state to the findings
+log using a new state directory and one <code>notify --init</code>. Leave
+<code>listener.principal.tenant_id</code> unset or equal to <code>tenant_id</code>. A mismatch
+blocks startup (<code>doctor</code> fails <code>configuration</code>). With <code>directory</code> or <code>memory</code>,
+answers must name the hold's tenant, project and authority <code>directory</code>.
+Stopping the plane ends every 0.19 hold. Agents must issue those calls again.
+On an enforcement API listener (<code>listener.kind: enforce_api</code>), calls carry no
+principal. There, an active principal stop for the plane's tenant blocks every
+call (<code>STOP_STATE_UNAVAILABLE</code>) and any principal pause applies to every call.
+Outside <code>approvals.authority: signed</code>, startup with <code>pause.file</code> set requires
+a version <code>5</code> file naming the plane's tenant and project and fails on versions
+<code>1</code> and <code>2</code>. Rewrite <code>1</code> or <code>2</code> in place with <code>pause init --tenant --project</code>.
+Write routes as <code>reaction-route/v1alpha4</code> and sign them with <code>route sign</code>. A
+<code>v1alpha1</code> route allows startup but blocks every call. Use <code>stops init</code> for a
+fresh <code>4.0</code> stop list, leaving <code>1.0</code> behind. Rerun <code>react</code> on findings and
+lift previously lifted stops before startup. Under
+<code>approvals.authority: signed</code>, the plane keeps its pause file, route and stop
+list formats. See
+<a href="/docs/guides/upgrade-a-plane-from-0-19">upgrade a plane from 0.19</a>.</p>
+<p>New: Experimental <code>guardana-gateway log backup</code> and <code>log restore</code> copy a
+stopped trail, observation log or findings log to a new directory and check
+the copy
+(<a href="/docs/adr/0092-the-observation-and-finding-logs-are-segment-logs-of-one-project">ADR-0092</a>).
+Outside <code>signed</code>, experimental <code>token_file</code> authenticates MCP HTTP bearer
+tokens. Listeners use that principal for runs, principal stops and pauses
+(<a href="/docs/adr/0090-a-listener-authenticator-names-the-principal-a-stop-and-a-pause-match">ADR-0090</a>).
+Confirmed <code>REPEATED_DENIAL</code> findings (version <code>2</code>) can now stop a run's agent
+or principal outside <code>signed</code> too. <code>collect</code> runs write-time file checks on
+resent records' earlier copies. The MCP client check's example server takes
+fixed <code>glob</code>, <code>cross-spawn</code> and <code>minimatch</code> versions. Nothing shipped uses
+them. The hook profile, qualified on two runtime releases, was not
+requalified.</p>
 <h3 id="security">Security</h3>
 <ul>
 <li><code>collect</code> checks for an earlier copy of a resent record through the open

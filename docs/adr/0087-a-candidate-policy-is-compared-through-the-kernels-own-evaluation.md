@@ -1,6 +1,6 @@
 # ADR-0087: A candidate policy is compared through the kernel's own evaluation, and what a case cannot show stays unknown
 
-Status: proposed
+Status: accepted
 Date: 2026-11-20
 
 Builds on [ADR-0012](0012-policy-kernel-semantics.md),

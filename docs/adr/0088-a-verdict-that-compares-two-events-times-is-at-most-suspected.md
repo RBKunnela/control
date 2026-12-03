@@ -1,6 +1,6 @@
 # ADR-0088: A verdict that compares two events' times is at most suspected
 
-Status: proposed
+Status: accepted
 Date: 2026-11-21
 
 Amends [ADR-0045](0045-one-run-is-supervised-against-its-procedure.md) on the
