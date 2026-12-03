@@ -166,9 +166,9 @@ func sealedImageOf(v *view, at time.Time) (image, error) {
 	s := v.liveSegment()
 	s.State, s.File, s.SealedAt = StateSealed, segmentFile(s.Seq), at
 	dropped, kept := img.dropped, img.segs
-	if len(kept) >= MaxSegments {
+	if len(kept) >= maxSegments {
 		if kept[0].State != StatePruned {
-			return image{}, fmt.Errorf("%w: %d sealed segments; prune some", ErrFull, MaxSegments)
+			return image{}, fmt.Errorf("%w: %d sealed segments; prune some", ErrFull, maxSegments)
 		}
 		dropped, kept = dropped+1, kept[1:]
 	}

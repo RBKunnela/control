@@ -141,6 +141,8 @@ Date: 2026-11-27</p>
 on where the <code>RecordLog</code> port is declared and how it is read.</p>
 <p>Amends <a href="/docs/adr/0066-each-decision-about-authority-is-a-port">ADR-0066</a> on the
 note that <code>RecordLog</code> falls short of it.</p>
+<p>Amended by <a href="/docs/adr/0093-one-segment-bound-per-kind">ADR-0093</a>: one segment bound
+per kind, which no caller lowers.</p>
 <h2 id="context">Context</h2>
 <p>ADR-0072 declared the <code>RecordLog</code> port beside its one kind, in
 <code>internal/segmentlog</code>, and said it falls short of ADR-0066 in three ways: the

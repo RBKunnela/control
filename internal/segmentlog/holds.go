@@ -94,9 +94,7 @@ func within(name string, sp recordlog.Span, start int64) (string, int64, error) 
 func (l *segments) Stats() recordlog.Stats {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	b := l.cfg.bounds()
-	b.MaxSegments = l.most
-	return statsOf(l.manifest(), b, l.refused)
+	return statsOf(l.manifest(), l.cfg.bounds(), l.refused)
 }
 
 // statsOf is the Stats of a log of this kind found as m.

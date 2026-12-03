@@ -59,9 +59,6 @@ type segments struct {
 	failed error
 	closed bool
 	ops    fsOps
-	// most is the entries a seal keeps the manifest within; a test lowers it
-	// to reach the bound with few segment files.
-	most int
 	// refused counts the appends the byte bound refused.
 	refused uint64
 }
@@ -102,7 +99,7 @@ func openWith(cfg settings, ops fsOps) (*segments, error) {
 	if err != nil {
 		return nil, err
 	}
-	l := &segments{cfg: cfg, root: root, ops: ops, most: cfg.MaxSegments}
+	l := &segments{cfg: cfg, root: root, ops: ops}
 	if err := l.claim(); err != nil {
 		return nil, errors.Join(err, l.release())
 	}

@@ -73,7 +73,8 @@ type settings struct {
 	// MaxBytes.
 	SegmentBytes, MaxBytes int64
 	MaxLineBytes           int
-	// MaxSegments is the bound a seal keeps the manifest within.
+	// MaxSegments is the port's segment bound, refused unless zero or the
+	// kind's own; the log keeps and reports the kind's.
 	MaxSegments int
 	OpenLive    func(root *os.Root, name string) (LiveFile, error)
 	Visit       func(line []byte) error
@@ -90,7 +91,7 @@ func settingsOf(cfg recordlog.Config, opt Options) settings {
 // bounds are the settings' bounds as Stats reports them.
 func (s settings) bounds() recordlog.Bounds {
 	return recordlog.Bounds{SegmentBytes: s.SegmentBytes, MaxBytes: s.MaxBytes, MaxLineBytes: s.MaxLineBytes,
-		MaxSegments: s.MaxSegments}
+		MaxSegments: maxSegments}
 }
 
 // checkKind refuses any kind but this one, the zero Kind included.
@@ -101,8 +102,8 @@ func checkKind(k recordlog.Kind) error {
 	return nil
 }
 
-// checkShared refuses what neither a writer nor a reader opens with, names
-// Dir as DirOf does, and resolves a MaxSegments of zero to this kind's own.
+// checkShared refuses what neither a writer nor a reader opens with and names
+// Dir as DirOf does.
 func (s *settings) checkShared() error {
 	if err := checkKind(s.Kind); err != nil {
 		return err
@@ -118,10 +119,9 @@ func (s *settings) checkShared() error {
 	switch {
 	case s.MaxLineBytes < 1:
 		return fmt.Errorf("%w: line bound %d", ErrConfig, s.MaxLineBytes)
-	case s.MaxSegments < 0 || s.MaxSegments > MaxSegments:
-		return fmt.Errorf("%w: a bound of %d segments, from 1 to %d", ErrConfig, s.MaxSegments, MaxSegments)
-	case s.MaxSegments == 0:
-		s.MaxSegments = MaxSegments
+	case s.MaxSegments != 0 && s.MaxSegments != maxSegments:
+		return fmt.Errorf("%w: a bound of %d segments; this kind's is %d, and no caller lowers it", ErrConfig,
+			s.MaxSegments, maxSegments)
 	}
 	return nil
 }

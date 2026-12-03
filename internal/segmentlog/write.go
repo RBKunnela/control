@@ -110,9 +110,9 @@ func (l *segments) seal() error {
 		return nil
 	}
 	dropped, kept := l.dropped, l.segs
-	if len(kept) >= l.most {
+	if len(kept) >= maxSegments {
 		if kept[0].State != StatePruned {
-			return fmt.Errorf("%w: %d sealed segments; prune some", ErrFull, l.most)
+			return fmt.Errorf("%w: %d sealed segments; prune some", ErrFull, maxSegments)
 		}
 		dropped, kept = dropped+1, kept[1:]
 	}

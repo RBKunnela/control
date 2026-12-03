@@ -110,3 +110,63 @@ func fullConfig(dir string) settings {
 	cfg.LogID, cfg.LogKind = "log-a", "observations"
 	return cfg
 }
+
+// TestARestoreKeepsTheBoundItsWriterKeeps: with the kind's bound lowered to
+// three, a log holding three sealed segments and lines live refuses its
+// writer's next seal, backs up whole, and a restore of it or of its backup is
+// refused as full; once its oldest is pruned it restores as its writer seals
+// it.
+func TestARestoreKeepsTheBoundItsWriterKeeps(t *testing.T) {
+	lowerSegmentBound(t, 3)
+	cfg := fullAtThree(t)
+	backup := filepath.Join(t.TempDir(), "backup")
+	if m, err := Backup(cfg.Dir, backup, 1<<10); err != nil || len(m.Segments) != 3 || m.Live.Lines != 2 {
+		t.Fatalf("Backup of a full log: %s, %v", shapeOf(m), err)
+	}
+	for _, src := range []string{cfg.Dir, backup} {
+		parent := t.TempDir()
+		if m, err := restoreOf(src, filepath.Join(parent, "restored")); !errors.Is(err, ErrFull) {
+			t.Errorf("Restore of %s, full with nothing pruned: %s, %v, want ErrFull", src, shapeOf(m), err)
+		}
+		if names := dirNames(t, parent); len(names) != 0 {
+			t.Errorf("the refused restore left %q in the parent", names)
+		}
+	}
+	l := openLog(t, cfg)
+	if err := errors.Join(l.Prune(1), l.Close()); err != nil {
+		t.Fatal(err)
+	}
+	m, err := restoreOf(cfg.Dir, filepath.Join(t.TempDir(), "restored"))
+	if got, want := shapeOf(m), "dropped 1, segments 2 to 4, the last sealed of 2 line(s), live 5 of 0 line(s)"; err != nil ||
+		got != want {
+		t.Fatalf("Restore of a full log whose oldest is pruned: %s, %v, want %s", got, err, want)
+	}
+	if want := sealedByItsWriter(t, cfg.Dir); !sealedAlike(m, want) {
+		t.Errorf("the restored log is not the one its writer seals: restored %s, writer %s", shapeOf(m), shapeOf(want))
+	}
+}
+
+// sealedAlike reports whether a and b drop, seal and keep live alike.
+func sealedAlike(a, b Manifest) bool {
+	return a.Dropped == b.Dropped && slices.Equal(a.Segments, b.Segments) && a.Live == b.Live
+}
+
+// fullAtThree is the settings of a closed log of a log id holding three
+// sealed segments and two lines live, whose writer refused a fourth seal.
+func fullAtThree(t *testing.T) settings {
+	t.Helper()
+	cfg := config(filepath.Join(t.TempDir(), "log"), 8, 64)
+	cfg.LogID, cfg.LogKind = "log-a", "observations"
+	l := openLog(t, cfg)
+	mustAppend(t, l, "aaa", "bbb")
+	mustAppend(t, l, "ccc", "ddd")
+	mustAppend(t, l, "eee", "fff")
+	mustAppend(t, l, "ggg", "hhh")
+	if err := l.Seal(); !errors.Is(err, ErrFull) {
+		t.Fatalf("the writer's seal at three sealed segments of three: %v, want ErrFull", err)
+	}
+	if err := l.Close(); err != nil {
+		t.Fatal(err)
+	}
+	return cfg
+}

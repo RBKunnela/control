@@ -9,6 +9,9 @@ on where the `RecordLog` port is declared and how it is read.
 Amends [ADR-0066](0066-each-decision-about-authority-is-a-port.md) on the
 note that `RecordLog` falls short of it.
 
+Amended by [ADR-0093](0093-one-segment-bound-per-kind.md): one segment bound
+per kind, which no caller lowers.
+
 ## Context
 
 ADR-0072 declared the `RecordLog` port beside its one kind, in

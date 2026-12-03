@@ -101,3 +101,4 @@ request with `Status: proposed`, and set it to `accepted` when it merges.
 | [0090](0090-a-listener-authenticator-names-the-principal-a-stop-and-a-pause-match.md) | A listener authenticator names the principal a stop and a pause match |
 | [0091](0091-the-record-log-port-moves-to-its-consumers-with-a-read-interface.md) | The record log port moves to its consumers, with a read interface |
 | [0092](0092-the-observation-and-finding-logs-are-segment-logs-of-one-project.md) | The observation and finding logs are segment logs of one project |
+| [0093](0093-one-segment-bound-per-kind.md) | One segment bound per kind |

@@ -35,27 +35,56 @@ func TestInspectTakesOnlyAKnownKind(t *testing.T) {
 	}
 }
 
-// TestTheSegmentBoundIsTheConfigs: a bound of two segments refuses the third
-// seal, the kind's own bound and none below it open, and a negative bound or
-// one past the kind's is refused.
-func TestTheSegmentBoundIsTheConfigs(t *testing.T) {
+// TestACallerCannotLowerTheSegmentBound: a writer and a reader open with no
+// segment bound or with the kind's own, and report the kind's; any other
+// bound is refused with ErrConfig naming the kind's.
+func TestACallerCannotLowerTheSegmentBound(t *testing.T) {
+	cfg := config(logDir(t), 8, 64)
+	if err := openLog(t, cfg).Close(); err != nil {
+		t.Fatal(err)
+	}
 	for _, c := range []struct {
 		most int
 		ok   bool
-	}{{-1, false}, {MaxSegments + 1, false}, {MaxSegments, true}, {0, true}, {2, true}} {
-		cfg := config(logDir(t), 8, 64)
-		cfg.MaxSegments = c.most
-		l, err := openKind(cfg)
-		if (err == nil) != c.ok || (err != nil && !errors.Is(err, ErrConfig)) {
-			t.Errorf("a bound of %d segments: %v, want opened %v", c.most, err, c.ok)
-		}
-		if l != nil {
-			_ = l.Close()
-		}
+	}{{0, true}, {10_000, true}, {1, false}, {2, false}, {100, false}, {9_999, false}, {10_001, false}, {-1, false}} {
+		w := cfg
+		w.MaxSegments = c.most
+		l, err := openKind(w)
+		checkBoundOpened(t, "a writer", c.most, c.ok, l, err)
+		rc := readConfig(cfg.Dir)
+		rc.Bounds.MaxSegments = c.most
+		r, err := Inspect(rc)
+		checkBoundOpened(t, "a reader", c.most, c.ok, r, err)
 	}
-	cfg := config(logDir(t), 8, 64)
-	cfg.MaxSegments = 2
-	l, err := openKind(cfg)
+}
+
+// checkBoundOpened checks that who, given a bound of most segments, opened
+// and reports the kind's bound when ok, and is refused naming it otherwise.
+func checkBoundOpened(t *testing.T, who string, most int, ok bool, r interface{ Stats() recordlog.Stats }, err error) {
+	t.Helper()
+	if c, closes := r.(interface{ Close() error }); closes && err == nil {
+		defer func() { _ = c.Close() }()
+	}
+	if !ok {
+		if err == nil || !errors.Is(err, ErrConfig) || !strings.Contains(err.Error(), "10000") {
+			t.Errorf("%s given a bound of %d segments: %v, want ErrConfig naming 10000", who, most, err)
+		}
+		return
+	}
+	if err != nil {
+		t.Errorf("%s given a bound of %d segments: %v", who, most, err)
+		return
+	}
+	if got := r.Stats().Bounds.MaxSegments; got != 10_000 {
+		t.Errorf("%s given a bound of %d segments reports %d, want 10000", who, most, got)
+	}
+}
+
+// TestTheKindsSegmentBoundRefusesASealPastIt: the kind's bound lowered to two
+// refuses the third seal, and the log reports that bound.
+func TestTheKindsSegmentBoundRefusesASealPastIt(t *testing.T) {
+	lowerSegmentBound(t, 2)
+	l, err := openKind(config(logDir(t), 8, 64))
 	if err != nil {
 		t.Fatal(err)
 	}

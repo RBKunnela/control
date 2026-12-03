@@ -318,8 +318,8 @@ func TestAPruneLiftsTheCapOnSegments(t *testing.T) {
 // files rather than 10,000.
 func TestASealAtTheCapOfSealedSegmentsWaitsForAPrune(t *testing.T) {
 	cfg := config(logDir(t), 8, 64)
+	lowerSegmentBound(t, 3)
 	l := openLog(t, cfg)
-	l.most = 3
 	mustAppend(t, l, "aaa", "bbb")
 	mustAppend(t, l, "ccc", "ddd")
 	mustAppend(t, l, "eee", "fff")
@@ -357,5 +357,28 @@ func pruneThroughTwo(t *testing.T, l *segments, dir string) {
 	}
 	if _, err := os.Stat(filepath.Join(dir, segmentFile(3))); err != nil {
 		t.Errorf("a prune through 2 removed segment 3's file: %v", err)
+	}
+}
+
+// TestAManifestPastTheKindsBoundIsRefused: with the kind's bound lowered to
+// three, a manifest naming four segments is refused by a reader and by a
+// writer, as one naming 10,001 is at the kind's own bound.
+func TestAManifestPastTheKindsBoundIsRefused(t *testing.T) {
+	cfg := config(logDir(t), 8, 64)
+	l := openLog(t, cfg)
+	mustAppend(t, l, "aaa", "bbb")
+	mustAppend(t, l, "ccc", "ddd")
+	mustAppend(t, l, "eee", "fff")
+	mustAppend(t, l, "ggg", "hhh")
+	mustAppend(t, l, "iii")
+	if err := l.Close(); err != nil {
+		t.Fatal(err)
+	}
+	lowerSegmentBound(t, 3)
+	if _, err := inspectAt(cfg.Dir, cfg.MaxLineBytes); !errors.Is(err, ErrManifest) {
+		t.Errorf("a reader of four segments under a bound of three: %v, want ErrManifest", err)
+	}
+	if _, err := openSegments(cfg); !errors.Is(err, ErrManifest) {
+		t.Errorf("a writer of four segments under a bound of three: %v, want ErrManifest", err)
 	}
 }

@@ -45,6 +45,10 @@ const (
 	MaxManifestBytes = 4 << 20
 )
 
+// maxSegments is MaxSegments as the writer, a restore's seal and the manifest
+// reader all keep it; a test lowers it to reach the bound with few files.
+var maxSegments = MaxSegments
+
 const (
 	segmentPrefix = "segment-"
 	segmentSuffix = ".jsonl"
@@ -257,8 +261,8 @@ func readSegments(dropped int, docs []segmentDoc) ([]Segment, error) {
 	if docs == nil {
 		return nil, fmt.Errorf("no segments member")
 	}
-	if len(docs) > MaxSegments {
-		return nil, fmt.Errorf("%d segments, at most %d", len(docs), MaxSegments)
+	if len(docs) > maxSegments {
+		return nil, fmt.Errorf("%d segments, at most %d", len(docs), maxSegments)
 	}
 	out := make([]Segment, 0, len(docs))
 	for i, d := range docs {

@@ -24,8 +24,9 @@ type Digest [sha256.Size]byte
 // Bounds bound a log. SegmentBytes bounds a live segment before it is sealed
 // and MaxBytes the bytes of every segment not pruned: both zero refuses every
 // append, otherwise MaxBytes is at least twice SegmentBytes. MaxLineBytes
-// bounds a line before its newline, from 1. MaxSegments bounds the segments,
-// sealed and pruned, the log names; zero is the kind's own bound.
+// bounds a line before its newline, from 1. MaxSegments is the kind's bound
+// on the segments, sealed and pruned, a log names: a caller gives zero or that
+// bound and cannot lower it, and a log reports it.
 type Bounds struct {
 	SegmentBytes, MaxBytes    int64
 	MaxLineBytes, MaxSegments int

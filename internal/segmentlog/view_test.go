@@ -179,8 +179,8 @@ func TestASegmentSealedOrPrunedUnderAReaderIsReadFromItsDescriptor(t *testing.T)
 // began with, is still moved. Before the seal the view opens it.
 func TestALiveSegmentSealedAtTheCapUnderAViewIsMoved(t *testing.T) {
 	cfg := config(logDir(t), 8, 64)
+	lowerSegmentBound(t, 3)
 	l := openLog(t, cfg)
-	l.most = 3
 	mustAppend(t, l, "aaa", "bbb")
 	mustAppend(t, l, "ccc", "ddd")
 	mustAppend(t, l, "eee", "fff")
