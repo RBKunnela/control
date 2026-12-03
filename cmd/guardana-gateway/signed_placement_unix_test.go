@@ -26,6 +26,7 @@ var planeWritableKeys = map[string]string{
 	"approvals.dir":              "the plane writes its records of held calls; an answer counts only from the inbox",
 	"approvals.hold_journal_dir": "the plane writes its own hold journal",
 	"approvals.inbox_dir":        "operators file answers there and the plane prunes them; an answer counts only as the roster vouches for its signer",
+	"export.authorization_file":  "the plane's own credential to its collector, which only the plane's account reads; it decides nothing an operator signs",
 }
 
 // outsideSignedKeys are the file keys the signed authority does not read,
@@ -43,8 +44,9 @@ var outsideSignedKeys = map[string]string{
 	"listener.authenticator.token_file": "refused under signed, where a file the plane's account owns would decide which principal a stop or pause matches",
 }
 
-// fullSignedTree is signedStopsTree with a signed pause file and its floor,
-// so every file key of the signed authority is set.
+// fullSignedTree is signedStopsTree with a signed pause file and its floor
+// and a collector's credential file, so every file key of the signed
+// authority is set.
 func fullSignedTree(t *testing.T) tree {
 	t.Helper()
 	tr := signedStopsTree(t)
@@ -64,6 +66,7 @@ func fullSignedTree(t *testing.T) tree {
 		t.Fatal(err)
 	}
 	writeTestFile(t, tr.config, append(raw, []byte("\npause:\n  file: pause/pause.json\n  floor_dir: pausefloor\n")...))
+	authorizationFile(t, tr, "Bearer "+fileCredential, 0o600)
 	return tr
 }
 

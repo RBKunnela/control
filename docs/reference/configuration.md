@@ -169,6 +169,7 @@ Rendered from the field table in `internal/gatewayconfig`. Rebuild it with
 | `export.endpoint` | `GUARDANA_CONTROL_EXPORT_ENDPOINT` | string |  | yes |  |
 | `export.allow_plaintext` | `GUARDANA_CONTROL_EXPORT_ALLOW_PLAINTEXT` | true or false | `false` | no |  |
 | `export.collector_uid` | `GUARDANA_CONTROL_EXPORT_COLLECTOR_UID` | a numeric user id |  | no |  |
+| `export.authorization_file` | `GUARDANA_CONTROL_EXPORT_AUTHORIZATION_FILE` | string |  | no |  |
 | `export.timeout` | `GUARDANA_CONTROL_EXPORT_TIMEOUT` | duration | `10s` | no |  |
 | `export.in_flight` | `GUARDANA_CONTROL_EXPORT_IN_FLIGHT` | integer | `4` | no |  |
 | `export.max_batch` | `GUARDANA_CONTROL_EXPORT_MAX_BATCH` | integer | `128` | no |  |

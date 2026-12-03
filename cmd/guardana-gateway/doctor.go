@@ -62,7 +62,7 @@ func (r *reportWriter) Write(p []byte) (int, error) {
 }
 
 func examine(ctx context.Context, path string, stdout, stderr io.Writer) int {
-	cfg, err := gatewayconfig.Load(path, os.Environ())
+	cfg, err := gatewayconfig.LoadPlane(path, os.Environ())
 	if err != nil {
 		report(stdout, verdictFail, "configuration", err.Error())
 		return exitFail

@@ -49,6 +49,7 @@ func startPage(control sibling, st devState, stderr io.Writer) (*devPage, error)
 	cmd := exec.Command(control.path, "console", //nolint:gosec // G204: the sibling found beside this binary, run without a shell
 		"--approvals", st.path(stateApprovals), "--pause", st.path(statePause),
 		"--approver-id", devApprover, "--inbox", st.path(stateInbox), "--until-stdin-closes")
+	cmd.Env = childEnviron(os.Environ())
 	cmd.Stderr = stderr
 	ownProcessGroup(cmd)
 	stdin, err := cmd.StdinPipe()

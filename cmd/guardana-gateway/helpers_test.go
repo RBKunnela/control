@@ -189,7 +189,7 @@ func setEnv(t *testing.T, path, value string) {
 // load reads the tree's configuration the way a command does.
 func (tr tree) load(t *testing.T) *gatewayconfig.Config {
 	t.Helper()
-	cfg, err := gatewayconfig.Load(tr.config, os.Environ())
+	cfg, err := gatewayconfig.LoadPlane(tr.config, os.Environ())
 	if err != nil {
 		t.Fatalf("Load refused a configuration this test builds as valid: %v", err)
 	}

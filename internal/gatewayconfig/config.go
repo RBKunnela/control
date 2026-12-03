@@ -57,6 +57,12 @@ type Config struct {
 	// source names, per key, the file position or the environment variable
 	// that set it. A key that is absent stands at its default.
 	source map[string]string
+	// fileKeys is every key the configuration file itself sets, in its order,
+	// whatever the environment sets over it.
+	fileKeys []string
+	// authorizationRead says export.authorization_file was read into the
+	// Authorization header.
+	authorizationRead bool
 }
 
 // ListenerConfig is the agent-facing side. Socket, ExecutionLifetime,
@@ -216,6 +222,9 @@ type ExportConfig struct {
 	// rather than that the key is unknown.
 	AllowPlaintext bool
 	Headers        map[string]string
+	// AuthorizationFile names the file whose one line is the Authorization
+	// header's value; LoadPlane reads it into Headers.
+	AuthorizationFile string
 	// CollectorUID is the account a unix endpoint's collector has to run
 	// as; the credential is sent to no other.
 	CollectorUID AccountID

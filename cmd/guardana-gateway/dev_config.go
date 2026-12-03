@@ -74,9 +74,9 @@ func (l devLayer) over(mode string) devLayer {
 // ownedPrefixes is what dev owns beyond the keys the layer sets.
 func (l devLayer) ownedPrefixes() []string {
 	if _, silent := l["pdp.identifier"]; silent {
-		return []string{"approvals.", "runs.", "trust.", "operators.", "pdp."}
+		return []string{"approvals.", "runs.", "trust.", "operators.", "pdp.", gatewayconfig.AuthorizationFileKey}
 	}
-	return []string{"approvals.", "runs.", "trust.", "operators."}
+	return []string{"approvals.", "runs.", "trust.", "operators.", gatewayconfig.AuthorizationFileKey}
 }
 
 // refuseEnvironment names the first variable under the product's prefix. Dev

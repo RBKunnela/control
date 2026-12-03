@@ -253,6 +253,10 @@ func (p *plane) wire() error {
 		enforcer *enforce.Adapter
 		err      error
 	)
+	headers, err := p.cfg.ExportHeaders()
+	if err != nil {
+		return err
+	}
 	if p.cfg.Listener.Kind == gatewayconfig.ListenerEnforceAPI {
 		enforcer, err = newEnforcer(p.cfg, p.runsDir)
 		seam = enforcer
@@ -284,7 +288,7 @@ func (p *plane) wire() error {
 	exporter, err := otel.New(otel.Options{
 		Endpoint:     p.cfg.Export.Endpoint,
 		CollectorUID: collectorUID(p.cfg),
-		Headers:      p.cfg.Export.Headers,
+		Headers:      headers,
 		InFlight:     p.cfg.Export.InFlight,
 		Timeout:      p.cfg.Export.Timeout,
 		MaxBatch:     p.cfg.Export.MaxBatch,

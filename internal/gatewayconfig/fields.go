@@ -160,6 +160,7 @@ var configFields = []field[Config]{
 	address(stringField("export.endpoint", "", true, func(c *Config) *string { return &c.Export.Endpoint })),
 	boolField("export.allow_plaintext", "false", func(c *Config) *bool { return &c.Export.AllowPlaintext }),
 	accountField("export.collector_uid", func(c *Config) *AccountID { return &c.Export.CollectorUID }),
+	credentialPath(filePath(stringField(AuthorizationFileKey, "", false, func(c *Config) *string { return &c.Export.AuthorizationFile }))),
 	durationField("export.timeout", "10s", func(c *Config) *time.Duration { return &c.Export.Timeout }),
 	intField("export.in_flight", "4", func(c *Config) *int { return &c.Export.InFlight }),
 	intField("export.max_batch", "128", func(c *Config) *int { return &c.Export.MaxBatch }),

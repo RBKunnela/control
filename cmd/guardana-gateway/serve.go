@@ -34,10 +34,11 @@ const healthReadTimeout = adaptermcp.DefaultBodyTimeout
 // nothing is connected until every seam is built: a configuration the pipeline,
 // the adapter or the spool refuses is printed and nothing starts.
 func serve(ctx context.Context, path, tokenPath string, stdout, stderr io.Writer) int {
-	cfg, err := gatewayconfig.Load(path, os.Environ())
+	cfg, err := gatewayconfig.LoadPlane(path, os.Environ())
 	if err != nil {
 		return fail(stderr, "run", err)
 	}
+	warnReadableHeaders(stderr, cfg)
 	p, err := startPlane(ctx, cfg, stderr, tokenPath)
 	if err != nil {
 		return fail(stderr, "run", err)

@@ -11,6 +11,26 @@ verify one.
 
 ## [Unreleased]
 
+### Added
+
+- `export.authorization_file` (`GUARDANA_CONTROL_EXPORT_AUTHORIZATION_FILE`)
+  names a file holding the value of the `Authorization` header the plane sends
+  its collector, which `run` and `doctor` read at start. The file must be
+  regular, not a symbolic link, with one name, owned by root or the plane's
+  account, with no group or others permission bit and no access control list,
+  and hold one printable ASCII line that is not blank (at most 8 KiB; one
+  trailing newline is taken off). `run` and `doctor` refuse a path starting
+  with an authentication scheme such as `Bearer `, and the key beside an
+  `Authorization` header from `export.headers` or its variable; `dev` refuses
+  the key. It works under every `approvals.authority`. A signed plane, whose
+  configuration is root's file of mode `0644` and whose environment sets no
+  key, should move its credential here from `export.headers` and make a new
+  one. `doctor` warns when the file is unset and the header is absent or holds
+  only spaces, with the same verdict and exit status. At start, `run` warns on
+  standard error of each `export.headers` key set by a configuration file its
+  group or others may read, even when the environment sets it again, naming
+  the key, the file and its mode. No refusal or warning holds the value.
+
 ### Fixed
 
 - `policy renew` runs sharing `--out` under different signer floor directories
@@ -22,6 +42,16 @@ verify one.
   the run exits 1, saying it wrote nothing at `--out` and raised the signer
   floor to its statement, and naming its last refusal. It keeps a newer
   statement and replaces an older one.
+
+### Security
+
+- `guardana-gateway` no longer passes environment variables whose names start
+  with `GUARDANA_CONTROL_`, in any letter case, to the `guardana-control`
+  binary `scenario` runs or the approval page `dev` serves. Before, `scenario`
+  passed its whole environment, including
+  `GUARDANA_CONTROL_EXPORT_HEADERS_AUTHORIZATION` when it was set. An MCP
+  server the plane starts over stdio already received only the environment its
+  configuration gives it.
 
 ## [0.20.0] - 2026-12-03
 

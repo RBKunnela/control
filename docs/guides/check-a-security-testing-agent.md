@@ -101,7 +101,7 @@ guardana-control policy renew --key ../../keys/freshness/signing.key --bundle st
 guardana-control policy state init --kind plane --bundle-id refund-supervision state/floors
 ```
 
-In `plane.yaml`, fill in the bundle and freshness key IDs and public keys. Replace `/absolute/path/to/collect.sock` with the full path to `$WORK/examples/refund-supervision/state/collect.sock`. Run `id -u` as the collector account, and set `COLLECTOR_UID_FROM_ID` to that number. Create the credential:
+In `plane.yaml`, fill in the bundle and freshness key IDs and public keys. Replace `/absolute/path/to/collect.sock` with the full path to `$WORK/examples/refund-supervision/state/collect.sock`. In this guide the collector runs as the plane's own account because it makes its socket in the plane's `state/` directory (mode `0700`), reads its credential there and writes its trail under `trail/`. Set `COLLECTOR_UID_FROM_ID` to what `id -u` prints in that account. A collector under another account needs its own directory for its socket, credential and trail. Create the credential:
 
 ```sh
 (umask 077 && od -An -N32 -tx1 /dev/urandom | tr -d ' \n' > state/collector.credential)

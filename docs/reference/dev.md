@@ -38,7 +38,7 @@ Before it creates or binds anything, dev refuses, with status 1:
   `policy.freshness_key_id`, `policy.freshness_public_key`, `plane_id`,
   which dev sets to `dev`, `pause.file`,
   `pause.floor_dir`, `evidence.dir`, `export.endpoint`,
-  `export.collector_uid`, every `approvals`, `trust` and `operators` key and every `runs` key, since
+  `export.collector_uid`, `export.authorization_file`, every `approvals`, `trust` and `operators` key and every `runs` key, since
   dev serves local runs only, and with `--decision-point=silent` every `pdp`
   key;
 - a `stdio` listener, and any address that is not an IP literal on the

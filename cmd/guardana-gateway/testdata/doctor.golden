@@ -80,6 +80,7 @@ ok      configuration <tree>/doctor.yaml parses, 24 key(s) set, the rest at thei
        export.endpoint              https://127.0.0.1:4318/v1/logs (<tree>/doctor.yaml:37)
        export.allow_plaintext       false                    (default)
        export.collector_uid                                  (default)
+       export.authorization_file                             (default)
        export.timeout               10s                      (default)
        export.in_flight             4                        (default)
        export.max_batch             128                      (default)
@@ -104,6 +105,7 @@ ok      operators.authorizer not read: approvals.authority is memory, which auth
 ok      pause         disabled: pause.file is not set, so no call can be paused without a restart
 ok      runs          local: one run per principal and agent, kept in memory, so a new process starts clean (ADR-0021)
 ok      reaction      disabled: reaction.route is not set, so no finding stops a run
+       warning: export: no value in export.headers.Authorization and no export.authorization_file, so the export carries no credential and the collector may refuse it
 ok      export        OTLP/HTTP JSON logs over TLS to https://127.0.0.1:4318/v1/logs, 0 header(s), at most 128 record(s) per request, 4 in flight
 ok      secrets       upstream answers are scanned for 0 configured value(s); 0 value(s) shorter than 8 bytes are not
 ok      seams         the mcp adapter declares observe_request, observe_result, enforcement_inline, see_resource_ids, which covers what OBSERVE needs; at most 128 held and 256 open, an approval lasts 15m0s and a retry is asked for after 30s

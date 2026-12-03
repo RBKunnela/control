@@ -81,6 +81,13 @@ var errTooManyLinks = errors.New("too many links")
 // returned as that descriptor states it. A refusal names what was judged and
 // why, never what the file holds.
 func readJudged(path string) ([]byte, fs.FileInfo, error) {
+	return readJudgedAs(path, func(_ string, info fs.FileInfo) error { return judgeFile(info) }, maxConfigBytes)
+}
+
+// readJudgedAs is readJudged with the file held to judge, which is handed the
+// resolved path and the opened file, in place of judgeFile and read up to
+// limit bytes.
+func readJudgedAs(path string, judge func(string, fs.FileInfo) error, limit int) ([]byte, fs.FileInfo, error) {
 	if !files.PermissionBits {
 		return nil, nil, files.ErrNoPermissionBits
 	}
@@ -114,15 +121,15 @@ func readJudged(path string) ([]byte, fs.FileInfo, error) {
 	if !os.SameFile(named, info) {
 		return nil, nil, fmt.Errorf("%s %w", resolved, errChanged)
 	}
-	if err := judgeFile(info); err != nil {
+	if err := judge(resolved, info); err != nil {
 		return nil, nil, fmt.Errorf("%s: %w", resolved, err)
 	}
-	raw, err := io.ReadAll(io.LimitReader(f, maxConfigBytes+1))
+	raw, err := io.ReadAll(io.LimitReader(f, int64(limit)+1))
 	if err != nil {
 		return nil, nil, err
 	}
-	if len(raw) > maxConfigBytes {
-		return nil, nil, fmt.Errorf("%w: limit %d", files.ErrTooLarge, maxConfigBytes)
+	if len(raw) > limit {
+		return nil, nil, fmt.Errorf("%w: limit %d", files.ErrTooLarge, limit)
 	}
 	return raw, info, nil
 }

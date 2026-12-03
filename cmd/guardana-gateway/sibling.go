@@ -104,6 +104,7 @@ func (s sibling) run(ctx context.Context, args ...string) (string, error) {
 	bounded, cancel := context.WithTimeout(ctx, s.timeout)
 	defer cancel()
 	cmd := exec.CommandContext(bounded, s.path, args...) //nolint:gosec // G204: a binary found beside this one or named by the operator, run without a shell
+	cmd.Env = childEnviron(os.Environ())
 	var stdout, stderr capped
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
 	// A child the sibling started could hold its output open past the kill.
@@ -127,6 +128,22 @@ func (s sibling) run(ctx context.Context, args ...string) (string, error) {
 		return "", err
 	}
 	return stdout.b.String(), nil
+}
+
+// childEnviron is environ without any variable under the plane's prefix,
+// matched in any case, since a platform may compare names without it: such a
+// variable holds the plane's configuration or one of its credentials, and no
+// child of this binary receives it. It is never nil, since a nil environment
+// is exec's signal to pass the whole one.
+func childEnviron(environ []string) []string {
+	out := []string{}
+	for _, kv := range environ {
+		name, _, _ := strings.Cut(kv, "=")
+		if !strings.HasPrefix(strings.ToUpper(name), brand.EnvPrefix) {
+			out = append(out, kv)
+		}
+	}
+	return out
 }
 
 // capped keeps at most maxSiblingOutput bytes and takes the rest without

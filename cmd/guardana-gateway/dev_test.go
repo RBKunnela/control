@@ -183,6 +183,7 @@ var ownedKeys = [][2]string{
 	{"evidence.dir", "spool"},
 	{"export.endpoint", "unix:///run/collector/logs.sock"},
 	{"export.collector_uid", "4242"},
+	{"export.authorization_file", "collector.credential"},
 }
 
 // TestDevRefusesADemoThatSetsWhatDevOwns: each key dev owns, set in the

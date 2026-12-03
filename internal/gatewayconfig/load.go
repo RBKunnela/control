@@ -59,6 +59,7 @@ func Load(path string, environ []string) (*Config, error) {
 			return nil, fmt.Errorf("%s: %s is set twice; it was set at %s", where, key, previous)
 		}
 		b.cfg.source[key] = where
+		b.cfg.fileKeys = append(b.cfg.fileKeys, key)
 		if err := b.set(key, e.value, where); err != nil {
 			return nil, err
 		}

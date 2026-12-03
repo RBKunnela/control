@@ -46,6 +46,7 @@ turn.
 | `approvals.dir` | the plane's, the operators' group, mode `2750`; the plane writes its records `0640` |
 | `approvals.inbox_dir` | the plane's, the operators' group, mode `1770`, so an operator removes only their own answers |
 | `approvals.hold_journal_dir`, `trust.floor_dir`, `pause.floor_dir` | the plane's |
+| `export.authorization_file` | the plane's, mode `0600`, no access control list; one line, the `Authorization` header's value (`Bearer ` and the credential) |
 | the pause file's directory | the operator's, the plane's group, mode `2750`; the operator writes the signed pause file `0640` |
 | `runs.dir` | as [a signed runs directory](../reference/runs.md#a-signed-runs-directory) says |
 | the route and the stop list | the route `0644`, as `route sign` writes it, in a directory the plane's account cannot write; `reaction.stops` the stop writers', in a group of the plane's account alone, mode `2750`, where they write the list `0640` ([reaction under signed](../reference/reaction-signed.md)) |

@@ -53,6 +53,7 @@ var neverBackedUp = map[string]string{
 	"reaction.route":                    "the operators' signed route; its floor is restored",
 	"reaction.public_key":               "a key",
 	"listener.authenticator.token_file": "the digests of the callers' tokens, a credential the operator keeps",
+	"export.authorization_file":         "the collector's credential, which the operator keeps",
 	"evidence.dir":                      "the spool of trail records not yet exported",
 	"upstreams.N.command":               "a program",
 }
