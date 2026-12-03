@@ -253,8 +253,10 @@ func writePrincipalStop(t *testing.T, dir, principal string) {
 	if _, _, covered, err := stopwrite.AppendFinding(t.Context(), filepath.Join(dir, "stops"), route, time.Now, stopAt); err != nil || covered {
 		t.Fatalf("appending the stop of %s: covered %v, %v", principal, covered, err)
 	}
+	// The planes these tests build never run the stop list's poller, so the read
+	// made at build has to answer for the whole test: it does for three intervals.
 	for key, value := range map[string]string{"reaction.route": "route.json", "reaction.public_key": "route.pub",
-		"reaction.floor_dir": "routefloor", "reaction.stops": "stops", "reaction.poll_interval": "100ms"} {
+		"reaction.floor_dir": "routefloor", "reaction.stops": "stops", "reaction.poll_interval": "1m"} {
 		setEnv(t, key, value)
 	}
 }
