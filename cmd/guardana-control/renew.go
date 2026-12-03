@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"os"
 	"path/filepath"
 	"strconv"
 	"time"
@@ -167,10 +168,6 @@ func signedStatement(p renewPaths, issuedAt time.Time) (signed, error) {
 	return signed{env: env, st: st, freshPub: freshPub}, nil
 }
 
-// outAttempts bounds how often a renew judges out again after another
-// writer, under another signer floor directory, replaced it in between.
-const outAttempts = 3
-
 // writeOut is the write of a statement over the entry at out a renew judged.
 var writeOut = policykey.WriteStatementOver
 
@@ -196,27 +193,72 @@ func raiseAndWrite(floor, out string, s signed, issuedAt time.Time) error {
 // writeJudged checks out for a newer statement and writes s over what it
 // judged there. A statement another renew put at out in between is judged
 // in turn, so an older one is replaced and a newer one kept: a read or a
-// write refused with nothing written judges out again, up to outAttempts
-// times, and any other failure ends the renew with its error, which names a
-// file it left.
+// write refused with nothing written judges out again while ctx lasts, and
+// any other failure ends the renew with its error, which names a file it
+// left.
 func writeJudged(ctx context.Context, out string, s signed) error {
-	var err error
-	for range outAttempts {
-		var judged fs.FileInfo
-		if judged, err = checkNotNewer(out, s.st, s.freshPub); err != nil {
-			if errors.Is(err, ondisk.ErrNotJudged) {
-				continue
+	var refused error
+	var prev fs.FileInfo
+	again := false
+	for ctx.Err() == nil {
+		seen := entryAt(out)
+		// Judging again gets past a refusal only once another writer changed
+		// out, so a refusal that recurs on an entry that stayed as it was is
+		// final rather than repeated until ctx ends.
+		if refused != nil && sameEntryAt(seen, prev) {
+			if again {
+				return refused
 			}
+			again = true
+		} else {
+			again = false
+		}
+		prev = seen
+		done, err := judgeAndWrite(ctx, out, s)
+		if done {
 			return err
 		}
-		beforeOutReplaced(out)
-		if err = writeOut(ctx, out, s.env, judged); err == nil {
-			return nil
-		}
-		err = fmt.Errorf("--out %s: %w; the signer floor was raised to the statement", out, err)
-		if !errors.Is(err, ondisk.ErrNothingWritten) {
-			return err
-		}
+		refused = err
+	}
+	err := fmt.Errorf("--out %s: %w within the floor directory's wait of %s; the signer floor was raised to the statement and this renew wrote nothing there",
+		out, ctx.Err(), floorLockWait)
+	if refused != nil {
+		err = fmt.Errorf("%w; the last refusal: %w", err, refused)
 	}
 	return err
+}
+
+// judgeAndWrite judges out and writes s over what it judged. It reports
+// done unless it was refused with nothing written, which a later judgment
+// may get past.
+func judgeAndWrite(ctx context.Context, out string, s signed) (done bool, err error) {
+	judged, err := checkNotNewer(out, s.st, s.freshPub)
+	if err != nil {
+		return !errors.Is(err, ondisk.ErrNotJudged), err
+	}
+	beforeOutReplaced(out)
+	if err := writeOut(ctx, out, s.env, judged); err != nil {
+		err = fmt.Errorf("--out %s: %w; the signer floor was raised to the statement", out, err)
+		return !errors.Is(err, ondisk.ErrNothingWritten), err
+	}
+	return true, nil
+}
+
+// entryAt is the entry at out as Lstat reads it, nil where none can be read.
+func entryAt(out string) fs.FileInfo {
+	info, err := os.Lstat(out)
+	if err != nil {
+		return nil
+	}
+	return info
+}
+
+// sameEntryAt reports whether a and b describe one entry as it was, by the
+// identity the write itself judges by: a put back that renamed the judged
+// file refuses the write and is a change here too.
+func sameEntryAt(a, b fs.FileInfo) bool {
+	if a == nil || b == nil {
+		return a == nil && b == nil
+	}
+	return ondisk.SameEntry(a, b)
 }

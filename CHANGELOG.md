@@ -11,6 +11,18 @@ verify one.
 
 ## [Unreleased]
 
+### Fixed
+
+- `policy renew` runs sharing `--out` under different signer floor directories
+  check `--out` again after a refused write for as long as the file there
+  changes between checks. Before, a run gave up after three checks, and putting
+  the old file back after a refused write could use them up with no newer
+  statement there. A second refusal of an unchanged file ends the run with that
+  refusal. When the ten-second wait for the signer floor directory runs out,
+  the run exits 1, saying it wrote nothing at `--out` and raised the signer
+  floor to its statement, and naming its last refusal. It keeps a newer
+  statement and replaces an older one.
+
 ## [0.20.0] - 2026-12-03
 
 Observation and findings logs are now segmented. Use new per-project
