@@ -47,6 +47,9 @@ const (
 	// ErrMalformed is a file that is not one JSON object, or one whose field
 	// holds a value of the wrong type or shape.
 	ErrMalformed Error = "runs: the file is malformed"
+	// ErrMalformedToken is a token that is not a run id and a secret
+	// joined by a separator. Its refusal repeats no part of the token.
+	ErrMalformedToken Error = "runs: the token is malformed"
 	// ErrEncoding is a string that is not valid UTF-8 or escapes an unpaired
 	// surrogate. Decoded, either reads as U+FFFD, so two files would read as
 	// one.

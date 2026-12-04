@@ -102,3 +102,4 @@ request with `Status: proposed`, and set it to `accepted` when it merges.
 | [0091](0091-the-record-log-port-moves-to-its-consumers-with-a-read-interface.md) | The record log port moves to its consumers, with a read interface |
 | [0092](0092-the-observation-and-finding-logs-are-segment-logs-of-one-project.md) | The observation and finding logs are segment logs of one project |
 | [0093](0093-one-segment-bound-per-kind.md) | One segment bound per kind |
+| [0094](0094-an-egress-connection-names-its-run-through-the-proxys-authentication.md) | An egress connection names its run through the proxy's authentication |

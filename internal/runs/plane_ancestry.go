@@ -18,7 +18,8 @@ const maxAncestry = 32
 // of a run admitted before: closing a parent closes none of its children. The
 // plane's own <id>.seen tells them apart, never a signed time, which two
 // operators' clocks would skew. It is nil off a signed layout and for a root.
-func (p *Plane) parentStands(ctx context.Context, rec Record) error {
+// carry writes the close of a closed ancestor the walk reads.
+func (p *Plane) parentStands(ctx context.Context, rec Record, carry func(id string) error) error {
 	if !p.signed || rec.Parent == "" {
 		return nil
 	}
@@ -28,14 +29,14 @@ func (p *Plane) parentStands(ctx context.Context, rec Record) error {
 	case seen:
 		return nil
 	}
-	return p.ancestorsStand(ctx, rec)
+	return p.ancestorsStand(ctx, rec, carry)
 }
 
 // ancestorsStand walks up from rec's parent until it finds an ancestor the
 // plane admitted, or the root, refusing at the first ancestor whose close is
 // carried. Between the two it reads each ancestor's record as Resolve reads
 // one, so a run put back above a refused child cannot vouch for a grandchild.
-func (p *Plane) ancestorsStand(ctx context.Context, rec Record) error {
+func (p *Plane) ancestorsStand(ctx context.Context, rec Record, carry func(id string) error) error {
 	id := rec.Parent
 	for range maxAncestry {
 		switch closed, err := p.closeCarried(id); {
@@ -53,7 +54,7 @@ func (p *Plane) ancestorsStand(ctx context.Context, rec Record) error {
 		case seen:
 			return nil
 		}
-		next, err := p.ancestor(ctx, id, rec.Root)
+		next, err := p.ancestor(ctx, id, rec.Root, carry)
 		if err != nil {
 			return err
 		}
@@ -76,8 +77,8 @@ func (p *Plane) closeCarried(id string) (bool, error) {
 
 // ancestor reads and judges the record of run id, an ancestor of a run of
 // root that is not root, and returns its parent. A closed one it took is
-// carried and refuses the walk: its close is now one state/ holds.
-func (p *Plane) ancestor(ctx context.Context, id, root string) (string, error) {
+// given to carry and refuses the walk.
+func (p *Plane) ancestor(ctx context.Context, id, root string, carry func(id string) error) (string, error) {
 	stored, err := p.d.readStored(id)
 	if err != nil {
 		p.counts.refused(err)
@@ -90,7 +91,7 @@ func (p *Plane) ancestor(ctx context.Context, id, root string) (string, error) {
 		return "", fmt.Errorf("%w: %s is not under %s", ErrTreeBroken, id, root)
 	}
 	if stored.Record.Closed() {
-		err := p.carry(id)
+		err := carry(id)
 		return "", errors.Join(p.parentClosed(id), err)
 	}
 	return stored.Record.Parent, nil

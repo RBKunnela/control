@@ -145,6 +145,20 @@ verify one.</p>
 <h2 id="unreleased"><a href="https://github.com/guardana/control/compare/v0.20.0...HEAD">Unreleased</a></h2>
 <h3 id="added">Added</h3>
 <ul>
+<li><code>guardana-control runs check-token</code> is a Squid basic authentication helper
+over a runs directory. It answers <code>OK</code> for an open, unexpired run matching
+the tenant, project and secret, and <code>ERR</code> for a refused token or a malformed
+or overlong line. It answers <code>BH</code> when it cannot judge because it cannot
+read the runs directory, a record, the roster or the floor, or because its
+account cannot write a directory the plane writes. For a signed directory,
+pass <code>--roster</code>, <code>--root-key</code>, <code>--roster-id</code> and <code>--floor-dir</code>. The helper
+answers <code>BH</code> if the roster id differs from <code>--roster-id</code>, the floor is
+unreadable or lacks a matching serial and digest for that id, or the serial
+is below the highest the helper process has taken. It writes nothing and prints no secret. Run
+it as the plane's account through a one-command wrapper; the
+<a href="/docs/guides/watch-an-egress-proxy">egress proxy guide</a> shows Squid's
+configuration. <code>coverage</code> and <code>supervise</code> do not read the run from the
+caller yet.</li>
 <li><code>export.authorization_file</code> (<code>GUARDANA_CONTROL_EXPORT_AUTHORIZATION_FILE</code>)
 names a file holding the value of the <code>Authorization</code> header the plane sends
 its collector, which <code>run</code> and <code>doctor</code> read at start. The file must be

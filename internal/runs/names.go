@@ -142,19 +142,19 @@ func hashSecret(b []byte) string {
 func parseToken(token string) (string, []byte, error) {
 	id, secret, ok := strings.Cut(token, ".")
 	if !ok {
-		return "", nil, fmt.Errorf("%w: no separator", ErrMalformed)
+		return "", nil, fmt.Errorf("%w: no separator", ErrMalformedToken)
 	}
 	if checkRunID(id) != nil {
 		// The refusal names no part of the token: a secret pasted where the id
 		// belongs would otherwise be repeated.
-		return "", nil, fmt.Errorf("%w: no run id before the separator", ErrMalformed)
+		return "", nil, fmt.Errorf("%w: no run id before the separator", ErrMalformedToken)
 	}
 	if len(secret) != secretTextLen {
-		return "", nil, fmt.Errorf("%w: a secret of %d characters", ErrMalformed, len(secret))
+		return "", nil, fmt.Errorf("%w: a secret of %d characters", ErrMalformedToken, len(secret))
 	}
 	b, err := base64.RawURLEncoding.Strict().DecodeString(secret)
 	if err != nil || len(b) != secretLen {
-		return "", nil, fmt.Errorf("%w: the secret is not base64url", ErrMalformed)
+		return "", nil, fmt.Errorf("%w: the secret is not base64url", ErrMalformedToken)
 	}
 	return id, b, nil
 }

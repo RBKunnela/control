@@ -878,7 +878,7 @@ none chosen.
 
 - `internal/runs/` (the runs directory: a record per run, a state and a lock
   file per root run, two openers kept apart by the compiler), `runs open`,
-  `close`, `list` and `prune` in `cmd/guardana-control/` (`prune` removes whole
+  `close`, `list`, `prune` and `check-token` in `cmd/guardana-control/` (`prune` removes whole
   trees whose every run expired, after copying them into a new owner-only
   archive, leaves a tree whose root is live, and names each expired tree it
   keeps: one with a run that has not expired, a held state lock or a file it
@@ -895,7 +895,12 @@ of `1.0` is refused; a run tree, `supervise`, `react` and `doctor` hold a run to
 its record's project ([ADR-0068](adr/0068-a-run-belongs-to-one-project.md)); a
 call reads its root's state once and raises it before `ACTION_STARTED`, and a
 state it cannot read or raise blocks the call; a hold resumes only from its own
-run.
+run. `runs check-token` is an egress proxy's basic authentication
+helper: it answers `OK` for an open, unexpired run matching the tenant, project
+and secret and `BH` where it cannot judge, judging as a plane does, a signed
+layout by the plane's roster and floor; it writes nothing and must run as the
+plane's account
+([guides/watch-an-egress-proxy.md](guides/watch-an-egress-proxy.md)).
 
 Write access to the runs directory is the authority to open a run, for every
 project that shares it, except under `approvals.authority: signed`, where the

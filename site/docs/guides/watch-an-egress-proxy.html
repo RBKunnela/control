@@ -261,6 +261,71 @@ declares them, so each gets a row; the refused line gets one too, since its
 destination could not be imported. An undeclared host or a refused line makes
 the command exit 1. No plane decides a connection, so an
 egress path is never decided or enforced.</p>
+<h2 id="name-each-connections-run">Name each connection's run</h2>
+<p>Squid can require the <code>&lt;run id&gt;.&lt;secret&gt;</code> token from <code>runs open</code> as proxy
+credentials, split at the dot into user and password. <code>%ul</code> in the
+<code>logformat</code> above then records the run id, and <code>squid.descriptor.json</code> reads
+it as the caller under <code>CALLER_BASIS_AUTHENTICATED</code>. <code>coverage</code> and
+<code>supervise</code> do not read the run from the caller yet
+(<a href="/docs/status">status.md</a>).</p>
+<p><code>guardana-control runs check-token --dir &lt;runs&gt; --tenant &lt;t&gt; --project &lt;p&gt;</code> is
+a Squid basic authentication helper. It reads one request per line, with the
+user and password URL-escaped and separated by one space. It answers <code>OK</code> for
+an open, unexpired run of that tenant and project whose secret matches, and
+<code>ERR</code> for a refused token or a malformed or overlong line. It answers <code>BH</code>
+when it cannot judge because it cannot read the runs directory, a record,
+the roster or the floor, or because its account cannot write a directory
+the plane writes. On a signed directory, a roster that differs from the one
+in the plane's floor gives <code>BH</code>, including while a new roster awaits the
+plane's next check. Differing real and effective user or group ids also give
+<code>BH</code>. It handles one request at a time, so keep <code>concurrency</code> at <code>0</code>. It
+writes nothing in the runs directory and never prints a secret.</p>
+<p>For a signed runs directory, use the plane's <code>trust.roster</code> for <code>--roster</code>,
+<code>trust.root_public_key</code> for <code>--root-key</code>, <code>trust.roster_id</code> for <code>--roster-id</code>
+and <code>trust.floor_dir</code> for <code>--floor-dir</code>. Put all four flags in both the
+wrapper and the sudoers rule, word for word. If the plane's account owns
+<code>records/</code>, as it may on a development plane, the helper answers <code>BH</code> to
+every request.</p>
+<p>The runs directory's owner checks admit only the plane's account, so the
+helper must run as that account. The account can write the runs directory,
+so run Squid under a separate account. Have Squid call the helper through a
+one-command wrapper with <code>sudo</code> and a sudoers rule naming the exact command
+line.</p>
+<pre><code class="language-sh">#!/bin/sh
+# /usr/local/libexec/guardana-check-token, owned by root, mode 0755
+exec sudo -n -u guardana /usr/local/bin/guardana-control runs check-token \
+  --dir /var/lib/guardana/runs --tenant acme --project orders
+</code></pre>
+<p>sudo's <code>log_input</code> logs the helper's standard input, including secrets.
+Keep it off for this command with the <code>Defaults!</code> line in the same
+sudoers file:</p>
+<pre><code># /etc/sudoers.d/guardana-check-token
+Defaults!/usr/local/bin/guardana-control !log_input
+squid ALL=(guardana) NOPASSWD: /usr/local/bin/guardana-control runs check-token --dir /var/lib/guardana/runs --tenant acme --project orders
+</code></pre>
+<p>Add these lines to Squid's configuration:</p>
+<pre><code>auth_param basic program /usr/local/libexec/guardana-check-token
+auth_param basic children 4 concurrency=0
+auth_param basic credentialsttl 30 seconds
+acl runs proxy_auth REQUIRED
+http_access allow runs
+http_access deny all
+</code></pre>
+<p>Squid caches an <code>OK</code> for <code>credentialsttl</code>, so it still lets a run through if
+the run closes before the cached answer expires. Keep that lifetime short.
+Each uncached request rereads the runs directory, so a shorter lifetime
+costs more reads.</p>
+<p>The token is also the run's credential at the plane. Keep the hop from agent
+to proxy on loopback or TLS, and keep <code>log_mime_hdrs</code> off so the
+<code>Proxy-Authorization</code> header is never written to a log.</p>
+<p>The agent sends the token as its proxy credentials:</p>
+<pre><code class="language-sh">token=$(cat run.token)
+export HTTPS_PROXY=&#34;http://${token%%.*}:${token#*.}@127.0.0.1:3128&#34;
+</code></pre>
+<p>Try the helper by hand. It prints <code>OK</code>:</p>
+<pre><code class="language-sh">printf &#39;%s %s\n&#39; &#34;${token%%.*}&#34; &#34;${token#*.}&#34; | sudo -u guardana guardana-control runs check-token \
+  --dir /var/lib/guardana/runs --tenant acme --project orders
+</code></pre>
 <h2 id="verify">Verify</h2>
 <pre><code class="language-sh">guardana-control observe export egress/log
 </code></pre>

@@ -2,7 +2,7 @@
 // each with a token, and the flow state of each root run, kept on disk so
 // that it outlives the process that served it.
 //
-// Two handles open one directory and the compiler keeps them apart. OpenAdmin
+// Three handles open one directory and the compiler keeps them apart. OpenAdmin
 // is the operator's: it opens, closes and lists runs and reads a run's tree,
 // each under the directory's exclusive lock, and it is the only code that
 // encodes a record;
@@ -11,7 +11,10 @@
 // OpenPlane is the plane's: it resolves a token, reads a root's state and
 // raises it under the root's own lock file; it takes no directory lock, so
 // planes side by side share one directory, and it never creates, rewrites or
-// deletes a record. The zero value of either handle fails closed.
+// deletes a record. OpenChecker answers whether a token is good as the plane
+// judges it and writes nothing, so a process beside the plane, such as a
+// proxy's authentication helper, can ask without changing what the plane
+// reads. The zero value of each handle fails closed.
 //
 // A handle opens its directory once, as an os.Root, and reaches every file
 // through it. It judges the directory again at every call: the same

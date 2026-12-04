@@ -193,7 +193,7 @@ func (p *Plane) admitAt(ctx context.Context, rec Record, now time.Time) *Refusal
 		p.admitting.Lock()
 		defer p.admitting.Unlock()
 	}
-	if err := p.parentStands(ctx, rec); err != nil {
+	if err := p.parentStands(ctx, rec, p.carry); err != nil {
 		return closedOrUnreadable(err)
 	}
 	if now.IsZero() || !now.Before(rec.ExpiresAt) {

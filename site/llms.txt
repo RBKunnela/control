@@ -207,3 +207,4 @@ This is alpha software and not a security boundary: do not deploy it as one. Wha
 - [ADR-0091: The record log port moves to its consumers, with a read interface](https://control.guardana.dev/docs/adr/0091-the-record-log-port-moves-to-its-consumers-with-a-read-interface): Decision record, accepted.
 - [ADR-0092: The observation and finding logs are segment logs of one project](https://control.guardana.dev/docs/adr/0092-the-observation-and-finding-logs-are-segment-logs-of-one-project): Decision record, accepted.
 - [ADR-0093: One segment bound per kind](https://control.guardana.dev/docs/adr/0093-one-segment-bound-per-kind): Decision record, proposed.
+- [ADR-0094: An egress connection names its run through the proxy's authentication](https://control.guardana.dev/docs/adr/0094-an-egress-connection-names-its-run-through-the-proxys-authentication): Decision record, accepted.

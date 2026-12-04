@@ -13,6 +13,20 @@ verify one.
 
 ### Added
 
+- `guardana-control runs check-token` is a Squid basic authentication helper
+  over a runs directory. It answers `OK` for an open, unexpired run matching
+  the tenant, project and secret, and `ERR` for a refused token or a malformed
+  or overlong line. It answers `BH` when it cannot judge because it cannot
+  read the runs directory, a record, the roster or the floor, or because its
+  account cannot write a directory the plane writes. For a signed directory,
+  pass `--roster`, `--root-key`, `--roster-id` and `--floor-dir`. The helper
+  answers `BH` if the roster id differs from `--roster-id`, the floor is
+  unreadable or lacks a matching serial and digest for that id, or the serial
+  is below the highest the helper process has taken. It writes nothing and prints no secret. Run
+  it as the plane's account through a one-command wrapper; the
+  [egress proxy guide](docs/guides/watch-an-egress-proxy.md) shows Squid's
+  configuration. `coverage` and `supervise` do not read the run from the
+  caller yet.
 - `export.authorization_file` (`GUARDANA_CONTROL_EXPORT_AUTHORIZATION_FILE`)
   names a file holding the value of the `Authorization` header the plane sends
   its collector, which `run` and `doctor` read at start. The file must be

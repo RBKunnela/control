@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>ADR-0094: An egress connection names its run through the proxy&#39;s authentication · Guardana Control</title>
+<meta name="description" content="Decision record, accepted."/>
+<link rel="canonical" href="https://control.guardana.dev/docs/adr/0094-an-egress-connection-names-its-run-through-the-proxys-authentication"/>
+<meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)"/>
+<meta name="theme-color" content="#0A0A0A" media="(prefers-color-scheme: dark)"/>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
+<link rel="stylesheet" href="/assets/control/v2/tokens.css"/>
+<link rel="stylesheet" href="/assets/control/control.css"/>
+<link rel="stylesheet" href="/assets/control/docs.css"/>
+</head>
+<body class="doc">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="w">
+  <a class="logo" href="/"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.8 4.5 5.6v6.1c0 4.6 3.2 8.2 7.5 9.5 4.3-1.3 7.5-4.9 7.5-9.5V5.6z"/><path d="M10.2 8.4v7.8M10.2 12.3h5.3"/></svg>Guardana Control</a>
+  <a class="vlink" href="https://github.com/guardana/control/releases/tag/v0.20.0"><span class="ver">v0.20.0</span></a>
+  <nav class="links" aria-label="Primary"><a href="/#how">How it works</a><a href="/#signed">Signed</a><a href="/#get">What you get</a><a href="/#start">Quickstart</a><a href="/#limits">Limits</a><a href="/docs/">Docs</a></nav>
+  <div class="right">
+    <input type="checkbox" id="theme" aria-label="Switch between light and dark"/><label class="tgl" for="theme" title="Switch theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/></svg></label>
+    <a class="btn s sm" href="https://github.com/guardana/control">Star on GitHub</a>
+  </div>
+</div></header>
+<div class="w shell">
+<details class="mnav">
+<summary>Menu · <b>ADR-0094: An egress connection names its run through the proxy&#39;s authentication</b></summary>
+<nav class="inner" aria-label="Documentation">
+<ul class="home"><li><a href="/docs/">Overview</a></li></ul>
+<h2>Get started</h2><ul>
+<li><a href="/docs/get-started/try-the-demo">Try the demo</a></li>
+<li><a href="/docs/get-started/try-the-rest-of-the-demo">Try the rest of the demo</a></li>
+</ul>
+<h2>Guides</h2><ul>
+<li><a href="/docs/guides/authenticate-mcp-callers">Authenticate the callers of an MCP listener</a></li>
+<li><a href="/docs/guides/back-up-and-restore-a-log">Back up and restore a log</a></li>
+<li><a href="/docs/guides/back-up-and-restore-a-plane">Back up and restore a plane</a></li>
+<li><a href="/docs/guides/check-a-security-testing-agent">Check a security-testing agent&#39;s calls against a scope you declare</a></li>
+<li><a href="/docs/guides/compare-a-candidate-policy">Compare a candidate policy</a></li>
+<li><a href="/docs/guides/connect-an-existing-mcp-setup">Connect an existing MCP setup</a></li>
+<li><a href="/docs/guides/count-controlled-attempts">Count controlled attempts</a></li>
+<li><a href="/docs/guides/decide-a-tool-of-your-own">Decide a tool of your own</a></li>
+<li><a href="/docs/guides/keep-two-tasks-apart">Keep two tasks apart</a></li>
+<li><a href="/docs/guides/let-a-decision-point-veto">Let a decision point veto calls</a></li>
+<li><a href="/docs/guides/read-the-evidence-from-a-program">Read the evidence from a program</a></li>
+<li><a href="/docs/guides/run-in-a-container">Run the gateway in a container</a></li>
+<li><a href="/docs/guides/run-the-gateway">Run the gateway</a></li>
+<li><a href="/docs/guides/set-up-signed-operators">Set up signed operators</a></li>
+<li><a href="/docs/guides/supervise-and-stop-a-run">Supervise and stop a run</a></li>
+<li><a href="/docs/guides/test-a-procedure">Test a procedure</a></li>
+<li><a href="/docs/guides/troubleshoot-a-plane">Troubleshoot a plane</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-17">Upgrade a plane from 0.17</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-18">Upgrade a plane from 0.18</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-19">Upgrade a plane from 0.19</a></li>
+<li><a href="/docs/guides/watch-a-plane-without-a-collector">Watch a plane without a collector</a></li>
+<li><a href="/docs/guides/watch-an-egress-proxy">Watch an egress proxy</a></li>
+<li><a href="/docs/guides/write-and-test-a-policy">Write and test a policy</a></li>
+</ul>
+<h2>Concepts</h2><ul>
+<li><a href="/docs/concepts/agent-tool-call-controls">Which tools check AI agent tool calls against policy?</a></li>
+<li><a href="/docs/concepts/approvals-and-the-held-call">Approvals and the held request</a></li>
+<li><a href="/docs/concepts/architecture">Architecture</a></li>
+<li><a href="/docs/concepts/control-and-supervision">Control and supervision</a></li>
+<li><a href="/docs/concepts/enforcement-modes">Enforcement modes</a></li>
+<li><a href="/docs/concepts/evidence-and-the-spool">Evidence and the spool</a></li>
+<li><a href="/docs/concepts/glossary">Glossary</a></li>
+<li><a href="/docs/concepts/how-a-call-is-decided">How a call is decided</a></li>
+<li><a href="/docs/concepts/mcp-gateway">The MCP gateway</a></li>
+<li><a href="/docs/concepts/observations-coverage-and-supervision">Observations, coverage, supervision and a stop</a></li>
+<li><a href="/docs/concepts/privacy">Privacy</a></li>
+<li><a href="/docs/concepts/signed-operations">Signed operations</a></li>
+<li><a href="/docs/concepts/threat-model">Threat model</a></li>
+<li><a href="/docs/concepts/where-it-fits">Where it fits</a></li>
+</ul>
+<h2>Reference</h2><ul>
+<li><a href="/docs/reference/attempt-format">Attempt format</a></li>
+<li><a href="/docs/reference/benchmarks">Benchmarks</a></li>
+<li><a href="/docs/reference/channels">Channels</a></li>
+<li><a href="/docs/reference/claude-code-hooks">Claude Code hooks</a></li>
+<li><a href="/docs/reference/cli">Command line</a></li>
+<li><a href="/docs/reference/configuration">Configuration</a></li>
+<li><a href="/docs/reference/console">The approvals page</a></li>
+<li><a href="/docs/reference/coverage">Coverage</a></li>
+<li><a href="/docs/reference/dev">Dev mode</a></li>
+<li><a href="/docs/reference/egress-access-log">Egress access log</a></li>
+<li><a href="/docs/reference/failure-modes">Failure modes</a></li>
+<li><a href="/docs/reference/findings">Findings</a></li>
+<li><a href="/docs/reference/mcp-coverage">MCP enforcement coverage</a></li>
+<li><a href="/docs/reference/metrics">Metrics</a></li>
+<li><a href="/docs/reference/obligations">Obligations</a></li>
+<li><a href="/docs/reference/observations">Observations</a></li>
+<li><a href="/docs/reference/policy-compare">Policy compare</a></li>
+<li><a href="/docs/reference/policy-explain">Policy explain</a></li>
+<li><a href="/docs/reference/policy-format">Policy document format</a></li>
+<li><a href="/docs/reference/reaction-signed">Signed reaction</a></li>
+<li><a href="/docs/reference/reaction">Reaction</a></li>
+<li><a href="/docs/reference/reason-codes">Reason codes</a></li>
+<li><a href="/docs/reference/risks/advisories">Advisories on agentic attacks</a></li>
+<li><a href="/docs/reference/risks/owasp-agentic-top-10">OWASP Top 10 for Agentic Applications</a></li>
+<li><a href="/docs/reference/risks/owasp-llm-top-10">OWASP Top 10 for LLM Applications</a></li>
+<li><a href="/docs/reference/run-view">Run view</a></li>
+<li><a href="/docs/reference/runs">Runs</a></li>
+<li><a href="/docs/reference/scenario-format">Scenario format</a></li>
+<li><a href="/docs/reference/starter-packs">Starter policy packs</a></li>
+<li><a href="/docs/reference/supervision">Supervision</a></li>
+<li><a href="/docs/reference/versions">Format versions</a></li>
+<li><a href="/docs/reference/wire/action_envelope">action_envelope.proto</a></li>
+<li><a href="/docs/reference/wire/approval">approval.proto</a></li>
+<li><a href="/docs/reference/wire/bundle">bundle.proto</a></li>
+<li><a href="/docs/reference/wire/common">common.proto</a></li>
+<li><a href="/docs/reference/wire/decision">decision.proto</a></li>
+<li><a href="/docs/reference/wire/event">event.proto</a></li>
+<li><a href="/docs/reference/wire/finding">finding.proto</a></li>
+<li><a href="/docs/reference/wire/result">result.proto</a></li>
+</ul>
+<h2>Specification</h2><ul>
+<li><a href="/docs/contracts">Wire contracts</a></li>
+</ul>
+<h2>Extending</h2><ul>
+<li><a href="/docs/extending/adapters">Writing an adapter</a></li>
+<li><a href="/docs/extending/runtime-profiles">Adding a coding runtime&#39;s hooks</a></li>
+</ul>
+<h2>Project</h2><ul>
+<li><a href="/docs/adoption-and-incident-workflows">Adoption and incident workflows</a></li>
+<li><a href="/docs/backlog">Delivery backlog</a></li>
+<li><a href="/docs/changelog">Changelog</a></li>
+<li><a href="/docs/dependencies">Dependencies</a></li>
+<li><a href="/docs/roadmap">Roadmap</a></li>
+<li><a href="/docs/status">Implementation status</a></li>
+<li><a href="/docs/#decision-records">Decision records</a></li>
+</ul>
+</nav>
+</details>
+<main id="main" class="prose">
+<h1 id="adr-0094-an-egress-connection-names-its-run-through-the-proxys-authentication">ADR-0094: An egress connection names its run through the proxy's authentication</h1>
+<p>Status: accepted
+Date: 2026-12-03</p>
+<h2 id="context">Context</h2>
+<p>ADR-0069 added the <code>egress-access-log</code> importer. Item 7 says a connection
+names no run. The importer keeps the caller for a later join, with the
+basis the descriptor declares (<code>CALLER_BASIS_NONE</code>, <code>ADDRESS</code> or
+<code>AUTHENTICATED</code>). <code>supervise</code> refuses a <code>--source</code> whose kind names no run.</p>
+<p>A run is identified by its token <code>&lt;run id&gt;.&lt;secret&gt;</code>. The runs directory
+keeps a SHA-256 of the secret, the tenant, project, principal, <code>opened_at</code>,
+<code>expires_at</code> and <code>closed_at</code>. Nothing maps a network address, a client
+certificate or a proxy user to a run.</p>
+<h2 id="decision">Decision</h2>
+<ol>
+<li>
+<p><strong>Credential.</strong> A run authenticates to the egress proxy with its token.
+The user is the run id and the password is the secret. This uses the
+existing run record.</p>
+</li>
+<li>
+<p><strong>A helper for the proxy.</strong>
+<code>guardana-control runs check-token --dir &lt;runs&gt; --tenant &lt;t&gt; --project &lt;p&gt;</code>
+speaks Squid's basic authentication helper protocol. On a signed layout
+it also takes <code>--roster &lt;file&gt; --root-key &lt;file&gt; --roster-id &lt;id&gt; --floor-dir &lt;dir&gt;</code>.
+Use the plane's <code>trust.roster</code>, <code>trust.root_public_key</code>, <code>trust.roster_id</code>
+and <code>trust.floor_dir</code> for those flags, in that order. Give all four flags
+or omit all four. A flag error exits with status <code>2</code> before the helper
+reads a request.</p>
+<p>The helper reads one URL-escaped <code>user password</code> line and replies <code>OK</code>,
+<code>ERR</code> or <code>BH</code>, one request at a time. Its handle writes nothing in the
+runs directory. It records no run as seen and takes no lock. On a signed
+layout it checks records against the roster, as <code>supervise</code> does.</p>
+<p>The helper takes only the roster the plane has taken. The id must match
+<code>--roster-id</code>, and the serial and digest must match those held for that
+id in <code>--floor-dir</code>. Only the plane raises the floor, after judging and
+taking a roster. The helper answers <code>BH</code> on a mismatch, an unreadable
+floor, a missing floor serial, or a serial below the highest this helper
+process has taken. It also answers <code>BH</code> while a new roster awaits the
+plane's next check or before the plane first starts. It reads the floor
+without writing it or taking a lock, so the plane's writer never waits
+on it.</p>
+<p><code>OK</code> requires an open, unexpired run of that tenant and project and a
+secret that matches in constant time. <code>ERR</code> means the token was refused
+or the line was malformed or overlong. The helper answers <code>BH</code> if it
+cannot read the directory, a record or the roster. It also answers <code>BH</code>
+if its account cannot write the plane's <code>state/</code> on a signed layout or
+the runs directory on an unsigned one. The plane records what it takes
+in <code>state/</code> and blocks an unsigned call before it starts if it cannot
+write the root run's new state. Differing real and effective user or
+group ids give <code>BH</code>.</p>
+<p>The helper never prints or logs a secret. A refusal names the run only
+when the user field is a well-formed run id.</p>
+</li>
+<li>
+<p><strong>Which kinds name runs.</strong> The kinds table replaces the yes/no field
+with three values. A kind names no run, names it in the record
+(<code>otel-genai-traces</code>), or names it by authenticated caller
+(<code>egress-access-log</code>). An egress source names runs only under
+<code>CALLER_BASIS_AUTHENTICATED</code>. Under any other basis it names none,
+and <code>supervise</code> still refuses it.</p>
+</li>
+<li>
+<p><strong>Join at read time.</strong> A pure function in <code>internal/observe</code> joins a
+connection to a run record. It returns attributed, unattributed or
+unknown. Attribution requires an exact match between the caller and
+run id. The tenant and project must match. The event time must be at
+or after <code>opened_at</code> and before the earlier of <code>expires_at</code> and
+<code>closed_at</code>. Status <code>407</code> means the proxy refused authentication and
+rules out attribution. An unreadable runs directory, record or roster
+gives unknown, as does a pruned run record. Unknown puts the run in
+doubt and never reads as no egress. A connection whose caller is the
+run id but whose time falls outside the run's window is counted on a
+line of its own, since a proxy may keep a credential cached after the
+run closes.</p>
+</li>
+<li>
+<p><strong>Stored records.</strong> A connection stores no run and keeps the id and
+codec ADR-0069 set. Each read recomputes the join against the current
+runs directory.</p>
+</li>
+<li>
+<p><strong>Trust.</strong> Only a source whose descriptor declares <code>TRUST_INDEPENDENT</code>
+can attribute a connection. With any other source, an agent could
+write a line naming another run. Until the planned descriptor signing,
+a finding based on an attributed connection is at most <code>suspected</code>
+because it compares the proxy's clock with the operator's.</p>
+</li>
+<li>
+<p><strong>Who reads it.</strong> <code>coverage</code> counts attributed, unattributed and unknown
+connections per run. <code>supervise --run</code> lists the run's attributed
+connections in its report. No procedure rule reads them in this release.</p>
+</li>
+</ol>
+<h2 id="security--compatibility-impact">Security / compatibility impact</h2>
+<p>The proxy sees a credential that also grants plane access as that run.
+The hop from agent to proxy must use TLS, loopback or a Unix socket.
+The proxy must omit the <code>Proxy-Authorization</code> header from its logs.</p>
+<p>The owner checks admit only the plane's account. The caller must own the
+unsigned runs directory or <code>state/</code> on a signed layout. The helper runs
+as the plane's account and writes nothing there. That account can write
+records in an unsigned directory. On a signed layout, it can remove the
+record of a close. If the open record is put back, the plane can take it
+again. The proxy must run under a different account and call the helper
+through a one-command wrapper, such as <code>sudo -u</code> with a rule naming the
+exact command line.</p>
+<p>The proxy caches an <code>OK</code> for its credential lifetime (Squid's
+<code>credentialsttl</code>). If a run closes during that lifetime, the proxy
+continues to admit connections using its credential until the cache
+entry expires. The guide advises a short lifetime. Item 4 counts those
+connections on a line of their own.</p>
+<p>For each request that misses the proxy's credential cache, the helper
+lists the runs directory again. On a signed layout it also verifies the
+roster's signature. The time per request grows with the number of runs
+in the directory. The proxy's helper children and credential cache bound
+that load.</p>
+<p>A full volume, a quota or a failed sync can make the plane's write fail
+after <code>access(2)</code> succeeds. The helper can answer <code>OK</code> for a call the
+plane then blocks. The helper lacks the keys the plane pins for other
+authorities and relies on the plane raising the floor only for a roster
+that names none of them. If the plane starts pinning a key named in the
+held roster, it refuses tokens the helper can still answer <code>OK</code> for
+until the plane takes a new roster.</p>
+<p>The separate egress secret is deferred (see Alternatives considered).</p>
+<p>The wire format stays the same. <code>observe/v1alpha1</code> records and descriptors
+keep their versions. The kinds table and the <code>supervise</code> report gain
+members. The report's version follows its own rules.</p>
+<p>An unreadable record fails closed. The helper returns <code>BH</code> and the read
+returns unknown.</p>
+<h2 id="alternatives-considered">Alternatives considered</h2>
+<ul>
+<li>A separate egress secret per run. A leak at the proxy would then give
+no plane access, but the secret needs a new key in the run record, a
+major format change that requires migrating every runs directory.</li>
+<li>A run declares its source address when it opens. This changes the
+format. With NAT or a shared host, one address can name many runs.</li>
+<li>The importer writes <code>run_id</code> into the connection. This changes the
+codec and ids from ADR-0069 and freezes the join against the runs
+directory as it was at import.</li>
+</ul>
+<h2 id="consequences">Consequences</h2>
+<p>Operators who want attribution configure the proxy to require
+authentication through the helper. Agents send their run token to the
+proxy.</p>
+<p>ADR-0069 item 7 is amended. Connections store no run and are joined at
+read time. A pruned run's connections read as unknown.</p>
+<h2 id="validation">Validation</h2>
+<ul>
+<li>Test the helper's answers for each refusal and for <code>BH</code>. Check that
+the helper writes nothing in the runs directory. Review checks that the
+secret is compared in constant time, which no test can show.</li>
+<li>Test <code>BH</code> for a roster of another id, an unreadable floor and a
+directory the plane writes that the helper's account cannot write.
+Start a fresh helper after the plane records a higher serial in the
+floor and check that a roster below that floor returns <code>BH</code>. In one
+helper process, take a higher serial and check that a lower one returns
+<code>BH</code>. Check that nothing under <code>--floor-dir</code> changes.</li>
+<li>Test the join's three answers at each window edge (<code>opened_at</code> included,
+the end excluded), status <code>407</code>, a tenant or project mismatch, and a
+source without <code>TRUST_INDEPENDENT</code>.</li>
+<li>Test <code>supervise</code> and <code>coverage</code> output.</li>
+</ul>
+<p class="src">Rendered from <a href="https://github.com/guardana/control/blob/main/docs/adr/0094-an-egress-connection-names-its-run-through-the-proxys-authentication.md">docs/adr/0094-an-egress-connection-names-its-run-through-the-proxys-authentication.md</a> on <code>main</code>. It describes the tree as it is now; a release's notes say what a tag holds. The latest release is v0.20.0, and <a href="https://github.com/guardana/control/tree/v0.20.0/docs">its documentation</a> is in its tag.</p>
+</main>
+<nav class="side" aria-label="Documentation">
+<ul class="home"><li><a href="/docs/">Overview</a></li></ul>
+<h2>Get started</h2><ul>
+<li><a href="/docs/get-started/try-the-demo">Try the demo</a></li>
+<li><a href="/docs/get-started/try-the-rest-of-the-demo">Try the rest of the demo</a></li>
+</ul>
+<h2>Guides</h2><ul>
+<li><a href="/docs/guides/authenticate-mcp-callers">Authenticate the callers of an MCP listener</a></li>
+<li><a href="/docs/guides/back-up-and-restore-a-log">Back up and restore a log</a></li>
+<li><a href="/docs/guides/back-up-and-restore-a-plane">Back up and restore a plane</a></li>
+<li><a href="/docs/guides/check-a-security-testing-agent">Check a security-testing agent&#39;s calls against a scope you declare</a></li>
+<li><a href="/docs/guides/compare-a-candidate-policy">Compare a candidate policy</a></li>
+<li><a href="/docs/guides/connect-an-existing-mcp-setup">Connect an existing MCP setup</a></li>
+<li><a href="/docs/guides/count-controlled-attempts">Count controlled attempts</a></li>
+<li><a href="/docs/guides/decide-a-tool-of-your-own">Decide a tool of your own</a></li>
+<li><a href="/docs/guides/keep-two-tasks-apart">Keep two tasks apart</a></li>
+<li><a href="/docs/guides/let-a-decision-point-veto">Let a decision point veto calls</a></li>
+<li><a href="/docs/guides/read-the-evidence-from-a-program">Read the evidence from a program</a></li>
+<li><a href="/docs/guides/run-in-a-container">Run the gateway in a container</a></li>
+<li><a href="/docs/guides/run-the-gateway">Run the gateway</a></li>
+<li><a href="/docs/guides/set-up-signed-operators">Set up signed operators</a></li>
+<li><a href="/docs/guides/supervise-and-stop-a-run">Supervise and stop a run</a></li>
+<li><a href="/docs/guides/test-a-procedure">Test a procedure</a></li>
+<li><a href="/docs/guides/troubleshoot-a-plane">Troubleshoot a plane</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-17">Upgrade a plane from 0.17</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-18">Upgrade a plane from 0.18</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-19">Upgrade a plane from 0.19</a></li>
+<li><a href="/docs/guides/watch-a-plane-without-a-collector">Watch a plane without a collector</a></li>
+<li><a href="/docs/guides/watch-an-egress-proxy">Watch an egress proxy</a></li>
+<li><a href="/docs/guides/write-and-test-a-policy">Write and test a policy</a></li>
+</ul>
+<h2>Concepts</h2><ul>
+<li><a href="/docs/concepts/agent-tool-call-controls">Which tools check AI agent tool calls against policy?</a></li>
+<li><a href="/docs/concepts/approvals-and-the-held-call">Approvals and the held request</a></li>
+<li><a href="/docs/concepts/architecture">Architecture</a></li>
+<li><a href="/docs/concepts/control-and-supervision">Control and supervision</a></li>
+<li><a href="/docs/concepts/enforcement-modes">Enforcement modes</a></li>
+<li><a href="/docs/concepts/evidence-and-the-spool">Evidence and the spool</a></li>
+<li><a href="/docs/concepts/glossary">Glossary</a></li>
+<li><a href="/docs/concepts/how-a-call-is-decided">How a call is decided</a></li>
+<li><a href="/docs/concepts/mcp-gateway">The MCP gateway</a></li>
+<li><a href="/docs/concepts/observations-coverage-and-supervision">Observations, coverage, supervision and a stop</a></li>
+<li><a href="/docs/concepts/privacy">Privacy</a></li>
+<li><a href="/docs/concepts/signed-operations">Signed operations</a></li>
+<li><a href="/docs/concepts/threat-model">Threat model</a></li>
+<li><a href="/docs/concepts/where-it-fits">Where it fits</a></li>
+</ul>
+<h2>Reference</h2><ul>
+<li><a href="/docs/reference/attempt-format">Attempt format</a></li>
+<li><a href="/docs/reference/benchmarks">Benchmarks</a></li>
+<li><a href="/docs/reference/channels">Channels</a></li>
+<li><a href="/docs/reference/claude-code-hooks">Claude Code hooks</a></li>
+<li><a href="/docs/reference/cli">Command line</a></li>
+<li><a href="/docs/reference/configuration">Configuration</a></li>
+<li><a href="/docs/reference/console">The approvals page</a></li>
+<li><a href="/docs/reference/coverage">Coverage</a></li>
+<li><a href="/docs/reference/dev">Dev mode</a></li>
+<li><a href="/docs/reference/egress-access-log">Egress access log</a></li>
+<li><a href="/docs/reference/failure-modes">Failure modes</a></li>
+<li><a href="/docs/reference/findings">Findings</a></li>
+<li><a href="/docs/reference/mcp-coverage">MCP enforcement coverage</a></li>
+<li><a href="/docs/reference/metrics">Metrics</a></li>
+<li><a href="/docs/reference/obligations">Obligations</a></li>
+<li><a href="/docs/reference/observations">Observations</a></li>
+<li><a href="/docs/reference/policy-compare">Policy compare</a></li>
+<li><a href="/docs/reference/policy-explain">Policy explain</a></li>
+<li><a href="/docs/reference/policy-format">Policy document format</a></li>
+<li><a href="/docs/reference/reaction-signed">Signed reaction</a></li>
+<li><a href="/docs/reference/reaction">Reaction</a></li>
+<li><a href="/docs/reference/reason-codes">Reason codes</a></li>
+<li><a href="/docs/reference/risks/advisories">Advisories on agentic attacks</a></li>
+<li><a href="/docs/reference/risks/owasp-agentic-top-10">OWASP Top 10 for Agentic Applications</a></li>
+<li><a href="/docs/reference/risks/owasp-llm-top-10">OWASP Top 10 for LLM Applications</a></li>
+<li><a href="/docs/reference/run-view">Run view</a></li>
+<li><a href="/docs/reference/runs">Runs</a></li>
+<li><a href="/docs/reference/scenario-format">Scenario format</a></li>
+<li><a href="/docs/reference/starter-packs">Starter policy packs</a></li>
+<li><a href="/docs/reference/supervision">Supervision</a></li>
+<li><a href="/docs/reference/versions">Format versions</a></li>
+<li><a href="/docs/reference/wire/action_envelope">action_envelope.proto</a></li>
+<li><a href="/docs/reference/wire/approval">approval.proto</a></li>
+<li><a href="/docs/reference/wire/bundle">bundle.proto</a></li>
+<li><a href="/docs/reference/wire/common">common.proto</a></li>
+<li><a href="/docs/reference/wire/decision">decision.proto</a></li>
+<li><a href="/docs/reference/wire/event">event.proto</a></li>
+<li><a href="/docs/reference/wire/finding">finding.proto</a></li>
+<li><a href="/docs/reference/wire/result">result.proto</a></li>
+</ul>
+<h2>Specification</h2><ul>
+<li><a href="/docs/contracts">Wire contracts</a></li>
+</ul>
+<h2>Extending</h2><ul>
+<li><a href="/docs/extending/adapters">Writing an adapter</a></li>
+<li><a href="/docs/extending/runtime-profiles">Adding a coding runtime&#39;s hooks</a></li>
+</ul>
+<h2>Project</h2><ul>
+<li><a href="/docs/adoption-and-incident-workflows">Adoption and incident workflows</a></li>
+<li><a href="/docs/backlog">Delivery backlog</a></li>
+<li><a href="/docs/changelog">Changelog</a></li>
+<li><a href="/docs/dependencies">Dependencies</a></li>
+<li><a href="/docs/roadmap">Roadmap</a></li>
+<li><a href="/docs/status">Implementation status</a></li>
+<li><a href="/docs/#decision-records">Decision records</a></li>
+</ul>
+</nav>
+</div>
+<footer class="ft"><div class="w">
+  <div class="fb"><a class="logo" href="/"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.8 4.5 5.6v6.1c0 4.6 3.2 8.2 7.5 9.5 4.3-1.3 7.5-4.9 7.5-9.5V5.6z"/><path d="M10.2 8.4v7.8M10.2 12.3h5.3"/></svg>Guardana Control</a><p>A control and supervision layer for AI agents. <a href="https://github.com/guardana/control/blob/main/LICENSE">Apache-2.0</a>.</p><p><a href="https://guardana.dev">Guardana</a> and Guardana Control are independent projects. See <a href="https://github.com/guardana/guardana">Guardana on GitHub</a>.</p></div>
+  <div><b>Product</b><a href="/#how">How it works</a><a href="/#get">What you get</a><a href="/#limits">Limits</a><a href="/docs/status">Status</a></div>
+  <div><b>Docs</b><a href="/docs/get-started/try-the-demo">Try the demo</a><a href="/docs/guides/connect-an-existing-mcp-setup">Connect an MCP setup</a><a href="/docs/guides/write-and-test-a-policy">Write a policy</a><a href="/docs/concepts/threat-model">Threat model</a></div>
+  <div><b>Project</b><a href="https://github.com/guardana/control">GitHub</a><a href="https://github.com/guardana/control/releases">Releases</a><a href="/docs/roadmap">Roadmap</a><a href="https://github.com/guardana/control/blob/main/SECURITY.md">Security</a><a href="https://github.com/guardana/control/blob/main/TRADEMARKS.md">Trademarks</a></div>
+</div></footer>
+</body>
+</html>

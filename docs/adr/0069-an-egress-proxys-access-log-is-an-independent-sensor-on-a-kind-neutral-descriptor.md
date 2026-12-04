@@ -101,7 +101,9 @@ trust is policy, and it must not move into an importer (invariant 7).
    address in its one spelling and any other caller as the proxy wrote it,
    with the basis the descriptor declares (none, address or authenticated),
    for a later join. `supervise` refuses, as an input error, a
-   `--source` whose kind names no run, and one with no kind.
+   `--source` whose kind names no run, and one with no kind. Amended by
+   [ADR-0094](0094-an-egress-connection-names-its-run-through-the-proxys-authentication.md):
+   a connection still stores no run, and is joined to one at read time.
 8. **Coverage.** An egress path is observed when a live source it names holds
    a connection whose host is the name the path gives that source; the port
    is not compared.

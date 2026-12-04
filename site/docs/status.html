@@ -1270,7 +1270,7 @@ so is each egress source whose import refused a line; either makes the exit 1
 <ul>
 <li><code>internal/runs/</code> (the runs directory: a record per run, a state and a lock
 file per root run, two openers kept apart by the compiler), <code>runs open</code>,
-<code>close</code>, <code>list</code> and <code>prune</code> in <code>cmd/guardana-control/</code> (<code>prune</code> removes whole
+<code>close</code>, <code>list</code>, <code>prune</code> and <code>check-token</code> in <code>cmd/guardana-control/</code> (<code>prune</code> removes whole
 trees whose every run expired, after copying them into a new owner-only
 archive, leaves a tree whose root is live, and names each expired tree it
 keeps: one with a run that has not expired, a held state lock or a file it
@@ -1287,7 +1287,12 @@ of <code>1.0</code> is refused; a run tree, <code>supervise</code>, <code>react<
 its record's project (<a href="/docs/adr/0068-a-run-belongs-to-one-project">ADR-0068</a>); a
 call reads its root's state once and raises it before <code>ACTION_STARTED</code>, and a
 state it cannot read or raise blocks the call; a hold resumes only from its own
-run.</p>
+run. <code>runs check-token</code> is an egress proxy's basic authentication
+helper: it answers <code>OK</code> for an open, unexpired run matching the tenant, project
+and secret and <code>BH</code> where it cannot judge, judging as a plane does, a signed
+layout by the plane's roster and floor; it writes nothing and must run as the
+plane's account
+(<a href="/docs/guides/watch-an-egress-proxy">guides/watch-an-egress-proxy.md</a>).</p>
 <p>Write access to the runs directory is the authority to open a run, for every
 project that shares it, except under <code>approvals.authority: signed</code>, where the
 directory holds <code>records/</code> the plane only reads and <code>state/</code> it writes, and a

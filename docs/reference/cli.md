@@ -131,8 +131,8 @@ nothing already running.
 Signed pause files, `--key`, `pause sign` and `pause floor init`:
 [pausing calls](../concepts/enforcement-modes.md#pausing-calls).
 
-The `runs` commands open, close, list and prune the runs a plane with
-`runs.dir` serves: [runs.md](runs.md).
+`runs` opens, closes, lists and prunes [runs in `runs.dir`](runs.md);
+[`runs check-token`](../guides/watch-an-egress-proxy.md) checks a proxy's credentials.
 
 The `observe` commands import spans or access logs into an observation log
 and export it: [observations.md](observations.md). `coverage`
@@ -181,6 +181,8 @@ usage:
   guardana-control runs close [--key --roster --root-key --tenant --project] <dir> <run-id>
   guardana-control runs list <dir>
   guardana-control runs prune --expired-before <time> --archive <dir> <dir>
+  guardana-control runs check-token --dir <runs> --tenant <t> --project <p>
+      [--roster <file> --root-key <file> --roster-id <id> --floor-dir <dir>]
   guardana-control observe import --source <file> --log <dir> <file>
   guardana-control observe export [--after] [--limit] [--max-bytes] <log>
   guardana-control coverage --inventory <file> [--plane <config> [--evidence <export>]]...

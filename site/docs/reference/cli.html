@@ -260,8 +260,8 @@ when the plane reads it, within one <code>pause.poll_interval</code>; it cancels
 nothing already running.</p>
 <p>Signed pause files, <code>--key</code>, <code>pause sign</code> and <code>pause floor init</code>:
 <a href="/docs/concepts/enforcement-modes#pausing-calls">pausing calls</a>.</p>
-<p>The <code>runs</code> commands open, close, list and prune the runs a plane with
-<code>runs.dir</code> serves: <a href="/docs/reference/runs">runs.md</a>.</p>
+<p><code>runs</code> opens, closes, lists and prunes <a href="/docs/reference/runs">runs in <code>runs.dir</code></a>;
+<a href="/docs/guides/watch-an-egress-proxy"><code>runs check-token</code></a> checks a proxy's credentials.</p>
 <p>The <code>observe</code> commands import spans or access logs into an observation log
 and export it: <a href="/docs/reference/observations">observations.md</a>. <code>coverage</code>
 is <a href="/docs/reference/coverage">coverage.md</a>, <code>supervise</code>, <code>notify</code> and <code>findings export</code>
@@ -305,6 +305,8 @@ profile's statuses, <a href="/docs/extending/runtime-profiles">extending/runtime
   guardana-control runs close [--key --roster --root-key --tenant --project] &lt;dir&gt; &lt;run-id&gt;
   guardana-control runs list &lt;dir&gt;
   guardana-control runs prune --expired-before &lt;time&gt; --archive &lt;dir&gt; &lt;dir&gt;
+  guardana-control runs check-token --dir &lt;runs&gt; --tenant &lt;t&gt; --project &lt;p&gt;
+      [--roster &lt;file&gt; --root-key &lt;file&gt; --roster-id &lt;id&gt; --floor-dir &lt;dir&gt;]
   guardana-control observe import --source &lt;file&gt; --log &lt;dir&gt; &lt;file&gt;
   guardana-control observe export [--after] [--limit] [--max-bytes] &lt;log&gt;
   guardana-control coverage --inventory &lt;file&gt; [--plane &lt;config&gt; [--evidence &lt;export&gt;]]...

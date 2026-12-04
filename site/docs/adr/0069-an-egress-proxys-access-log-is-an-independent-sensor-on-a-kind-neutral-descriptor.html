@@ -263,7 +263,9 @@ others can write. <code>coverage</code> prints such trust as <code>independent (
 address in its one spelling and any other caller as the proxy wrote it,
 with the basis the descriptor declares (none, address or authenticated),
 for a later join. <code>supervise</code> refuses, as an input error, a
-<code>--source</code> whose kind names no run, and one with no kind.</p>
+<code>--source</code> whose kind names no run, and one with no kind. Amended by
+<a href="/docs/adr/0094-an-egress-connection-names-its-run-through-the-proxys-authentication">ADR-0094</a>:
+a connection still stores no run, and is joined to one at read time.</p>
 </li>
 <li>
 <p><strong>Coverage.</strong> An egress path is observed when a live source it names holds

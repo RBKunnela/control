@@ -27,9 +27,10 @@ import (
 // classifies inspects: its arguments over the damaged state, and its status
 // and what its output has to hold with and without the writers at work, so a
 // run that refused before it read anything never counts as one that changed
-// nothing.
+// nothing. stdin is what the command reads on standard input.
 type inspection struct {
 	args               []string
+	stdin              string
 	says, free, held   []string
 	freeExit, heldExit int
 }
@@ -215,6 +216,8 @@ func (st damagedState) inspections() map[string][]inspection {
 			says: []string{"approval " + waitingID + "\n", "approval " + staleID + "\n"}}},
 		"pause list": {{args: []string{"pause", "list", st.pause}, says: []string{` provider orders `, `"orders misbehave"`}}},
 		"runs list":  {{args: []string{"runs", "list", st.runs}, says: []string{st.stoppedRun + " open root "}}},
+		"runs check-token": {{args: []string{"runs", "check-token", "--dir", st.runs, "--tenant", "acme", "--project", "orders"},
+			stdin: st.stoppedRun + " " + strings.Repeat("A", 43) + "\n", says: []string{"ERR\n"}}},
 		"observe export": {{args: []string{"observe", "export", st.observe},
 			says: observed, free: []string{`"reason":"partial_tail"`}, held: []string{`"writer_held":true`},
 			freeExit: exitFail}, {args: []string{"observe", "export", filepath.Join(st.singleObserve, observelog.FileName)},
@@ -275,6 +278,8 @@ func TestInspectionChangesNothing(t *testing.T) {
 					t.Run(name, func(t *testing.T) {
 						pinTrees(t, st.roots)
 						before := treesState(t, st.roots)
+						checkTokenStdin = strings.NewReader(c.stdin)
+						t.Cleanup(func() { checkTokenStdin = os.Stdin })
 						status, out := runWithin(t, c.args)
 						if moved := treeChanges(before, treesState(t, st.roots)); len(moved) > 0 {
 							t.Errorf("%s changed what it inspected:\n  %s\noutput:\n%s", name, strings.Join(moved, "\n  "), out)
