@@ -87,6 +87,7 @@
 <li><a href="/docs/reference/egress-access-log">Egress access log</a></li>
 <li><a href="/docs/reference/failure-modes">Failure modes</a></li>
 <li><a href="/docs/reference/findings">Findings</a></li>
+<li><a href="/docs/reference/host-process-events">Host process events</a></li>
 <li><a href="/docs/reference/mcp-coverage">MCP enforcement coverage</a></li>
 <li><a href="/docs/reference/metrics">Metrics</a></li>
 <li><a href="/docs/reference/obligations">Obligations</a></li>
@@ -307,15 +308,15 @@ version. <a href="/docs/status">status.md</a> is the inventory.</p>
 </tr>
 <tr>
 <td>Observation records and log (<code>guardana.control.observe.v1alpha1</code>)</td>
-<td><code>0.1</code>, <code>0.2</code>, <code>0.3</code></td>
-<td><code>0.1</code>, <code>0.2</code>, <code>0.3</code></td>
+<td><code>0.1</code>, <code>0.2</code>, <code>0.3</code>, <code>0.4</code></td>
+<td><code>0.1</code>, <code>0.2</code>, <code>0.3</code>, <code>0.4</code></td>
 <td><code>experimental</code></td>
 <td><a href="/docs/reference/observations#the-log">observations.md</a></td>
 </tr>
 <tr>
 <td>Source descriptor (<code>schema_version</code>)</td>
 <td>—</td>
-<td><code>0.1</code>, <code>0.2</code></td>
+<td><code>0.1</code>, <code>0.2</code>, <code>0.3</code></td>
 <td><code>experimental</code></td>
 <td><a href="/docs/reference/observations#the-source-descriptor">observations.md</a></td>
 </tr>
@@ -521,22 +522,23 @@ line. Examples include schema <code>0.1</code>-only readers and readers without
 cursors by <code>log_id</code> and segment. Cursors for pruned segments are refused as
 expired. Single-file cursors use the header's <code>log_id</code> or, without a header,
 the first line. The trailer's <code>identity</code> names the key type.</li>
-<li><strong>Observation records and the source descriptor.</strong> Only the minors in the
-reader's table are read; another <code>0.x</code> is refused rather than read as the
-nearest one. A record is <code>0.3</code> exactly when it carries a connection,
-refusals by reason, callers dropped or its source's kind, and an import
-report <code>0.2</code> exactly when it names runs
-in doubt or sets <code>every_run_doubted</code> and carries neither. A descriptor is
-<code>0.2</code> exactly when it maps an egress access log, and every <code>0.1</code> descriptor
-keeps its digest. A release whose table lacks a version refuses its lines:
-0.14's <code>observe import</code> and <code>coverage</code> refuse a log holding a <code>0.3</code> line as
-damaged. The observation export carries each record's line as the log
-holds it, whatever the export's own version, so its reader meets <code>0.2</code> and
-<code>0.3</code> lines; an earlier release's export counts such a line as an
-<code>unsupported_version</code> gap.</li>
+<li><strong>Observation records and the source descriptor.</strong> Readers refuse <code>0.x</code>
+minors outside their tables without fallback. Records are <code>0.4</code> exactly
+when they carry a process or are import reports naming kind
+<code>host-process-events</code>. Otherwise, they are <code>0.3</code> exactly when they carry a
+connection, refusals by reason, callers dropped or their source's kind.
+Other import reports are <code>0.2</code> exactly when they name runs in doubt
+or set <code>every_run_doubted</code>. Descriptors are <code>0.2</code> exactly for egress access
+log mappings and <code>0.3</code> exactly for host process event mappings. Each
+<code>0.1</code> descriptor keeps its digest. 0.14's <code>observe import</code> and <code>coverage</code>
+refuse logs with <code>0.3</code> lines as damaged. 0.20 refuses logs with
+<code>0.4</code> lines as damaged and <code>0.3</code> descriptors as unknown versions.
+Observation exports preserve each record's log line regardless of export
+version, so readers meet <code>0.2</code> to <code>0.4</code> lines. Earlier exports count
+unsupported log lines as <code>unsupported_version</code> gaps.</li>
 </ul>
-<p><code>internal/docscheck/versions_test.go</code> holds the table to the constants and
-readers in the code. It fails when a version changes there, when a format is
+<p><code>internal/docscheck/versions_test.go</code> holds the table to the code's
+constants and readers. It fails when a version changes there, when a format is
 missing from this page, and, for each reader it can call, when that reader
 accepts a version the page does not name.</p>
 <p class="src">Rendered from <a href="https://github.com/guardana/control/blob/main/docs/reference/versions.md">docs/reference/versions.md</a> on <code>main</code>. It describes the tree as it is now; a release's notes say what a tag holds. The latest release is v0.20.0, and <a href="https://github.com/guardana/control/tree/v0.20.0/docs">its documentation</a> is in its tag.</p>
@@ -601,6 +603,7 @@ accepts a version the page does not name.</p>
 <li><a href="/docs/reference/egress-access-log">Egress access log</a></li>
 <li><a href="/docs/reference/failure-modes">Failure modes</a></li>
 <li><a href="/docs/reference/findings">Findings</a></li>
+<li><a href="/docs/reference/host-process-events">Host process events</a></li>
 <li><a href="/docs/reference/mcp-coverage">MCP enforcement coverage</a></li>
 <li><a href="/docs/reference/metrics">Metrics</a></li>
 <li><a href="/docs/reference/obligations">Obligations</a></li>

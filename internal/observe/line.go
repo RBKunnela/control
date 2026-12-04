@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 
 	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1alpha1"
 	"google.golang.org/protobuf/encoding/protojson"
@@ -32,9 +33,9 @@ func MarshalLine(r *observev1.Record) ([]byte, error) {
 	if err := checkRecord(r); err != nil {
 		return nil, err
 	}
-	if v := innerVersion(r); v != SchemaVersion && v != SchemaVersion02 && v != SchemaVersion03 {
-		return nil, fmt.Errorf("%w: schema_version %s, this writer writes %q, %q and %q", ErrLine,
-			quoted(v, maxVersionBytes), SchemaVersion, SchemaVersion02, SchemaVersion03)
+	if v := innerVersion(r); !slices.Contains(recordSchemas, v) {
+		return nil, fmt.Errorf("%w: schema_version %s, this writer writes %q", ErrLine,
+			quoted(v, maxVersionBytes), recordSchemas)
 	}
 	if hasUnknownFields(r.ProtoReflect()) {
 		return nil, fmt.Errorf("%w: a field this build cannot name would be dropped", ErrLine)
@@ -106,22 +107,39 @@ func checkRecord(r *observev1.Record) error {
 	if err := checkRefusedBy(ir.GetCounts()); err != nil {
 		return err
 	}
+	if err := checkRunlessDoubt(ir); err != nil {
+		return err
+	}
 	return checkDoubt(ir)
 }
 
-// schemaRank orders the record schemas this package reads.
-var schemaRank = map[string]int{SchemaVersion: 1, SchemaVersion02: 2, SchemaVersion03: 3}
+// checkRunlessDoubt refuses runs in doubt from a source whose kind's
+// observations name no run: none of them could be a run's to doubt.
+func checkRunlessDoubt(r *observev1.ImportReport) error {
+	kind := RecordKind(r.GetSource())
+	if LookupKind(kind).Runs != RunsNone {
+		return nil
+	}
+	switch {
+	case r.GetEveryRunDoubted():
+		return fmt.Errorf("%w: every_run_doubted: set by a source of kind %q, whose observations name no run", ErrLine, kind)
+	case len(r.GetDoubtedRunIds()) > 0:
+		return fmt.Errorf("%w: doubted_run_ids: set by a source of kind %q, whose observations name no run", ErrLine, kind)
+	}
+	return nil
+}
 
 // checkSchema holds a record of a version this package writes to the schema
 // its members call for. A minor only a test adds to the table has no members
 // here to judge.
 func checkSchema(version string, r *observev1.Record) error {
 	want, member := schemaOf(r)
-	rank, writes := schemaRank[version]
+	rank, writes := schemaIndex(recordSchemas, version)
+	wantRank, _ := schemaIndex(recordSchemas, want)
 	switch {
 	case !writes, version == want:
 		return nil
-	case rank < schemaRank[want]:
+	case rank < wantRank:
 		return fmt.Errorf("%w: %s: not a member of schema %q", ErrLine, member, version)
 	}
 	return fmt.Errorf("%w: schema_version: %q on a record with no member of %q", ErrLine, version, version)
@@ -130,6 +148,9 @@ func checkSchema(version string, r *observev1.Record) error {
 // schemaOf names the schema r's members call for, the latest whose member it
 // carries, and the first such member, or "" for SchemaVersion.
 func schemaOf(r *observev1.Record) (version, member string) {
+	if m := added04(r); m != "" {
+		return SchemaVersion04, m
+	}
 	if m := added03(r); m != "" {
 		return SchemaVersion03, m
 	}
@@ -137,6 +158,19 @@ func schemaOf(r *observev1.Record) (version, member string) {
 		return SchemaVersion02, m
 	}
 	return SchemaVersion, ""
+}
+
+// added04 names the first member of r that SchemaVersion03 does not have, or
+// "": a process, or the kind of a host's process log as a source's kind.
+func added04(r *observev1.Record) string {
+	switch {
+	case r.GetObservation().GetProcess() != nil:
+		return "process"
+	case r.GetObservation().GetSource().GetKind() == KindHostProcessEvents ||
+		r.GetImportReport().GetSource().GetKind() == KindHostProcessEvents:
+		return "source.kind"
+	}
+	return ""
 }
 
 // added03 names the first member of r that SchemaVersion02 does not have, or
@@ -186,6 +220,9 @@ func checkOrigin(tenant, project string, src *observev1.SourceRef, received *tim
 		return fmt.Errorf("%w: source.kind: %q is spelled empty", ErrLine, kind)
 	case kind != "" && LookupKind(kind).Name == "":
 		return fmt.Errorf("%w: source.kind: %s is not a kind this build reads", ErrLine, quoted(kind, maxIdentifierBytes))
+	case src.GetTrust() == observev1.Trust_TRUST_INDEPENDENT && !LookupKind(RecordKind(src)).Independent:
+		return fmt.Errorf("%w: source.trust: %s on a record of kind %q, whose descriptor may not declare it",
+			ErrLine, src.GetTrust(), RecordKind(src))
 	}
 	return nil
 }
@@ -208,17 +245,56 @@ func checkObservation(o *observev1.Observation) error {
 	if err := checkOrigin(o.GetTenantId(), o.GetProjectId(), o.GetSource(), o.GetReceivedTime()); err != nil {
 		return err
 	}
-	connection := o.GetSubject().GetKind() == observev1.SubjectKind_SUBJECT_KIND_CONNECTION
-	if egress := RecordKind(o.GetSource()) == KindEgressAccessLog; connection != egress {
-		return fmt.Errorf("%w: source.kind: a subject of kind %s from a source of kind %q: a connection comes from an %q source, and only a connection does",
-			ErrLine, o.GetSubject().GetKind(), RecordKind(o.GetSource()), KindEgressAccessLog)
+	if err := checkSubjectSource(o.GetSubject().GetKind(), RecordKind(o.GetSource())); err != nil {
+		return err
 	}
 	switch kind := o.GetSubject().GetKind(); {
-	case connection:
+	case kind == observev1.SubjectKind_SUBJECT_KIND_CONNECTION:
 		return checkConnection(o)
+	case kind == observev1.SubjectKind_SUBJECT_KIND_PROCESS:
+		return checkProcess(o)
 	case o.GetConnection() != nil:
 		return fmt.Errorf("%w: connection: set on a subject of kind %s", ErrLine, kind)
+	case o.GetProcess() != nil:
+		return fmt.Errorf("%w: process: set on a subject of kind %s", ErrLine, kind)
 	}
+	return checkSpan(o)
+}
+
+// sensorSubjects is the one subject kind of each source kind whose
+// observations are not spans. Only that kind's observations have it.
+var sensorSubjects = map[string]observev1.SubjectKind{
+	KindEgressAccessLog:   observev1.SubjectKind_SUBJECT_KIND_CONNECTION,
+	KindHostProcessEvents: observev1.SubjectKind_SUBJECT_KIND_PROCESS,
+}
+
+// checkSubjectSource holds a subject kind to its source's kind: a sensor's
+// observations have its subject kind, and no other source's do.
+func checkSubjectSource(subject observev1.SubjectKind, source string) error {
+	want, sensor := sensorSubjects[source]
+	switch {
+	case sensor && subject != want:
+		return fmt.Errorf("%w: source.kind: a subject of kind %s from a source of kind %q, whose subjects are of kind %s",
+			ErrLine, subject, source, want)
+	case !sensor && sensorSubject(subject):
+		return fmt.Errorf("%w: source.kind: a subject of kind %s from a source of kind %q, which has none of that kind",
+			ErrLine, subject, source)
+	}
+	return nil
+}
+
+func sensorSubject(k observev1.SubjectKind) bool {
+	for _, s := range sensorSubjects {
+		if s == k {
+			return true
+		}
+	}
+	return false
+}
+
+// checkSpan holds the observation of a span to its trace, span and run, and
+// its id to their key.
+func checkSpan(o *observev1.Observation) error {
 	c := o.GetCorrelation()
 	switch {
 	case !ValidTraceID(c.GetTraceId()):

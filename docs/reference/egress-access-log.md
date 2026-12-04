@@ -155,14 +155,18 @@ of the records the log already holds for its source, tenant and project.
 
 ## Trust
 
-This kind may declare `TRUST_INDEPENDENT` with an unsigned descriptor. It is
-the operator's statement that the agent can write neither the log nor the
-descriptor; nothing here checks which account writes either. Under it,
-`observe import` refuses an input whose mode bits let the group or others
-write it, as it refuses such a descriptor under any trust. The check reads
-the mode bits only, not an access control list, which can grant write to
-another account behind a mode of `0644`, and not which account owns the
-file. `coverage` prints the trust as
+This kind may declare `TRUST_INDEPENDENT` with an unsigned descriptor. The
+operator alone vouches that the agent can write neither the log nor the
+descriptor. Under this trust, `observe import` walks from `/`, following
+symbolic links and checking every directory it reaches. Group- or
+other-writable directories must be sticky. Each path entry there must belong
+to root, the directory's owner or the importing account, and an input file
+there with a second name is refused. Outside those directories, an input the
+agent's account owns can pass, since the importer cannot identify that
+account. It refuses symbolic links at input names
+and rejects trailing separators and final `.` or `..` elements before opening
+anything. Checks use mode bits and owner ids and ignore ACLs. Group- or
+other-writable descriptors always fail. `coverage` prints the trust as
 `independent (unsigned descriptor)`.
 
 A forged line can make a destination look observed, and deleting its lines can

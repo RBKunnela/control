@@ -87,6 +87,7 @@
 <li><a href="/docs/reference/egress-access-log">Egress access log</a></li>
 <li><a href="/docs/reference/failure-modes">Failure modes</a></li>
 <li><a href="/docs/reference/findings">Findings</a></li>
+<li><a href="/docs/reference/host-process-events">Host process events</a></li>
 <li><a href="/docs/reference/mcp-coverage">MCP enforcement coverage</a></li>
 <li><a href="/docs/reference/metrics">Metrics</a></li>
 <li><a href="/docs/reference/obligations">Obligations</a></li>
@@ -227,11 +228,12 @@ not survive the next run.</p>
 <li><a href="/docs/reference/cli">Command line</a>: The two binaries, what each prints as its help, and the exit statuses they share.</li>
 <li><a href="/docs/reference/configuration">Configuration</a>: Every key the gateway reads, with its environment variable, kind, default, whether it is required and the spellings it takes.</li>
 <li><a href="/docs/reference/console">The approvals page</a>: What guardana-control console serves, what it prints, what it refuses and what it cannot tell you.</li>
-<li><a href="/docs/reference/coverage">Coverage</a>: What guardana-control coverage reads, its inventory, the state of each declared path and each undeclared egress host, the join, and its exit status.</li>
+<li><a href="/docs/reference/coverage">Coverage</a>: What guardana-control coverage reads, its inventory, the state of declared paths, undeclared egress hosts and executables, the join, and its exit status.</li>
 <li><a href="/docs/reference/dev">Dev mode</a>: What guardana-gateway dev lays out, refuses, prints and stops, and how --scenario runs each scenario on a plane of its own.</li>
 <li><a href="/docs/reference/egress-access-log">Egress access log</a>: The descriptor of an egress proxy's access log, how its lines map to connection observations, what is never read, each refusal, and the trust it claims.</li>
 <li><a href="/docs/reference/failure-modes">Failure modes</a>: What a plane does when its collector, spool, decision point, upstream, pause file, stop list, freshness statement or clock fails, or it is killed holding calls.</li>
 <li><a href="/docs/reference/findings">Findings</a>: The finding records and reports supervise writes to the findings log, and how react, notify and findings export read them.</li>
+<li><a href="/docs/reference/host-process-events">Host process events</a>: The descriptor of a host process log, how its lines map to process observations, what is never read, each refusal, and the trust it claims.</li>
 <li><a href="/docs/reference/mcp-coverage">MCP enforcement coverage</a>: Per revision, transport and method, what the gateway enforces today and what it does not.</li>
 <li><a href="/docs/reference/metrics">Metrics</a>: Every metric a plane answers on /metrics, with its type, its label, the statistic it reads and what it counts.</li>
 <li><a href="/docs/reference/obligations">Obligations</a>: The catalogue of obligation types a policy rule may name, the parameters each takes, and what the tree does with one.</li>
@@ -372,6 +374,7 @@ not survive the next run.</p>
 <li><a href="/docs/adr/0092-the-observation-and-finding-logs-are-segment-logs-of-one-project">ADR-0092: The observation and finding logs are segment logs of one project</a>: accepted</li>
 <li><a href="/docs/adr/0093-one-segment-bound-per-kind">ADR-0093: One segment bound per kind</a>: proposed</li>
 <li><a href="/docs/adr/0094-an-egress-connection-names-its-run-through-the-proxys-authentication">ADR-0094: An egress connection names its run through the proxy's authentication</a>: accepted</li>
+<li><a href="/docs/adr/0095-process-events-from-the-agents-host-are-a-second-independent-sensor">ADR-0095: Process events from the agent's host are a second independent sensor</a>: accepted</li>
 </ul>
 <p class="src">Rendered from <a href="https://github.com/guardana/control/blob/main/docs/index.md">docs/index.md</a> on <code>main</code>. It describes the tree as it is now; a release's notes say what a tag holds. The latest release is v0.20.0, and <a href="https://github.com/guardana/control/tree/v0.20.0/docs">its documentation</a> is in its tag.</p>
 </main>
@@ -435,6 +438,7 @@ not survive the next run.</p>
 <li><a href="/docs/reference/egress-access-log">Egress access log</a></li>
 <li><a href="/docs/reference/failure-modes">Failure modes</a></li>
 <li><a href="/docs/reference/findings">Findings</a></li>
+<li><a href="/docs/reference/host-process-events">Host process events</a></li>
 <li><a href="/docs/reference/mcp-coverage">MCP enforcement coverage</a></li>
 <li><a href="/docs/reference/metrics">Metrics</a></li>
 <li><a href="/docs/reference/obligations">Obligations</a></li>

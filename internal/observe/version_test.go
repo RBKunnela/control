@@ -17,7 +17,8 @@ func TestCheckVersion(t *testing.T) {
 		{"", "absent"},
 		{"0.2", ""},
 		{"0.3", ""},
-		{"0.4", "minor"},
+		{"0.4", ""},
+		{"0.5", "minor"},
 		{"0.10", "minor"},
 		{"0.0", "minor"},
 		{"1.1", "major"},
@@ -52,11 +53,11 @@ func TestCheckVersion(t *testing.T) {
 }
 
 func TestSchemaVersionIsInTheTable(t *testing.T) {
-	if observe.SchemaVersion != "0.1" || observe.SchemaVersion02 != "0.2" || observe.SchemaVersion03 != "0.3" {
-		t.Fatalf("SchemaVersion = %q, SchemaVersion02 = %q, SchemaVersion03 = %q, want 0.1, 0.2 and 0.3",
-			observe.SchemaVersion, observe.SchemaVersion02, observe.SchemaVersion03)
+	if observe.SchemaVersion != "0.1" || observe.SchemaVersion02 != "0.2" || observe.SchemaVersion03 != "0.3" || observe.SchemaVersion04 != "0.4" {
+		t.Fatalf("SchemaVersion = %q, SchemaVersion02 = %q, SchemaVersion03 = %q, SchemaVersion04 = %q, want 0.1 to 0.4",
+			observe.SchemaVersion, observe.SchemaVersion02, observe.SchemaVersion03, observe.SchemaVersion04)
 	}
-	for _, v := range []string{observe.SchemaVersion, observe.SchemaVersion02, observe.SchemaVersion03} {
+	for _, v := range []string{observe.SchemaVersion, observe.SchemaVersion02, observe.SchemaVersion03, observe.SchemaVersion04} {
 		if err := observe.CheckVersion(v); err != nil {
 			t.Fatalf("a version this package writes does not read: %v", err)
 		}

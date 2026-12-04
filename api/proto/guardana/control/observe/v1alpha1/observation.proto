@@ -1,7 +1,8 @@
-// Unstable observation contract. A record is "0.3" exactly when it carries
-// connection, refused_by, callers_dropped or a source's kind, "0.2" when it
-// carries a member of 0.2 and no member of 0.3, and "0.1" otherwise. See source.proto for the enum rules,
-// ADR-0040 and ADR-0058.
+// Unstable observation contract. A record is "0.4" exactly when it carries
+// process or is an import report naming kind host-process-events, "0.3" when
+// it carries connection, refused_by, callers_dropped or a source's kind and is
+// not 0.4, "0.2" when it carries a member of 0.2 and no later one, and "0.1"
+// otherwise. See source.proto for the enum rules, ADR-0040 and ADR-0058.
 
 syntax = "proto3";
 
@@ -30,6 +31,9 @@ enum SubjectKind {
   SUBJECT_KIND_AGENT = 3;
   // A network connection; the subject's name is the host it was made to.
   SUBJECT_KIND_CONNECTION = 4;
+  // A process on the agent's host; the subject's name is its executable as an
+  // absolute, clean path, compared as bytes and never normalised.
+  SUBJECT_KIND_PROCESS = 5;
 }
 
 // The status the source sent, as sent. Unset is the source saying nothing.
@@ -66,7 +70,8 @@ message SourceRef {
 
 message Subject {
   SubjectKind kind = 1;
-  // The tool's, model's or agent's name, or a connection's host.
+  // The tool's, model's or agent's name, a connection's host, or a process's
+  // executable.
   string name = 2;
   // The convention's operation, such as execute_tool or chat.
   string operation = 3;
@@ -107,6 +112,16 @@ message Connection {
   CallerBasis caller_basis = 7;
 }
 
+// What a host's process log said about one process. A zero number is the log
+// saying nothing, never a process id of zero.
+message Process {
+  uint32 pid = 1;
+  uint32 ppid = 2;
+  // The account the process ran as, as the log wrote it; empty when the
+  // mapping names none.
+  string user = 3;
+}
+
 // What one source said happened. Testimony, never a decision: it names no
 // mode, verdict or decision, and carries no content.
 message Observation {
@@ -114,7 +129,8 @@ message Observation {
   // "obs-" and 32 lowercase hex digits derived from tenant, project, source,
   // trace and span, so a re-import yields the same id. A connection's is
   // derived from its content instead: tenant, project, source, event time,
-  // host and every member of connection but caller_basis.
+  // host and every member of connection but caller_basis. A process's is too:
+  // tenant, project, source, event time, pid, ppid, executable and user.
   string observation_id = 2;
   string tenant_id = 3;
   string project_id = 4;
@@ -133,6 +149,9 @@ message Observation {
   // Set exactly when the subject is a connection, which names no trace, span
   // or run: its basis is none and its stage indirect.
   Connection connection = 13;
+  // Set exactly when the subject is a process, which names no trace, span or
+  // run: its basis is none and its stage indirect.
+  Process process = 14;
 }
 
 // The counts of one import, so that what was skipped is told apart from what

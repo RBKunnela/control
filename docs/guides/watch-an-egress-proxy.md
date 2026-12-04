@@ -131,7 +131,12 @@ The third line is a plain HTTP request: its authority is
 `upstream_remote_port` is 8443. The same command again writes nothing new and
 counts the three connections as duplicates. It refuses the bad line again,
 though, and exits 1 each time, until the log is rotated.
-Under `TRUST_INDEPENDENT`, an input the group or others can write is refused.
+Under `TRUST_INDEPENDENT`, `observe import` follows symbolic links from `/`.
+Group- or other-writable directories along the path must be sticky. Each path
+entry there must belong to root, the directory's owner or the importing
+account, and an input file there with a second name is refused. It refuses
+symbolic links at input names, trailing separators and final `.` or `..`
+elements.
 
 ### 4. Map coverage
 

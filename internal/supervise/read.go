@@ -166,7 +166,7 @@ func (r *read) takeProject() error {
 func (r *read) checkSources(sources []Source) error {
 	for _, s := range sources {
 		switch {
-		case !observe.LookupKind(s.Kind).ClaimsRuns:
+		case observe.LookupKind(s.Kind).Runs != observe.RunsNamed:
 			return ErrInput.with(fmt.Sprintf("source %s is of kind %s, whose observations name no run; supervise reads none",
 				strconv.Quote(s.SourceID), strconv.Quote(s.Kind)))
 		case s.Tenant != r.tenant:

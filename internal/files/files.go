@@ -59,7 +59,8 @@ const (
 	// names where what stood there is.
 	ErrNotPutBack Error = "files: what stood at the name could not be put back"
 	// ErrNotOneName is a name that is not one entry of the directory: empty,
-	// ".", "..", or holding a separator.
+	// ".", "..", or holding a separator; or a path to a file whose last
+	// element is one of those, or that ends in a separator.
 	ErrNotOneName Error = "files: not one name in the directory"
 	// ErrNothingWritten marks a refusal that left the directory as it found
 	// it, so a caller may judge the name again and retry.
@@ -74,10 +75,26 @@ const (
 	// until the caller's context ended. It is not ErrNothingWritten, since
 	// judging the name again would wait on the same lock.
 	ErrLockHeld Error = "files: another open of the file holds a lock of it"
+	// ErrLink is a symbolic link where a file is to be opened without
+	// following one.
+	ErrLink Error = "files: a symbolic link stands at the name"
+	// ErrSharedDir is a file in a directory that group or others may write
+	// and whose sticky bit is not set, so another account can put a file of
+	// its own under the name.
+	ErrSharedDir Error = "files: group or others may write the directory, and it is not sticky"
+	// ErrSharedDirOwner is an entry in a sticky directory that group or
+	// others may write, owned by neither root, the directory's owner nor
+	// this process's account: the sticky bit stops another account
+	// replacing a name, not creating it first.
+	ErrSharedDirOwner Error = "files: the directory is sticky and group or others may write it, and neither root, its owner nor this account owns the entry"
+	// ErrSharedDirNames is a file in a sticky directory that group or others
+	// may write, with more than one name: another account may have made the
+	// name a hard link to a file it does not own.
+	ErrSharedDirNames Error = "files: the directory is sticky and group or others may write it, and the file has more than one name"
+	// ErrTooManyLinks is a path WalkJudged was handed that passes more links
+	// than MaxLinks, as a loop of links does.
+	ErrTooManyLinks Error = "files: too many links"
 )
-
-// errLink is an open of the judged name that found a symbolic link there.
-const errLink Error = "files: a symbolic link stands at the name"
 
 // tmpPrefix starts every temporary name this package makes. The random rest,
 // rand.Text's 26 characters of the standard base32 alphabet, keeps two

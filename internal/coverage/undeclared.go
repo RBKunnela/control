@@ -95,16 +95,22 @@ func declaredTo(inv *Inventory, sourceID string) map[string]bool {
 	return declared
 }
 
-// connections is, per host, what the source's own connections say of it.
-func (in Input) connections(src *Source) map[string]UndeclaredSource {
+// heard is what a source's descriptor and liveness say of anything it
+// observed, before its own observations weaken the trust.
+func (in Input) heard(src *Source) UndeclaredSource {
 	d := src.Descriptor
 	last, heard := observe.LastHeard(d, src.Records)
-	base := UndeclaredSource{
+	return UndeclaredSource{
 		SourceID: d.GetSourceId(), Trust: observe.TrustOf(d.GetTrust()),
 		Sampled:  observe.SamplingOf(d.GetSampling()) != observev1.Sampling_SAMPLING_COMPLETE,
 		Liveness: observe.LivenessAt(last, heard, d.GetHeartbeatSeconds(), in.Now), LastHeard: last,
 		HeartbeatSeconds: d.GetHeartbeatSeconds(),
 	}
+}
+
+// connections is, per host, what the source's own connections say of it.
+func (in Input) connections(src *Source) map[string]UndeclaredSource {
+	base := in.heard(src)
 	out := map[string]UndeclaredSource{}
 	ports := map[string]map[uint32]bool{}
 	for _, r := range src.Records {
@@ -148,12 +154,17 @@ func undeclaredLines(rows []UndeclaredDestination, cut int) []string {
 }
 
 func undeclaredSource(u UndeclaredSource) string {
-	s := trustName(u.Trust) + sampledWord(u.Sampled) + ", " + livenessText(u.Liveness, u.LastHeard, u.HeartbeatSeconds)
 	noun := "connections"
 	if u.Connections == 1 {
 		noun = "connection"
 	}
-	return fmt.Sprintf("%s; %d %s, %s", s, u.Connections, noun, portList(u.Ports))
+	return fmt.Sprintf("%s; %d %s, %s", heardText(u), u.Connections, noun, portList(u.Ports))
+}
+
+// heardText is a source's trust, sampling and liveness as an undeclared row
+// prints them.
+func heardText(u UndeclaredSource) string {
+	return trustName(u.Trust) + sampledWord(u.Sampled) + ", " + livenessText(u.Liveness, u.LastHeard, u.HeartbeatSeconds)
 }
 
 func portList(ports []uint32) string {

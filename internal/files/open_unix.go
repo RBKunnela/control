@@ -20,6 +20,16 @@ func openDir(path string) (*os.File, error) {
 	return os.OpenFile(path, os.O_RDONLY|syscall.O_DIRECTORY|syscall.O_NOFOLLOW|nonBlocking, 0) //nolint:gosec // G304: the caller's path, which the flags refuse unless it is a directory
 }
 
+// singleName reports whether info's file has exactly one name, when the
+// platform says.
+func singleName(info fs.FileInfo) (one, named bool) {
+	st, ok := info.Sys().(*syscall.Stat_t)
+	if !ok || st == nil {
+		return false, false
+	}
+	return st.Nlink == 1, true
+}
+
 // ownerOf is the uid that owns info's file, when the platform says.
 func ownerOf(info fs.FileInfo) (int, bool) {
 	st, ok := info.Sys().(*syscall.Stat_t)

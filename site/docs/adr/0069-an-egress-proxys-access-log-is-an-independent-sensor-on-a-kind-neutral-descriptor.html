@@ -87,6 +87,7 @@
 <li><a href="/docs/reference/egress-access-log">Egress access log</a></li>
 <li><a href="/docs/reference/failure-modes">Failure modes</a></li>
 <li><a href="/docs/reference/findings">Findings</a></li>
+<li><a href="/docs/reference/host-process-events">Host process events</a></li>
 <li><a href="/docs/reference/mcp-coverage">MCP enforcement coverage</a></li>
 <li><a href="/docs/reference/metrics">Metrics</a></li>
 <li><a href="/docs/reference/obligations">Obligations</a></li>
@@ -149,6 +150,10 @@ refuses a source of a kind whose observations name no run. Builds on
 <a href="/docs/adr/0039-many-channels-into-one-core">ADR-0039</a> and
 <a href="/docs/adr/0064-milestone-two-starts-with-an-independent-sensor">ADR-0064</a>, which
 put this sensor first in milestone 2.</p>
+<p>Amended by
+<a href="/docs/adr/0095-process-events-from-the-agents-host-are-a-second-independent-sensor">ADR-0095</a>:
+a new kind adds more than a row of the table, also its versions, subject kind,
+id domain and coverage match.</p>
 <h2 id="context">Context</h2>
 <p>Every observation came from the agent's own runtime. The source descriptor
 accepted one kind, <code>otel-genai-traces</code>, required its convention, OTLP version
@@ -448,6 +453,7 @@ refusals, <code>TestHostIsAFixedPoint</code>.</li>
 <li><a href="/docs/reference/egress-access-log">Egress access log</a></li>
 <li><a href="/docs/reference/failure-modes">Failure modes</a></li>
 <li><a href="/docs/reference/findings">Findings</a></li>
+<li><a href="/docs/reference/host-process-events">Host process events</a></li>
 <li><a href="/docs/reference/mcp-coverage">MCP enforcement coverage</a></li>
 <li><a href="/docs/reference/metrics">Metrics</a></li>
 <li><a href="/docs/reference/obligations">Obligations</a></li>

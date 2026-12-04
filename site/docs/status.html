@@ -87,6 +87,7 @@
 <li><a href="/docs/reference/egress-access-log">Egress access log</a></li>
 <li><a href="/docs/reference/failure-modes">Failure modes</a></li>
 <li><a href="/docs/reference/findings">Findings</a></li>
+<li><a href="/docs/reference/host-process-events">Host process events</a></li>
 <li><a href="/docs/reference/mcp-coverage">MCP enforcement coverage</a></li>
 <li><a href="/docs/reference/metrics">Metrics</a></li>
 <li><a href="/docs/reference/obligations">Obligations</a></li>
@@ -442,8 +443,8 @@ already holds a package doc and a test holds nothing that decides.</li>
 <tr>
 <td>host-process-events</td>
 <td>Host process events</td>
-<td><code>planned</code></td>
-<td>Process events from the host an agent runs on, a second sensor independent of the agent, as <a href="/docs/backlog">backlog B35</a> describes. <a href="#host-process-events">details</a></td>
+<td><code>experimental</code></td>
+<td><code>observe import</code> reads process starts from the agent's host, and <code>coverage</code> counts a <code>process</code> path observed when a live process source observes the same executable. <a href="#host-process-events">details</a></td>
 </tr>
 </tbody>
 </table>
@@ -1234,11 +1235,16 @@ fixtures)</li>
 <li><a href="/docs/adr/0092-the-observation-and-finding-logs-are-segment-logs-of-one-project">ADR-0092</a></li>
 </ul>
 <p>The record is <code>guardana.control.observe.v1alpha1</code>, version <code>0.1</code>, <code>0.2</code> for an
-import report naming the runs its refused copies claimed, or <code>0.3</code> for a
-connection, refusals by reason or a record naming its source's kind, and the
-descriptor <code>0.1</code>, or <code>0.2</code> for an egress source, outside the v1 promise; an
+import report naming the runs its refused copies claimed, <code>0.3</code> for a
+connection, refusals by reason or a record naming its source's kind, or <code>0.4</code>
+for a process or a process source's report, and the descriptor <code>0.1</code>, <code>0.2</code>
+for an egress source or <code>0.3</code> for a process source, outside the v1 promise; an
 egress source may declare <code>TRUST_INDEPENDENT</code> on an unsigned descriptor, the
-operator's word that the agent cannot write the log; no connection names a run,
+operator's word that the agent cannot write the log, under which <code>observe import</code> follows symbolic links from <code>/</code>, requires group- or other-writable
+directories on the path to be sticky, takes from them only entries of root,
+the directory's owner or the importing account and an input file with one
+name, and refuses symbolic links at input names, trailing separators and final
+<code>.</code> or <code>..</code> elements; no connection names a run,
 and <code>supervise</code> refuses such a source; <code>buf breaking</code> ignores that package and
 <code>scripts/proto-breaking-probe.sh</code> shows v1 still compared.</p>
 <p><code>observe import --log &lt;dir&gt;</code> writes a log of segments bound to the descriptor's
@@ -1265,7 +1271,58 @@ row of its own, at most 256 printed in host order, which an agent can game, and
 so is each egress source whose import refused a line; either makes the exit 1
 (<a href="/docs/adr/0069-an-egress-proxys-access-log-is-an-independent-sensor-on-a-kind-neutral-descriptor">ADR-0069</a>).</p>
 <h3 id="host-process-events">host-process-events</h3>
-<p>none chosen.</p>
+<p><code>internal/ingest/proclog/</code> (the importer), <code>internal/observe/process.go</code>,
+<code>internal/observe/kinds.go</code> (the kinds table), <code>observe import</code> and <code>coverage</code>
+in <code>cmd/guardana-control/</code>,
+<a href="/docs/reference/host-process-events">host process events</a>,
+<a href="/docs/adr/0095-process-events-from-the-agents-host-are-a-second-independent-sensor">ADR-0095</a>.</p>
+<p><code>observe import</code> reads a JSON Lines log of process starts under a descriptor
+of the third observation source kind, <code>host-process-events</code>. It reads only
+the members the descriptor's <code>host_process_events</code> mapping names for time,
+process id, parent process id, executable and user. Time and executable are
+required. It reads no other member, so arguments, environment and working
+directory are never copied unless the mapping names them. It refuses a line if it cannot read the time or the executable
+fails the clean absolute path check. It counts each refusal by reason. It
+drops and counts malformed values for process id, parent process id or user;
+a <code>user</code> is kept only as copyable text up to 64 bytes without <code>=</code> or runes that
+print blank, or as the digits of a plain-digit JSON number up to <code>4294967295</code>.</p>
+<p>The descriptor is unsigned and may declare <code>TRUST_INDEPENDENT</code>, the
+operator's word that the agent cannot write the log. Under that declaration,
+<code>observe import</code> follows symbolic links from <code>/</code> and checks mode bits and owner
+ids, ignoring access control lists. Group- or other-writable directories must
+be sticky, with path entries owned by root, the directory's owner or the
+importing account, and an input file there with a second name is refused. It
+refuses symbolic links at input names, trailing separators and final <code>.</code> or
+<code>..</code> elements. The import
+makes no claim that the host's log is complete or truthful. The plane reads
+nothing of the log. A process names no run and casts no doubt on one.
+Nothing else ties it to a run. <code>supervise</code> refuses a process source.</p>
+<p><code>coverage</code> counts a <code>process</code> path observed when a live process source
+observes the same executable. A tool no longer observes a <code>process</code> path.
+Refused lines have rows of their own. Executables no path declares have rows
+of their own too, at most 256 in byte order. Either kind of row makes
+<code>coverage</code> exit 1, as does the unseen row of a process source that is not
+live. An agent can game the cut for undeclared executables, as
+with egress hosts.</p>
+<p>Process records are <code>0.4</code> and the descriptor is <code>0.3</code>. Release 0.20 refuses
+a log with <code>0.4</code> lines as damaged and a <code>0.3</code> descriptor as an unknown
+version.</p>
+<ul>
+<li><code>internal/ingest/proclog/</code> (<code>TestRefusals</code>, <code>TestExecutableHasExactlyTheBound</code>,
+<code>TestNothingUnmappedIsCopied</code>, <code>TestReimportYieldsOnlyDuplicates</code>,
+<code>FuzzDecodeLine</code>, <code>FuzzImport</code>)</li>
+<li><code>internal/observe/process_test.go</code> (<code>TestTheCodecChecksAProcess</code>,
+<code>TestValidExecutableIsACleanAbsolutePath</code>,
+<code>TestARecordIsSchema04ExactlyWhenItCarriesAProcess</code>)</li>
+<li><code>internal/observe/kindrules_test.go</code> (<code>TestARecordClaimsOnlyTheTrustItsKindAllows</code>,
+<code>TestAReportOfAKindThatNamesNoRunDoubtsNone</code>)</li>
+<li><code>internal/coverage/process_test.go</code> (<code>TestAProcessNeverObservesAToolPath</code>,
+<code>TestUndeclaredExecutablesAreSortedAndCut</code>,
+<code>TestRefusedProcessLinesAreARowOfTheirOwn</code>)</li>
+<li><code>cmd/guardana-control/process_test.go</code>
+(<code>TestObserveImportRefusesAnIndependentProcessInputOthersCanWrite</code>,
+<code>TestCoverageOfAnImportedProcessLog</code>)</li>
+</ul>
 <h3 id="operator-runs">operator-runs</h3>
 <ul>
 <li><code>internal/runs/</code> (the runs directory: a record per run, a state and a lock
@@ -1812,6 +1869,7 @@ never withheld from the open build, whatever its status above.</p>
 <li><a href="/docs/reference/egress-access-log">Egress access log</a></li>
 <li><a href="/docs/reference/failure-modes">Failure modes</a></li>
 <li><a href="/docs/reference/findings">Findings</a></li>
+<li><a href="/docs/reference/host-process-events">Host process events</a></li>
 <li><a href="/docs/reference/mcp-coverage">MCP enforcement coverage</a></li>
 <li><a href="/docs/reference/metrics">Metrics</a></li>
 <li><a href="/docs/reference/obligations">Obligations</a></li>

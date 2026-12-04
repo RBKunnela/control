@@ -97,6 +97,7 @@
   <url><loc>https://control.guardana.dev/docs/adr/0092-the-observation-and-finding-logs-are-segment-logs-of-one-project</loc></url>
   <url><loc>https://control.guardana.dev/docs/adr/0093-one-segment-bound-per-kind</loc></url>
   <url><loc>https://control.guardana.dev/docs/adr/0094-an-egress-connection-names-its-run-through-the-proxys-authentication</loc></url>
+  <url><loc>https://control.guardana.dev/docs/adr/0095-process-events-from-the-agents-host-are-a-second-independent-sensor</loc></url>
   <url><loc>https://control.guardana.dev/docs/backlog</loc></url>
   <url><loc>https://control.guardana.dev/docs/changelog</loc></url>
   <url><loc>https://control.guardana.dev/docs/concepts/agent-tool-call-controls</loc></url>
@@ -154,6 +155,7 @@
   <url><loc>https://control.guardana.dev/docs/reference/egress-access-log</loc></url>
   <url><loc>https://control.guardana.dev/docs/reference/failure-modes</loc></url>
   <url><loc>https://control.guardana.dev/docs/reference/findings</loc></url>
+  <url><loc>https://control.guardana.dev/docs/reference/host-process-events</loc></url>
   <url><loc>https://control.guardana.dev/docs/reference/mcp-coverage</loc></url>
   <url><loc>https://control.guardana.dev/docs/reference/metrics</loc></url>
   <url><loc>https://control.guardana.dev/docs/reference/obligations</loc></url>

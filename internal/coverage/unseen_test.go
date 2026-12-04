@@ -81,3 +81,51 @@ func TestAnEgressPathKeepsItsStateBesideTheUnseenRow(t *testing.T) {
 		t.Errorf("lines:\n%s\nwant:\n%s", joined(got), joined(want))
 	}
 }
+
+// processSourceHeard is processSource last heard heardAgo before now.
+func processSourceHeard(id string, heardAgo time.Duration) coverage.Source {
+	s := processSource(id)
+	s.Records[0].GetImportReport().ReceivedTime = at(-heardAgo)
+	s.Records[0].GetImportReport().LatestEventTime = at(-heardAgo)
+	return s
+}
+
+// TestAProcessSourceNotLiveIsARow: beside a live process source that covers
+// its path, a second process source never heard, lapsed or ahead of now gets
+// a row of its own kind, and the row makes the exit 1; a live one adds none.
+func TestAProcessSourceNotLiveIsARow(t *testing.T) {
+	never := processSource("h2")
+	never.Records = nil
+	for name, tc := range map[string]struct {
+		src coverage.Source
+		row string
+	}{
+		"never heard": {never, "unseen process by h2: never heard; processes since its last import are unseen"},
+		"lapsed": {processSourceHeard("h2", 10*time.Minute),
+			"unseen process by h2: past its heartbeat: last heard 2026-10-05T11:50:00Z, heartbeat 300 s; " +
+				"processes since its last import are unseen"},
+		"ahead": {processSourceHeard("h2", -time.Minute),
+			"unseen process by h2: last heard 2026-10-05T12:01:00Z, heartbeat 300 s: after now, so the clocks disagree; " +
+				"processes since its last import are unseen"},
+	} {
+		r := mustMap(t, coverage.Input{Inventory: processInventory(t),
+			Sources: []coverage.Source{processSource("h1", started("h1", "/usr/bin/git")), tc.src}})
+		want := []string{
+			"git observed, independent (unsigned descriptor): sources h1",
+			"  source h1: observed, independent (unsigned descriptor): last heard 2026-10-05T11:59:50Z, heartbeat 300 s",
+			tc.row,
+			"undeclared paths: unknown",
+		}
+		if got := r.Lines(); joined(got) != joined(want) {
+			t.Errorf("%s: lines:\n%s\nwant:\n%s", name, joined(got), joined(want))
+		}
+		if got := coverage.ExitStatus(r, nil); got != coverage.ExitGaps {
+			t.Errorf("%s: exit %d, want %d", name, got, coverage.ExitGaps)
+		}
+	}
+	live := mustMap(t, coverage.Input{Inventory: processInventory(t), Sources: []coverage.Source{
+		processSource("h1", started("h1", "/usr/bin/git")), processSourceHeard("h2", 10*time.Second)}})
+	if got := coverage.ExitStatus(live, nil); got != coverage.ExitCovered || len(live.Unseen) != 0 {
+		t.Errorf("a live process source: exit %d, rows %+v, want 0 and none", got, live.Unseen)
+	}
+}

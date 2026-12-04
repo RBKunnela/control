@@ -17,29 +17,39 @@ const maxReasonsPrinted = 16
 // for.
 const unnamedReason = "no reason given"
 
-// RefusedSource is an egress source whose own import reports count lines the
-// importer refused: connections that happened and whose destination nobody
-// read, so no path can be said to cover them.
+// RefusedSource is an egress or process source whose own import reports
+// count lines the importer refused: connections or processes that happened
+// and that nobody read, so no path can be said to cover them.
 type RefusedSource struct {
 	SourceID string
+	// Kind is the source's kind.
+	Kind string
 	// Refused is the lines refused over every report of the source, live or
-	// not, since a past refusal is still a connection nobody read.
+	// not, since a past refusal is still an event nobody read.
 	Refused uint64
 	// By counts them by the reason the reports name, a reason no report
 	// names under unnamedReason.
 	By map[string]uint64
 }
 
-// refused is a row for every egress source given whose import reports count
-// a refused line, in the order the sources were given.
+// sensor is how a refused or unseen row names a sensor kind and its events.
+type sensor struct{ word, events, tail string }
+
+var sensors = map[string]sensor{
+	observe.KindEgressAccessLog:   {"egress", "connections", "; " + NoPlaneDecidesEgress},
+	observe.KindHostProcessEvents: {"process", "processes", ""},
+}
+
+// refused is a row for every egress or process source given whose import
+// reports count a refused line, in the order the sources were given.
 func (in Input) refused() []RefusedSource {
 	var out []RefusedSource
 	for i := range in.Sources {
 		d := in.Sources[i].Descriptor
-		if d.GetKind() != observe.KindEgressAccessLog {
+		if _, ok := sensors[d.GetKind()]; !ok {
 			continue
 		}
-		row := RefusedSource{SourceID: d.GetSourceId(), By: map[string]uint64{}}
+		row := RefusedSource{SourceID: d.GetSourceId(), Kind: d.GetKind(), By: map[string]uint64{}}
 		for _, r := range in.Sources[i].Records {
 			rep := r.GetImportReport()
 			if !observe.Reports(d, rep) || rep.GetCounts().GetRefused() == 0 {
@@ -91,8 +101,9 @@ func refusedLines(rows []RefusedSource) []string {
 		if r.Refused == 1 {
 			noun = "line"
 		}
-		out = append(out, fmt.Sprintf("refused egress by %s: %d %s refused, so their connections are unknown: %s; %s",
-			printable(r.SourceID), r.Refused, noun, list, NoPlaneDecidesEgress))
+		s := sensors[r.Kind]
+		out = append(out, fmt.Sprintf("refused %s by %s: %d %s refused, so their %s are unknown: %s%s",
+			s.word, printable(r.SourceID), r.Refused, noun, s.events, list, s.tail))
 	}
 	return out
 }

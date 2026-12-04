@@ -1,6 +1,6 @@
 ---
 title: Coverage
-summary: What guardana-control coverage reads, its inventory, the state of each declared path and each undeclared egress host, the join, and its exit status.
+summary: What guardana-control coverage reads, its inventory, the state of declared paths, undeclared egress hosts and executables, the join, and its exit status.
 type: reference
 covers: [internal/coverage/**, cmd/guardana-control/coverage.go, internal/observelog/readfile.go, internal/observelog/readlog.go, internal/ingest/ingest.go, internal/netname/**]
 ---
@@ -29,12 +29,12 @@ guardana-control coverage --inventory <file> [--plane <config> [--evidence <expo
 | `--source`, `--log` | a source descriptor and its log directory, paired in order. The log is `observations.jsonl` or segments ([observations](observations.md)) |
 | `--evidence` | the evidence export of the `--plane` before it, as `guardana-gateway trail export` writes it ([contracts](../contracts.md#the-evidence-export)); at most one per plane, refused when another account or a group can write it |
 
-A descriptor that is absent gives its source's paths no coverage. A
-log holding an egress source's records is refused unless its egress
-descriptor is given with the same directory, as one absent, of another kind
-or renamed is not; its hosts would go unprinted, and the pairing is the
-operator's to fix. A log directory without a log is never heard. Any other
-input that cannot be read or does not parse is refused.
+An absent descriptor gives its source's paths no coverage. Coverage refuses
+a log holding an egress or process source's records unless that source's
+descriptor is given with the same directory. Missing, renamed or wrong-kind
+descriptors would leave hosts or executables unprinted. The operator fixes
+the pairing. A directory without a log is never heard. Other unreadable or
+unparseable inputs are refused.
 
 ## The inventory
 
@@ -54,19 +54,24 @@ of paths is refused.
 | `kind` | `mcp_tool` with `upstream` and `tool`, one path per pair; `enforce_tool` with `tool`, a tool an enforcement API plane's `tools` table names, one path per tool; `egress` with `host`; `http_api` or `process` with `name` |
 | `sources` | each a `source_id` that would see the path, the `name` its observation carries and, optionally, its `server_address`; on an `egress` path, the host its connections name, and no `server_address` |
 
-An egress path's `host` and its sources' names are hosts in the one spelling
-the importer writes ([egress access log](egress-access-log.md#what-a-line-becomes)).
-Another spelling is refused with the one to write: `Example.COM` as
-`example.com`, `2001:0db8::1` as `2001:db8::1`, `::ffff:203.0.113.7` as
-`203.0.113.7`. Anything that is not a host, such as `https://x/` or a
-non-ASCII letter, is refused.
+An egress path's `host` and source names use the importer's host spelling
+([egress access log](egress-access-log.md#what-a-line-becomes)). Other
+spellings are refused with the spelling to write, such as `example.com` for
+`Example.COM`, `2001:db8::1` for `2001:0db8::1` or `203.0.113.7` for
+`::ffff:203.0.113.7`. Invalid hosts such as `https://x/` or a non-ASCII
+letter are refused.
 
-An observation matches a path when it comes from that source in the tenant
-and project its descriptor names, is of a tool, and carries that name and,
-when given, that server address. On an `egress` path it is a connection to
-that name, whatever the port: a tool never matches
-an egress path, nor a connection any other
-([egress access log](egress-access-log.md)).
+Coverage refuses a `process` path unless its `name` is an absolute, clean
+path to an executable. Each source must repeat that name and omit
+`server_address`.
+
+Observations must come from a source listed for the path, in its descriptor's
+tenant and project. An `egress` path matches only a connection to the
+source's `name`, on any port ([egress access log](egress-access-log.md)).
+Only a process observation from a live `host-process-events` source can
+observe a `process` path, and its executable must equal the path's `name`.
+Other paths match only tool observations with the source's `name` and,
+when given, `server_address`.
 
 ## States
 
@@ -127,35 +132,32 @@ printed as not checked, and why, when:
 
 ## Output and exit status
 
-Each declared path gets one line with its state and evidence, then indented
-lines per plane, source and join. Rows follow for undeclared egress hosts,
-egress sources with refused lines, non-live egress sources, logs with unclosed
-writes, then pruned logs marked `not whole`. Last is `undeclared paths:
-unknown`.
+Each declared path gets a line with state and evidence, then indented lines
+per plane, source and join. Rows follow for undeclared egress hosts,
+undeclared executables, sources with refused lines, non-live egress sources,
+logs with unclosed writes, then pruned logs marked `not whole`. Last is
+`undeclared paths: unknown`.
 
-An undeclared egress host is one an egress source given with `--source`
-connected to, in its own records, live or not, when no egress path declares
-it: no path has it as `host`, and no path naming that source gives it as
-`name`. Its row names each such source with its trust, the weaker of the
-descriptor's and its connections', `sampled` as above, when it was last
-heard, its connections and their distinct ports, at most 16 and a count of the
-rest, a port the log did not give as `unknown`, and ends `no plane decides egress`:
+An undeclared egress host appears in a `--source` egress source's connection
+records, live or not. No egress path lists it as `host` or as that source's
+`name`. Its row names each such source with the weaker of its descriptor's
+and connections' trust, `sampled` as above, when last heard, its connections
+and up to 16 distinct ports, with a count of the rest. A port absent from
+the log prints as `unknown`. The row ends `no plane decides egress`.
 
 ```
 undeclared egress registry.example.org: observed by egress-envoy: independent (unsigned descriptor), past its heartbeat: last heard 2026-10-04T10:00:01Z, heartbeat 300 s; 1 connection, port 80; no plane decides egress
 ```
 
-Rows are sorted by the host's bytes, at most 256 (`MaxUndeclared` in
-`internal/coverage/undeclared.go`); one line counts the hosts past that. An
-agent chooses the hosts it reaches, so it can push one past the cut by
-reaching 256 that sort before it; the cut still makes the exit 1. The line
-names no digest of the hosts cut; the log
-holds every one, and `observe export` lists them.
+Rows sort by host bytes. At most 256 print (`MaxUndeclared` in
+`internal/coverage/undeclared.go`), with a line counting the rest. An agent
+can push a host past the cut by reaching 256 that sort before it. The count
+gives no digest. The log holds every host and `observe export` lists them.
 
-A line the importer refused is a connection whose host nobody read. Each
-egress source whose own import reports count one gets a row with the total
-and the count by reason, from `refused` and `refused_by`, at most 16 reasons
-and a count of the rest:
+A refused egress line leaves its connection's host unknown. Each egress
+source with a refusal in its reports gets a row with the total and counts
+by reason, from `refused` and `refused_by`. At most 16 reasons print, with
+a count of the rest.
 
 ```
 refused egress by egress-envoy: 2 lines refused, so their connections are unknown: destination 1, port 1; no plane decides egress
@@ -164,19 +166,24 @@ refused egress by egress-envoy: 2 lines refused, so their connections are unknow
 Each report counts its import's refusals. A line refused by two imports counts
 twice. The row stays until a new log starts.
 
-An egress source not live gets an unseen row, named by a path or not; a
-path naming it stays unknown:
+Each process source with an import refusal gets a row. An executable a
+process source saw is undeclared if no `process` path declares it. Coverage
+prints up to 256 undeclared executables in byte order, with a count of the rest.
+
+An egress or process source not live gets an unseen row, named by a path or
+not, and `coverage` exits 1; a path naming it stays unknown:
 
 ```
 unseen egress by egress-envoy: past its heartbeat: last heard 2026-10-04T10:00:01Z, heartbeat 300 s; connections since its last import are unseen; no plane decides egress
+unseen process by h2: past its heartbeat: last heard 2026-10-05T11:50:00Z, heartbeat 300 s; processes since its last import are unseen
 ```
 
-The check that an independent input is not writable by others reads mode
-bits only, not an access control list or the file's owner
+The `TRUST_INDEPENDENT` input check uses mode bits, checks owners in shared sticky directories and ignores access control lists.
+It ignores access control lists and ownership
 ([egress access log](egress-access-log.md#trust)).
 
 | Exit | When |
 | --- | --- |
 | 0 | every declared path is at least observed, and no call around the plane or cut walk was found; a join not checked for another reason, such as no export, is the operator's to close |
-| 1 | a path is unknown or not covered; a call around the plane or a cut walk was found, as an agent chooses its spans; an egress source reached a host no path declares, its row printed or cut; an egress import refused a line; an egress source is not live; a source's log holds a write no import report closes; a source's log is not whole; or writing the map failed |
+| 1 | an `unknown` or `not covered` path, a call around the plane or a cut walk (the agent chooses its spans), an undeclared egress host or executable (printed or cut), an egress or process import refusal, a non-live egress source, a source log with an unclosed write or marked `not whole`, or a failure writing the map |
 | 2 | an input was refused; nothing is printed on standard output |

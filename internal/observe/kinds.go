@@ -15,6 +15,23 @@ const (
 	KindOTelGenAI = "otel-genai-traces"
 	// KindEgressAccessLog is an egress proxy's access log.
 	KindEgressAccessLog = "egress-access-log"
+	// KindHostProcessEvents is a log of the processes started on the agent's
+	// host.
+	KindHostProcessEvents = "host-process-events"
+)
+
+// RunClaim is how an observation of a kind can be taken as one run's. The
+// zero value claims none.
+type RunClaim int
+
+const (
+	// RunsNone is a kind whose observations name no run.
+	RunsNone RunClaim = iota
+	// RunsNamed is a kind whose observation names its run itself.
+	RunsNamed
+	// RunsByAuthenticatedCaller is a kind whose observation names no run
+	// and is a run's only through a caller the source authenticated.
+	RunsByAuthenticatedCaller
 )
 
 // Kind is what this package holds about one source kind: the descriptor
@@ -32,22 +49,30 @@ type Kind struct {
 	// Independent reports whether a descriptor of this kind may declare
 	// TRUST_INDEPENDENT.
 	Independent bool
-	// ClaimsRuns reports whether an observation of this kind can name a run.
-	ClaimsRuns bool
+	// Runs is how an observation of this kind can be taken as a run's.
+	Runs RunClaim
 }
 
 var kinds = []Kind{
 	{
-		Name:       KindOTelGenAI,
-		Members:    []string{"convention", "otlp_version", "select", "run_attribute"},
-		Required:   []string{"convention", "otlp_version", "select"},
-		ClaimsRuns: true,
+		Name:     KindOTelGenAI,
+		Members:  []string{"convention", "otlp_version", "select", "run_attribute"},
+		Required: []string{"convention", "otlp_version", "select"},
+		Runs:     RunsNamed,
 	},
 	{
 		Name:        KindEgressAccessLog,
 		Members:     []string{"egress_access_log"},
 		Required:    []string{"egress_access_log"},
 		Independent: true,
+		Runs:        RunsByAuthenticatedCaller,
+	},
+	{
+		Name:        KindHostProcessEvents,
+		Members:     []string{"host_process_events"},
+		Required:    []string{"host_process_events"},
+		Independent: true,
+		Runs:        RunsNone,
 	},
 }
 
@@ -187,16 +212,35 @@ func checkMembers(d *observev1.SourceDescriptor, k Kind) error {
 	return nil
 }
 
+// descriptorAdded is each descriptor member a later schema added, latest
+// first, with the schema that added it.
+var descriptorAdded = []struct {
+	schema, member string
+	has            func(*observev1.SourceDescriptor) bool
+}{
+	{descriptorSchema03, "host_process_events", func(d *observev1.SourceDescriptor) bool { return d.GetHostProcessEvents() != nil }},
+	{descriptorSchema02, "egress_access_log", func(d *observev1.SourceDescriptor) bool { return d.GetEgressAccessLog() != nil }},
+}
+
 // checkDescriptorSchema holds a descriptor to the version its members call
-// for: 0.2 exactly when it carries egress_access_log. The refusal is not
-// ErrVersion, since the version itself is one this package reads.
+// for: the latest schema whose added member it carries, or 0.1. The refusal
+// is not ErrVersion, since the version itself is one this package reads.
 func checkDescriptorSchema(d *observev1.SourceDescriptor) error {
-	has := d.GetEgressAccessLog() != nil
-	switch v := d.GetSchemaVersion(); {
-	case v == descriptorSchema01 && has:
-		return refuse("egress_access_log", fmt.Errorf("not a member of schema %q", descriptorSchema01))
-	case v == descriptorSchema02 && !has:
-		return refuse("schema_version", fmt.Errorf("%q on a descriptor with no member of %q", descriptorSchema02, descriptorSchema02))
+	want, member := descriptorSchema01, ""
+	for _, a := range descriptorAdded {
+		if a.has(d) {
+			want, member = a.schema, a.member
+			break
+		}
 	}
-	return nil
+	v := d.GetSchemaVersion()
+	rank, known := schemaIndex(descriptorSchemas, v)
+	wantRank, _ := schemaIndex(descriptorSchemas, want)
+	switch {
+	case !known, v == want:
+		return nil
+	case rank < wantRank:
+		return refuse(member, fmt.Errorf("not a member of schema %q", v))
+	}
+	return refuse("schema_version", fmt.Errorf("%q on a descriptor with no member of %q", v, v))
 }

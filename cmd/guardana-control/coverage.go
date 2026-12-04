@@ -79,7 +79,7 @@ func coverageFlags(command string, out io.Writer) (*flag.FlagSet, *coverageArgs)
 	flags.Var(&a.inventory, "inventory", "the inventory of declared paths, a JSON `file` of this account that no other account may write; given once")
 	flags.Var(&a.planes, "plane", "a plane's configuration `file`, read without this shell's environment; repeatable")
 	flags.Var(&a.sources, "source", "a source descriptor `file`, paired in order with --log; one that does not exist covers nothing, "+
-		"and one is refused when its log holds an egress source's records that no egress --source given with that log names; repeatable")
+		"and one is refused when its log holds an egress or process source's records that no --source of that kind given with that log names; repeatable")
 	flags.Var(&a.logs, "log", "the observation log `dir` of the --source in the same place; one with no log yet was never heard; repeatable")
 	flags.Var(&planeEvidence{a}, "evidence", "the evidence `export` of the --plane before it, as the gateway's trail export wrote it, "+
 		"to join observations with; at most one per plane")
@@ -92,16 +92,17 @@ func coverageFlagSet(command string, out io.Writer) *flag.FlagSet {
 }
 
 // coverageCommand prints, for each declared path, what covers it and on what
-// basis, then a row for each egress host a source observed and no path
-// declares, a row for each egress source whose import refused a line, then
-// a row for each egress source that is not live, and the standing row for
-// undeclared paths. It exits 0 when every declared path is at least observed,
-// no call went around a plane, no egress host is undeclared, no egress line
-// was refused and every egress source is live; 1 when a path is weaker, a
-// call did, a walk down a trace was cut at its bound, an egress host is
-// undeclared, printed or cut from the rows, an egress line was refused, an
-// egress source is not live or the map could not be written; and 2 when an
-// input was refused, with no map printed.
+// basis, then a row for each egress host and each executable a source
+// observed and no path declares, a row for each egress or process source
+// whose import refused a line, then a row for each egress or process source
+// that is not live, and the standing row for undeclared paths. It exits 0
+// when every declared path is at least observed, no call went around a plane,
+// no host or executable is undeclared, no egress or process line was refused
+// and every egress and process source is live; 1 when a path is weaker, a
+// call did, a walk down a trace was cut at its bound, a host or executable is
+// undeclared, printed or cut from the rows, an egress or process line was
+// refused, an egress or process source is not live or the map could not be
+// written; and 2 when an input was refused, with no map printed.
 func coverageCommand(args []string, stdout, stderr io.Writer) int {
 	flags, a := coverageFlags(coverageName, io.Discard)
 	err := flags.Parse(args)
@@ -165,7 +166,7 @@ func readCoverageInput(a *coverageArgs) (coverage.Input, error) {
 		in.Sources = append(in.Sources, l.source)
 		given = append(given, l)
 	}
-	return in, egressClaimed(given)
+	return in, sensorClaimed(given)
 }
 
 // givenLog is a present --source and the --log directory read with it, as
@@ -176,39 +177,52 @@ type givenLog struct {
 	source     coverage.Source
 }
 
-// egressKey names the source an egress-kind record is of; ok is false for a
-// record of another kind.
-type egressKey struct{ tenant, project, source string }
-
-func egressRecordKey(r *observev1.Record) (egressKey, bool) {
-	if o := r.GetObservation(); o != nil {
-		return egressKey{o.GetTenantId(), o.GetProjectId(), o.GetSource().GetSourceId()}, observe.RecordKind(o.GetSource()) == observe.KindEgressAccessLog
-	}
-	rep := r.GetImportReport()
-	return egressKey{rep.GetTenantId(), rep.GetProjectId(), rep.GetSource().GetSourceId()}, observe.RecordKind(rep.GetSource()) == observe.KindEgressAccessLog
+// sensorKinds are the kinds whose records make rows of their own beyond any
+// path: per kind, how a refusal names its sources and what the rows show.
+var sensorKinds = map[string]struct{ word, shows string }{
+	observe.KindEgressAccessLog:   {"egress", "hosts and refused lines"},
+	observe.KindHostProcessEvents: {"process", "executables and refused lines"},
 }
 
-// egressClaimed refuses a --source whose log holds an egress source's
-// records that no egress descriptor given with the same directory names: a
-// descriptor replaced by another kind or renamed, or another source's log
-// shared with it, would leave the hosts they reached and the lines refused
-// out of the map, as an absent descriptor would. It is a refusal rather than
-// a row, since the pairing of descriptors and logs is the operator's to fix.
-func egressClaimed(given []givenLog) error {
+// sensorKey names the source a sensor-kind record is of.
+type sensorKey struct{ kind, tenant, project, source string }
+
+// sensorRecordKey is the source r is of; ok is false for a record of a kind
+// sensorKinds does not hold.
+func sensorRecordKey(r *observev1.Record) (sensorKey, bool) {
+	k := sensorKey{tenant: r.GetImportReport().GetTenantId(), project: r.GetImportReport().GetProjectId()}
+	src := r.GetImportReport().GetSource()
+	if o := r.GetObservation(); o != nil {
+		k.tenant, k.project, src = o.GetTenantId(), o.GetProjectId(), o.GetSource()
+	}
+	k.kind, k.source = observe.RecordKind(src), src.GetSourceId()
+	_, ok := sensorKinds[k.kind]
+	return k, ok
+}
+
+// sensorClaimed refuses a --source whose log holds an egress or process
+// source's records that no descriptor of that kind given with the same
+// directory names: a descriptor replaced by another kind or renamed, or
+// another source's log shared with it, would leave the hosts or executables
+// they saw and the lines refused out of the map, as an absent descriptor
+// would. It is a refusal rather than a row, since the pairing of descriptors
+// and logs is the operator's to fix.
+func sensorClaimed(given []givenLog) error {
 	for _, l := range given {
-		claimed := map[egressKey]bool{}
+		claimed := map[sensorKey]bool{}
 		for _, other := range given {
 			d := other.source.Descriptor
-			if d.GetKind() == observe.KindEgressAccessLog && os.SameFile(l.dir, other.dir) {
-				claimed[egressKey{d.GetTenantId(), d.GetProjectId(), d.GetSourceId()}] = true
+			if _, ok := sensorKinds[d.GetKind()]; ok && os.SameFile(l.dir, other.dir) {
+				claimed[sensorKey{d.GetKind(), d.GetTenantId(), d.GetProjectId(), d.GetSourceId()}] = true
 			}
 		}
 		for _, r := range l.source.Records {
-			if k, egress := egressRecordKey(r); egress && !claimed[k] {
+			if k, sensor := sensorRecordKey(r); sensor && !claimed[k] {
+				s := sensorKinds[k.kind]
 				return refusedInput("source", l.descriptor, fmt.Errorf("its log holds records of kind %q of source %s, tenant %s, project %s, "+
-					"that no egress --source given with that --log names, whose hosts and refused lines the map would not show; "+
+					"that no %s --source given with that --log names, whose %s the map would not show; "+
 					"give that source's descriptor with the same --log, or leave out the --source and its --log",
-					observe.KindEgressAccessLog, strconv.Quote(k.source), strconv.Quote(k.tenant), strconv.Quote(k.project)))
+					k.kind, strconv.Quote(k.source), strconv.Quote(k.tenant), strconv.Quote(k.project), s.word, s.shows))
 			}
 		}
 	}
@@ -334,9 +348,10 @@ func readSourceLog(logDir string) (observelog.Committed, error) {
 	return log, nil
 }
 
-// absentSource refuses a removed descriptor whose log holds an egress
-// source's records: the map would print none of the hosts they reached and
-// none of the lines refused, and exit as if there were none. A log that
+// absentSource refuses a removed descriptor whose log holds an egress or
+// process source's records: the map would print none of the hosts or
+// executables they saw and none of the lines refused, and exit as if there
+// were none. A log that
 // cannot be read, or some of whose segments were pruned, is refused too,
 // since what it held is then unknown.
 func absentSource(descriptor, logDir string) error {
@@ -353,10 +368,10 @@ func absentSource(descriptor, logDir string) error {
 			"or leave out the --source and its --log", log.Pruned))
 	}
 	for _, r := range log.Records {
-		if _, egress := egressRecordKey(r); egress {
+		if k, sensor := sensorRecordKey(r); sensor {
 			return refusedInput("source", descriptor, fmt.Errorf("absent, and its log holds records of kind %q, "+
-				"whose hosts and refused lines the map would not show; restore its descriptor, or leave out the --source and its --log",
-				observe.KindEgressAccessLog))
+				"whose %s the map would not show; restore its descriptor, or leave out the --source and its --log",
+				k.kind, sensorKinds[k.kind].shows))
 		}
 	}
 	return nil

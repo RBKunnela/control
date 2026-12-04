@@ -17,6 +17,7 @@ import (
 	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1alpha1"
 	"github.com/guardana/control/internal/ingest/egresslog"
 	"github.com/guardana/control/internal/ingest/otelgenai"
+	"github.com/guardana/control/internal/ingest/proclog"
 	"github.com/guardana/control/internal/observe"
 )
 
@@ -84,6 +85,18 @@ var kinds = []Kind{
 			{"refused", refused},
 			{"strings_dropped", stringsDropped},
 			{"callers_dropped", func(c *observev1.ImportCounts) uint64 { return c.GetCallersDropped() }},
+		}},
+	},
+	{
+		Name:  observe.KindHostProcessEvents,
+		Check: proclog.Check,
+		Import: func(r io.Reader, desc *observev1.SourceDescriptor, sha string, received time.Time) (Batch, error) {
+			b, err := proclog.Import(r, desc, sha, received)
+			return Batch{Observations: b.Observations, Report: b.Report}, err
+		},
+		Labels: Labels{Read: proclog.ReadLabel, Counts: []Count{
+			{"refused", refused},
+			{"strings_dropped", stringsDropped},
 		}},
 	},
 }

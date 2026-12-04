@@ -17,9 +17,10 @@ const (
 	ExitCovered = 0
 	// ExitGaps: some path is weaker than observed, a call went around the
 	// plane, a walk down a trace was cut at its bound, an egress source
-	// observed a host no egress path declares, an egress source's import
-	// refused a line, an egress source given is not live, or a source's log
-	// holds a write no import report closes.
+	// observed a host no egress path declares, a process source observed an
+	// executable no process path declares, an egress or process source's
+	// import refused a line, an egress or process source given is not live,
+	// or a source's log holds a write no import report closes.
 	ExitGaps = 1
 	// ExitRefused: an input was refused and no map was made.
 	ExitRefused = 2
@@ -108,20 +109,27 @@ type Input struct {
 
 // Report is one map: a PathCoverage per declared path, in the inventory's
 // order, then the hosts egress sources observed that no egress path declares,
-// then the egress sources whose imports refused a line, then the egress
-// sources that are not live, then the sources whose log holds an unclosed
-// write, then those whose log is not whole.
+// then the executables process sources observed that no process path
+// declares, then the egress and process sources whose imports refused a
+// line, then the egress and process sources that are not live, then the
+// sources whose log holds an unclosed write, then those whose log is not
+// whole.
 type Report struct {
 	Paths []PathCoverage
 	// Undeclared are those hosts by their bytes, at most MaxUndeclared.
 	Undeclared []UndeclaredDestination
 	// UndeclaredCut counts the hosts past MaxUndeclared, which no row names.
 	UndeclaredCut int
-	// Refused are the egress sources whose own import reports count a
-	// refused line, in the order the sources were given.
+	// UndeclaredProcesses are those executables by their bytes, at most
+	// MaxUndeclared.
+	UndeclaredProcesses []UndeclaredProcess
+	// UndeclaredProcessesCut counts the executables past MaxUndeclared.
+	UndeclaredProcessesCut int
+	// Refused are the egress and process sources whose own import reports
+	// count a refused line, in the order the sources were given.
 	Refused []RefusedSource
-	// Unseen are the egress sources given that are not live, in the order
-	// the sources were given.
+	// Unseen are the egress and process sources given that are not live, in
+	// the order the sources were given.
 	Unseen []UnseenSource
 	// Unclosed are the sources given whose log holds a write no import
 	// report closes, in the order the sources were given.
@@ -205,6 +213,7 @@ func Map(in Input) (*Report, error) {
 		r.Paths = append(r.Paths, in.path(p, sources, walked))
 	}
 	r.Undeclared, r.UndeclaredCut = in.undeclared()
+	r.UndeclaredProcesses, r.UndeclaredProcessesCut = in.undeclaredProcesses()
 	r.Refused = in.refused()
 	r.Unseen = in.unseen()
 	for i := range in.Sources {
@@ -254,7 +263,7 @@ func (in Input) path(p Path, sources map[string]*Source, walked families) PathCo
 		planeState, pc.Planes, counting = planeCoverage(in.Planes, p)
 	}
 	for _, ps := range p.Sources {
-		pc.Sources = append(pc.Sources, sourceLine(p.Kind, ps, sources[ps.SourceID], in.Now, in.AbsentDescriptors))
+		pc.Sources = append(pc.Sources, sourceLine(p, ps, sources[ps.SourceID], in.Now, in.AbsentDescriptors))
 	}
 	sourceState, trust, sampled, sourcesBy := sourceCoverage(pc.Sources)
 	switch {
@@ -302,7 +311,7 @@ func joins(p Path, state State, sources map[string]*Source, planes []Plane, walk
 			continue
 		}
 		j := joiner{f: walked.of(src), path: p, need: need, planes: planes, seen: map[int]verdict{}}
-		for _, o := range observationsOf(src, p.Kind, ps) {
+		for _, o := range observationsOf(src, p, ps) {
 			out = append(out, j.join(o))
 		}
 	}
@@ -312,9 +321,9 @@ func joins(p Path, state State, sources map[string]*Source, planes []Plane, walk
 // ExitStatus is the command's exit status for a map and the error that
 // stopped it: ExitRefused on an error or a map of no path, ExitCovered when
 // every path is at least observed, none went around the plane, no walk was
-// cut, no host is undeclared, printed or cut, no egress import refused a line,
-// every egress source given is live and every source's log is closed,
-// ExitGaps otherwise.
+// cut, no host or executable is undeclared, printed or cut, no egress or
+// process import refused a line, every egress and process source given is
+// live and every source's log is closed, ExitGaps otherwise.
 func ExitStatus(r *Report, err error) int {
 	if err != nil || r == nil || len(r.Paths) == 0 {
 		return ExitRefused
@@ -336,9 +345,9 @@ func ExitStatus(r *Report, err error) int {
 }
 
 // gapRows reports whether the map prints a row after its paths: an
-// undeclared host or a count of those cut, a refused source, an unseen one or
-// one with an unclosed write or a log not whole.
+// undeclared host or executable or a count of those cut, a refused source, an
+// unseen one or one with an unclosed write or a log not whole.
 func (r *Report) gapRows() bool {
-	return len(r.Undeclared) > 0 || r.UndeclaredCut > 0 || len(r.Refused) > 0 || len(r.Unseen) > 0 ||
-		len(r.Unclosed) > 0 || len(r.NotWhole) > 0
+	return len(r.Undeclared) > 0 || r.UndeclaredCut > 0 || len(r.UndeclaredProcesses) > 0 || r.UndeclaredProcessesCut > 0 ||
+		len(r.Refused) > 0 || len(r.Unseen) > 0 || len(r.Unclosed) > 0 || len(r.NotWhole) > 0
 }

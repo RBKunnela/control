@@ -108,7 +108,7 @@ Nothing here is a security boundary. Do not deploy it as one.
 | evidence-export | Evidence export and a bounded query | `experimental` | Writes a trail's events in a versioned JSON Lines format, resumable from a cursor and filtered by request, run, tenant, project and kind, exiting 1 on any gap. [details](#evidence-export) |
 | observations | Observations from sensors | `experimental` | Imports OpenTelemetry GenAI traces and an egress proxy's access log as observation records in a bounded log of segments, each source described by a descriptor, keeping no content. [details](#observations) |
 | coverage-map | Coverage map per declared path | `experimental` | Reads plane configurations, evidence exports and observations from files and says, per declared path, whether its calls were enforced, decided but not enforced, observed, unknown or not covered. [details](#coverage-map) |
-| host-process-events | Host process events | `planned` | Process events from the host an agent runs on, a second sensor independent of the agent, as [backlog B35](backlog.md) describes. [details](#host-process-events) |
+| host-process-events | Host process events | `experimental` | `observe import` reads process starts from the agent's host, and `coverage` counts a `process` path observed when a live process source observes the same executable. [details](#host-process-events) |
 
 ### Supervision and reaction
 
@@ -833,11 +833,17 @@ them.
 - [ADR-0092](adr/0092-the-observation-and-finding-logs-are-segment-logs-of-one-project.md)
 
 The record is `guardana.control.observe.v1alpha1`, version `0.1`, `0.2` for an
-import report naming the runs its refused copies claimed, or `0.3` for a
-connection, refusals by reason or a record naming its source's kind, and the
-descriptor `0.1`, or `0.2` for an egress source, outside the v1 promise; an
+import report naming the runs its refused copies claimed, `0.3` for a
+connection, refusals by reason or a record naming its source's kind, or `0.4`
+for a process or a process source's report, and the descriptor `0.1`, `0.2`
+for an egress source or `0.3` for a process source, outside the v1 promise; an
 egress source may declare `TRUST_INDEPENDENT` on an unsigned descriptor, the
-operator's word that the agent cannot write the log; no connection names a run,
+operator's word that the agent cannot write the log, under which `observe
+import` follows symbolic links from `/`, requires group- or other-writable
+directories on the path to be sticky, takes from them only entries of root,
+the directory's owner or the importing account and an input file with one
+name, and refuses symbolic links at input names, trailing separators and final
+`.` or `..` elements; no connection names a run,
 and `supervise` refuses such a source; `buf breaking` ignores that package and
 `scripts/proto-breaking-probe.sh` shows v1 still compared.
 
@@ -872,7 +878,61 @@ so is each egress source whose import refused a line; either makes the exit 1
 
 ### host-process-events
 
-none chosen.
+`internal/ingest/proclog/` (the importer), `internal/observe/process.go`,
+`internal/observe/kinds.go` (the kinds table), `observe import` and `coverage`
+in `cmd/guardana-control/`,
+[host process events](reference/host-process-events.md),
+[ADR-0095](adr/0095-process-events-from-the-agents-host-are-a-second-independent-sensor.md).
+
+`observe import` reads a JSON Lines log of process starts under a descriptor
+of the third observation source kind, `host-process-events`. It reads only
+the members the descriptor's `host_process_events` mapping names for time,
+process id, parent process id, executable and user. Time and executable are
+required. It reads no other member, so arguments, environment and working
+directory are never copied unless the mapping names them. It refuses a line if it cannot read the time or the executable
+fails the clean absolute path check. It counts each refusal by reason. It
+drops and counts malformed values for process id, parent process id or user;
+a `user` is kept only as copyable text up to 64 bytes without `=` or runes that
+print blank, or as the digits of a plain-digit JSON number up to `4294967295`.
+
+The descriptor is unsigned and may declare `TRUST_INDEPENDENT`, the
+operator's word that the agent cannot write the log. Under that declaration,
+`observe import` follows symbolic links from `/` and checks mode bits and owner
+ids, ignoring access control lists. Group- or other-writable directories must
+be sticky, with path entries owned by root, the directory's owner or the
+importing account, and an input file there with a second name is refused. It
+refuses symbolic links at input names, trailing separators and final `.` or
+`..` elements. The import
+makes no claim that the host's log is complete or truthful. The plane reads
+nothing of the log. A process names no run and casts no doubt on one.
+Nothing else ties it to a run. `supervise` refuses a process source.
+
+`coverage` counts a `process` path observed when a live process source
+observes the same executable. A tool no longer observes a `process` path.
+Refused lines have rows of their own. Executables no path declares have rows
+of their own too, at most 256 in byte order. Either kind of row makes
+`coverage` exit 1, as does the unseen row of a process source that is not
+live. An agent can game the cut for undeclared executables, as
+with egress hosts.
+
+Process records are `0.4` and the descriptor is `0.3`. Release 0.20 refuses
+a log with `0.4` lines as damaged and a `0.3` descriptor as an unknown
+version.
+
+- `internal/ingest/proclog/` (`TestRefusals`, `TestExecutableHasExactlyTheBound`,
+  `TestNothingUnmappedIsCopied`, `TestReimportYieldsOnlyDuplicates`,
+  `FuzzDecodeLine`, `FuzzImport`)
+- `internal/observe/process_test.go` (`TestTheCodecChecksAProcess`,
+  `TestValidExecutableIsACleanAbsolutePath`,
+  `TestARecordIsSchema04ExactlyWhenItCarriesAProcess`)
+- `internal/observe/kindrules_test.go` (`TestARecordClaimsOnlyTheTrustItsKindAllows`,
+  `TestAReportOfAKindThatNamesNoRunDoubtsNone`)
+- `internal/coverage/process_test.go` (`TestAProcessNeverObservesAToolPath`,
+  `TestUndeclaredExecutablesAreSortedAndCut`,
+  `TestRefusedProcessLinesAreARowOfTheirOwn`)
+- `cmd/guardana-control/process_test.go`
+  (`TestObserveImportRefusesAnIndependentProcessInputOthersCanWrite`,
+  `TestCoverageOfAnImportedProcessLog`)
 
 ### operator-runs
 

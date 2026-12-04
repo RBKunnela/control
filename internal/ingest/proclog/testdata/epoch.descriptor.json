@@ -1,0 +1,18 @@
+{
+  "schema_version": "0.3",
+  "source_id": "host-processes-epoch",
+  "kind": "host-process-events",
+  "trust": "TRUST_PLATFORM",
+  "host_process_events": {
+    "format": "json-lines",
+    "fields": {
+      "time": "ts",
+      "time_format": "TIME_FORMAT_UNIX_MILLISECONDS",
+      "executable": "binary"
+    }
+  },
+  "sampling": "SAMPLING_COMPLETE",
+  "heartbeat_seconds": 300,
+  "tenant_id": "tenant-a",
+  "project_id": "project-a"
+}

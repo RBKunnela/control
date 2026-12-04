@@ -42,14 +42,15 @@ func ownedBy(src *Source, source, tenant, project string) bool {
 	return source == d.GetSourceId() && tenant == d.GetTenantId() && project == d.GetProjectId()
 }
 
-// observationsOf are the source's own observations that name a path of kind
-// as ps says: on an egress path a connection to that host, and on any other a tool of that name, at that server address when
-// one is given.
-func observationsOf(src *Source, kind string, ps PathSource) []*observev1.Observation {
+// observationsOf are the source's own observations that name path p as ps
+// says: on an egress path a connection to that host, on a process path a
+// process of the path's executable, and on any other a tool of that name, at
+// that server address when one is given.
+func observationsOf(src *Source, p Path, ps PathSource) []*observev1.Observation {
 	var out []*observev1.Observation
 	for _, r := range src.Records {
 		o := r.GetObservation()
-		if o == nil || !ownedBy(src, o.GetSource().GetSourceId(), o.GetTenantId(), o.GetProjectId()) || !namesPath(o.GetSubject(), kind, ps) {
+		if o == nil || !ownedBy(src, o.GetSource().GetSourceId(), o.GetTenantId(), o.GetProjectId()) || !namesPath(o.GetSubject(), p, ps) {
 			continue
 		}
 		out = append(out, o)
@@ -57,9 +58,12 @@ func observationsOf(src *Source, kind string, ps PathSource) []*observev1.Observ
 	return out
 }
 
-func namesPath(subject *observev1.Subject, kind string, ps PathSource) bool {
-	if kind == KindEgress {
+func namesPath(subject *observev1.Subject, p Path, ps PathSource) bool {
+	switch p.Kind {
+	case KindEgress:
 		return subject.GetKind() == observev1.SubjectKind_SUBJECT_KIND_CONNECTION && subject.GetName() == ps.Name
+	case KindProcess:
+		return subject.GetKind() == observev1.SubjectKind_SUBJECT_KIND_PROCESS && subject.GetName() == p.Name
 	}
 	return subject.GetKind() == observev1.SubjectKind_SUBJECT_KIND_TOOL && subject.GetName() == ps.Name &&
 		(ps.ServerAddress == "" || subject.GetServerAddress() == ps.ServerAddress)
@@ -68,7 +72,7 @@ func namesPath(subject *observev1.Subject, kind string, ps PathSource) bool {
 // sourceLine is one source's state for a path: observed when it is live
 // within its heartbeat of now and holds an observation of the path, unknown
 // when it is not live, not covered when it was not given or saw nothing.
-func sourceLine(kind string, ps PathSource, src *Source, now time.Time, absent []string) SourceLine {
+func sourceLine(p Path, ps PathSource, src *Source, now time.Time, absent []string) SourceLine {
 	line := SourceLine{SourceID: ps.SourceID}
 	if src == nil {
 		line.Basis = notGiven(absent)
@@ -87,7 +91,7 @@ func sourceLine(kind string, ps PathSource, src *Source, now time.Time, absent [
 		line.State, line.Basis = Unknown, "past its heartbeat: "+when
 		return line
 	}
-	seen := observationsOf(src, kind, ps)
+	seen := observationsOf(src, p, ps)
 	if len(seen) == 0 {
 		line.Basis = "live, and no observation of the path: " + when
 		return line

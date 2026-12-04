@@ -235,6 +235,7 @@ func versionSpecs() map[string]versionSpec {
 				{"internal/observe/version.go#SchemaVersion", writes | reads},
 				{"internal/observe/version.go#SchemaVersion02", writes | reads},
 				{"internal/observe/version.go#SchemaVersion03", writes | reads},
+				{"internal/observe/version.go#SchemaVersion04", writes | reads},
 				{"internal/observe/version.go#checkVersion/major", readsMajor},
 			},
 			refuses: func(v string) (bool, error) { return errors.Is(observe.CheckVersion(v), observe.ErrVersion), nil },
@@ -243,6 +244,7 @@ func versionSpecs() map[string]versionSpec {
 			cites: []versionCite{
 				{"internal/observe/version.go#descriptorSchema01", reads},
 				{"internal/observe/version.go#descriptorSchema02", reads},
+				{"internal/observe/version.go#descriptorSchema03", reads},
 				{"internal/observe/version.go#checkVersion/major", readsMajor},
 			},
 			refuses: func(v string) (bool, error) {

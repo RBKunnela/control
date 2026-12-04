@@ -83,7 +83,7 @@ func TestPlaneLinesNameEveryPlane(t *testing.T) {
 }
 
 func TestOnlyAnMCPToolIsClassified(t *testing.T) {
-	inv := mustInventory(t, `{"schema_version":"0.1","paths":[{"id":"p","kind":"process","name":"create_issue"},`+
+	inv := mustInventory(t, `{"schema_version":"0.1","paths":[{"id":"p","kind":"process","name":"/usr/bin/create_issue"},`+
 		`{"id":"e","kind":"egress","host":"github"}]}`)
 	for _, p := range mustMap(t, coverage.Input{Inventory: inv, Planes: []coverage.Plane{
 		plane("a", modeEnforce, false, override(effectWrite))}}).Paths {

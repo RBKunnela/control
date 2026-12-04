@@ -10,34 +10,35 @@ covers: [internal/observe/**, internal/observelog/**, internal/ingest/**, intern
 An observation is what a source says an agent did: testimony, never a
 decision. The plane never reads one, and nothing in it grants or refuses a
 call ([ADR-0039](../adr/0039-many-channels-into-one-core.md)). The record is
-`guardana.control.observe.v1alpha1`, versions `0.1` to `0.3`, outside the v1
+`guardana.control.observe.v1alpha1`, versions `0.1` to `0.4`, outside the v1
 compatibility promise ([ADR-0040](../adr/0040-observations-a-record-a-log-and-one-importer.md)).
 It is `experimental`; [status.md](../status.md) is the inventory.
 
 ## The source descriptor
 
-The operator's JSON file describing one source, read under the stores'
-owner checks. Every member is matched exactly; an unknown member, a member
-given twice or `null` is refused by name. The `kind`
-decides its further members, and another kind's member is refused
-([ADR-0069](../adr/0069-an-egress-proxys-access-log-is-an-independent-sensor-on-a-kind-neutral-descriptor.md)):
+The stores' owner checks apply to each operator-supplied JSON source
+descriptor. Members match exactly. Unknown or repeated members and `null`
+are refused by name. `kind` selects the remaining members. A member of
+another kind is refused
+([ADR-0069](../adr/0069-an-egress-proxys-access-log-is-an-independent-sensor-on-a-kind-neutral-descriptor.md)).
 
 | Kind | Its members | `TRUST_INDEPENDENT` | Names a run |
 | --- | --- | --- | --- |
 | `otel-genai-traces` | the four below | refused: the agent's own process writes the spans | yes |
 | `egress-access-log` | `egress_access_log`, on [egress access log](egress-access-log.md) | allowed, unsigned | no |
+| `host-process-events` | `host_process_events`, on [host process events](host-process-events.md) | allowed, unsigned | no |
 
 | Member | Required | Value |
 | --- | --- | --- |
-| `schema_version` | yes | `0.1`; `0.2` exactly when it carries `egress_access_log` |
+| `schema_version` | yes | `0.2` exactly with `egress_access_log`, `0.3` exactly with `host_process_events`, `0.1` otherwise |
 | `source_id` | yes | 1 to 128 characters of `A-Z a-z 0-9 . _ : -` |
 | `kind` | yes | a kind above |
 | `trust` | yes | `TRUST_SELF_REPORTED`, `TRUST_PLATFORM`, or `TRUST_INDEPENDENT` where the kind allows it |
 | `convention` | `otel-genai-traces` | `{"name": "opentelemetry.gen_ai", "version": "1.41.0"}`; no other version of these developing conventions is read |
 | `otlp_version` | `otel-genai-traces` | `1.11.1` |
-| `select.service_name` | `otel-genai-traces` | the `service.name` of the resource whose spans are this source's; spans of other resources are not imported |
-| `sampling` | no | `SAMPLING_COMPLETE` or `SAMPLING_PARTIAL`; absent or unspecified reads as partial, which [coverage](coverage.md) prints as `sampled` |
-| `heartbeat_seconds` | yes | 1 to 604800: how long the source may stay silent before [coverage](coverage.md) finds its paths unknown |
+| `select.service_name` | `otel-genai-traces` | only spans from resources with this `service.name` are imported |
+| `sampling` | no | `SAMPLING_COMPLETE` or `SAMPLING_PARTIAL`. Absent or unspecified means partial, printed as `sampled` by [coverage](coverage.md) |
+| `heartbeat_seconds` | yes | 1 to 604800 seconds of silence before [coverage](coverage.md) finds the source's paths unknown |
 | `tenant_id`, `project_id` | yes | as `source_id` |
 | `run_attribute` | no | the span attribute that names a run; never a content attribute |
 
@@ -99,41 +100,46 @@ removes sealed segments through `<n>` unless an import holds the log. The
 descriptor that made the log binds its tenant and project. An import naming
 others is refused (exit `2`); a record of others is damage.
 
-Each line holds an observation or import report. Span observation ids derive
-from tenant, project, source, trace and span, connection ids from content. In
-unpruned segments, a record with the same content, receive time and descriptor
-digest aside, is a duplicate adding only a report; other content is a conflict,
-not written (exit `1`). Reimport writes pruned observations again. Import
-appends and syncs kept observations with its report last. Reopening cuts a
-crashed append after the last whole report and refuses tails no writer leaves.
-Import refuses directories holding `observations.jsonl` (exit `2`), naming a new
-`--log` directory. Readers still read that file.
+Each line holds an observation or import report. Span ids derive from
+tenant, project, source, trace and span. Connection ids derive from content.
+In unpruned segments, matching content is a duplicate and adds only a
+report, ignoring receive time and descriptor digest. Different content is
+refused as a conflict (exit `1`). Reimport writes pruned observations again.
+Import appends and syncs kept observations with one report last. Reopening
+cuts a crashed append after the last whole report and refuses tails no writer
+leaves. Import refuses directories with `observations.jsonl` (exit `2`). Use
+a new `--log` directory. Readers still read the file.
 
-Each import ends with one report: the source, the descriptor's SHA-256, the
-receive time, the input's first-line digest and size, every count above, and
-the earliest and latest event time. A source was last heard at its newest
-event time not later than a report's receive time.
+The report holds the source, descriptor SHA-256, receive time, input size
+and first-line digest, every count above, and earliest and latest event
+times. Last heard is the source's newest event time up to the report's
+receive time.
 
 A refused span was never written, and either copy of a conflict may be
-the false one, so each may hide a call of the run it claimed.
-The report's `doubted_run_ids` names those runs, ascending, at most 64: a
-refused span's, and both copies' of a conflict, save a kept copy that claims
-no run. A refused copy that claims no run, a line refused before its spans
-are read, or a 65th run sets `every_run_doubted` instead. A report that counts
-a refusal or a conflict and names no run, as a `0.1` report does, is read as
-doubting every run; [supervision](supervision.md#the-verdict) says what a
-doubted run leaves unchecked. A source's doubt is read from its own reports
-alone, those naming its source, tenant, project and kind, as its liveness is.
-`supervise` refuses a `--source` whose tenant or project is not the run's,
-and one whose kind names no run.
+false. Each may hide a call of its claimed run. `doubted_run_ids` lists
+those runs in ascending order, at most 64. A kept copy with no run adds
+none. A refused copy without a run, a line refused before its spans are
+read, or a 65th run sets `every_run_doubted` instead. A span report
+counting a refusal or conflict without naming a run, as in `0.1`, is read
+as doubting every run. [Supervision](supervision.md#the-verdict) lists what a
+doubted run leaves unchecked. Doubt and liveness come only from reports
+matching the source, tenant, project and kind. `supervise` refuses a
+`--source` whose tenant or project differs from the run's or whose kind
+names no run.
 
-`source.kind` names a record's kind, empty for `otel-genai-traces`; a log
-takes one kind per source.
+A process observation names no run. A `host-process-events` import report
+refuses `every_run_doubted` and `doubted_run_ids`. Its refused lines cast
+doubt on no run.
 
-A record carrying a connection, `refused_by`, `callers_dropped` or a kind is
-`0.3`, a report carrying a doubt member `0.2`, any other `0.1`; the reader
-refuses a version it lacks or its members do not call for, and a member at
-its default, which the writer leaves out.
+`source.kind` names the kind, empty for `otel-genai-traces`. A log takes
+one kind per source.
+
+A record is `0.4` exactly when it carries a host process event or is an
+import report naming `host-process-events`. Otherwise, a connection,
+`refused_by`, `callers_dropped` or a kind calls for `0.3`, a doubt member in
+a report calls for `0.2`, and other records are `0.1`. The writer omits
+default-valued members. Readers refuse those members, unsupported versions
+and versions the members do not call for.
 
 Doubt never expires, and doubt about every run covers later runs. After a prune,
 `coverage` calls the source's log not whole and `supervise` holds the source in
@@ -148,16 +154,17 @@ guardana-control observe import --source <descriptor> --log <dir> <file>
 guardana-control observe export [--after <cursor>] [--limit <n>] [--max-bytes <n>] <log>
 ```
 
-`import` loads the whole input into memory (at most 256 MiB) and uses its
-importer ([access logs](egress-access-log.md)). Spans use the OpenTelemetry
-collector's file export format, one OTLP/JSON `TracesData` object per line. It
-leaves possibly unfinished bytes past the last newline for reimport. Lines with
-unknown or repeated members, repeated attributes, `null`, string enums, nesting
-past 32 or arrays over 262,144 elements count as refused, as do their spans.
-Lines over 16 MiB are refused. Exit `0` covers imported, skipped or duplicate
-records. Refusal or conflict gives `1`. Usage errors, refused descriptors or
-logs and failed writes prevent completion (`2`). A write refused after sync, or
-a log that will not close, can leave the import recorded, so reimporting counts
+`import` loads the whole input into memory (at most 256 MiB) and runs the
+kind's importer ([access logs](egress-access-log.md),
+[host process events](host-process-events.md)). Spans use the OpenTelemetry
+collector's file export format, one OTLP/JSON `TracesData` object per line.
+Bytes past the last newline wait for reimport. Lines with unknown or
+repeated members, repeated attributes, `null`, string enums, nesting past
+32 or arrays over 262,144 elements are refused with their spans. Lines over
+16 MiB are refused. Exit `0` covers imported, skipped or duplicate records.
+Refusal or conflict gives `1`. Usage errors, refused descriptors or logs
+and failed writes prevent completion (`2`). A write refused after sync or
+a log that will not close can leave the import recorded, so reimport counts
 duplicates.
 
 `observe export <log>` exports one segment by the log's directory, not a

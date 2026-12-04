@@ -1,6 +1,7 @@
 // Unstable observation contract. Outside the v1 promise: a reader takes
-// exactly the minors it knows. A source descriptor is "0.2" exactly when it
-// carries egress_access_log and "0.1" otherwise. See ADR-0039 and ADR-0040.
+// exactly the minors it knows. A source descriptor is "0.3" exactly when it
+// carries host_process_events, "0.2" exactly when it carries
+// egress_access_log, and "0.1" otherwise. See ADR-0039 and ADR-0040.
 //
 // An unspecified enum, or a number a reader does not know, reads as its most
 // restrictive meaning, written beside each enum.
@@ -58,7 +59,7 @@ enum DestinationForm {
   DESTINATION_FORM_AUTHORITY = 2;
 }
 
-// How a time member of an access log line is spelled. Unspecified names no
+// How a time member of a log line is spelled. Unspecified names no
 // spelling, so no time can be read under it.
 enum TimeFormat {
   TIME_FORMAT_UNSPECIFIED = 0;
@@ -97,6 +98,28 @@ message EgressAccessLog {
   CallerBasis caller_basis = 3;
 }
 
+// The members of one process log line a process is read from, under the
+// rules of EgressFields: each value names a top-level member of the line, an
+// empty value maps nothing, and a member the mapping does not name is never
+// read.
+message ProcessFields {
+  string time = 1;
+  TimeFormat time_format = 2;
+  string pid = 3;
+  string ppid = 4;
+  // The executable's absolute path.
+  string executable = 5;
+  string user = 6;
+}
+
+// How a host's process log is read. Owned by kind "host-process-events"; a
+// descriptor of any other kind carrying it is refused.
+message HostProcessEvents {
+  // "json-lines" is the one format.
+  string format = 1;
+  ProcessFields fields = 2;
+}
+
 // Which records of an input belong to the source.
 message Selector {
   // Matched exactly against a resource's service.name.
@@ -108,9 +131,9 @@ message Selector {
 message SourceDescriptor {
   string schema_version = 1;
   string source_id = 2;
-  // "otel-genai-traces" or "egress-access-log". The kind decides which of
-  // the members below the descriptor carries; a member of another kind is
-  // refused.
+  // "otel-genai-traces", "egress-access-log" or "host-process-events". The
+  // kind decides which of the members below the descriptor carries; a member
+  // of another kind is refused.
   string kind = 3;
   Trust trust = 4;
   // convention, otlp_version, select and run_attribute are owned by kind
@@ -128,4 +151,6 @@ message SourceDescriptor {
   string run_attribute = 12;
   // The mapping of kind "egress-access-log"; absent for every other kind.
   EgressAccessLog egress_access_log = 13;
+  // The mapping of kind "host-process-events"; absent for every other kind.
+  HostProcessEvents host_process_events = 14;
 }

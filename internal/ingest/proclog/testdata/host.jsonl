@@ -1,0 +1,3 @@
+{"time":"2026-10-04T10:00:00.250Z","pid":4211,"ppid":4100,"exe":"/usr/bin/git","user":"agent","argv":["git","push","https://placeholder-token@git.example/repo"],"cwd":"/home/agent/placeholder-project","env":{"GIT_TOKEN":"placeholder-secret"}}
+{"time":"2026-10-04T10:00:01Z","pid":"4212","ppid":"4211","exe":"/usr/bin/ssh","user":"1000","argv":["ssh","git.example"],"cwd":"/home/agent","env":{}}
+{"time":"2026-10-04T10:00:02.5Z","pid":4213,"exe":"/usr/local/bin/python3.12","user":null,"argv":["python3.12","-c","print('placeholder')"]}

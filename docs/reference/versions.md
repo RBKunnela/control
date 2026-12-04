@@ -45,8 +45,8 @@ version. [status.md](../status.md) is the inventory.
 | Runs directory marker and root state (`schema_version`) | `1.0` | `1.x` | `experimental` | [contracts.md](../contracts.md#the-runs-directory) |
 | Run record (`schema_version`) | `2.0` | `2.x` | `experimental` | [contracts.md](../contracts.md#the-runs-directory) |
 | Signed run record (`schema_version`) | `3.0` | `3.x` | `experimental` | [runs.md](runs.md#a-signed-runs-directory) |
-| Observation records and log (`guardana.control.observe.v1alpha1`) | `0.1`, `0.2`, `0.3` | `0.1`, `0.2`, `0.3` | `experimental` | [observations.md](observations.md#the-log) |
-| Source descriptor (`schema_version`) | — | `0.1`, `0.2` | `experimental` | [observations.md](observations.md#the-source-descriptor) |
+| Observation records and log (`guardana.control.observe.v1alpha1`) | `0.1`, `0.2`, `0.3`, `0.4` | `0.1`, `0.2`, `0.3`, `0.4` | `experimental` | [observations.md](observations.md#the-log) |
+| Source descriptor (`schema_version`) | — | `0.1`, `0.2`, `0.3` | `experimental` | [observations.md](observations.md#the-source-descriptor) |
 | OpenTelemetry GenAI spans, imported | — | conventions `1.41.0`, OTLP `1.11.1` | `experimental` | [observations.md](observations.md#what-an-import-keeps) |
 | Egress access log, imported | — | `json-lines` under the descriptor's mapping, no version of its own | `experimental` | [egress-access-log.md](egress-access-log.md#the-descriptor) |
 | Observation export (`guardana.control.observation-export`) | `0.2` | — | `experimental` | [observations.md](observations.md#commands) |
@@ -161,21 +161,22 @@ again the findings that still may stop a run.
   cursors by `log_id` and segment. Cursors for pruned segments are refused as
   expired. Single-file cursors use the header's `log_id` or, without a header,
   the first line. The trailer's `identity` names the key type.
-- **Observation records and the source descriptor.** Only the minors in the
-  reader's table are read; another `0.x` is refused rather than read as the
-  nearest one. A record is `0.3` exactly when it carries a connection,
-  refusals by reason, callers dropped or its source's kind, and an import
-  report `0.2` exactly when it names runs
-  in doubt or sets `every_run_doubted` and carries neither. A descriptor is
-  `0.2` exactly when it maps an egress access log, and every `0.1` descriptor
-  keeps its digest. A release whose table lacks a version refuses its lines:
-  0.14's `observe import` and `coverage` refuse a log holding a `0.3` line as
-  damaged. The observation export carries each record's line as the log
-  holds it, whatever the export's own version, so its reader meets `0.2` and
-  `0.3` lines; an earlier release's export counts such a line as an
-  `unsupported_version` gap.
+- **Observation records and the source descriptor.** Readers refuse `0.x`
+  minors outside their tables without fallback. Records are `0.4` exactly
+  when they carry a process or are import reports naming kind
+  `host-process-events`. Otherwise, they are `0.3` exactly when they carry a
+  connection, refusals by reason, callers dropped or their source's kind.
+  Other import reports are `0.2` exactly when they name runs in doubt
+  or set `every_run_doubted`. Descriptors are `0.2` exactly for egress access
+  log mappings and `0.3` exactly for host process event mappings. Each
+  `0.1` descriptor keeps its digest. 0.14's `observe import` and `coverage`
+  refuse logs with `0.3` lines as damaged. 0.20 refuses logs with
+  `0.4` lines as damaged and `0.3` descriptors as unknown versions.
+  Observation exports preserve each record's log line regardless of export
+  version, so readers meet `0.2` to `0.4` lines. Earlier exports count
+  unsupported log lines as `unsupported_version` gaps.
 
-`internal/docscheck/versions_test.go` holds the table to the constants and
-readers in the code. It fails when a version changes there, when a format is
+`internal/docscheck/versions_test.go` holds the table to the code's
+constants and readers. It fails when a version changes there, when a format is
 missing from this page, and, for each reader it can call, when that reader
 accepts a version the page does not name.

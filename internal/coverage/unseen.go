@@ -7,11 +7,13 @@ import (
 	"github.com/guardana/control/internal/observe"
 )
 
-// UnseenSource is an egress source given that is not live at the map's time:
-// the connections since its last import are ones nobody saw, whether a path
-// names the source or not.
+// UnseenSource is an egress or process source given that is not live at the
+// map's time: the connections or processes since its last import are ones
+// nobody saw, whether a path names the source or not.
 type UnseenSource struct {
 	SourceID string
+	// Kind is the source's kind.
+	Kind string
 	// Liveness is the source's at the map's time, never Live; LastHeard is
 	// meaningful unless it is NeverHeard.
 	Liveness         observe.Liveness
@@ -19,18 +21,19 @@ type UnseenSource struct {
 	HeartbeatSeconds uint32
 }
 
-// unseen is a row for every egress source given that is not live, in the
-// order the sources were given.
+// unseen is a row for every egress or process source given that is not
+// live, in the order the sources were given.
 func (in Input) unseen() []UnseenSource {
 	var out []UnseenSource
 	for i := range in.Sources {
 		d := in.Sources[i].Descriptor
-		if d.GetKind() != observe.KindEgressAccessLog {
+		if _, ok := sensors[d.GetKind()]; !ok {
 			continue
 		}
 		last, heard := observe.LastHeard(d, in.Sources[i].Records)
 		if l := observe.LivenessAt(last, heard, d.GetHeartbeatSeconds(), in.Now); l != observe.Live {
-			out = append(out, UnseenSource{SourceID: d.GetSourceId(), Liveness: l, LastHeard: last, HeartbeatSeconds: d.GetHeartbeatSeconds()})
+			out = append(out, UnseenSource{SourceID: d.GetSourceId(), Kind: d.GetKind(), Liveness: l, LastHeard: last,
+				HeartbeatSeconds: d.GetHeartbeatSeconds()})
 		}
 	}
 	return out
@@ -40,8 +43,9 @@ func (in Input) unseen() []UnseenSource {
 func unseenLines(rows []UnseenSource) []string {
 	out := make([]string, 0, len(rows))
 	for _, u := range rows {
-		out = append(out, fmt.Sprintf("unseen egress by %s: %s; connections since its last import are unseen; %s",
-			printable(u.SourceID), livenessText(u.Liveness, u.LastHeard, u.HeartbeatSeconds), NoPlaneDecidesEgress))
+		s := sensors[u.Kind]
+		out = append(out, fmt.Sprintf("unseen %s by %s: %s; %s since its last import are unseen%s",
+			s.word, printable(u.SourceID), livenessText(u.Liveness, u.LastHeard, u.HeartbeatSeconds), s.events, s.tail))
 	}
 	return out
 }

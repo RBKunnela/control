@@ -87,6 +87,7 @@
 <li><a href="/docs/reference/egress-access-log">Egress access log</a></li>
 <li><a href="/docs/reference/failure-modes">Failure modes</a></li>
 <li><a href="/docs/reference/findings">Findings</a></li>
+<li><a href="/docs/reference/host-process-events">Host process events</a></li>
 <li><a href="/docs/reference/mcp-coverage">MCP enforcement coverage</a></li>
 <li><a href="/docs/reference/metrics">Metrics</a></li>
 <li><a href="/docs/reference/obligations">Obligations</a></li>
@@ -138,15 +139,15 @@
 <p>An observation is what a source says an agent did: testimony, never a
 decision. The plane never reads one, and nothing in it grants or refuses a
 call (<a href="/docs/adr/0039-many-channels-into-one-core">ADR-0039</a>). The record is
-<code>guardana.control.observe.v1alpha1</code>, versions <code>0.1</code> to <code>0.3</code>, outside the v1
+<code>guardana.control.observe.v1alpha1</code>, versions <code>0.1</code> to <code>0.4</code>, outside the v1
 compatibility promise (<a href="/docs/adr/0040-observations-a-record-a-log-and-one-importer">ADR-0040</a>).
 It is <code>experimental</code>; <a href="/docs/status">status.md</a> is the inventory.</p>
 <h2 id="the-source-descriptor">The source descriptor</h2>
-<p>The operator's JSON file describing one source, read under the stores'
-owner checks. Every member is matched exactly; an unknown member, a member
-given twice or <code>null</code> is refused by name. The <code>kind</code>
-decides its further members, and another kind's member is refused
-(<a href="/docs/adr/0069-an-egress-proxys-access-log-is-an-independent-sensor-on-a-kind-neutral-descriptor">ADR-0069</a>):</p>
+<p>The stores' owner checks apply to each operator-supplied JSON source
+descriptor. Members match exactly. Unknown or repeated members and <code>null</code>
+are refused by name. <code>kind</code> selects the remaining members. A member of
+another kind is refused
+(<a href="/docs/adr/0069-an-egress-proxys-access-log-is-an-independent-sensor-on-a-kind-neutral-descriptor">ADR-0069</a>).</p>
 <div class="tbl">
 <table>
 <thead>
@@ -170,6 +171,12 @@ decides its further members, and another kind's member is refused
 <td>allowed, unsigned</td>
 <td>no</td>
 </tr>
+<tr>
+<td><code>host-process-events</code></td>
+<td><code>host_process_events</code>, on <a href="/docs/reference/host-process-events">host process events</a></td>
+<td>allowed, unsigned</td>
+<td>no</td>
+</tr>
 </tbody>
 </table>
 </div>
@@ -186,7 +193,7 @@ decides its further members, and another kind's member is refused
 <tr>
 <td><code>schema_version</code></td>
 <td>yes</td>
-<td><code>0.1</code>; <code>0.2</code> exactly when it carries <code>egress_access_log</code></td>
+<td><code>0.2</code> exactly with <code>egress_access_log</code>, <code>0.3</code> exactly with <code>host_process_events</code>, <code>0.1</code> otherwise</td>
 </tr>
 <tr>
 <td><code>source_id</code></td>
@@ -216,17 +223,17 @@ decides its further members, and another kind's member is refused
 <tr>
 <td><code>select.service_name</code></td>
 <td><code>otel-genai-traces</code></td>
-<td>the <code>service.name</code> of the resource whose spans are this source's; spans of other resources are not imported</td>
+<td>only spans from resources with this <code>service.name</code> are imported</td>
 </tr>
 <tr>
 <td><code>sampling</code></td>
 <td>no</td>
-<td><code>SAMPLING_COMPLETE</code> or <code>SAMPLING_PARTIAL</code>; absent or unspecified reads as partial, which <a href="/docs/reference/coverage">coverage</a> prints as <code>sampled</code></td>
+<td><code>SAMPLING_COMPLETE</code> or <code>SAMPLING_PARTIAL</code>. Absent or unspecified means partial, printed as <code>sampled</code> by <a href="/docs/reference/coverage">coverage</a></td>
 </tr>
 <tr>
 <td><code>heartbeat_seconds</code></td>
 <td>yes</td>
-<td>1 to 604800: how long the source may stay silent before <a href="/docs/reference/coverage">coverage</a> finds its paths unknown</td>
+<td>1 to 604800 seconds of silence before <a href="/docs/reference/coverage">coverage</a> finds the source's paths unknown</td>
 </tr>
 <tr>
 <td><code>tenant_id</code>, <code>project_id</code></td>
@@ -317,37 +324,41 @@ writing and pruning nothing. <code>guardana-gateway prune --through &lt;n&gt; &l
 removes sealed segments through <code>&lt;n&gt;</code> unless an import holds the log. The
 descriptor that made the log binds its tenant and project. An import naming
 others is refused (exit <code>2</code>); a record of others is damage.</p>
-<p>Each line holds an observation or import report. Span observation ids derive
-from tenant, project, source, trace and span, connection ids from content. In
-unpruned segments, a record with the same content, receive time and descriptor
-digest aside, is a duplicate adding only a report; other content is a conflict,
-not written (exit <code>1</code>). Reimport writes pruned observations again. Import
-appends and syncs kept observations with its report last. Reopening cuts a
-crashed append after the last whole report and refuses tails no writer leaves.
-Import refuses directories holding <code>observations.jsonl</code> (exit <code>2</code>), naming a new
-<code>--log</code> directory. Readers still read that file.</p>
-<p>Each import ends with one report: the source, the descriptor's SHA-256, the
-receive time, the input's first-line digest and size, every count above, and
-the earliest and latest event time. A source was last heard at its newest
-event time not later than a report's receive time.</p>
+<p>Each line holds an observation or import report. Span ids derive from
+tenant, project, source, trace and span. Connection ids derive from content.
+In unpruned segments, matching content is a duplicate and adds only a
+report, ignoring receive time and descriptor digest. Different content is
+refused as a conflict (exit <code>1</code>). Reimport writes pruned observations again.
+Import appends and syncs kept observations with one report last. Reopening
+cuts a crashed append after the last whole report and refuses tails no writer
+leaves. Import refuses directories with <code>observations.jsonl</code> (exit <code>2</code>). Use
+a new <code>--log</code> directory. Readers still read the file.</p>
+<p>The report holds the source, descriptor SHA-256, receive time, input size
+and first-line digest, every count above, and earliest and latest event
+times. Last heard is the source's newest event time up to the report's
+receive time.</p>
 <p>A refused span was never written, and either copy of a conflict may be
-the false one, so each may hide a call of the run it claimed.
-The report's <code>doubted_run_ids</code> names those runs, ascending, at most 64: a
-refused span's, and both copies' of a conflict, save a kept copy that claims
-no run. A refused copy that claims no run, a line refused before its spans
-are read, or a 65th run sets <code>every_run_doubted</code> instead. A report that counts
-a refusal or a conflict and names no run, as a <code>0.1</code> report does, is read as
-doubting every run; <a href="/docs/reference/supervision#the-verdict">supervision</a> says what a
-doubted run leaves unchecked. A source's doubt is read from its own reports
-alone, those naming its source, tenant, project and kind, as its liveness is.
-<code>supervise</code> refuses a <code>--source</code> whose tenant or project is not the run's,
-and one whose kind names no run.</p>
-<p><code>source.kind</code> names a record's kind, empty for <code>otel-genai-traces</code>; a log
-takes one kind per source.</p>
-<p>A record carrying a connection, <code>refused_by</code>, <code>callers_dropped</code> or a kind is
-<code>0.3</code>, a report carrying a doubt member <code>0.2</code>, any other <code>0.1</code>; the reader
-refuses a version it lacks or its members do not call for, and a member at
-its default, which the writer leaves out.</p>
+false. Each may hide a call of its claimed run. <code>doubted_run_ids</code> lists
+those runs in ascending order, at most 64. A kept copy with no run adds
+none. A refused copy without a run, a line refused before its spans are
+read, or a 65th run sets <code>every_run_doubted</code> instead. A span report
+counting a refusal or conflict without naming a run, as in <code>0.1</code>, is read
+as doubting every run. <a href="/docs/reference/supervision#the-verdict">Supervision</a> lists what a
+doubted run leaves unchecked. Doubt and liveness come only from reports
+matching the source, tenant, project and kind. <code>supervise</code> refuses a
+<code>--source</code> whose tenant or project differs from the run's or whose kind
+names no run.</p>
+<p>A process observation names no run. A <code>host-process-events</code> import report
+refuses <code>every_run_doubted</code> and <code>doubted_run_ids</code>. Its refused lines cast
+doubt on no run.</p>
+<p><code>source.kind</code> names the kind, empty for <code>otel-genai-traces</code>. A log takes
+one kind per source.</p>
+<p>A record is <code>0.4</code> exactly when it carries a host process event or is an
+import report naming <code>host-process-events</code>. Otherwise, a connection,
+<code>refused_by</code>, <code>callers_dropped</code> or a kind calls for <code>0.3</code>, a doubt member in
+a report calls for <code>0.2</code>, and other records are <code>0.1</code>. The writer omits
+default-valued members. Readers refuse those members, unsupported versions
+and versions the members do not call for.</p>
 <p>Doubt never expires, and doubt about every run covers later runs. After a prune,
 <code>coverage</code> calls the source's log not whole and <code>supervise</code> holds the source in
 doubt, leaving the rules it backs not checked; both exit <code>1</code>. Only a new log
@@ -357,16 +368,17 @@ import starts one, <code>supervise</code> finds the source never heard.</p>
 <pre><code>guardana-control observe import --source &lt;descriptor&gt; --log &lt;dir&gt; &lt;file&gt;
 guardana-control observe export [--after &lt;cursor&gt;] [--limit &lt;n&gt;] [--max-bytes &lt;n&gt;] &lt;log&gt;
 </code></pre>
-<p><code>import</code> loads the whole input into memory (at most 256 MiB) and uses its
-importer (<a href="/docs/reference/egress-access-log">access logs</a>). Spans use the OpenTelemetry
-collector's file export format, one OTLP/JSON <code>TracesData</code> object per line. It
-leaves possibly unfinished bytes past the last newline for reimport. Lines with
-unknown or repeated members, repeated attributes, <code>null</code>, string enums, nesting
-past 32 or arrays over 262,144 elements count as refused, as do their spans.
-Lines over 16 MiB are refused. Exit <code>0</code> covers imported, skipped or duplicate
-records. Refusal or conflict gives <code>1</code>. Usage errors, refused descriptors or
-logs and failed writes prevent completion (<code>2</code>). A write refused after sync, or
-a log that will not close, can leave the import recorded, so reimporting counts
+<p><code>import</code> loads the whole input into memory (at most 256 MiB) and runs the
+kind's importer (<a href="/docs/reference/egress-access-log">access logs</a>,
+<a href="/docs/reference/host-process-events">host process events</a>). Spans use the OpenTelemetry
+collector's file export format, one OTLP/JSON <code>TracesData</code> object per line.
+Bytes past the last newline wait for reimport. Lines with unknown or
+repeated members, repeated attributes, <code>null</code>, string enums, nesting past
+32 or arrays over 262,144 elements are refused with their spans. Lines over
+16 MiB are refused. Exit <code>0</code> covers imported, skipped or duplicate records.
+Refusal or conflict gives <code>1</code>. Usage errors, refused descriptors or logs
+and failed writes prevent completion (<code>2</code>). A write refused after sync or
+a log that will not close can leave the import recorded, so reimport counts
 duplicates.</p>
 <p><code>observe export &lt;log&gt;</code> exports one segment by the log's directory, not a
 segment's path, or the single file by path. It refuses directories holding only
@@ -449,6 +461,7 @@ individually, counting conflicting repeats as gaps.</p>
 <li><a href="/docs/reference/egress-access-log">Egress access log</a></li>
 <li><a href="/docs/reference/failure-modes">Failure modes</a></li>
 <li><a href="/docs/reference/findings">Findings</a></li>
+<li><a href="/docs/reference/host-process-events">Host process events</a></li>
 <li><a href="/docs/reference/mcp-coverage">MCP enforcement coverage</a></li>
 <li><a href="/docs/reference/metrics">Metrics</a></li>
 <li><a href="/docs/reference/obligations">Obligations</a></li>

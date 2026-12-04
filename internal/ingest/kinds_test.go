@@ -10,12 +10,18 @@ import (
 	"github.com/guardana/control/internal/ingest"
 	"github.com/guardana/control/internal/ingest/egresslog"
 	"github.com/guardana/control/internal/ingest/otelgenai"
+	"github.com/guardana/control/internal/ingest/proclog"
 	"github.com/guardana/control/internal/observe"
 	"google.golang.org/protobuf/encoding/protojson"
 )
 
-// TestEveryKindHasExactlyOneEntry: each kind of observe's table has one
-// registry entry, and each entry is a kind of that table.
+// withoutImporter are the kinds of observe's table this build has no
+// importer for.
+var withoutImporter []string
+
+// TestEveryKindHasExactlyOneEntry: each kind of observe's table but those
+// without an importer has one registry entry, and each entry is a kind of
+// that table.
 func TestEveryKindHasExactlyOneEntry(t *testing.T) {
 	entries := map[string]int{}
 	var names []string
@@ -30,11 +36,15 @@ func TestEveryKindHasExactlyOneEntry(t *testing.T) {
 		}
 	}
 	for _, k := range observe.Kinds() {
-		if entries[k.Name] != 1 {
-			t.Errorf("kind %q has %d registry entries, want 1", k.Name, entries[k.Name])
+		want := 1
+		if slices.Contains(withoutImporter, k.Name) {
+			want = 0
+		}
+		if entries[k.Name] != want {
+			t.Errorf("kind %q has %d registry entries, want %d", k.Name, entries[k.Name], want)
 		}
 	}
-	if want := []string{"egress-access-log", "otel-genai-traces"}; !slices.Equal(slices.Sorted(slices.Values(names)), want) {
+	if want := []string{"egress-access-log", "host-process-events", "otel-genai-traces"}; !slices.Equal(slices.Sorted(slices.Values(names)), want) {
 		t.Errorf("registry names %q, want %q", names, want)
 	}
 }
@@ -47,6 +57,7 @@ func TestEachKindsFixtureLoads(t *testing.T) {
 		{otelFixture, "otel-genai-traces", "spans_read"},
 		{envoyFixture, "egress-access-log", "lines_read"},
 		{squidFixture, "egress-access-log", "lines_read"},
+		{hostFixture, "host-process-events", "lines_read"},
 	} {
 		d, err := ingest.ReadDescriptor(readFixture(t, c.fixture))
 		if err != nil {
@@ -79,14 +90,22 @@ var ownedMemberRefusals = map[string]map[string]struct {
 	observe.KindEgressAccessLog: {
 		"egress_access_log": {set([]string{"egress_access_log"}, "format", "xml"), "format"},
 	},
+	observe.KindHostProcessEvents: {
+		"host_process_events": {set([]string{"host_process_events", "fields"}, "executable", "time"), "fields.executable"},
+	},
 }
 
 // TestEachOwnedMemberIsCheckedByItsKind: a value of a kind's member that
 // only the kind's checks judge reads neutrally and is refused by the entry
 // point, as a descriptor refusal naming the member.
 func TestEachOwnedMemberIsCheckedByItsKind(t *testing.T) {
-	fixtures := map[string]string{observe.KindOTelGenAI: otelFixture, observe.KindEgressAccessLog: envoyFixture}
+	fixtures := map[string]string{
+		observe.KindOTelGenAI: otelFixture, observe.KindEgressAccessLog: envoyFixture, observe.KindHostProcessEvents: hostFixture,
+	}
 	for _, k := range observe.Kinds() {
+		if slices.Contains(withoutImporter, k.Name) {
+			continue
+		}
 		for _, m := range k.Members {
 			c, ok := ownedMemberRefusals[k.Name][m]
 			if !ok {
@@ -125,8 +144,10 @@ func TestIndependentTrustIsTheTablesRule(t *testing.T) {
 	if err := otelgenai.Check(d); err != nil {
 		t.Errorf("otelgenai.Check judged trust: %v", err)
 	}
-	if _, err := ingest.ReadDescriptor(readFixture(t, envoyFixture)); err != nil {
-		t.Errorf("an independent egress descriptor: %v", err)
+	for _, fixture := range []string{envoyFixture, hostFixture} {
+		if _, err := ingest.ReadDescriptor(readFixture(t, fixture)); err != nil {
+			t.Errorf("an independent descriptor, %s: %v", fixture, err)
+		}
 	}
 }
 
@@ -145,8 +166,8 @@ func TestTheDescriptorVersionFollowsItsMembers(t *testing.T) {
 			t.Errorf("%s: %v, want ErrDescriptor, not ErrVersion, saying %q", name, err, c.want)
 		}
 	}
-	if _, err := ingest.ReadDescriptor([]byte(`{"schema_version":"0.3"}`)); !errors.Is(err, observe.ErrVersion) {
-		t.Errorf("a 0.3 descriptor: %v, want ErrVersion", err)
+	if _, err := ingest.ReadDescriptor([]byte(`{"schema_version":"0.4"}`)); !errors.Is(err, observe.ErrVersion) {
+		t.Errorf("a 0.4 descriptor: %v, want ErrVersion", err)
 	}
 }
 
@@ -156,7 +177,8 @@ func TestTheLabelsAreEachKinds(t *testing.T) {
 	want := map[string]string{
 		observe.KindOTelGenAI: "spans_read other_resource refused content_attributes_dropped reasoning_parts_dropped " +
 			"content_unparsed run_ids_dropped strings_dropped skipped",
-		observe.KindEgressAccessLog: "lines_read refused strings_dropped callers_dropped",
+		observe.KindEgressAccessLog:   "lines_read refused strings_dropped callers_dropped",
+		observe.KindHostProcessEvents: "lines_read refused strings_dropped",
 	}
 	c := &observev1.ImportCounts{
 		Read: 100, OtherResource: 1, Refused: 2, ContentAttributesDropped: 3, ReasoningPartsDropped: 4,
@@ -178,7 +200,7 @@ func TestTheLabelsAreEachKinds(t *testing.T) {
 			t.Errorf("%s prints %q, want %q", k.Name, got, want[k.Name])
 		}
 	}
-	if egresslog.ReadLabel != "lines_read" || otelgenai.ReadLabel != "spans_read" {
+	if egresslog.ReadLabel != "lines_read" || otelgenai.ReadLabel != "spans_read" || proclog.ReadLabel != "lines_read" {
 		t.Error("a read label moved")
 	}
 }

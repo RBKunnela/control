@@ -13,6 +13,46 @@ verify one.
 
 ### Added
 
+- `observe import` reads a log of processes started on the agent's host. A
+  `host-process-events` source maps top-level members of each JSON line to
+  time, process id, parent process id, executable and user. Time and
+  executable are required. `time_format` accepts RFC 3339, Unix seconds or
+  Unix milliseconds. Each accepted line becomes one process observation.
+  Import reads only the mapped members, so it copies arguments, environment
+  and working directory only if the mapping names them. Each line must be
+  at most 64 KiB and parse as a JSON object with unique member names. It
+  must include a readable time and an absolute, clean executable path of at
+  most 4096 bytes. The import report counts refused lines by reason in
+  `refused_by`. Import drops malformed process ids, parent process ids and
+  users and counts them in `strings_dropped`. A source may declare
+  `TRUST_INDEPENDENT` on an unsigned descriptor. With that trust setting,
+  `observe import` refuses input writable by the group or others. Such a
+  source names no run, and its refused lines cast doubt on no run. The
+  importer keeps `user` as copyable text up to 64 bytes without `=` or
+  blank runes, or as the digits of a plain-digit JSON number up to
+  `4294967295`. It counts dropped values in `strings_dropped` and keeps the
+  line. Log reads and writes reject lines with invalid `user`. Executable
+  path elements cannot start with a mark, and may hold white space only
+  inside an element and no other blank rune. Blank runes include `U+303F`,
+  `U+16FE4` and `U+1D159`
+  ([host process events](docs/reference/host-process-events.md),
+  [ADR-0095](docs/adr/0095-process-events-from-the-agents-host-are-a-second-independent-sensor.md)).
+- Source descriptor schema `0.3` carries the process mapping. Descriptors
+  `0.1` and `0.2` read as before. Observation record schema `0.4` carries a
+  process observation or an import report of this kind. Version 0.20
+  rejects logs containing a `0.4` line as damaged and `0.3` descriptors as
+  unknown versions
+  ([ADR-0095](docs/adr/0095-process-events-from-the-agents-host-are-a-second-independent-sensor.md)).
+- `coverage` counts a `process` path as observed when a live
+  `host-process-events` source named by the path holds a process
+  observation of its executable. Each process source whose import refused
+  a line gets its own row, as does each executable a process source saw
+  that no `process` path declares. `coverage` prints up to 256 of those
+  executables in byte order and reports how many it omitted. Either kind
+  of row makes `coverage` exit with status 1. `coverage` also prints an
+  `unseen process by` row and exits 1 for a process source never heard, past
+  its heartbeat or heard in the future, even when no path names it
+  ([ADR-0095](docs/adr/0095-process-events-from-the-agents-host-are-a-second-independent-sensor.md)).
 - `guardana-control runs check-token` is a Squid basic authentication helper
   over a runs directory. It answers `OK` for an open, unexpired run matching
   the tenant, project and secret, and `ERR` for a refused token or a malformed
@@ -44,6 +84,28 @@ verify one.
   standard error of each `export.headers` key set by a configuration file its
   group or others may read, even when the environment sets it again, naming
   the key, the file and its mode. No refusal or warning holds the value.
+
+### Changed
+
+- Under `TRUST_INDEPENDENT`, `observe import` now walks egress and process
+  input paths from `/`, following symbolic links and checking each directory.
+  Group- or other-writable directories like a group-writable `/var/log` must
+  be sticky. Standard error names the resolved directory and mode on failure.
+  Each entry there must belong to root, the directory's owner or the importing
+  account. Ownership refusals name both owner ids. An input file there with a
+  second name is refused. The sticky bit stops another account replacing a
+  name, not creating it first. Mode-bit and owner-id checks ignore access
+  control lists. The importer refuses symbolic links at input names and
+  rejects trailing separators and final `.` or `..` elements before opening
+  anything
+  ([ADR-0095](docs/adr/0095-process-events-from-the-agents-host-are-a-second-independent-sensor.md)).
+- `coverage` requires a `process` path's `name` to be an absolute, clean
+  path of an executable. Each of its sources must name that executable and
+  omit `server_address`. `coverage` refuses inventories that fail these
+  checks. Tool observations no longer count toward `process` path coverage.
+  `coverage` refuses a log containing a process source's records unless
+  that source's descriptor is supplied with the log
+  ([ADR-0095](docs/adr/0095-process-events-from-the-agents-host-are-a-second-independent-sensor.md)).
 
 ### Fixed
 

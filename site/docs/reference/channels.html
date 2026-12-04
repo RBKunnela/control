@@ -87,6 +87,7 @@
 <li><a href="/docs/reference/egress-access-log">Egress access log</a></li>
 <li><a href="/docs/reference/failure-modes">Failure modes</a></li>
 <li><a href="/docs/reference/findings">Findings</a></li>
+<li><a href="/docs/reference/host-process-events">Host process events</a></li>
 <li><a href="/docs/reference/mcp-coverage">MCP enforcement coverage</a></li>
 <li><a href="/docs/reference/metrics">Metrics</a></li>
 <li><a href="/docs/reference/obligations">Obligations</a></li>
@@ -146,6 +147,7 @@ first column. Each detail is on its own page: what a record holds on
 <li><p class="rt"><a href="/docs/status#enforce-receiver">Enforcement API</a></p><dl><dt>Sees</dt><dd>the calls a tool outside MCP admits, completes and aborts on the plane's Unix socket, built from its run token and the operator's <code>tools</code> table</dd><dt>Keeps</dt><dd>the same evidence events, and a side effect's confirmation the tool reports, at most 1024 bytes</dd><dt>Decides</dt><dd>each admitted call, from the same policy</dd><dt>Enforces</dt><dd>no: the client enforces the answer, and nothing proves it obeyed</dd><dt>Bypasses that remain</dt><dd>a tool that never asks, or ignores the answer; <a href="/docs/reference/coverage">coverage</a> counts its tools decided, not enforced</dd></dl></li>
 <li><p class="rt"><a href="/docs/status#hook-bridge">Hook bridge</a></p><dl><dt>Sees</dt><dd>the tool calls a coding runtime's hooks report, through <code>guardana-control hook</code> and the enforcement API</dd><dt>Keeps</dt><dd>as the enforcement API; between admit and completion the bridge keeps the execution's handle in its state directory</dd><dt>Decides</dt><dd>each call the hooks admit</dd><dt>Enforces</dt><dd>through the runtime: the bridge answers silence or a block status, so it can only take a call away</dd><dt>Bypasses that remain</dt><dd>what starts no hook, a process a shell command starts, and an agent that reaches the plane's directories from its own account: the <a href="/docs/reference/claude-code-hooks#gaps-and-bypasses">profile's gaps</a></dd></dl></li>
 <li><p class="rt"><a href="/docs/status#observations">Egress access log</a></p><dl><dt>Sees</dt><dd>the connections an egress proxy logged: time, host, port, method, status, byte counts, and the caller as the proxy wrote it</dd><dt>Keeps</dt><dd>those, in the observation log; nothing else of the line, such as a path, query, header or body</dd><dt>Decides</dt><dd>nothing</dd><dt>Enforces</dt><dd>nothing: no plane decides egress</dd><dt>Bypasses that remain</dt><dd>traffic that does not cross the proxy; no connection names a run, and <code>supervise</code> refuses such a source; <code>TRUST_INDEPENDENT</code> is the operator's word on an unsigned descriptor</dd></dl></li>
+<li><p class="rt"><a href="/docs/status#host-process-events">Host process events</a></p><dl><dt>Sees</dt><dd>process starts on the agent's host, from a log an independent process writes and <code>observe import</code> reads</dd><dt>Keeps</dt><dd>the time, process id, parent process id, executable and user the mapping names, in the observation log; never the arguments, environment or working directory unless the mapping names them (<a href="/docs/reference/host-process-events">host process events</a>)</dd><dt>Decides</dt><dd>nothing</dd><dt>Enforces</dt><dd>nothing: no plane decides a process start</dd><dt>Bypasses that remain</dt><dd>a process the host's log does not record; no process names a run, and <code>supervise</code> refuses such a source; <code>TRUST_INDEPENDENT</code> is the operator's word on an unsigned descriptor</dd></dl></li>
 <li><p class="rt"><a href="/docs/status#observations">Imported traces</a></p><dl><dt>Sees</dt><dd>the spans the agent's runtime emitted under the OpenTelemetry GenAI conventions 1.41.0: tool, agent and model operations</dd><dt>Keeps</dt><dd>the span's end time, its trace, span and parent span ids, its status, the operation, the tool, agent or model name, the provider, the server address, the error type and the run attribute; never a prompt, an output or reasoning</dd><dt>Decides</dt><dd>nothing</dd><dt>Enforces</dt><dd>nothing</dd><dt>Bypasses that remain</dt><dd>the agent's own process writes the spans, so what it leaves out is unseen, and the source may not declare <code>TRUST_INDEPENDENT</code></dd></dl></li>
 </ul>
 <h2 id="notes">Notes</h2>
@@ -158,8 +160,8 @@ and span id, against a whole evidence export only
 <li>A call around every channel is seen by none of them. The
 <a href="/docs/concepts/threat-model">threat model</a> says who can make
 such a call.</li>
-<li>Channels not built yet: <a href="/docs/status#more-channels">more channels</a> and
-<a href="/docs/status#host-process-events">host process events</a>, both <code>planned</code>.</li>
+<li><a href="/docs/status#host-process-events">Host process events</a> are <code>experimental</code>.</li>
+<li><a href="/docs/status#more-channels">More channels</a> are <code>planned</code>.</li>
 </ul>
 <p class="src">Rendered from <a href="https://github.com/guardana/control/blob/main/docs/reference/channels.md">docs/reference/channels.md</a> on <code>main</code>. It describes the tree as it is now; a release's notes say what a tag holds. The latest release is v0.20.0, and <a href="https://github.com/guardana/control/tree/v0.20.0/docs">its documentation</a> is in its tag.</p>
 </main>
@@ -223,6 +225,7 @@ such a call.</li>
 <li><a href="/docs/reference/egress-access-log">Egress access log</a></li>
 <li><a href="/docs/reference/failure-modes">Failure modes</a></li>
 <li><a href="/docs/reference/findings">Findings</a></li>
+<li><a href="/docs/reference/host-process-events">Host process events</a></li>
 <li><a href="/docs/reference/mcp-coverage">MCP enforcement coverage</a></li>
 <li><a href="/docs/reference/metrics">Metrics</a></li>
 <li><a href="/docs/reference/obligations">Obligations</a></li>

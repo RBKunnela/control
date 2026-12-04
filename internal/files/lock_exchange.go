@@ -17,7 +17,7 @@ const lockRetry = 10 * time.Millisecond
 
 // openJudged opens the entry at name in the directory root holds for
 // reading, without following a link or waiting on a pipe; a link at the
-// name is errLink.
+// name is ErrLink.
 func openJudged(root *os.Root, name string) (*os.File, error) {
 	d, err := root.Open(".")
 	if err != nil {
@@ -27,7 +27,7 @@ func openJudged(root *os.Root, name string) (*os.File, error) {
 	closed := d.Close()
 	switch {
 	case errors.Is(err, unix.ELOOP):
-		return nil, errors.Join(errLink, closed)
+		return nil, errors.Join(ErrLink, closed)
 	case err != nil:
 		return nil, errors.Join(&os.PathError{Op: "openat", Path: name, Err: err}, closed)
 	}

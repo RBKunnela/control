@@ -7,10 +7,11 @@ import (
 
 // Lines prints the map: per path its line, then its plane, source and join
 // lines indented beside it, then a row per undeclared egress host and a line
-// counting those cut, then a row per egress source whose import refused a
-// line, then a row per egress source that is not live, then a row per
-// source whose log holds an unclosed write or is not whole, and last the
-// standing row for undeclared paths.
+// counting those cut, then the same for undeclared executables, then a row
+// per egress or process source whose import refused a line, then a row per
+// egress or process source that is not live, then a row per source whose log
+// holds an unclosed write or is not whole, and last the standing row for
+// undeclared paths.
 func (r *Report) Lines() []string {
 	var out []string
 	for _, p := range r.Paths {
@@ -31,6 +32,7 @@ func (r *Report) Lines() []string {
 		out = append(out, joinLines(p.Joins)...)
 	}
 	out = append(out, undeclaredLines(r.Undeclared, r.UndeclaredCut)...)
+	out = append(out, undeclaredProcessLines(r.UndeclaredProcesses, r.UndeclaredProcessesCut)...)
 	out = append(out, refusedLines(r.Refused)...)
 	out = append(out, unseenLines(r.Unseen)...)
 	for _, id := range r.Unclosed {

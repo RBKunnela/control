@@ -14,6 +14,7 @@ const (
 	otelFixture  = "otelgenai/testdata/descriptor.json"
 	envoyFixture = "egresslog/testdata/envoy.descriptor.json"
 	squidFixture = "egresslog/testdata/squid.descriptor.json"
+	hostFixture  = "proclog/testdata/host.descriptor.json"
 )
 
 func readFixture(t testing.TB, name string) []byte {

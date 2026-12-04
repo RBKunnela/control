@@ -15,7 +15,7 @@ import (
 // reads to the same descriptor, and a refusal is always ErrDescriptor or
 // ErrVersion.
 func FuzzReadDescriptor(f *testing.F) {
-	for _, name := range []string{otelFixture, envoyFixture, squidFixture} {
+	for _, name := range []string{otelFixture, envoyFixture, squidFixture, hostFixture} {
 		fixture := readFixture(f, name)
 		f.Add(fixture)
 		f.Add(bytes.Replace(fixture, []byte(`"source_id"`), []byte(`"sourceId"`), 1))

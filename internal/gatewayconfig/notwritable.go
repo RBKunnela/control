@@ -25,14 +25,14 @@ var (
 
 // planeJudge refuses a directory or a link on the path that the plane's
 // account could change.
-var planeJudge = walkJudge{
-	dir: func(dir string, info fs.FileInfo) error {
+var planeJudge = files.WalkJudge{
+	Dir: func(dir string, info fs.FileInfo) error {
 		if err := judgePlaneEntry(dir, info, true); err != nil {
 			return fmt.Errorf("the directory %s: %w", dir, err)
 		}
 		return nil
 	},
-	link: func(link string, info fs.FileInfo) error {
+	Link: func(link string, info fs.FileInfo) error {
 		err := judgePlaneOwner(info)
 		if err == nil {
 			err = judgeACL(link, info)
@@ -90,7 +90,7 @@ func JudgeNotPlaneWritable(path string) (fs.FileInfo, error) {
 		return nil, fmt.Errorf("%s: %w", path, errPlaneIsRoot)
 	}
 	var end fs.FileInfo
-	resolved, err := walkJudged(path, planeJudge)
+	resolved, err := files.WalkJudged(path, planeJudge)
 	if err == nil {
 		configStep(stepWalked)
 		end, err = judgePlaneEnd(resolved)

@@ -3,33 +3,60 @@ package observe
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 )
 
 // The record schemas this package writes. A record is the latest of them
-// whose members it carries: SchemaVersion03 for a connection, refusals by
-// reason, callers dropped or a source's kind, SchemaVersion02 for an import
+// whose members it carries: SchemaVersion04 for a process or an import report
+// naming kind host-process-events, SchemaVersion03 for a connection, refusals
+// by reason, callers dropped or a source's kind, SchemaVersion02 for an import
 // report naming runs in doubt, and SchemaVersion otherwise.
 const (
 	SchemaVersion   = "0.1"
 	SchemaVersion02 = "0.2"
 	SchemaVersion03 = "0.3"
+	SchemaVersion04 = "0.4"
 )
 
-// The source descriptor schemas: descriptorSchema02 exactly when the
-// descriptor carries egress_access_log.
+// recordSchemas are the record schemas this package writes, oldest first.
+var recordSchemas = []string{SchemaVersion, SchemaVersion02, SchemaVersion03, SchemaVersion04}
+
+// The source descriptor schemas: descriptorSchema03 exactly when the
+// descriptor carries host_process_events, descriptorSchema02 exactly when it
+// carries egress_access_log.
 const (
 	descriptorSchema01 = "0.1"
 	descriptorSchema02 = "0.2"
+	descriptorSchema03 = "0.3"
 )
 
-// minors is the table of 0.N record versions this package reads. An alpha
-// minor promises nothing about the next one, so a minor outside it is refused
-// rather than read as the nearest known one.
-var minors = map[string]bool{"1": true, "2": true, "3": true}
+// descriptorSchemas are the source descriptor schemas, oldest first.
+var descriptorSchemas = []string{descriptorSchema01, descriptorSchema02, descriptorSchema03}
+
+// minors is the table of 0.N record versions this package reads, the ones
+// it writes, so none is read without the member gate. An alpha minor promises
+// nothing about the next one, so a minor outside it is refused rather than
+// read as the nearest known one.
+var minors = minorsOf(recordSchemas)
 
 // descriptorMinors is the table of 0.N source descriptor versions.
-var descriptorMinors = map[string]bool{"1": true, "2": true}
+var descriptorMinors = minorsOf(descriptorSchemas)
+
+func minorsOf(schemas []string) map[string]bool {
+	out := make(map[string]bool, len(schemas))
+	for _, v := range schemas {
+		_, minor, _ := strings.Cut(v, ".")
+		out[minor] = true
+	}
+	return out
+}
+
+// schemaIndex is v's place in schemas, oldest first, and whether it is there.
+func schemaIndex(schemas []string, v string) (int, bool) {
+	i := slices.Index(schemas, v)
+	return i, i >= 0
+}
 
 // maxVersionBytes bounds how much of a refused version a refusal quotes.
 const maxVersionBytes = 16

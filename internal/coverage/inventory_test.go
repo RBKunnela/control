@@ -14,7 +14,7 @@ func TestReadInventoryReadsEveryKind(t *testing.T) {
 		{"id":"gh-create","kind":"mcp_tool","upstream":"github","tool":"create_issue",
 		 "sources":[{"source_id":"s1","name":"create_issue","server_address":"api.github.com"}]},
 		{"id":"billing","kind":"http_api","name":"billing api"},
-		{"id":"shell","kind":"process","name":"bash","sources":[]},
+		{"id":"shell","kind":"process","name":"/bin/bash","sources":[]},
 		{"id":"out.example","kind":"egress","host":"example.com"}]}`))
 	if err != nil {
 		t.Fatalf("ReadInventory: %v", err)
@@ -23,7 +23,7 @@ func TestReadInventoryReadsEveryKind(t *testing.T) {
 		{ID: "gh-create", Kind: "mcp_tool", Upstream: "github", Tool: "create_issue",
 			Sources: []coverage.PathSource{{SourceID: "s1", Name: "create_issue", ServerAddress: "api.github.com"}}},
 		{ID: "billing", Kind: "http_api", Name: "billing api"},
-		{ID: "shell", Kind: "process", Name: "bash"},
+		{ID: "shell", Kind: "process", Name: "/bin/bash"},
 		{ID: "out.example", Kind: "egress", Host: "example.com"},
 	}
 	if len(inv.Paths) != len(want) {
@@ -64,26 +64,26 @@ func TestReadInventoryRefuses(t *testing.T) {
 		"no tool":                 doc(`{"id":"a","kind":"mcp_tool","upstream":"u"}`),
 		"an empty upstream":       doc(`{"id":"a","kind":"mcp_tool","upstream":"","tool":"t"}`),
 		"no host":                 doc(`{"id":"a","kind":"egress"}`),
-		"no name":                 doc(`{"id":"a","kind":"process"}`),
+		"no name":                 doc(`{"id":"a","kind":"http_api"}`),
 		"no id":                   doc(`{"kind":"egress","host":"h"}`),
 		"an upper-case id":        doc(`{"id":"A","kind":"egress","host":"h"}`),
 		"a slash in an id":        doc(`{"id":"a/b","kind":"egress","host":"h"}`),
 		"a null":                  doc(`{"id":"a","kind":"egress","host":null}`),
-		"a number for a name":     doc(`{"id":"a","kind":"process","name":7}`),
-		"a control character":     doc(`{"id":"a","kind":"process","name":"ba\u0007sh"}`),
-		"a bidi override":         doc("{\"id\":\"a\",\"kind\":\"process\",\"name\":\"ba\\u202esh\"}"),
-		"whitespace only":         doc(`{"id":"a","kind":"process","name":"  "}`),
-		"invalid UTF-8 in a name": doc("{\"id\":\"a\",\"kind\":\"process\",\"name\":\"ba\xffsh\"}"),
-		"U+FFFD in a name":        doc("{\"id\":\"a\",\"kind\":\"process\",\"name\":\"ba\\ufffdsh\"}"),
-		"a line separator":        doc("{\"id\":\"a\",\"kind\":\"process\",\"name\":\"ba\\u2028sh\"}"),
-		"a paragraph separator":   doc("{\"id\":\"a\",\"kind\":\"process\",\"name\":\"ba\\u2029sh\"}"),
+		"a number for a name":     doc(`{"id":"a","kind":"http_api","name":7}`),
+		"a control character":     doc(`{"id":"a","kind":"http_api","name":"ba\u0007sh"}`),
+		"a bidi override":         doc("{\"id\":\"a\",\"kind\":\"http_api\",\"name\":\"ba\\u202esh\"}"),
+		"whitespace only":         doc(`{"id":"a","kind":"http_api","name":"  "}`),
+		"invalid UTF-8 in a name": doc("{\"id\":\"a\",\"kind\":\"http_api\",\"name\":\"ba\xffsh\"}"),
+		"U+FFFD in a name":        doc("{\"id\":\"a\",\"kind\":\"http_api\",\"name\":\"ba\\ufffdsh\"}"),
+		"a line separator":        doc("{\"id\":\"a\",\"kind\":\"http_api\",\"name\":\"ba\\u2028sh\"}"),
+		"a paragraph separator":   doc("{\"id\":\"a\",\"kind\":\"http_api\",\"name\":\"ba\\u2029sh\"}"),
 		"a trailing value":        doc(tool) + `{}`,
 		"not an object":           `["schema_version"]`,
 		"paths not a list":        `{"schema_version":"0.1","paths":{}}`,
-		"a source twice":          doc(`{"id":"a","kind":"process","name":"n","sources":[{"source_id":"s","name":"x"},{"source_id":"s","name":"y"}]}`),
-		"a source member unknown": doc(`{"id":"a","kind":"process","name":"n","sources":[{"source_id":"s","name":"x","trust":"platform"}]}`),
-		"a source without a name": doc(`{"id":"a","kind":"process","name":"n","sources":[{"source_id":"s"}]}`),
-		"a source without its id": doc(`{"id":"a","kind":"process","name":"n","sources":[{"name":"x"}]}`),
+		"a source twice":          doc(`{"id":"a","kind":"http_api","name":"n","sources":[{"source_id":"s","name":"x"},{"source_id":"s","name":"y"}]}`),
+		"a source member unknown": doc(`{"id":"a","kind":"http_api","name":"n","sources":[{"source_id":"s","name":"x","trust":"platform"}]}`),
+		"a source without a name": doc(`{"id":"a","kind":"http_api","name":"n","sources":[{"source_id":"s"}]}`),
+		"a source without its id": doc(`{"id":"a","kind":"http_api","name":"n","sources":[{"name":"x"}]}`),
 		"not JSON":                `{"schema_version":"0.1",`,
 		"empty":                   ``,
 	}
@@ -99,7 +99,7 @@ func TestReadInventoryRefuses(t *testing.T) {
 
 func TestInventoryBounds(t *testing.T) {
 	doc := func(id, name string) []byte {
-		return []byte(`{"schema_version":"0.1","paths":[{"id":"` + id + `","kind":"process","name":"` + name + `"}]}`)
+		return []byte(`{"schema_version":"0.1","paths":[{"id":"` + id + `","kind":"http_api","name":"` + name + `"}]}`)
 	}
 	small := doc("a", "n")
 	pad := func(n int) []byte { return append(append([]byte(nil), small...), strings.Repeat(" ", n)...) }

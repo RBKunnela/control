@@ -16,6 +16,11 @@ refuses a source of a kind whose observations name no run. Builds on
 [ADR-0064](0064-milestone-two-starts-with-an-independent-sensor.md), which
 put this sensor first in milestone 2.
 
+Amended by
+[ADR-0095](0095-process-events-from-the-agents-host-are-a-second-independent-sensor.md):
+a new kind adds more than a row of the table, also its versions, subject kind,
+id domain and coverage match.
+
 ## Context
 
 Every observation came from the agent's own runtime. The source descriptor

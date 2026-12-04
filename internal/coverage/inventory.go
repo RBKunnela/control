@@ -7,6 +7,7 @@ import (
 	"strconv"
 
 	"github.com/guardana/control/internal/netname"
+	"github.com/guardana/control/internal/observe"
 )
 
 // InventoryVersion is the one inventory schema_version this package reads.
@@ -62,7 +63,8 @@ type Path struct {
 // PathSource names how one source's observations name the path: a tool
 // observation whose subject name is Name and, when ServerAddress is set,
 // whose server address is ServerAddress; on an egress path, a connection
-// whose host is Name.
+// whose host is Name; on a process path, a process whose executable is the
+// path's Name, which Name repeats.
 type PathSource struct {
 	SourceID      string
 	Name          string
@@ -76,7 +78,9 @@ type PathSource struct {
 // a path names a source once, and an enforce_tool's tool is unique. An egress
 // path's host and its sources' names are hosts in netname's one spelling,
 // the one a connection's host is written in, and its sources carry no
-// server_address. Every refusal wraps ErrInventory.
+// server_address. A process path's name is an executable as
+// observe.ValidExecutable takes one, its sources name that executable and
+// carry no server_address. Every refusal wraps ErrInventory.
 func ReadInventory(b []byte) (*Inventory, error) {
 	inv, err := readInventory(b)
 	if err != nil {
@@ -166,16 +170,30 @@ func readPath(raw json.RawMessage) (Path, error) {
 			return Path{}, err
 		}
 	}
-	if kind == KindEgress {
-		if p.Host, err = egressHost(p.Host); err != nil {
-			return Path{}, fmt.Errorf("host: %w", err)
-		}
+	if err := pathTarget(&p); err != nil {
+		return Path{}, err
 	}
-	p.Sources, err = readSources(m, kind)
+	p.Sources, err = readSources(m, p)
 	return p, err
 }
 
-func readSources(m members, kind string) ([]PathSource, error) {
+// pathTarget holds what an egress or process path names to the one spelling
+// its observations are matched in.
+func pathTarget(p *Path) error {
+	switch {
+	case p.Kind == KindEgress:
+		host, err := egressHost(p.Host)
+		if err != nil {
+			return fmt.Errorf("host: %w", err)
+		}
+		p.Host = host
+	case p.Kind == KindProcess && !observe.ValidExecutable(p.Name):
+		return fmt.Errorf("name: %w", notExecutable(p.Name))
+	}
+	return nil
+}
+
+func readSources(m members, p Path) ([]PathSource, error) {
 	raws, err := m.list("sources")
 	if err != nil {
 		return nil, err
@@ -194,14 +212,8 @@ func readSources(m members, kind string) ([]PathSource, error) {
 		if err := required(s, "name", &ps.Name); err != nil {
 			return nil, fmt.Errorf("sources[%d]: %w", i, err)
 		}
-		if kind == KindEgress {
-			if err := egressSource(s, &ps); err != nil {
-				return nil, fmt.Errorf("sources[%d]: %w", i, err)
-			}
-		} else if _, ok := s["server_address"]; ok {
-			if err := required(s, "server_address", &ps.ServerAddress); err != nil {
-				return nil, fmt.Errorf("sources[%d]: %w", i, err)
-			}
+		if err := pathSource(s, p, &ps); err != nil {
+			return nil, fmt.Errorf("sources[%d]: %w", i, err)
 		}
 		if seen[ps.SourceID] {
 			return nil, fmt.Errorf("sources[%d]: source %s named twice", i, strconv.QuoteToASCII(ps.SourceID))
@@ -210,6 +222,39 @@ func readSources(m members, kind string) ([]PathSource, error) {
 		out = append(out, ps)
 	}
 	return out, nil
+}
+
+// pathSource reads what a source of path p carries beyond its id and name.
+func pathSource(s members, p Path, ps *PathSource) error {
+	switch p.Kind {
+	case KindEgress:
+		return egressSource(s, ps)
+	case KindProcess:
+		return processSource(s, p.Name, ps)
+	}
+	if _, ok := s["server_address"]; ok {
+		return required(s, "server_address", &ps.ServerAddress)
+	}
+	return nil
+}
+
+// processSource holds a source of a process path to the path's executable,
+// which is what a process observation is matched by, and no server_address,
+// which a process does not carry.
+func processSource(s members, executable string, ps *PathSource) error {
+	if _, ok := s["server_address"]; ok {
+		return fmt.Errorf("server_address: not a member of a %s path's source", KindProcess)
+	}
+	if ps.Name != executable {
+		return fmt.Errorf("name: %s is not the path's executable %s, which a process is matched by",
+			strconv.QuoteToASCII(clip(ps.Name)), strconv.QuoteToASCII(clip(executable)))
+	}
+	return nil
+}
+
+// notExecutable says why a process name is refused.
+func notExecutable(s string) error {
+	return fmt.Errorf("%s is not an absolute, clean path whose elements print", strconv.QuoteToASCII(clip(s)))
 }
 
 // egressSource holds a source of an egress path to a host for its name and no

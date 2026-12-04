@@ -67,7 +67,8 @@ func observeExportFlagSet(command string, out io.Writer) *flag.FlagSet {
 // observeImportCommand imports one input file of a source into an
 // observation log, through the importer of the descriptor's kind: OTLP/JSON
 // trace lines for otel-genai-traces, an access log's JSON lines for
-// egress-access-log. It exits 0 when everything read was imported, skipped or
+// egress-access-log, a host's process events as JSON lines for
+// host-process-events. It exits 0 when everything read was imported, skipped or
 // already in the log, 1 when a line or a span was refused or an observation
 // conflicted with the log, and 2 when the import did not complete; the error
 // says whether it was written.
@@ -130,10 +131,15 @@ var inputBound int64 = maxInputBytes
 
 // importFile reads the input as a regular file, so a pipe or a device put at
 // its name cannot hold the command, and maps it with the kind's importer at
-// this moment's clock. Under independent trust the input may not be writable
-// by group or others: the trust states that the agent cannot write it.
+// this moment's clock. Under independent trust, which states that the agent
+// cannot write the input, it may not be writable by group or others, be a
+// symbolic link, or stand in a directory they may write that is not sticky.
 func importFile(path string, kind ingest.Kind, desc *observev1.SourceDescriptor, descriptorSHA256 string) (ingest.Batch, error) {
-	raw, err := ondisk.ReadRegular(path, inputBound, egresslog.InputForbidden(desc))
+	read, forbidden := ondisk.ReadRegular, egresslog.InputForbidden(desc)
+	if forbidden != 0 {
+		read = ondisk.ReadUnswappable
+	}
+	raw, err := read(path, inputBound, forbidden)
 	if err != nil {
 		return ingest.Batch{}, fmt.Errorf("input %s: %w", strconv.Quote(path), err)
 	}

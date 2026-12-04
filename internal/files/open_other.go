@@ -17,3 +17,6 @@ const PermissionBits = false
 
 // ownerOf names no owner here, so an owner check refuses.
 func ownerOf(fs.FileInfo) (int, bool) { return 0, false }
+
+// singleName names no link count here, so a check of it refuses.
+func singleName(fs.FileInfo) (one, named bool) { return false, false }

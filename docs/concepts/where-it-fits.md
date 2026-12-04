@@ -26,7 +26,7 @@ run, see the [comparison of Guardana Control and other tool call controls](agent
 | Let a person approve one exact call under one policy bundle, once | `implemented`, [approval-binding](../status.md#approval-binding) |
 | Compare a candidate policy with the current one over test cases and a plane's recorded requests, every result simulated | `experimental`, [candidate-policy](../status.md#candidate-policy) |
 | Answer a tool outside MCP that asks before it acts, which then enforces the answer itself | `experimental`, [enforce-receiver](../status.md#enforce-receiver) |
-| Import an agent's traces and an egress proxy's access log as observations, which decide nothing | `experimental`, [observations](../status.md#observations) |
+| Import an agent's traces, an egress proxy's access log and a host's process log as observations, which decide nothing | `experimental`, [observations](../status.md#observations) |
 | Check one opened run against its procedure; on a confirmed finding, a signed route may stop that run's later calls or, for `REPEATED_DENIAL` version 2 only, its agent or principal | `experimental`, [run-supervision](../status.md#run-supervision), [run-stop](../status.md#run-stop) |
 
 ## What it does not do

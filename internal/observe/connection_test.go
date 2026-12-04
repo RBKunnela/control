@@ -233,7 +233,7 @@ func TestTheCodecChecksAConnection(t *testing.T) {
 		{"no connection at 0.1", func(o *observev1.Observation) {
 			o.SchemaVersion, o.Connection = "0.1", nil
 		}, `source.kind: not a member of schema "0.1"`},
-		{"no source kind", func(o *observev1.Observation) { o.Source.Kind = "" }, `source.kind: a subject of kind SUBJECT_KIND_CONNECTION from a source of kind "otel-genai-traces"`},
+		{"no source kind", func(o *observev1.Observation) { o.Source.Kind, o.Source.Trust = "", observev1.Trust_TRUST_PLATFORM }, `source.kind: a subject of kind SUBJECT_KIND_CONNECTION from a source of kind "otel-genai-traces"`},
 		{"the OpenTelemetry kind spelled", func(o *observev1.Observation) { o.Source.Kind = observe.KindOTelGenAI }, `source.kind: "otel-genai-traces" is spelled empty`},
 		{"a kind this build does not read", func(o *observev1.Observation) { o.Source.Kind = "process-events" }, "source.kind: \"process-events\" is not a kind"},
 		{"the id of a span", func(o *observev1.Observation) {
@@ -357,6 +357,7 @@ func TestARecordIsSchema03ExactlyWhenItCarriesAMemberOf03(t *testing.T) {
 	report := func(version string, every bool, by map[string]uint64) *observev1.Record {
 		r := fixtureRefusals()
 		r.SchemaVersion, r.EveryRunDoubted, r.Counts.RefusedBy, r.Source.Kind = version, every, by, ""
+		r.Source.Trust = observev1.Trust_TRUST_PLATFORM
 		return reportRecord(r)
 	}
 	kind := func(version string) *observev1.Record {
@@ -367,6 +368,7 @@ func TestARecordIsSchema03ExactlyWhenItCarriesAMemberOf03(t *testing.T) {
 	callers := func(version string) *observev1.Record {
 		r := fixtureRefusals()
 		r.SchemaVersion, r.Source.Kind, r.Counts.CallersDropped = version, "", 1
+		r.Source.Trust = observev1.Trust_TRUST_PLATFORM
 		r.Counts.Refused, r.Counts.RefusedBy = 0, nil
 		return reportRecord(r)
 	}
@@ -378,7 +380,7 @@ func TestARecordIsSchema03ExactlyWhenItCarriesAMemberOf03(t *testing.T) {
 		"a connection at 0.3":               {conn("0.3"), ""},
 		"a connection at 0.2":               {conn("0.2"), `connection: not a member of schema "0.2"`},
 		"a connection at 0.1":               {conn("0.1"), `connection: not a member of schema "0.1"`},
-		"a connection at 0.4":               {conn("0.4"), "minor"},
+		"a connection at 0.5":               {conn("0.5"), "minor"},
 		"a tool at 0.3":                     {tool("0.3"), `schema_version: "0.3" on a record with no member of "0.3"`},
 		"refusals by reason at 0.3":         {report("0.3", true, by), ""},
 		"refusals by reason, no doubt, 0.3": {report("0.3", false, by), ""},

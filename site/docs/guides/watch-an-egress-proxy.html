@@ -87,6 +87,7 @@
 <li><a href="/docs/reference/egress-access-log">Egress access log</a></li>
 <li><a href="/docs/reference/failure-modes">Failure modes</a></li>
 <li><a href="/docs/reference/findings">Findings</a></li>
+<li><a href="/docs/reference/host-process-events">Host process events</a></li>
 <li><a href="/docs/reference/mcp-coverage">MCP enforcement coverage</a></li>
 <li><a href="/docs/reference/metrics">Metrics</a></li>
 <li><a href="/docs/reference/obligations">Obligations</a></li>
@@ -235,7 +236,12 @@ guardana-control: observe import: 1 span(s) or line(s) refused and 0 observation
 <code>upstream_remote_port</code> is 8443. The same command again writes nothing new and
 counts the three connections as duplicates. It refuses the bad line again,
 though, and exits 1 each time, until the log is rotated.
-Under <code>TRUST_INDEPENDENT</code>, an input the group or others can write is refused.</p>
+Under <code>TRUST_INDEPENDENT</code>, <code>observe import</code> follows symbolic links from <code>/</code>.
+Group- or other-writable directories along the path must be sticky. Each path
+entry there must belong to root, the directory's owner or the importing
+account, and an input file there with a second name is refused. It refuses
+symbolic links at input names, trailing separators and final <code>.</code> or <code>..</code>
+elements.</p>
 <h3 id="4-map-coverage">4. Map coverage</h3>
 <p>Declare the hosts agents may reach as <code>egress</code> paths, each naming the source
 that sees it:</p>
@@ -399,6 +405,7 @@ containing connections. <code>0.19</code> cannot read segmented logs.</p>
 <li><a href="/docs/reference/egress-access-log">Egress access log</a></li>
 <li><a href="/docs/reference/failure-modes">Failure modes</a></li>
 <li><a href="/docs/reference/findings">Findings</a></li>
+<li><a href="/docs/reference/host-process-events">Host process events</a></li>
 <li><a href="/docs/reference/mcp-coverage">MCP enforcement coverage</a></li>
 <li><a href="/docs/reference/metrics">Metrics</a></li>
 <li><a href="/docs/reference/obligations">Obligations</a></li>

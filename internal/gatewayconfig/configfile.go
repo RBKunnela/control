@@ -68,9 +68,9 @@ var errChanged = errors.New("changed while it was read")
 // the file, wherever that name lies.
 var errSecondName = errors.New("the file has a name besides the one read, or its names cannot be counted")
 
-// errTooManyLinks is a path that passes more links than maxLinks, as a loop
-// of links does.
-var errTooManyLinks = errors.New("too many links")
+// errTooManyLinks is a path that passes more links than files.MaxLinks, as a
+// loop of links does.
+const errTooManyLinks = files.ErrTooManyLinks
 
 // readJudged reads the configuration at path once every entry on the path is
 // judged, as resolveJudged judges it. The file it reaches has to be regular,

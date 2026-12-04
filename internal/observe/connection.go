@@ -32,7 +32,7 @@ const MaxHostBytes = 253
 // its id, and two that differ in any of these do not share one.
 func ConnectionID(o *observev1.Observation) string {
 	c, t := o.GetConnection(), o.GetEventTime()
-	fields := []string{
+	return contentID(
 		connectionIDDomain,
 		o.GetTenantId(), o.GetProjectId(), o.GetSource().GetSourceId(),
 		strconv.FormatInt(t.GetSeconds(), 10), strconv.FormatInt(int64(t.GetNanos()), 10),
@@ -40,7 +40,12 @@ func ConnectionID(o *observev1.Observation) string {
 		strconv.FormatUint(uint64(c.GetPort()), 10), c.GetMethod(), strconv.FormatUint(uint64(c.GetHttpStatus()), 10),
 		strconv.FormatUint(c.GetBytesSent(), 10), strconv.FormatUint(c.GetBytesReceived(), 10),
 		c.GetCaller(),
-	}
+	)
+}
+
+// contentID is "obs-" and the first 32 lowercase hex digits of SHA-256 over
+// fields, each preceded by its length as eight big-endian bytes.
+func contentID(fields ...string) string {
 	h := sha256.New()
 	var n [8]byte
 	for _, s := range fields {
@@ -63,7 +68,10 @@ func checkConnection(o *observev1.Observation) error {
 	if c == nil {
 		return fmt.Errorf("%w: connection: required for a subject of kind %s", ErrLine, observev1.SubjectKind_SUBJECT_KIND_CONNECTION)
 	}
-	if err := checkUnattributed(o); err != nil {
+	if o.GetProcess() != nil {
+		return fmt.Errorf("%w: process: set on a subject of kind %s", ErrLine, observev1.SubjectKind_SUBJECT_KIND_CONNECTION)
+	}
+	if err := checkUnattributed(o, "connection"); err != nil {
 		return err
 	}
 	if err := checkHost(o.GetSubject().GetName()); err != nil {
@@ -153,19 +161,20 @@ func printable(r rune) bool {
 	return true
 }
 
-// checkUnattributed holds a connection to what it can say of its run in this
-// contract, which is nothing, and to the one stage and time it has.
-func checkUnattributed(o *observev1.Observation) error {
+// checkUnattributed holds a sensor's observation, a connection or a process
+// as subject names it, to what it can say of its run in this contract, which
+// is nothing, and to the one stage and time it has.
+func checkUnattributed(o *observev1.Observation, subject string) error {
 	corr := o.GetCorrelation()
 	switch {
 	case corr.GetTraceId() != "" || corr.GetSpanId() != "" || corr.GetParentSpanId() != "" || corr.GetRunId() != "":
-		return fmt.Errorf("%w: correlation: a connection names no trace, span or run", ErrLine)
+		return fmt.Errorf("%w: correlation: a %s names no trace, span or run", ErrLine, subject)
 	case corr.GetBasis() != observev1.Basis_BASIS_NONE:
-		return fmt.Errorf("%w: correlation.basis: %s on a connection, want %s", ErrLine, corr.GetBasis(), observev1.Basis_BASIS_NONE)
+		return fmt.Errorf("%w: correlation.basis: %s on a %s, want %s", ErrLine, corr.GetBasis(), subject, observev1.Basis_BASIS_NONE)
 	case o.GetStage() != observev1.Stage_STAGE_INDIRECT:
-		return fmt.Errorf("%w: stage: %s on a connection, want %s", ErrLine, o.GetStage(), observev1.Stage_STAGE_INDIRECT)
+		return fmt.Errorf("%w: stage: %s on a %s, want %s", ErrLine, o.GetStage(), subject, observev1.Stage_STAGE_INDIRECT)
 	case o.GetEventTime() == nil:
-		return fmt.Errorf("%w: event_time: required on a connection", ErrLine)
+		return fmt.Errorf("%w: event_time: required on a %s", ErrLine, subject)
 	}
 	return nil
 }

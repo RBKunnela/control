@@ -157,6 +157,9 @@ var mutations = map[string]func(o *observev1.Observation){
 	"connection.caller_basis": func(o *observev1.Observation) {
 		o.Connection = &observev1.Connection{CallerBasis: observev1.CallerBasis_CALLER_BASIS_NONE}
 	},
+	"process.pid":  func(o *observev1.Observation) { o.Process = &observev1.Process{Pid: 1} },
+	"process.ppid": func(o *observev1.Observation) { o.Process = &observev1.Process{Ppid: 1} },
+	"process.user": func(o *observev1.Observation) { o.Process = &observev1.Process{User: "u"} },
 }
 
 func TestContentDigestSeesEveryOtherField(t *testing.T) {

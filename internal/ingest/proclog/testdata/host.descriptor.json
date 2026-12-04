@@ -1,0 +1,21 @@
+{
+  "schema_version": "0.3",
+  "source_id": "host-processes",
+  "kind": "host-process-events",
+  "trust": "TRUST_INDEPENDENT",
+  "host_process_events": {
+    "format": "json-lines",
+    "fields": {
+      "time": "time",
+      "time_format": "TIME_FORMAT_RFC3339",
+      "pid": "pid",
+      "ppid": "ppid",
+      "executable": "exe",
+      "user": "user"
+    }
+  },
+  "sampling": "SAMPLING_COMPLETE",
+  "heartbeat_seconds": 300,
+  "tenant_id": "tenant-a",
+  "project_id": "project-a"
+}

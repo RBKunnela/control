@@ -61,7 +61,7 @@ func ReplaceJudgedIn(ctx context.Context, root *os.Root, name string, body []byt
 		return fmt.Errorf("%w: the entry judged at %q is %s, which no lock holds", ErrNotRegular, name, describe(judged.Mode()))
 	}
 	held, err := openJudged(root, name)
-	if errors.Is(err, fs.ErrNotExist) || errors.Is(err, errLink) {
+	if errors.Is(err, fs.ErrNotExist) || errors.Is(err, ErrLink) {
 		return changed(name)
 	}
 	if err != nil {
