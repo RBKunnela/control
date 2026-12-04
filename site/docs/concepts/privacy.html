@@ -160,7 +160,9 @@ refused its first event. The MCP adapter and the pipeline fill them as below
 <code>tenant_id</code>, <code>occurred_at</code>, <code>schema_version</code>, the plane's <code>enforcement_mode</code>,
 <code>prev_event_id</code> and, where the call belongs to a run, <code>run_id</code>, an id the
 plane mints or, under <code>runs.dir</code>, the id of the run the operator opened. <code>execution_id</code> is on the events of a call handed to execution.
-<code>prev_event_digest</code> is left empty.</p>
+The plane fills <code>prev_event_digest</code> with the SHA-256 of the previous line in
+the chain, excluding the newline. Each <code>ACTION_PROPOSED</code> starts a chain with
+an empty link. The trail is still not tamper-evident.</p>
 <p><code>ACTION_PROPOSED</code> carries the envelope:</p>
 <div class="tbl">
 <table>
@@ -245,9 +247,10 @@ alone, the authorized envelope clears any preview
 (<code>internal/gateway/authorize.go</code>), and the plane clears both previews and
 their profiles from every event it hands the sink, whatever an adapter set
 (<code>uncapture</code> in <code>internal/gateway/trails.go</code>). Capture is off, and nothing turns it on.
-The collector that <code>collect</code> runs clears the same fields from every event it
-receives before its trail holds it, so a previewed event another producer
-sends is not kept either (<code>adapters/otel/receiver.go</code>).</p>
+The collector that <code>collect</code> runs returns 400 for a log record with an
+argument preview, a result preview or a redaction profile. Clearing those
+fields would change the bytes the link covers. The refusal quotes no content
+(<code>captured</code> in <code>adapters/otel/receive.go</code>).</p>
 <p>Hidden model reasoning is never stored at any setting. MCP does not carry it
 to the plane, no field of the contract holds it, and no adapter reads it.</p>
 <h2 id="where-records-go-and-who-can-read-them">Where records go, and who can read them</h2>

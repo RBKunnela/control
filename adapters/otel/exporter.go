@@ -12,7 +12,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
+	"github.com/guardana/control/internal/evidence"
 	"github.com/guardana/control/internal/peercred"
 	"github.com/guardana/control/internal/spool"
 )
@@ -57,7 +57,7 @@ type Exporter struct {
 	where  string
 	secret []string
 	// encode is the seam a test makes the encoder fail through.
-	encode func([]*controlv1.Event) ([]byte, error)
+	encode func([]evidence.Line) ([]byte, error)
 	// peerUID reads a unix endpoint's peer; a test names another account
 	// through it.
 	peerUID func(net.Conn) (uint32, error)
@@ -146,13 +146,13 @@ func (e *Exporter) release(b *batch) error {
 	if err := e.reader.Ack(b.cursor); err != nil {
 		return err
 	}
-	e.acked += uint64(len(b.events))
+	e.acked += uint64(len(b.lines))
 	return nil
 }
 
 // batch is one request's worth of records and the cursor past the last.
 type batch struct {
-	events []*controlv1.Event
+	lines  []evidence.Line
 	cursor spool.Cursor
 }
 
@@ -230,7 +230,7 @@ func (e *Exporter) dispatch(ctx context.Context, queue chan<- *pending, slots ch
 	wg.Add(1)
 	go func() {
 		defer wg.Done()
-		p.done <- e.deliver(ctx, b.events)
+		p.done <- e.deliver(ctx, b.lines)
 	}()
 	return nil
 }
@@ -239,22 +239,22 @@ func (e *Exporter) dispatch(ctx context.Context, queue chan<- *pending, slots ch
 // arrives within Linger, up to MaxBatch. Records it read and drops on an error
 // are read again by the next Run, which starts at the acknowledged position.
 func (e *Exporter) collect(ctx context.Context) (*batch, error) {
-	ev, c, err := e.reader.Next(ctx)
+	line, c, err := e.reader.NextLine(ctx)
 	if err != nil {
 		return nil, err
 	}
-	b := &batch{events: []*controlv1.Event{ev}, cursor: c}
+	b := &batch{lines: []evidence.Line{line}, cursor: c}
 	linger, cancel := context.WithTimeout(ctx, e.opts.Linger)
 	defer cancel()
-	for len(b.events) < e.opts.MaxBatch {
-		ev, c, err := e.reader.Next(linger)
+	for len(b.lines) < e.opts.MaxBatch {
+		line, c, err := e.reader.NextLine(linger)
 		if err != nil {
 			if ctx.Err() == nil && errors.Is(err, context.DeadlineExceeded) {
 				break
 			}
 			return nil, err
 		}
-		b.events = append(b.events, ev)
+		b.lines = append(b.lines, line)
 		b.cursor = c
 	}
 	return b, nil
@@ -281,7 +281,7 @@ func (e *Exporter) acknowledge(queue <-chan *pending, slots <-chan struct{}, sto
 		default:
 			if aerr := e.release(p.batch); aerr != nil {
 				halted = true
-				failed = fmt.Errorf("otel: acknowledging %d records: %w", len(p.batch.events), aerr)
+				failed = fmt.Errorf("otel: acknowledging %d records: %w", len(p.batch.lines), aerr)
 				stop()
 			}
 		}

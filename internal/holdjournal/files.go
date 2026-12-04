@@ -81,8 +81,8 @@ func (d dirFiles) replace(name string, body []byte) error {
 }
 
 // remove unlinks one name and reports whether it was there. A name that is
-// already gone is not a failure: forgetting a request the journal holds no
-// entry for is what the caller does after every execution it closes.
+// already gone is not a failure: the caller may forget a request whose entry
+// it may never have filed.
 func (d dirFiles) remove(name string) (bool, error) {
 	err := d.root.Remove(name)
 	switch {

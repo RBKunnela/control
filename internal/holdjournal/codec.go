@@ -40,21 +40,22 @@ func checksum(body []byte) uint32 { return crc32.Checksum(body, castagnoli) }
 // wireEntry is the body's shape. Every key is known to this build; one that is
 // not refuses the entry.
 type wireEntry struct {
-	SchemaVersion string          `json:"schema_version"`
-	State         string          `json:"state"`
-	RequestID     string          `json:"request_id"`
-	RunID         string          `json:"run_id"`
-	ProjectID     string          `json:"project_id"`
-	TenantID      string          `json:"tenant_id"`
-	LastEventID   string          `json:"last_event_id"`
-	Binding       string          `json:"binding"`
-	Approval      json.RawMessage `json:"approval"`
-	Expires       string          `json:"expires"`
+	SchemaVersion  string          `json:"schema_version"`
+	State          string          `json:"state"`
+	RequestID      string          `json:"request_id"`
+	RunID          string          `json:"run_id"`
+	ProjectID      string          `json:"project_id"`
+	TenantID       string          `json:"tenant_id"`
+	LastEventID    string          `json:"last_event_id"`
+	LastLineDigest *string         `json:"last_line_digest,omitempty"`
+	Binding        string          `json:"binding"`
+	Approval       json.RawMessage `json:"approval"`
+	Expires        string          `json:"expires"`
 }
 
 var wireKeys = []string{
 	"schema_version", "state", "request_id", "run_id", "project_id", "tenant_id",
-	"last_event_id", "binding", "approval", "expires",
+	"last_event_id", "last_line_digest", "binding", "approval", "expires",
 }
 
 // parseState reads what an entry spells. "unknown" is refused on the way in:
@@ -101,12 +102,30 @@ func (e Entry) check() error {
 	case e.Expires.IsZero():
 		return fmt.Errorf("%w: no expiry", ErrEntry)
 	}
+	if err := e.checkLink(); err != nil {
+		return err
+	}
 	if err := checkSchemaVersion(e.Approval.GetSchemaVersion()); err != nil {
 		return fmt.Errorf("the approval: %w", err)
 	}
 	if got := e.Approval.GetRequestId(); got != e.IDs.RequestID {
 		return fmt.Errorf("%w: the approval names request %q, the entry %q",
 			ErrEntry, cause(got), cause(e.IDs.RequestID))
+	}
+	return nil
+}
+
+// checkLink holds the entry's line digest to its version: none at
+// SchemaVersionNoLink, one spelled as a link at every other.
+func (e Entry) checkLink() error {
+	switch {
+	case e.SchemaVersion == SchemaVersionNoLink && e.LastLineDigest != "":
+		return fmt.Errorf("%w: a line digest in an entry of version %s", ErrEntry, SchemaVersionNoLink)
+	case e.SchemaVersion != SchemaVersionNoLink && e.LastLineDigest == "":
+		return fmt.Errorf("%w: no line digest", ErrEntry)
+	}
+	if err := evidence.CheckLink(e.LastLineDigest); err != nil {
+		return fmt.Errorf("%w: the line digest: %w", ErrEntry, err)
 	}
 	return nil
 }
@@ -127,17 +146,22 @@ func encodeEntry(e Entry, maxBody int) ([]byte, error) {
 	if err := json.Compact(&compact, raw); err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrMalformed, err)
 	}
+	var link *string
+	if e.SchemaVersion != SchemaVersionNoLink {
+		link = &e.LastLineDigest
+	}
 	body, err := json.Marshal(wireEntry{
-		SchemaVersion: e.SchemaVersion,
-		State:         e.State.String(),
-		RequestID:     e.IDs.RequestID,
-		RunID:         e.IDs.RunID,
-		ProjectID:     e.IDs.ProjectID,
-		TenantID:      e.IDs.TenantID,
-		LastEventID:   e.LastEventID,
-		Binding:       string(e.Binding),
-		Approval:      compact.Bytes(),
-		Expires:       e.Expires.UTC().Format(time.RFC3339Nano),
+		LastLineDigest: link,
+		SchemaVersion:  e.SchemaVersion,
+		State:          e.State.String(),
+		RequestID:      e.IDs.RequestID,
+		RunID:          e.IDs.RunID,
+		ProjectID:      e.IDs.ProjectID,
+		TenantID:       e.IDs.TenantID,
+		LastEventID:    e.LastEventID,
+		Binding:        string(e.Binding),
+		Approval:       compact.Bytes(),
+		Expires:        e.Expires.UTC().Format(time.RFC3339Nano),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrMalformed, err)
@@ -170,6 +194,9 @@ func decodeEntry(data []byte, maxBody int) (Entry, error) {
 	if err := checkSchemaVersion(w.SchemaVersion); err != nil {
 		return Entry{}, err
 	}
+	if (w.LastLineDigest == nil) != (w.SchemaVersion == SchemaVersionNoLink) {
+		return Entry{}, fmt.Errorf("%w: version %q and the line digest's presence disagree", ErrMalformed, cause(w.SchemaVersion))
+	}
 	state, err := parseState(w.State)
 	if err != nil {
 		return Entry{}, err
@@ -199,15 +226,23 @@ func decodeEntry(data []byte, maxBody int) (Entry, error) {
 			RequestID: w.RequestID, RunID: w.RunID,
 			ProjectID: w.ProjectID, TenantID: w.TenantID,
 		},
-		LastEventID: w.LastEventID,
-		Binding:     approval.Binding(w.Binding),
-		Approval:    a,
-		Expires:     expires,
+		LastEventID:    w.LastEventID,
+		LastLineDigest: deref(w.LastLineDigest),
+		Binding:        approval.Binding(w.Binding),
+		Approval:       a,
+		Expires:        expires,
 	}
 	if err := e.check(); err != nil {
 		return Entry{}, err
 	}
 	return e, nil
+}
+
+func deref(s *string) string {
+	if s == nil {
+		return ""
+	}
+	return *s
 }
 
 // readWire reads the body's one object and refuses a key this build cannot

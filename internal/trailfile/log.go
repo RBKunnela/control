@@ -11,7 +11,7 @@ import (
 	"time"
 
 	"github.com/guardana/control/adapters/otel"
-	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
+	"github.com/guardana/control/internal/evidence"
 	"github.com/guardana/control/internal/recordlog"
 	"github.com/guardana/control/internal/segmentlog"
 )
@@ -129,24 +129,24 @@ func liveChanged(err error) error {
 
 func (f liveFile) Close() error { return f.w.Close() }
 
-// Append writes events as evidence lines and returns nil once they are
-// synced. An event whose line the log holds, byte for byte, is taken and not
-// written again once that line is read back where the log wrote it; a line
+// Append writes lines, each as the bytes it was handed and a line end, and
+// returns nil once they are synced. A line the log holds, byte for byte, is
+// taken and not written again once that line is read back where the log wrote it; a line
 // gone, cut or changed fails the log and refuses the append. The whole
 // append is refused as ErrBinding when one event is of another tenant
 // or project, as ErrConflict when an event id the log or the append holds
 // arrives with another line, and as recordlog.ErrBudget when it would take
 // the log past its byte bound, which is no refusal for good: the sender
 // sends it again.
-func (l *Log) Append(ctx context.Context, events []*controlv1.Event) error {
+func (l *Log) Append(ctx context.Context, appended []evidence.Line) error {
+	events, lines, err := splitLines(appended)
+	if err != nil {
+		return err
+	}
 	for i, ev := range events {
 		if l.bound.refusesEvent(ev) {
 			return fmt.Errorf("%w: %w: event %d of the append", ErrBinding, otel.ErrSinkRefused, i)
 		}
-	}
-	lines, err := encodeLines(events)
-	if err != nil {
-		return err
 	}
 	l.mu.Lock()
 	defer l.mu.Unlock()

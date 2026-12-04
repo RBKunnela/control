@@ -161,13 +161,14 @@ var _ gateway.HoldJournal = (*holdJournal)(nil)
 
 func (j *holdJournal) Record(ctx context.Context, entry gateway.HoldEntry) error {
 	return journalError(j.journal.Record(ctx, holdjournal.Entry{
-		SchemaVersion: entry.SchemaVersion,
-		State:         journalState(entry.State),
-		IDs:           entry.IDs,
-		LastEventID:   entry.LastEventID,
-		Binding:       entry.Binding,
-		Approval:      entry.Approval,
-		Expires:       entry.Expires,
+		SchemaVersion:  entry.SchemaVersion,
+		State:          journalState(entry.State),
+		IDs:            entry.IDs,
+		LastEventID:    entry.LastEventID,
+		LastLineDigest: entry.LastLineDigest,
+		Binding:        entry.Binding,
+		Approval:       entry.Approval,
+		Expires:        entry.Expires,
 	}))
 }
 
@@ -266,13 +267,14 @@ func holdListing(listing holdjournal.Listing) gateway.HoldListing {
 	}
 	for _, e := range listing.Held {
 		out.Held = append(out.Held, gateway.HoldEntry{
-			SchemaVersion: e.SchemaVersion,
-			State:         holdState(e.State),
-			IDs:           e.IDs,
-			LastEventID:   e.LastEventID,
-			Binding:       e.Binding,
-			Approval:      e.Approval,
-			Expires:       e.Expires,
+			SchemaVersion:  e.SchemaVersion,
+			State:          holdState(e.State),
+			IDs:            e.IDs,
+			LastEventID:    e.LastEventID,
+			LastLineDigest: e.LastLineDigest,
+			Binding:        e.Binding,
+			Approval:       e.Approval,
+			Expires:        e.Expires,
 		})
 	}
 	return out

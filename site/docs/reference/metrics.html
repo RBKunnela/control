@@ -157,7 +157,11 @@ confirmed blocks every call but a read under <code>policy.fail_open_read</code>,
 reports; and a refused evidence append
 blocks the call it records, which <code>guardana_control_pipeline_sink_failures_before_effect_total</code>
 counts. That counter also holds a client's abort whose record was refused; the
-aborted call never ran, and the plane does not halt for it.</p>
+aborted call never ran, and the plane does not halt for it. An event that could not
+be sealed is counted in <code>guardana_control_pipeline_seal_failures_total</code> instead, and a closing
+record lost that way after an effect also in
+<code>guardana_control_pipeline_seal_failures_after_effect_total</code>; it halts material calls as a
+closing record the sink refused does.</p>
 <p>No label carries an identifier, a digest or a reason: <code>code</code> is a code of the reason
 registry, or an error code of the enforcement API contract in lower case without its
 <code>ERROR_CODE_</code> prefix; <code>cause</code> is why a read of the pause file was unknown, why a run token did not
@@ -257,6 +261,27 @@ edit made here does not survive the next run.</p>
 <td></td>
 <td><code>Pipeline.SinkFailuresAbandoned</code></td>
 <td>Closing records of abandoned executions that could not be written; none halts material calls.</td>
+</tr>
+<tr>
+<td><code>guardana_control_pipeline_seal_failures_total</code></td>
+<td>counter</td>
+<td></td>
+<td><code>Pipeline.SealFailures</code></td>
+<td>Events the plane could not seal as evidence lines; each was handled as a refused append and is not counted as one.</td>
+</tr>
+<tr>
+<td><code>guardana_control_pipeline_seal_failures_after_effect_total</code></td>
+<td>counter</td>
+<td></td>
+<td><code>Pipeline.SealFailuresAfterEffect</code></td>
+<td>Seal failures of closing records after an effect; each lost that record and halted material calls.</td>
+</tr>
+<tr>
+<td><code>guardana_control_pipeline_seal_failures_abandoned_total</code></td>
+<td>counter</td>
+<td></td>
+<td><code>Pipeline.SealFailuresAbandoned</code></td>
+<td>Seal failures of closing records of abandoned executions; none halts material calls.</td>
 </tr>
 <tr>
 <td><code>guardana_control_pipeline_multi_use_refused_total</code></td>

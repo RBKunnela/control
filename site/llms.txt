@@ -210,3 +210,4 @@ This is alpha software and not a security boundary: do not deploy it as one. Wha
 - [ADR-0093: One segment bound per kind](https://control.guardana.dev/docs/adr/0093-one-segment-bound-per-kind): Decision record, proposed.
 - [ADR-0094: An egress connection names its run through the proxy's authentication](https://control.guardana.dev/docs/adr/0094-an-egress-connection-names-its-run-through-the-proxys-authentication): Decision record, accepted.
 - [ADR-0095: Process events from the agent's host are a second independent sensor](https://control.guardana.dev/docs/adr/0095-process-events-from-the-agents-host-are-a-second-independent-sensor): Decision record, accepted.
+- [ADR-0096: The trail is hash-linked and sealed by signed checkpoints](https://control.guardana.dev/docs/adr/0096-the-trail-is-hash-linked-and-sealed-by-signed-checkpoints): Decision record, proposed.

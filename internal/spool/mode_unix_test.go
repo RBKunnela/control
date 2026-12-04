@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
+	"github.com/guardana/control/internal/evidence/evidencetest"
 	"github.com/guardana/control/internal/files"
 )
 
@@ -76,7 +77,7 @@ func shipQuarantined(t *testing.T, dir string) {
 		t.Fatal(err)
 	}
 	defer s.Close() //nolint:errcheck // a failed close shows in the files the callers check
-	if err := s.Append(context.Background(), sample(0)); err != nil {
+	if err := s.Append(context.Background(), evidencetest.LineOf(t, sample(0))); err != nil {
 		t.Fatal(err)
 	}
 	r, err := s.Reader(Cursor{})
@@ -86,7 +87,7 @@ func shipQuarantined(t *testing.T, dir string) {
 	if _, _, err := r.Next(context.Background()); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := r.Quarantine([]*controlv1.Event{sample(0)}); err != nil {
+	if _, err := r.Quarantine(evidencetest.LinesOf(t, []*controlv1.Event{sample(0)})); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -98,7 +99,7 @@ func TestAFileOfAnotherAccountIsRefused(t *testing.T) {
 	s, r := spoolWithDelivered(t, t.TempDir(), 1, nil)
 	effectiveUID = func() int { return os.Geteuid() + 1 }
 	t.Cleanup(func() { effectiveUID = os.Geteuid })
-	if _, err := r.Quarantine([]*controlv1.Event{sample(0)}); !errors.Is(err, ErrForeignFile) || !errors.Is(err, files.ErrOwner) {
+	if _, err := r.Quarantine(evidencetest.LinesOf(t, []*controlv1.Event{sample(0)})); !errors.Is(err, ErrForeignFile) || !errors.Is(err, files.ErrOwner) {
 		t.Errorf("Quarantine into a file of another account = %v, want a refusal of the owner", err)
 	}
 	other, err := s.Reader(Cursor{})

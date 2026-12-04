@@ -34,7 +34,9 @@ Every event carries `event_id`, `kind`, `request_id`, `project_id`,
 `tenant_id`, `occurred_at`, `schema_version`, the plane's `enforcement_mode`,
 `prev_event_id` and, where the call belongs to a run, `run_id`, an id the
 plane mints or, under `runs.dir`, the id of the run the operator opened. `execution_id` is on the events of a call handed to execution.
-`prev_event_digest` is left empty.
+The plane fills `prev_event_digest` with the SHA-256 of the previous line in
+the chain, excluding the newline. Each `ACTION_PROPOSED` starts a chain with
+an empty link. The trail is still not tamper-evident.
 
 `ACTION_PROPOSED` carries the envelope:
 
@@ -92,9 +94,10 @@ alone, the authorized envelope clears any preview
 (`internal/gateway/authorize.go`), and the plane clears both previews and
 their profiles from every event it hands the sink, whatever an adapter set
 (`uncapture` in `internal/gateway/trails.go`). Capture is off, and nothing turns it on.
-The collector that `collect` runs clears the same fields from every event it
-receives before its trail holds it, so a previewed event another producer
-sends is not kept either (`adapters/otel/receiver.go`).
+The collector that `collect` runs returns 400 for a log record with an
+argument preview, a result preview or a redaction profile. Clearing those
+fields would change the bytes the link covers. The refusal quotes no content
+(`captured` in `adapters/otel/receive.go`).
 
 Hidden model reasoning is never stored at any setting. MCP does not carry it
 to the plane, no field of the contract holds it, and no adapter reads it.

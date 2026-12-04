@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/guardana/control/internal/evidence/evidencetest"
 	"github.com/guardana/control/internal/files"
 )
 
@@ -67,7 +68,7 @@ func TestALinkAtTheFirstSegmentIsNeverWrittenThrough(t *testing.T) {
 	}
 	s, err := openIn(dir)
 	if err == nil {
-		err = s.Append(context.Background(), sample(1))
+		err = s.Append(context.Background(), evidencetest.LineOf(t, sample(1)))
 		_ = s.Close()
 	}
 	if err == nil {
@@ -96,7 +97,7 @@ func TestALinkAtTheLastSegmentIsNeverWrittenThrough(t *testing.T) {
 	}
 	s, err := openIn(dir)
 	if err == nil {
-		err = s.Append(context.Background(), sample(2))
+		err = s.Append(context.Background(), evidencetest.LineOf(t, sample(2)))
 		_ = s.Close()
 	}
 	if err == nil {
@@ -116,7 +117,7 @@ func oneSegment(t *testing.T, dir string) (string, []byte) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := s.Append(context.Background(), sample(1)); err != nil {
+	if err := s.Append(context.Background(), evidencetest.LineOf(t, sample(1))); err != nil {
 		t.Fatal(err)
 	}
 	if err := s.Close(); err != nil {

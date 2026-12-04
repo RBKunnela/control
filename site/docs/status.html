@@ -1119,7 +1119,11 @@ lays out; framework SDKs: none chosen, <a href="/docs/roadmap">ROADMAP.md</a>.</
 <code>internal/trailchain/</code>. Builder, chain validation and a JSONL codec. A <code>Sink</code>
 seam and a memory sink for tests; the package itself reads no clock and touches
 no file, and the spool that writes disk implements the seam from
-<code>internal/spool/</code>.</p>
+<code>internal/spool/</code>.
+The plane links events within each chain by hashing the previous evidence
+line (<code>prev_event_digest</code>). The trail is still not tamper-evident: no
+checkpoint is signed, and no verifier reads the links
+(<a href="/docs/adr/0096-the-trail-is-hash-linked-and-sealed-by-signed-checkpoints">ADR-0096</a>).</p>
 <h3 id="evidence-spool">evidence-spool</h3>
 <p><code>internal/spool/</code> (segmented log with CRC32C per record, fsync policy, a budget
 with a reservation per open trail, a quarantine for what a collector refuses, an

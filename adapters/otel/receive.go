@@ -1,7 +1,6 @@
 package otel
 
 import (
-	"bytes"
 	"encoding/json"
 	"fmt"
 	"strconv"
@@ -43,8 +42,9 @@ var severityNames = func() map[string]bool {
 	return names
 }()
 
-// ReadRequest reads one request and returns the event each log record's body
-// holds, in the request's order.
+// ReadRequest reads one request and returns the line each log record's body
+// holds, as the bytes the body spells and the event they decode to, in the
+// request's order.
 //
 // The request is ExportLogsServiceRequest in OTLP's JSON encoding, holding the
 // members encode writes and no other: a member the protocol has and the
@@ -61,12 +61,15 @@ var severityNames = func() map[string]bool {
 // surrogate pair, which encoding/json would otherwise turn into U+FFFD without
 // a word.
 //
-// Every log record's body is a string holding one evidence line, which decodes
-// as exactly one event under the evidence codec's own rules and bound, carries
-// a schema_version evidence.CheckEventVersion admits, and which the codec
-// writes back within its bound. The attributes are read for
-// their shape and not their meaning: the body is the record.
-func ReadRequest(body []byte) ([]*controlv1.Event, error) {
+// Every log record's body is a string holding one evidence line, which
+// evidence.ParseLine reads as exactly one event and keeps byte for byte, which
+// carries a schema_version evidence.CheckEventVersion admits, and which holds
+// no preview of arguments or a result and no profile naming one: the line is
+// kept as it was sent, so content its producer captured would be kept too. A
+// body holding a line end, over the line bound, or spelling what ParseLine
+// refuses, is refused with the request. The attributes are read for their
+// shape and not their meaning: the body is the record.
+func ReadRequest(body []byte) ([]evidence.Line, error) {
 	if len(body) > MaxRequestBytes {
 		return nil, fmt.Errorf("%w: %d bytes, limit %d", ErrRequestTooLarge, len(body), MaxRequestBytes)
 	}
@@ -80,12 +83,9 @@ func ReadRequest(body []byte) ([]*controlv1.Event, error) {
 	return r.evidenceLines()
 }
 
-// requestReader gathers every log record's body, one line each, so the
-// evidence codec reads them in one pass: a pass costs a buffer the size of the
-// longest line, and one per record would cost that buffer once per record.
+// requestReader gathers every log record's body, one line each.
 type requestReader struct {
-	lines   bytes.Buffer
-	records int
+	bodies []string
 }
 
 func refuse(format string, args ...any) error {
@@ -157,37 +157,43 @@ func (r *requestReader) logRecord(raw json.RawMessage) error {
 	if err != nil {
 		return err
 	}
-	r.records++
-	r.lines.WriteString(line)
-	r.lines.WriteByte('\n')
+	r.bodies = append(r.bodies, line)
 	return nil
 }
 
-// evidenceLines decodes each body as the one event it has to be, of a version
-// this build reads, and checks the codec writes that event back within its
-// bound: the file the records go to holds the codec's line, and a record that
-// fits as sent and not as written would be refused there, after the request
-// was accepted. An event of another major is refused with the request, so its
-// sender quarantines it where an operator sees it. The codec numbers lines
-// from one, so its line is the log record's number while no body holds a line
-// break; a body that does adds a line past the count of records, which the
-// codec refuses at its limit.
-func (r *requestReader) evidenceLines() ([]*controlv1.Event, error) {
-	events, err := evidence.DecodeJSONL(&r.lines, r.records)
-	if err != nil {
-		return nil, fmt.Errorf("%w: log record at %w", ErrRequest, err)
-	}
-	var line bytes.Buffer
-	for i, event := range events {
-		if err := evidence.CheckEventVersion(event); err != nil {
+// evidenceLines reads each body as the one line it has to be, of a version
+// this build reads, holding nothing captured and spelled as the plane spells
+// its event. The trail file keeps the bytes received, so a line that fits the
+// bound as sent fits it there. An event of another major is refused with the
+// request, so its sender quarantines it where an operator sees it.
+func (r *requestReader) evidenceLines() ([]evidence.Line, error) {
+	lines := make([]evidence.Line, 0, len(r.bodies))
+	for i, body := range r.bodies {
+		line, err := evidence.ParseLine([]byte(body))
+		if err != nil {
 			return nil, fmt.Errorf("%w: log record %d: %w", ErrRequest, i+1, err)
 		}
-		line.Reset()
-		if err := evidence.EncodeJSONL(&line, events[i:i+1]); err != nil {
+		if err := evidence.CheckEventVersion(line.Event()); err != nil {
 			return nil, fmt.Errorf("%w: log record %d: %w", ErrRequest, i+1, err)
 		}
+		if captured(line.Event()) {
+			return nil, fmt.Errorf("%w: log record %d holds a preview or a redaction profile", ErrRequest, i+1)
+		}
+		if err := evidence.CheckCanonical(line); err != nil {
+			return nil, fmt.Errorf("%w: log record %d: %w", ErrRequest, i+1, err)
+		}
+		lines = append(lines, line)
 	}
-	return events, nil
+	return lines, nil
+}
+
+// captured reports whether ev carries a preview of its arguments or its
+// result, or a profile naming one, which the plane clears before it encodes
+// a line.
+func captured(ev *controlv1.Event) bool {
+	a, res := ev.GetProposed().GetArguments(), ev.GetResult()
+	return a.GetRedactedPreview() != "" || a.GetRedactionProfile() != "" ||
+		res.GetRedactedResultPreview() != "" || res.GetRedactionProfile() != ""
 }
 
 func readAttribute(raw json.RawMessage) error {

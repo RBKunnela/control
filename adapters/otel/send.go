@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
+	"github.com/guardana/control/internal/evidence"
 	"github.com/guardana/control/internal/transportcause"
 )
 
@@ -27,28 +27,28 @@ const errAnswerTooLong Error = "otel: the answer is longer than the bound"
 // before it goes to the quarantine.
 const maxRefusals = 3
 
-// deliver sends events until every one of them is accepted or quarantined,
+// deliver sends lines until every one of them is accepted or quarantined,
 // and returns nil then. It returns ctx's error when ctx ends first, and the
 // error of a quarantine that failed; either way nothing may be acknowledged
 // past these records. Only a refusal of the records themselves splits the
 // request; every other answer that is not an acceptance sends it again, with
 // backoff, for as long as it takes.
-func (e *Exporter) deliver(ctx context.Context, events []*controlv1.Event) error {
-	body, err := e.encode(events)
+func (e *Exporter) deliver(ctx context.Context, lines []evidence.Line) error {
+	body, err := e.encode(lines)
 	if err != nil {
-		if len(events) > 1 {
-			return e.split(ctx, events)
+		if len(lines) > 1 {
+			return e.split(ctx, lines)
 		}
-		return e.quarantine(events, "the encoder refused the record", err.Error())
+		return e.quarantine(lines, "the encoder refused the record", err.Error())
 	}
 	delay := e.opts.Backoff
 	refusals := 0
 	for {
-		a := e.post(ctx, body, len(events))
+		a := e.post(ctx, body, len(lines))
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		if done, err := e.settle(ctx, events, a, &refusals); done {
+		if done, err := e.settle(ctx, lines, a, &refusals); done {
 			return err
 		}
 		select {
@@ -63,24 +63,24 @@ func (e *Exporter) deliver(ctx context.Context, events []*controlv1.Event) error
 // settle acts on one answer. It reports done, with deliver's result, when the
 // answer settles the records; otherwise it counts and logs the answer, and
 // refusals holds how many times running the collector refused them.
-func (e *Exporter) settle(ctx context.Context, events []*controlv1.Event, a answer, refusals *int) (bool, error) {
+func (e *Exporter) settle(ctx context.Context, lines []evidence.Line, a answer, refusals *int) (bool, error) {
 	switch {
 	case a.class == classAccepted && a.rejected > 0:
 		e.partial.Add(uint64(a.rejected))
-		return true, e.quarantine(events, "the collector dropped records from an accepted request",
+		return true, e.quarantine(lines, "the collector dropped records from an accepted request",
 			append(a.fields(), "rejected", a.rejected)...)
 	case a.class == classAccepted:
 		return true, nil
-	case a.class == classRefused && len(events) > 1:
+	case a.class == classRefused && len(lines) > 1:
 		e.refused.Add(1)
 		e.log.Warn("otel: collector refused the records; splitting the request",
-			append(a.fields(), "records", len(events))...)
-		return true, e.split(ctx, events)
+			append(a.fields(), "records", len(lines))...)
+		return true, e.split(ctx, lines)
 	case a.class == classRefused:
 		e.refused.Add(1)
 		*refusals++
 		if *refusals >= maxRefusals {
-			return true, e.quarantine(events, "the collector refused the record "+strconv.Itoa(*refusals)+" times running", a.fields()...)
+			return true, e.quarantine(lines, "the collector refused the record "+strconv.Itoa(*refusals)+" times running", a.fields()...)
 		}
 		e.log.Warn("otel: collector refused a record; sending it again",
 			append(a.fields(), "refusals", *refusals)...)
@@ -92,36 +92,36 @@ func (e *Exporter) settle(ctx context.Context, events []*controlv1.Event, a answ
 		*refusals = 0
 		e.counters[a.class].Add(1)
 		e.log.Warn("otel: request not accepted; sending it again",
-			append(a.fields(), "error", e.scrub(a.err), "records", len(events))...)
+			append(a.fields(), "error", e.scrub(a.err), "records", len(lines))...)
 	}
 	return false, nil
 }
 
-// split delivers each half of events in turn.
-func (e *Exporter) split(ctx context.Context, events []*controlv1.Event) error {
-	half := len(events) / 2
-	if err := e.deliver(ctx, events[:half]); err != nil {
+// split delivers each half of lines in turn.
+func (e *Exporter) split(ctx context.Context, lines []evidence.Line) error {
+	half := len(lines) / 2
+	if err := e.deliver(ctx, lines[:half]); err != nil {
 		return err
 	}
-	return e.deliver(ctx, events[half:])
+	return e.deliver(ctx, lines[half:])
 }
 
-// quarantine keeps events in the spool's quarantine, so the cursor may pass
+// quarantine keeps lines in the spool's quarantine, so the cursor may pass
 // them without dropping them, and logs why. Records the quarantine already
 // holds are not written again, which is what a run stopped between
 // quarantining and acknowledging leaves behind.
-func (e *Exporter) quarantine(events []*controlv1.Event, why string, fields ...any) error {
-	written, err := e.reader.Quarantine(events)
+func (e *Exporter) quarantine(lines []evidence.Line, why string, fields ...any) error {
+	written, err := e.reader.Quarantine(lines)
 	if err != nil {
-		return fmt.Errorf("otel: quarantining %d records: %w", len(events), err)
+		return fmt.Errorf("otel: quarantining %d records: %w", len(lines), err)
 	}
 	e.quarantined.Add(uint64(written)) //nolint:gosec // G115: a count of records written is never negative
-	held := len(events) - written
+	held := len(lines) - written
 	if held > 0 {
 		e.skipped.Add(uint64(held))
 	}
 	e.log.Error("otel: records quarantined",
-		append([]any{"why", why, "records", len(events), "written", written, "held_already", held}, fields...)...)
+		append([]any{"why", why, "records", len(lines), "written", written, "held_already", held}, fields...)...)
 	return nil
 }
 

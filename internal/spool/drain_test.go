@@ -12,6 +12,7 @@ import (
 
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
 	"github.com/guardana/control/internal/evidence"
+	"github.com/guardana/control/internal/evidence/evidencetest"
 	"github.com/guardana/control/internal/spool"
 )
 
@@ -28,7 +29,7 @@ func quarantined(t *testing.T) (dir string, events []*controlv1.Event, size int6
 	mustAppend(t, s, second)
 	r := reader(t, s)
 	last := deliveredCursors(t, r, 2)[1]
-	if written, err := r.Quarantine([]*controlv1.Event{first, second}); err != nil || written != 2 {
+	if written, err := r.Quarantine(evidencetest.LinesOf(t, []*controlv1.Event{first, second})); err != nil || written != 2 {
 		t.Fatalf("Quarantine = %d, %v", written, err)
 	}
 	if err := r.Ack(last); err != nil {

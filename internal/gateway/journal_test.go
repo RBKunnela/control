@@ -32,6 +32,9 @@ type journalDouble struct {
 	// maybeRecord answers Record with errMaybeRecorded, after filing the
 	// entry when fileOnMaybe says it was linked.
 	maybeRecord, fileOnMaybe bool
+	// beforeTheLink files every entry as a plane before the link did: at
+	// version 1.0, with no line digest.
+	beforeTheLink bool
 }
 
 var errJournal = errors.New("journal: refused")
@@ -43,6 +46,9 @@ var errMaybeRecorded = fmt.Errorf("%w: the directory could not be forced to disk
 func (j *journalDouble) Record(ctx context.Context, entry gateway.HoldEntry) error {
 	j.mu.Lock()
 	refuse, maybe, file := j.refuseRecord, j.maybeRecord, j.fileOnMaybe
+	if j.beforeTheLink {
+		entry.SchemaVersion, entry.LastLineDigest = "1.0", ""
+	}
 	j.mu.Unlock()
 	switch {
 	case refuse:
@@ -110,12 +116,13 @@ type watchSink struct {
 	seen []appended
 }
 
-func (w *watchSink) Append(ctx context.Context, e *controlv1.Event) error {
+func (w *watchSink) Append(ctx context.Context, line evidence.Line) error {
+	e := line.Event()
 	state, kept := w.journal.state(e.GetRequestId())
 	w.mu.Lock()
 	w.seen = append(w.seen, appended{kind: e.GetKind(), requestID: e.GetRequestId(), state: state, journal: kept})
 	w.mu.Unlock()
-	return w.inner.Append(ctx, e)
+	return w.inner.Append(ctx, line)
 }
 
 func (w *watchSink) appends() []appended {

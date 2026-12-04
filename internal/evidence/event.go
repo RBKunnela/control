@@ -28,7 +28,9 @@
 //
 // prev_event_id links an event to the one before it on the same request_id. It
 // is an ordering link and nothing more: it shows a gap, it does not show that a
-// record was not altered. See ADR-0004.
+// record was not altered. See ADR-0004. prev_event_digest links it to the bytes
+// of that event's line, which Seal stamps as it encodes the line a sink stores
+// (ADR-0096).
 package evidence
 
 import (
@@ -102,6 +104,14 @@ type Builder struct {
 	newID func() string
 	// The event_id of the last event this Builder made; empty before the first.
 	prev string
+	// last is the event next made last, and pending whether Seal has yet to
+	// encode it. skipped is set once an event was made while the one before
+	// it was still pending: that one has no line, so no later link is true.
+	last             *controlv1.Event
+	pending, skipped bool
+	// link is the digest of the line Seal returned last; empty before the
+	// first, or what a resume was handed.
+	link string
 	// The execution_id the last Started was handed; empty before any. Completed
 	// and Failed stamp it, so the event that closes an action names the one
 	// this plane recorded starting.
@@ -203,6 +213,8 @@ func (b *Builder) next(kind controlv1.EventKind) *controlv1.Event {
 		PrevEventId:     b.prev,
 	}
 	b.prev = id
+	b.skipped = b.skipped || b.pending
+	b.last, b.pending = event, true
 	return event
 }
 

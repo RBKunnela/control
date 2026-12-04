@@ -40,9 +40,10 @@ run, see the [comparison of Guardana Control and other tool call controls](agent
 - It cancels nothing already running: a pause or a stop applies to
   later calls
   ([run-stop](../status.md#run-stop)).
-- Its evidence trail is not tamper-evident: whoever can write the trail can
-  rewrite it ([signed operations](signed-operations.md#what-is-not-signed));
-  hash links and signed checkpoints are [backlog B29](../backlog.md).
+- Its evidence trail has hash links and is still not tamper-evident. Whoever
+  can write the trail can rewrite it ([signed
+  operations](signed-operations.md#what-is-not-signed)). Signed checkpoints
+  and the verifier are planned under [backlog B29](../backlog.md).
 - It records a call's arguments and result as hashes, keeps no model prompt or
   output, and never stores hidden reasoning ([privacy](privacy.md)).
 - It does not isolate processes, route model calls or count their cost.

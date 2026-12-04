@@ -11,8 +11,13 @@ import (
 
 // SchemaVersion is the entry shape this build writes. An entry whose major
 // differs is refused: a reader that skipped what it could not name would speak
-// for a hold it did not understand.
-const SchemaVersion = "1.0"
+// for a hold it did not understand. Version 1.1 adds last_line_digest, which a
+// 1.0 reader refuses as a member it cannot name.
+const SchemaVersion = "1.1"
+
+// SchemaVersionNoLink is the entry shape of a plane before the link: it has
+// no last_line_digest, and is read with an empty one.
+const SchemaVersionNoLink = "1.0"
 
 // State is where an entry stands. Its zero value is no state this build knows,
 // which is read the same way as an interrupted close: the plane cannot say, so
@@ -63,6 +68,10 @@ type Entry struct {
 	IDs evidence.IDs
 	// LastEventID is where that trail stands: its request for approval.
 	LastEventID string
+	// LastLineDigest is the digest of that event's line, which the next
+	// event's link carries. Every entry but one of SchemaVersionNoLink has
+	// one.
+	LastLineDigest string
 	// Binding is what the approval was held under, and all the plane needs to
 	// ask a store about it.
 	Binding approval.Binding

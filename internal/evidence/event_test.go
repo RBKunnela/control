@@ -734,7 +734,7 @@ func TestEveryDeclaredModeIsStampedAsGiven(t *testing.T) {
 func constructors(builderType reflect.Type) []string {
 	var names []string
 	for i := range builderType.NumMethod() {
-		if name := builderType.Method(i).Name; name != "Position" {
+		if name := builderType.Method(i).Name; name != "Position" && name != "Seal" {
 			names = append(names, name)
 		}
 	}

@@ -23,6 +23,7 @@ import (
 	"github.com/guardana/control/adapters/otel"
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
 	"github.com/guardana/control/internal/core"
+	"github.com/guardana/control/internal/evidence"
 	"github.com/guardana/control/internal/gateway"
 	"github.com/guardana/control/internal/policy"
 	"github.com/guardana/control/internal/policy/bundle"
@@ -167,15 +168,15 @@ type teeSink struct {
 	refusals int
 }
 
-func (s *teeSink) Append(ctx context.Context, event *controlv1.Event) error {
-	if err := s.sp.Append(ctx, event); err != nil {
+func (s *teeSink) Append(ctx context.Context, line evidence.Line) error {
+	if err := s.sp.Append(ctx, line); err != nil {
 		s.mu.Lock()
 		s.refusals++
 		s.mu.Unlock()
 		return err
 	}
 	s.mu.Lock()
-	s.kept = append(s.kept, proto.CloneOf(event))
+	s.kept = append(s.kept, proto.CloneOf(line.Event()))
 	s.mu.Unlock()
 	return nil
 }

@@ -12,6 +12,7 @@ import (
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
 	"github.com/guardana/control/internal/brand"
 	"github.com/guardana/control/internal/evidence"
+	"github.com/guardana/control/internal/evidence/evidencetest"
 	"github.com/guardana/control/internal/segmentlog"
 	"github.com/guardana/control/internal/trailfile"
 )
@@ -244,7 +245,7 @@ func TestTrailOfADirectorySaysHowManySegmentsWerePruned(t *testing.T) {
 	}
 	defer func() { _ = l.Close() }()
 	for _, ev := range append(trailOf("a", kProposed, kDecided), trailOf("b", kProposed, kDecided, kStarted, kCompleted)...) {
-		if err := l.Append(context.Background(), []*controlv1.Event{ev}); err != nil {
+		if err := l.Append(context.Background(), evidencetest.LinesOf(t, []*controlv1.Event{ev})); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -292,7 +293,7 @@ func stoppedSeal(t *testing.T) (string, string) {
 		t.Fatal(err)
 	}
 	for _, ev := range trailOf("a", kProposed, kDecided) {
-		if err := l.Append(context.Background(), []*controlv1.Event{ev}); err != nil {
+		if err := l.Append(context.Background(), evidencetest.LinesOf(t, []*controlv1.Event{ev})); err != nil {
 			t.Fatal(err)
 		}
 	}

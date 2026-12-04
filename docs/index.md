@@ -252,3 +252,4 @@ Have a tool ask before it acts or a sensor report what happened, hold a client t
 - [ADR-0093: One segment bound per kind](adr/0093-one-segment-bound-per-kind.md): proposed
 - [ADR-0094: An egress connection names its run through the proxy's authentication](adr/0094-an-egress-connection-names-its-run-through-the-proxys-authentication.md): accepted
 - [ADR-0095: Process events from the agent's host are a second independent sensor](adr/0095-process-events-from-the-agents-host-are-a-second-independent-sensor.md): accepted
+- [ADR-0096: The trail is hash-linked and sealed by signed checkpoints](adr/0096-the-trail-is-hash-linked-and-sealed-by-signed-checkpoints.md): proposed

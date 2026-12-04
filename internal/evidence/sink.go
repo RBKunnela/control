@@ -1,6 +1,7 @@
 package evidence
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -10,49 +11,63 @@ import (
 	"google.golang.org/protobuf/proto"
 )
 
-// ErrNoEvent is an Append of a nil event.
+// ErrNoEvent is an Append of a line that holds no event.
 var ErrNoEvent = errors.New("evidence: no event to append")
 
-// Sink is where an enforcing plane writes the events of its trails (ADR-0014).
-// Append returns only when the event is durable under the sink's own policy.
-// An error means the event is not durable, and a caller never answers an agent
-// as if it were: before an effect the call is blocked, after one the result is
-// delivered and the plane stops taking material calls.
+// Sink is where an enforcing plane writes the lines of its trails (ADR-0014).
+// Append stores line.Bytes() as they are and returns only when the line is
+// durable under the sink's own policy. An error means the line is not
+// durable, and a caller never answers an agent as if it were: before an
+// effect the call is blocked, after one the result is delivered and the plane
+// stops taking material calls.
 type Sink interface {
-	Append(ctx context.Context, event *controlv1.Event) error
+	Append(ctx context.Context, line Line) error
 }
 
-// MemorySink keeps events in memory, in the order they were appended, for
+// MemorySink keeps lines in memory, in the order they were appended, for
 // tests. The zero value is ready to use and safe for concurrent use.
 type MemorySink struct {
-	mu     sync.Mutex
-	events []*controlv1.Event
+	mu    sync.Mutex
+	lines []Line
 }
 
-// Append stores a clone of event, so a caller that goes on mutating its event
-// does not rewrite the record. It refuses a nil event and a context that is
-// already done, because a record nobody waited for is not one anybody holds.
-func (s *MemorySink) Append(ctx context.Context, event *controlv1.Event) error {
-	if event == nil {
+// Append stores a copy of line, so a caller that goes on mutating what it
+// handed in does not rewrite the record. It refuses a line holding no event
+// and a context that is already done, because a record nobody waited for is
+// not one anybody holds.
+func (s *MemorySink) Append(ctx context.Context, line Line) error {
+	if line.event == nil {
 		return fmt.Errorf("%w: append", ErrNoEvent)
 	}
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	clone := proto.Clone(event).(*controlv1.Event)
+	kept := Line{event: proto.CloneOf(line.event), raw: bytes.Clone(line.raw)}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.events = append(s.events, clone)
+	s.lines = append(s.lines, kept)
 	return nil
 }
 
-// Events returns clones of every event appended so far, in order.
+// Events returns clones of the event of every line appended so far, in order.
 func (s *MemorySink) Events() []*controlv1.Event {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	out := make([]*controlv1.Event, len(s.events))
-	for i, e := range s.events {
-		out[i] = proto.Clone(e).(*controlv1.Event)
+	out := make([]*controlv1.Event, len(s.lines))
+	for i, l := range s.lines {
+		out[i] = proto.CloneOf(l.event)
+	}
+	return out
+}
+
+// Lines returns copies of the bytes of every line appended so far, in order,
+// each without its line end.
+func (s *MemorySink) Lines() [][]byte {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	out := make([][]byte, len(s.lines))
+	for i, l := range s.lines {
+		out[i] = bytes.Clone(l.raw)
 	}
 	return out
 }

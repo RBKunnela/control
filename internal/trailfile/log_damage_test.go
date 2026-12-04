@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
+	"github.com/guardana/control/internal/evidence/evidencetest"
 	"github.com/guardana/control/internal/segmentlog"
 )
 
@@ -26,10 +27,10 @@ func TestARepeatAfterTheLiveFileWasCutIsRefused(t *testing.T) {
 	if err := os.Truncate(filepath.Join(dir, segmentlog.LiveName), 0); err != nil {
 		t.Fatal(err)
 	}
-	if err := l.Append(context.Background(), []*controlv1.Event{event(1)}); !errors.Is(err, segmentlog.ErrFailed) {
+	if err := l.Append(context.Background(), evidencetest.LinesOf(t, []*controlv1.Event{event(1)})); !errors.Is(err, segmentlog.ErrFailed) {
 		t.Errorf("a resend of the event the cut file lost = %v, want segmentlog.ErrFailed", err)
 	}
-	if err := l.Append(context.Background(), []*controlv1.Event{event(2)}); !errors.Is(err, segmentlog.ErrFailed) {
+	if err := l.Append(context.Background(), evidencetest.LinesOf(t, []*controlv1.Event{event(2)})); !errors.Is(err, segmentlog.ErrFailed) {
 		t.Errorf("the next append = %v, want segmentlog.ErrFailed", err)
 	}
 }

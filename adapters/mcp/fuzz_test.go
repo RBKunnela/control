@@ -20,6 +20,7 @@ import (
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
 	"github.com/guardana/control/internal/classify"
 	"github.com/guardana/control/internal/core"
+	"github.com/guardana/control/internal/evidence"
 	"github.com/guardana/control/internal/gateway"
 	"github.com/guardana/control/internal/policy"
 )
@@ -50,7 +51,7 @@ func served(v *victim) int {
 // answers, not what a trail holds.
 type discardingSink struct{}
 
-func (discardingSink) Append(context.Context, *controlv1.Event) error { return nil }
+func (discardingSink) Append(context.Context, evidence.Line) error { return nil }
 
 // FuzzJSONRPCDecode sends arbitrary bytes to a bound listener whose policy
 // authorizes nothing, and holds two things: the listener never panics, and it

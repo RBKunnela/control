@@ -11,6 +11,8 @@ import (
 	"strings"
 	"syscall"
 	"testing"
+
+	"github.com/guardana/control/internal/evidence/evidencetest"
 )
 
 // TestADirectorySwappedUnderTheSpoolReceivesNothing: the spool keeps writing
@@ -30,7 +32,7 @@ func TestADirectorySwappedUnderTheSpoolReceivesNothing(t *testing.T) {
 	if err := os.Mkdir(dir, 0o700); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.Append(context.Background(), sample(3)); err != nil {
+	if err := s.Append(context.Background(), evidencetest.LineOf(t, sample(3))); err != nil {
 		t.Fatalf("Append into the held directory: %v", err)
 	}
 	if entries, err := os.ReadDir(dir); err != nil || len(entries) != 0 {

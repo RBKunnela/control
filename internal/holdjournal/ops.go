@@ -89,8 +89,8 @@ func (j *Journal) Mark(ctx context.Context, requestID string, state State) error
 }
 
 // Forget drops the entry of requestID, whose trail can take nothing more. The
-// caller forgets every execution it closes, including calls it never held, so
-// a request with no entry is no error and costs one unlink at most.
+// caller forgets a trail that filed an entry, or may have, so a request with
+// no entry is no error and costs one unlink at most.
 func (j *Journal) Forget(ctx context.Context, requestID string) error {
 	if err := ctx.Err(); err != nil {
 		return err

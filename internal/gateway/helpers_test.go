@@ -171,7 +171,8 @@ type failingSink struct {
 
 var errSink = errors.New("sink: refused")
 
-func (s *failingSink) Append(ctx context.Context, e *controlv1.Event) error {
+func (s *failingSink) Append(ctx context.Context, line evidence.Line) error {
+	e := line.Event()
 	s.mu.Lock()
 	hook := s.before[e.GetKind()]
 	s.mu.Unlock()
@@ -185,7 +186,7 @@ func (s *failingSink) Append(ctx context.Context, e *controlv1.Event) error {
 	if refused {
 		return errSink
 	}
-	return s.kept.Append(ctx, e)
+	return s.kept.Append(ctx, line)
 }
 
 // hook registers what runs before the next append of kind.

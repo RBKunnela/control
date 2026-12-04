@@ -106,25 +106,32 @@ func before(a, b Cursor) bool {
 	return a.Segment < b.Segment || (a.Segment == b.Segment && a.Offset < b.Offset)
 }
 
-// Next returns the next record and the cursor just past it, or blocks until one
-// is appended or ctx is done. A record that does not check inside the
+// Next returns the event of the next record and the cursor just past it, as
+// NextLine does.
+func (r *Reader) Next(ctx context.Context) (*controlv1.Event, Cursor, error) {
+	line, c, err := r.NextLine(ctx)
+	return line.Event(), c, err
+}
+
+// NextLine returns the next record's line, its bytes as stored and its event,
+// and the cursor just past it, or blocks until one is appended or ctx is done. A record that does not check inside the
 // committed bytes, or whose line does not decode, is ErrCorrupt, and the
 // reader stays where it is: the exporter stops on it rather than skipping
 // evidence.
-func (r *Reader) Next(ctx context.Context) (*controlv1.Event, Cursor, error) {
+func (r *Reader) NextLine(ctx context.Context) (evidence.Line, Cursor, error) {
 	if r.s == nil {
-		return nil, Cursor{}, ErrClosed
+		return evidence.Line{}, Cursor{}, ErrClosed
 	}
 	for {
 		// The reader's lock is not held while waiting, so an Ack from another
 		// goroutine goes through while Next blocks on the next record.
-		event, c, wait, err := r.tryNext()
-		if err != nil || event != nil {
-			return event, c, err
+		line, c, wait, err := r.tryNext()
+		if err != nil || line.Event() != nil {
+			return line, c, err
 		}
 		select {
 		case <-ctx.Done():
-			return nil, Cursor{}, ctx.Err()
+			return evidence.Line{}, Cursor{}, ctx.Err()
 		case <-wait:
 		}
 	}
@@ -132,15 +139,15 @@ func (r *Reader) Next(ctx context.Context) (*controlv1.Event, Cursor, error) {
 
 // tryNext delivers the record at the reader's position when it is committed,
 // or returns the channel that closes when the next commit happens.
-func (r *Reader) tryNext() (*controlv1.Event, Cursor, <-chan struct{}, error) {
+func (r *Reader) tryNext() (evidence.Line, Cursor, <-chan struct{}, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	seg, end, wait, err := r.locate()
 	if err != nil || seg == nil {
-		return nil, Cursor{}, wait, err
+		return evidence.Line{}, Cursor{}, wait, err
 	}
-	event, c, err := r.deliver(seg, end)
-	return event, c, nil, err
+	line, c, err := r.deliver(seg, end)
+	return line, c, nil, err
 }
 
 // locate finds the segment holding the record at r.pos and its committed end,
@@ -160,7 +167,9 @@ func (r *Reader) locate() (*segment, int64, <-chan struct{}, error) {
 	return nil, 0, s.notify, nil
 }
 
-func (r *Reader) deliver(seg *segment, end int64) (*controlv1.Event, Cursor, error) {
+// deliver reads the record at the reader's position as the line it stores,
+// which a record ends with a line end that is not part of.
+func (r *Reader) deliver(seg *segment, end int64) (evidence.Line, Cursor, error) {
 	if r.file != nil && r.fileSeq != seg.seq {
 		_ = r.file.Close()
 		r.file = nil
@@ -168,26 +177,27 @@ func (r *Reader) deliver(seg *segment, end int64) (*controlv1.Event, Cursor, err
 	if r.file == nil {
 		f, _, err := r.s.openForRead(seg.name, seg.what(), seg.info)
 		if err != nil {
-			return nil, Cursor{}, err
+			return evidence.Line{}, Cursor{}, err
 		}
 		r.file, r.fileSeq = f, seg.seq
 	}
-	line, next, err := readRecord(r.file, r.pos.Offset, end)
+	record, next, err := readRecord(r.file, r.pos.Offset, end)
 	if err != nil {
-		return nil, Cursor{}, fmt.Errorf("%w: at %+v: %w", ErrCorrupt, r.pos, err)
+		return evidence.Line{}, Cursor{}, fmt.Errorf("%w: at %+v: %w", ErrCorrupt, r.pos, err)
 	}
-	events, err := evidence.DecodeJSONL(bytes.NewReader(line), 1)
+	body, ended := bytes.CutSuffix(record, []byte{'\n'})
+	if !ended {
+		return evidence.Line{}, Cursor{}, fmt.Errorf("%w: at %+v: the record does not end its line", ErrCorrupt, r.pos)
+	}
+	line, err := evidence.ParseLine(body)
 	if err != nil {
-		return nil, Cursor{}, fmt.Errorf("%w: at %+v: %w", ErrCorrupt, r.pos, err)
-	}
-	if len(events) != 1 {
-		return nil, Cursor{}, fmt.Errorf("%w: at %+v: the line holds no event", ErrCorrupt, r.pos)
+		return evidence.Line{}, Cursor{}, fmt.Errorf("%w: at %+v: %w", ErrCorrupt, r.pos, err)
 	}
 	r.pos.Offset = next
 	if before(r.mark, r.pos) {
 		r.mark = r.pos
 	}
-	return events[0], r.pos, nil
+	return line, r.pos, nil
 }
 
 // Ack marks everything before c delivered. c has to be a cursor Next handed

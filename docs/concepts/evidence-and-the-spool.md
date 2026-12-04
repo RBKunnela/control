@@ -84,9 +84,12 @@ that error depends on whether the effect has happened:
 | `ACTION_COMPLETED`, `ACTION_FAILED` of a call that was sent | the result is delivered anyway, the failure is counted, and the enforcement point takes no material call until an append succeeds |
 | `ACTION_FAILED` of a call that was not sent | the error is returned and counted as a failure before an effect; material calls go on |
 
-A request id whose trail is open in the enforcement point is refused before
-anything is written, because two trails under one id would interleave; a held
-request's trail is resumed from where it stood rather than started again.
+A request id stays open from its first event until the plane appends the
+closing record or handles a refused append. The plane immediately blocks
+calls under open ids with verdict `INDETERMINATE` and reason
+`INVALID_FIELD_VALUE`. It writes nothing for those calls, including
+`ACTION_BLOCKED`. Chains under one id cannot interleave. A held request's
+trail resumes from where it stood.
 
 ## The spool
 

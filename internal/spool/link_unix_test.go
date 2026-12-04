@@ -11,6 +11,7 @@ import (
 	"time"
 
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
+	"github.com/guardana/control/internal/evidence/evidencetest"
 )
 
 // twoSegments opens a spool in dir whose every record rolls to a segment of
@@ -23,7 +24,7 @@ func twoSegments(t *testing.T, dir string) *Spool {
 	}
 	t.Cleanup(func() { _ = s.Close() })
 	for i := 1; i <= 2; i++ {
-		if err := s.Append(context.Background(), sample(i)); err != nil {
+		if err := s.Append(context.Background(), evidencetest.LineOf(t, sample(i))); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -72,7 +73,7 @@ func TestAHardLinkAtTheLastSegmentIsNeverAppendedTo(t *testing.T) {
 	if err := os.Link(seg, other); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.Append(context.Background(), sample(2)); !errors.Is(err, ErrForeignFile) {
+	if err := s.Append(context.Background(), evidencetest.LineOf(t, sample(2))); !errors.Is(err, ErrForeignFile) {
 		t.Errorf("Append = %v, want ErrForeignFile", err)
 	}
 	if got := sizeOf(t, other); got != int64(len(body)) {
@@ -134,7 +135,7 @@ func TestAnAckThatReadsASegmentWithASecondNameIsRefused(t *testing.T) {
 	}
 	defer s.Close() //nolint:errcheck // the assertion is below
 	for i := 1; i <= 2; i++ {
-		if err := s.Append(context.Background(), sample(i)); err != nil {
+		if err := s.Append(context.Background(), evidencetest.LineOf(t, sample(i))); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -220,7 +221,7 @@ func TestAnotherFileSwappedInAfterTheListingIsRefused(t *testing.T) {
 		}
 		defer s.Close() //nolint:errcheck // the assertions are below
 		swap(t, seg)
-		if err := s.Append(context.Background(), sample(2)); !errors.Is(err, ErrForeignFile) {
+		if err := s.Append(context.Background(), evidencetest.LineOf(t, sample(2))); !errors.Is(err, ErrForeignFile) {
 			t.Errorf("Append = %v, want ErrForeignFile", err)
 		}
 		if got := sizeOf(t, seg); got != int64(len(body)) {
@@ -243,7 +244,7 @@ func TestANewSegmentWhoseNameIsTakenIsRefused(t *testing.T) {
 	if err := os.WriteFile(planted, []byte("planted"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.Append(context.Background(), sample(1)); !errors.Is(err, ErrCorrupt) {
+	if err := s.Append(context.Background(), evidencetest.LineOf(t, sample(1))); !errors.Is(err, ErrCorrupt) {
 		t.Errorf("Append = %v, want ErrCorrupt", err)
 	}
 	if body, err := os.ReadFile(planted); err != nil || string(body) != "planted" { //nolint:gosec // G304: the test's own file
@@ -272,13 +273,13 @@ func TestANewSegmentGivenASecondNameIsRemoved(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer s.Close() //nolint:errcheck // the assertions are below
-	if err := s.Append(context.Background(), sample(1)); !errors.Is(err, ErrForeignFile) {
+	if err := s.Append(context.Background(), evidencetest.LineOf(t, sample(1))); !errors.Is(err, ErrForeignFile) {
 		t.Fatalf("Append = %v, want ErrForeignFile", err)
 	}
 	if _, err := os.Lstat(firstSegmentPath(dir)); !errors.Is(err, os.ErrNotExist) {
 		t.Errorf("the refused segment's name is left: %v", err)
 	}
-	if err := s.Append(context.Background(), sample(1)); err != nil {
+	if err := s.Append(context.Background(), evidencetest.LineOf(t, sample(1))); err != nil {
 		t.Errorf("the append after the refusal: %v", err)
 	}
 }

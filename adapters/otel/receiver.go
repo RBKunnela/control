@@ -14,7 +14,7 @@ import (
 	"sync"
 	"time"
 
-	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
+	"github.com/guardana/control/internal/evidence"
 )
 
 // ErrNoSink is a receiver built with nothing to keep what it accepts.
@@ -25,11 +25,11 @@ const ErrNoSink Error = "otel: no sink for the records a receiver accepts"
 // The receiver answers it with 400, as it answers a request it cannot read.
 const ErrSinkRefused Error = "otel: the sink refuses the records for good"
 
-// Sink keeps the events a receiver accepted. Append returns nil only once
-// every event it was handed is durable, because the answer the receiver gives
-// on a nil lets the sender release them.
+// Sink keeps the lines a receiver accepted, each as the bytes it received.
+// Append returns nil only once every line it was handed is durable, because
+// the answer the receiver gives on a nil lets the sender release them.
 type Sink interface {
-	Append(ctx context.Context, events []*controlv1.Event) error
+	Append(ctx context.Context, lines []evidence.Line) error
 }
 
 // ErrCredential is a credential a receiver will not require: none, or one
@@ -106,9 +106,10 @@ func (c Credential) admits(header http.Header) bool {
 //     application/json in UTF-8, or that carries a content coding.
 //
 // No answer carries a body, and a log line names a refusal without quoting
-// the request. The previews of arguments and results, and the profiles naming
-// them, are cleared before the sink sees an event, whatever the sender's
-// capture setting was.
+// the request. The sink is handed each line as it was received, so a record
+// carrying a preview of arguments or a result, or a profile naming one, is
+// refused with 400 rather than kept, whatever the sender's capture setting
+// was.
 func NewReceiver(sink Sink, log *slog.Logger, cred Credential) (http.Handler, error) {
 	if sink == nil {
 		return nil, ErrNoSink
@@ -189,7 +190,7 @@ func (h *receiver) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		h.refuse(w, http.StatusServiceUnavailable, err)
 		return
 	}
-	events, err := ReadRequest(body)
+	lines, err := ReadRequest(body)
 	switch {
 	case errors.Is(err, ErrRequestTooLarge):
 		h.refuse(w, http.StatusRequestEntityTooLarge, err)
@@ -198,35 +199,20 @@ func (h *receiver) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		h.refuse(w, http.StatusBadRequest, err)
 		return
 	}
-	for _, ev := range events {
-		uncapture(ev)
-	}
-	if len(events) > 0 {
-		err := h.sink.Append(r.Context(), events)
+	if len(lines) > 0 {
+		err := h.sink.Append(r.Context(), lines)
 		if errors.Is(err, ErrSinkRefused) {
 			h.refuse(w, http.StatusBadRequest, err)
 			return
 		}
 		if err != nil {
 			h.log.Error("otel: the records could not be kept; the sender will send them again",
-				"status", http.StatusServiceUnavailable, "records", len(events), "error", err.Error())
+				"status", http.StatusServiceUnavailable, "records", len(lines), "error", err.Error())
 			w.WriteHeader(http.StatusServiceUnavailable)
 			return
 		}
 	}
 	w.WriteHeader(http.StatusOK)
-}
-
-// uncapture clears the previews on ev in place, the fields the plane clears
-// before its own sink when capture is off. Neither is a digest input, and the
-// chain links events by id, so a trail checks the same without them.
-func uncapture(ev *controlv1.Event) {
-	if a := ev.GetProposed().GetArguments(); a != nil {
-		a.RedactedPreview, a.RedactionProfile = "", ""
-	}
-	if r := ev.GetResult(); r != nil {
-		r.RedactedResultPreview, r.RedactionProfile = "", ""
-	}
 }
 
 func (h *receiver) refuse(w http.ResponseWriter, status int, err error) {

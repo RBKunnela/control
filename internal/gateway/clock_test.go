@@ -17,14 +17,33 @@ import (
 // decision at base, each is also behind that decision's reading or past every
 // expiry here, so the tests that use them hold whichever check catches it;
 // TestARunAtAnUnusableClockWithNothingToRelyOnStartsNothing is the one only
-// the range check decides.
+// the range check decides. A record timed after 9999 has no evidence line, so
+// the one closing a trail at such a reading is not recorded and the call is
+// blocked as one whose record the sink would not take.
 var unusableReadings = []struct {
-	name string
-	at   time.Time
+	name      string
+	at        time.Time
+	unencoded bool
 }{
-	{"a second before the epoch", time.Date(1969, time.December, 31, 23, 59, 59, 0, time.UTC)},
-	{"1600", time.Date(1600, time.January, 1, 0, 0, 0, 0, time.UTC)},
-	{"the first instant of 10000", time.Date(10000, time.January, 1, 0, 0, 0, 0, time.UTC)},
+	{"a second before the epoch", time.Date(1969, time.December, 31, 23, 59, 59, 0, time.UTC), false},
+	{"1600", time.Date(1600, time.January, 1, 0, 0, 0, 0, time.UTC), false},
+	{"the first instant of 10000", time.Date(10000, time.January, 1, 0, 0, 0, 0, time.UTC), true},
+}
+
+// expectUnencoded holds a call whose closing record could not be encoded to
+// the block of an unrecorded trail: EVIDENCE_UNAVAILABLE, nothing handed out,
+// want on the trail of request and no more, and one seal failure counted and
+// no sink failure.
+func expectUnencoded(t *testing.T, h *harness, request string, d gateway.Disposition, want []controlv1.EventKind) {
+	t.Helper()
+	expectBlock(t, d, verdictIndeterminate, codeEvidenceUnavailable, gateway.PDPType)
+	if d.ExecutionID != "" {
+		t.Errorf("a call whose record has no line was handed execution %q", d.ExecutionID)
+	}
+	expectKinds(t, kindsOf(h.trailOf(request)), want)
+	if s := h.p.Stats(); s.SealFailures != 1 || s.SinkFailuresBeforeEffect+s.SinkFailuresAfterEffect != 0 {
+		t.Errorf("Stats = %+v; want the one record that has no line counted as a seal failure and not as a sink failure", s)
+	}
 }
 
 // TestAResumeTheClockCannotVouchForBeforeTheStartRunsNothing: an unusable
@@ -36,7 +55,12 @@ func TestAResumeTheClockCannotVouchForBeforeTheStartRunsNothing(t *testing.T) {
 			t.Run(step.name+", "+reading.name, func(t *testing.T) {
 				r := lapsing(t)
 				step.slow(r, reading.at)
-				expectLapsed(t, r, r.admit(retry(t, "req-2"), refundArgs()))
+				d := r.admit(retry(t, "req-2"), refundArgs())
+				if reading.unencoded {
+					expectUnencoded(t, r.harness, "req-1", d, []controlv1.EventKind{kindProposed, kindDecided, kindApprovalRequested, kindApprovalDecided})
+					return
+				}
+				expectLapsed(t, r, d)
 			})
 		}
 	}
@@ -50,6 +74,10 @@ func TestAStartedResumeAClockOutOfRangeCannotVouchForIsNotHandedOut(t *testing.T
 			r := lapsing(t)
 			r.sink.hook(kindStarted, func() { r.clock.set(reading.at) })
 			d := r.admit(retry(t, "req-2"), refundArgs())
+			if reading.unencoded {
+				expectUnencoded(t, r.harness, "req-1", d, []controlv1.EventKind{kindProposed, kindDecided, kindApprovalRequested, kindApprovalDecided, kindStarted})
+				return
+			}
 			expectBlock(t, d, verdictDeny, codeApprovalExpired, gateway.PDPType)
 			expectOneChain(t, r.harness, []controlv1.EventKind{kindProposed, kindDecided, kindApprovalRequested, kindApprovalDecided, kindStarted, kindFailed})
 		})
@@ -86,6 +114,10 @@ func TestARunTheClockCannotVouchForWhileItsStartIsAppendedIsAborted(t *testing.T
 			r := opened("run-a", "root-1")
 			r.Expires = base().Add(time.Hour)
 			d := h.admitA(under(returning(readOf("r-1", "user-1"), 0, 0), r))
+			if reading.unencoded {
+				expectUnencoded(t, h, "r-1", d, []controlv1.EventKind{kindProposed, kindDecided, kindStarted})
+				return
+			}
 			expectBlock(t, d, verdictIndeterminate, codeEvidenceUnavailable, gateway.PDPType)
 			expectKinds(t, kindsOf(h.trailOf("r-1")), []controlv1.EventKind{kindProposed, kindDecided, kindStarted, kindFailed})
 		})

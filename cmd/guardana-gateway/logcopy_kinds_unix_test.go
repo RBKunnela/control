@@ -16,6 +16,7 @@ import (
 	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
 	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1alpha1"
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
+	"github.com/guardana/control/internal/evidence/evidencetest"
 	"github.com/guardana/control/internal/findinglog"
 	"github.com/guardana/control/internal/observe"
 	"github.com/guardana/control/internal/observelog"
@@ -162,7 +163,7 @@ func openTrailKind(t *testing.T, dir string, segmentBytes int64) (func(int) bool
 	}
 	write := func(i int) bool {
 		before := l.Manifest().Retained
-		if err := l.Append(context.Background(), trailOf(kindID("trail", i), kProposed)); err != nil {
+		if err := l.Append(context.Background(), evidencetest.LinesOf(t, trailOf(kindID("trail", i), kProposed))); err != nil {
 			t.Fatal(err)
 		}
 		return l.Manifest().Retained != before

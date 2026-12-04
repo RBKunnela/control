@@ -196,9 +196,10 @@ directly is decided by nothing here (<a href="/docs/reference/channels">channels
 <li>It cancels nothing already running: a pause or a stop applies to
 later calls
 (<a href="/docs/status#run-stop">run-stop</a>).</li>
-<li>Its evidence trail is not tamper-evident: whoever can write the trail can
-rewrite it (<a href="/docs/concepts/signed-operations#what-is-not-signed">signed operations</a>);
-hash links and signed checkpoints are <a href="/docs/backlog">backlog B29</a>.</li>
+<li>Its evidence trail has hash links and is still not tamper-evident. Whoever
+can write the trail can rewrite it (<a href="/docs/concepts/signed-operations#what-is-not-signed">signed
+operations</a>). Signed checkpoints
+and the verifier are planned under <a href="/docs/backlog">backlog B29</a>.</li>
 <li>It records a call's arguments and result as hashes, keeps no model prompt or
 output, and never stores hidden reasoning (<a href="/docs/concepts/privacy">privacy</a>).</li>
 <li>It does not isolate processes, route model calls or count their cost.</li>

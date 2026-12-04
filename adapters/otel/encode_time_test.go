@@ -8,6 +8,7 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
+	"github.com/guardana/control/internal/evidence/evidencetest"
 )
 
 // TestARecordsTimeIsItsEventsOwn: a record carries its event's time as OTLP's
@@ -34,7 +35,7 @@ func TestARecordsTimeIsItsEventsOwn(t *testing.T) {
 	} {
 		ev := sample(1)
 		ev.OccurredAt = c.at
-		raw, err := encode([]*controlv1.Event{ev})
+		raw, err := encode(evidencetest.LinesOf(t, []*controlv1.Event{ev}))
 		if err != nil {
 			t.Fatalf("%s: %v", c.name, err)
 		}

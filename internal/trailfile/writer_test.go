@@ -11,6 +11,7 @@ import (
 
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
 	"github.com/guardana/control/internal/evidence"
+	"github.com/guardana/control/internal/evidence/evidencetest"
 )
 
 func TestOpenCreatesAFileOnlyItsOwnerMayRead(t *testing.T) {
@@ -325,7 +326,7 @@ func TestAFailedAppendLeavesNothingBehind(t *testing.T) {
 		w := openWriter(t, path)
 		mustAppend(t, w, event(1))
 		w.ops = ops
-		if err := w.Append(context.Background(), []*controlv1.Event{event(2)}); !errors.Is(err, ErrWrite) {
+		if err := w.Append(context.Background(), evidencetest.LinesOf(t, []*controlv1.Event{event(2)})); !errors.Is(err, ErrWrite) {
 			t.Errorf("%s: Append = %v, want ErrWrite", name, err)
 		}
 		if got := contents(t, path); got != firstLine {
@@ -354,11 +355,11 @@ func TestAWriterThatCannotCutBackTakesNoMore(t *testing.T) {
 		_ = f.Close()
 		return n, errors.New("the device went away")
 	}, sync: osOps.sync}
-	if err := w.Append(context.Background(), []*controlv1.Event{event(2)}); !errors.Is(err, ErrWrite) {
+	if err := w.Append(context.Background(), evidencetest.LinesOf(t, []*controlv1.Event{event(2)})); !errors.Is(err, ErrWrite) {
 		t.Fatalf("Append = %v, want ErrWrite", err)
 	}
 	w.ops = osOps
-	if err := w.Append(context.Background(), []*controlv1.Event{event(3)}); !errors.Is(err, ErrFailed) {
+	if err := w.Append(context.Background(), evidencetest.LinesOf(t, []*controlv1.Event{event(3)})); !errors.Is(err, ErrFailed) {
 		t.Fatalf("an append after a cut that failed = %v, want ErrFailed", err)
 	}
 	_ = w.Close()
@@ -371,17 +372,17 @@ func TestAWriterThatCannotCutBackTakesNoMore(t *testing.T) {
 
 func TestAppendRefusesWhatItCannotWrite(t *testing.T) {
 	var zero Writer
-	if err := zero.Append(context.Background(), []*controlv1.Event{event(1)}); !errors.Is(err, ErrClosed) {
+	if err := zero.Append(context.Background(), evidencetest.LinesOf(t, []*controlv1.Event{event(1)})); !errors.Is(err, ErrClosed) {
 		t.Errorf("Append on the zero value = %v, want ErrClosed", err)
 	}
 	path := trailPath(t)
 	w := openWriter(t, path)
-	if err := w.Append(context.Background(), []*controlv1.Event{event(1), nil}); !errors.Is(err, ErrEvent) {
+	if err := w.Append(context.Background(), evidencetest.LinesOf(t, []*controlv1.Event{event(1), nil})); !errors.Is(err, ErrEvent) {
 		t.Errorf("Append with a nil event = %v, want ErrEvent", err)
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	if err := w.Append(ctx, []*controlv1.Event{event(1)}); !errors.Is(err, context.Canceled) {
+	if err := w.Append(ctx, evidencetest.LinesOf(t, []*controlv1.Event{event(1)})); !errors.Is(err, context.Canceled) {
 		t.Errorf("Append on an ended context = %v", err)
 	}
 	if got := contents(t, path); got != "" {
@@ -390,7 +391,7 @@ func TestAppendRefusesWhatItCannotWrite(t *testing.T) {
 	if err := w.Close(); err != nil {
 		t.Fatal(err)
 	}
-	if err := w.Append(context.Background(), []*controlv1.Event{event(1)}); !errors.Is(err, ErrClosed) {
+	if err := w.Append(context.Background(), evidencetest.LinesOf(t, []*controlv1.Event{event(1)})); !errors.Is(err, ErrClosed) {
 		t.Errorf("Append after Close = %v, want ErrClosed", err)
 	}
 }
@@ -407,7 +408,7 @@ func TestAppendsFromManyCallersDoNotInterleave(t *testing.T) {
 		go func() {
 			defer wg.Done()
 			for i := range each {
-				if err := w.Append(context.Background(), []*controlv1.Event{event(c*each + i)}); err != nil {
+				if err := w.Append(context.Background(), evidencetest.LinesOf(t, []*controlv1.Event{event(c*each + i)})); err != nil {
 					t.Errorf("Append = %v", err)
 				}
 			}

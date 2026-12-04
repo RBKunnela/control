@@ -311,11 +311,11 @@ type switchSink struct {
 	failing atomic.Bool
 }
 
-func (s *switchSink) Append(ctx context.Context, e *controlv1.Event) error {
+func (s *switchSink) Append(ctx context.Context, line evidence.Line) error {
 	if s.failing.Load() {
 		return errors.New("sink: refused")
 	}
-	return s.kept.Append(ctx, e)
+	return s.kept.Append(ctx, line)
 }
 
 func TestAClosingTheSinkRefusesIsRecordFailed(t *testing.T) {

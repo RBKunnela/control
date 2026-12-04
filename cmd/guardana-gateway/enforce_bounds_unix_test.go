@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"google.golang.org/protobuf/encoding/protojson"
+	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/guardana/control/adapters/enforce"
 	enforcev1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/enforce/v1alpha1"
@@ -110,11 +111,11 @@ type failingSink struct {
 	failing atomic.Bool
 }
 
-func (s *failingSink) Append(ctx context.Context, e *controlv1.Event) error {
+func (s *failingSink) Append(ctx context.Context, line evidence.Line) error {
 	if s.failing.Load() {
 		return errors.New("sink: refused")
 	}
-	return s.Sink.Append(ctx, e)
+	return s.Sink.Append(ctx, line)
 }
 
 // TestALostCompletionAndALostAbortAreBothLost: once the sink refuses, a
@@ -160,5 +161,46 @@ func TestALostCompletionAndALostAbortAreBothLost(t *testing.T) {
 	}
 	if err := p.lostClosings(); err == nil || !strings.Contains(err.Error(), "1 call(s)") {
 		t.Errorf("after a lost abort lostClosings = %v, want one lost call", err)
+	}
+}
+
+// unsealing forwards to the plane's pipeline and makes a completion's record
+// one the codec cannot write, so its Seal fails after the effect.
+type unsealing struct{ *gateway.Pipeline }
+
+func (u unsealing) CloseReported(ctx context.Context, d gateway.Disposition, sent []byte, result *controlv1.ActionResult) error {
+	result.EndedAt = timestamppb.New(time.Date(10000, time.January, 1, 0, 0, 0, 0, time.UTC))
+	return u.Pipeline.CloseReported(ctx, d, sent, result)
+}
+
+// TestACompletionWhoseRecordCannotBeSealedIsLost: a completion whose closing
+// record cannot be sealed is counted as a seal failure and not as the sink's,
+// halts material calls, and is an error of lostClosings, which makes run exit
+// 1, as a completion the sink refused is.
+func TestACompletionWhoseRecordCannotBeSealedIsLost(t *testing.T) {
+	tr := newEnforceTree(t, "30s", "unix://"+exportSocket(t))
+	p, err := build(loadEnforce(t, tr), slog.New(slog.DiscardHandler), time.Now(), roleServe, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = p.close() })
+	if err := p.enforce.Start(unsealing{p.pipeline}); err != nil {
+		t.Fatal(err)
+	}
+	token := tr.openRun(t)
+	completed := executedHandle(t, p, token, enforceNote, `{"id":"n1"}`)
+	if err := p.lostClosings(); err != nil {
+		t.Fatalf("before the completion: %v", err)
+	}
+	sent := base64.StdEncoding.EncodeToString([]byte(`{"id":"n1"}`))
+	if _, body := operate(t, p, token, enforce.PathComplete, `{"handle":"`+completed+`","sentArguments":"`+sent+`","status":"COMPLETION_STATUS_SUCCESS"}`); !strings.Contains(body, "ENDING_RECORD_FAILED") {
+		t.Fatalf("complete answered %s", body)
+	}
+	if s := p.pipeline.Stats(); s.SealFailures != 1 || s.SealFailuresAfterEffect != 1 || s.SinkFailuresAfterEffect != 0 || !s.SinkHalted {
+		t.Errorf("Stats = seal %d, after effect %d, sink after effect %d, halted %t; want one seal failure after the effect, no sink failure, halted",
+			s.SealFailures, s.SealFailuresAfterEffect, s.SinkFailuresAfterEffect, s.SinkHalted)
+	}
+	if err := p.lostClosings(); err == nil || !strings.Contains(err.Error(), "1 call(s)") {
+		t.Errorf("after an unsealable completion lostClosings = %v, want one lost call", err)
 	}
 }

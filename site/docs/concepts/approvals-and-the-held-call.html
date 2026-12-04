@@ -285,11 +285,10 @@ counted on <code>/healthz</code>:</p>
 </tbody>
 </table>
 </div>
-<p>A plane that cannot write a held trail's closing record before
-hand-out, or move a journal entry that may stand out of <code>held</code>, leaves that
-trail open, reserves its request id until restart so no other call writes under
-it, and counts it in <code>held_trails_left_open</code>; after hand-out it counts
-<code>sink_failures_after_effect</code>. The next start reports its entry, if any.</p>
+<p>A held trail stays open if its close fails or its journal entry may stand and
+cannot be moved out of <code>held</code> before hand-out. The plane keeps the entry for
+the next start to report and reserves the id until shutdown, as after a failed
+startup close. The trail counts in <code>held_trails_left_open</code>. Refused closing records also count as sink failures.</p>
 <p><strong>A plane under <code>memory</code> keeps no hold journal and does not close a hold it
 loses.</strong> The other two authorities require <code>approvals.hold_journal_dir</code>, and
 <code>doctor</code> and <code>/healthz</code> both say it out loud.</p>

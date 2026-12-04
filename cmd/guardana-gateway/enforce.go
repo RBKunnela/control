@@ -113,10 +113,12 @@ func (p *plane) stopEnforcing(bound []listening) error {
 }
 
 // enforceLost is the closing records an enforcement API plane could not
-// append: those of completions, which the pipeline counts, and those of the
-// executions the adapter abandoned or aborted, a client's abort included.
+// append: those of completions, which the pipeline counts whether the sink
+// refused them or they could not be sealed, and those of the executions the
+// adapter abandoned or aborted, a client's abort included.
 func (p *plane) enforceLost() int64 {
-	n := p.pipeline.Stats().SinkFailuresAfterEffect + p.enforce.Stats().RecordsFailed
+	s := p.pipeline.Stats()
+	n := s.SinkFailuresAfterEffect + s.SealFailuresAfterEffect + p.enforce.Stats().RecordsFailed
 	return int64(min(n, uint64(1<<63-1)))
 }
 

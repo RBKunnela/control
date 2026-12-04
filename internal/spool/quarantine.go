@@ -10,7 +10,6 @@ import (
 	"io/fs"
 	"slices"
 
-	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
 	"github.com/guardana/control/internal/evidence"
 )
 
@@ -114,8 +113,9 @@ func (s *Spool) cutQuarantineTail(size int64) error {
 	return nil
 }
 
-// Quarantine appends to the spool's quarantine the events whose lines it does
-// not already hold, and returns how many it wrote once they are durable.
+// Quarantine appends to the spool's quarantine the lines it does not already
+// hold, each as the bytes it was handed, and returns how many it wrote once
+// they are durable.
 // It is how a record a collector refuses for good leaves the export without
 // leaving the evidence: a caller acknowledges past the records only after it
 // returns.
@@ -126,7 +126,7 @@ func (s *Spool) cutQuarantineTail(size int64) error {
 // acknowledgements is at most what the acknowledgement then releases. A record
 // the quarantine already holds is not written twice, so a caller stopped
 // between quarantining and acknowledging may repeat both.
-func (r *Reader) Quarantine(events []*controlv1.Event) (int, error) {
+func (r *Reader) Quarantine(lines []evidence.Line) (int, error) {
 	if r.s == nil {
 		return 0, ErrClosed
 	}
@@ -139,18 +139,17 @@ func (r *Reader) Quarantine(events []*controlv1.Event) (int, error) {
 		return 0, err
 	}
 	var records bytes.Buffer
-	var line bytes.Buffer
 	var write [][sha256.Size]byte
-	for i, event := range events {
-		line.Reset()
-		if err := evidence.EncodeJSONL(&line, []*controlv1.Event{event}); err != nil {
-			return 0, fmt.Errorf("spool: quarantining event %d: %w", i, err)
+	for i, line := range lines {
+		if line.Event() == nil {
+			return 0, fmt.Errorf("spool: quarantining line %d: %w", i, evidence.ErrNoEvent)
 		}
-		sum := sha256.Sum256(line.Bytes())
+		record := append(line.Bytes(), '\n')
+		sum := sha256.Sum256(record)
 		if s.quarantine.holds(sum) || slices.Contains(write, sum) {
 			continue
 		}
-		records.Write(frame(line.Bytes()))
+		records.Write(frame(record))
 		write = append(write, sum)
 	}
 	if len(write) == 0 {

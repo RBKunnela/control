@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>ADR-0096: The trail is hash-linked and sealed by signed checkpoints · Guardana Control</title>
+<meta name="description" content="Decision record, proposed."/>
+<link rel="canonical" href="https://control.guardana.dev/docs/adr/0096-the-trail-is-hash-linked-and-sealed-by-signed-checkpoints"/>
+<meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)"/>
+<meta name="theme-color" content="#0A0A0A" media="(prefers-color-scheme: dark)"/>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
+<link rel="stylesheet" href="/assets/control/v2/tokens.css"/>
+<link rel="stylesheet" href="/assets/control/control.css"/>
+<link rel="stylesheet" href="/assets/control/docs.css"/>
+</head>
+<body class="doc">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="w">
+  <a class="logo" href="/"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.8 4.5 5.6v6.1c0 4.6 3.2 8.2 7.5 9.5 4.3-1.3 7.5-4.9 7.5-9.5V5.6z"/><path d="M10.2 8.4v7.8M10.2 12.3h5.3"/></svg>Guardana Control</a>
+  <a class="vlink" href="https://github.com/guardana/control/releases/tag/v0.20.0"><span class="ver">v0.20.0</span></a>
+  <nav class="links" aria-label="Primary"><a href="/#how">How it works</a><a href="/#signed">Signed</a><a href="/#get">What you get</a><a href="/#start">Quickstart</a><a href="/#limits">Limits</a><a href="/docs/">Docs</a></nav>
+  <div class="right">
+    <input type="checkbox" id="theme" aria-label="Switch between light and dark"/><label class="tgl" for="theme" title="Switch theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/></svg></label>
+    <a class="btn s sm" href="https://github.com/guardana/control">Star on GitHub</a>
+  </div>
+</div></header>
+<div class="w shell">
+<details class="mnav">
+<summary>Menu · <b>ADR-0096: The trail is hash-linked and sealed by signed checkpoints</b></summary>
+<nav class="inner" aria-label="Documentation">
+<ul class="home"><li><a href="/docs/">Overview</a></li></ul>
+<h2>Get started</h2><ul>
+<li><a href="/docs/get-started/try-the-demo">Try the demo</a></li>
+<li><a href="/docs/get-started/try-the-rest-of-the-demo">Try the rest of the demo</a></li>
+</ul>
+<h2>Guides</h2><ul>
+<li><a href="/docs/guides/authenticate-mcp-callers">Authenticate the callers of an MCP listener</a></li>
+<li><a href="/docs/guides/back-up-and-restore-a-log">Back up and restore a log</a></li>
+<li><a href="/docs/guides/back-up-and-restore-a-plane">Back up and restore a plane</a></li>
+<li><a href="/docs/guides/check-a-security-testing-agent">Check a security-testing agent&#39;s calls against a scope you declare</a></li>
+<li><a href="/docs/guides/compare-a-candidate-policy">Compare a candidate policy</a></li>
+<li><a href="/docs/guides/connect-an-existing-mcp-setup">Connect an existing MCP setup</a></li>
+<li><a href="/docs/guides/count-controlled-attempts">Count controlled attempts</a></li>
+<li><a href="/docs/guides/decide-a-tool-of-your-own">Decide a tool of your own</a></li>
+<li><a href="/docs/guides/keep-two-tasks-apart">Keep two tasks apart</a></li>
+<li><a href="/docs/guides/let-a-decision-point-veto">Let a decision point veto calls</a></li>
+<li><a href="/docs/guides/read-the-evidence-from-a-program">Read the evidence from a program</a></li>
+<li><a href="/docs/guides/run-in-a-container">Run the gateway in a container</a></li>
+<li><a href="/docs/guides/run-the-gateway">Run the gateway</a></li>
+<li><a href="/docs/guides/set-up-signed-operators">Set up signed operators</a></li>
+<li><a href="/docs/guides/supervise-and-stop-a-run">Supervise and stop a run</a></li>
+<li><a href="/docs/guides/test-a-procedure">Test a procedure</a></li>
+<li><a href="/docs/guides/troubleshoot-a-plane">Troubleshoot a plane</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-17">Upgrade a plane from 0.17</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-18">Upgrade a plane from 0.18</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-19">Upgrade a plane from 0.19</a></li>
+<li><a href="/docs/guides/watch-a-plane-without-a-collector">Watch a plane without a collector</a></li>
+<li><a href="/docs/guides/watch-an-egress-proxy">Watch an egress proxy</a></li>
+<li><a href="/docs/guides/write-and-test-a-policy">Write and test a policy</a></li>
+</ul>
+<h2>Concepts</h2><ul>
+<li><a href="/docs/concepts/agent-tool-call-controls">Which tools check AI agent tool calls against policy?</a></li>
+<li><a href="/docs/concepts/approvals-and-the-held-call">Approvals and the held request</a></li>
+<li><a href="/docs/concepts/architecture">Architecture</a></li>
+<li><a href="/docs/concepts/control-and-supervision">Control and supervision</a></li>
+<li><a href="/docs/concepts/enforcement-modes">Enforcement modes</a></li>
+<li><a href="/docs/concepts/evidence-and-the-spool">Evidence and the spool</a></li>
+<li><a href="/docs/concepts/glossary">Glossary</a></li>
+<li><a href="/docs/concepts/how-a-call-is-decided">How a call is decided</a></li>
+<li><a href="/docs/concepts/mcp-gateway">The MCP gateway</a></li>
+<li><a href="/docs/concepts/observations-coverage-and-supervision">Observations, coverage, supervision and a stop</a></li>
+<li><a href="/docs/concepts/privacy">Privacy</a></li>
+<li><a href="/docs/concepts/signed-operations">Signed operations</a></li>
+<li><a href="/docs/concepts/threat-model">Threat model</a></li>
+<li><a href="/docs/concepts/where-it-fits">Where it fits</a></li>
+</ul>
+<h2>Reference</h2><ul>
+<li><a href="/docs/reference/attempt-format">Attempt format</a></li>
+<li><a href="/docs/reference/benchmarks">Benchmarks</a></li>
+<li><a href="/docs/reference/channels">Channels</a></li>
+<li><a href="/docs/reference/claude-code-hooks">Claude Code hooks</a></li>
+<li><a href="/docs/reference/cli">Command line</a></li>
+<li><a href="/docs/reference/configuration">Configuration</a></li>
+<li><a href="/docs/reference/console">The approvals page</a></li>
+<li><a href="/docs/reference/coverage">Coverage</a></li>
+<li><a href="/docs/reference/dev">Dev mode</a></li>
+<li><a href="/docs/reference/egress-access-log">Egress access log</a></li>
+<li><a href="/docs/reference/failure-modes">Failure modes</a></li>
+<li><a href="/docs/reference/findings">Findings</a></li>
+<li><a href="/docs/reference/host-process-events">Host process events</a></li>
+<li><a href="/docs/reference/mcp-coverage">MCP enforcement coverage</a></li>
+<li><a href="/docs/reference/metrics">Metrics</a></li>
+<li><a href="/docs/reference/obligations">Obligations</a></li>
+<li><a href="/docs/reference/observations">Observations</a></li>
+<li><a href="/docs/reference/policy-compare">Policy compare</a></li>
+<li><a href="/docs/reference/policy-explain">Policy explain</a></li>
+<li><a href="/docs/reference/policy-format">Policy document format</a></li>
+<li><a href="/docs/reference/reaction-signed">Signed reaction</a></li>
+<li><a href="/docs/reference/reaction">Reaction</a></li>
+<li><a href="/docs/reference/reason-codes">Reason codes</a></li>
+<li><a href="/docs/reference/risks/advisories">Advisories on agentic attacks</a></li>
+<li><a href="/docs/reference/risks/owasp-agentic-top-10">OWASP Top 10 for Agentic Applications</a></li>
+<li><a href="/docs/reference/risks/owasp-llm-top-10">OWASP Top 10 for LLM Applications</a></li>
+<li><a href="/docs/reference/run-view">Run view</a></li>
+<li><a href="/docs/reference/runs">Runs</a></li>
+<li><a href="/docs/reference/scenario-format">Scenario format</a></li>
+<li><a href="/docs/reference/starter-packs">Starter policy packs</a></li>
+<li><a href="/docs/reference/supervision">Supervision</a></li>
+<li><a href="/docs/reference/versions">Format versions</a></li>
+<li><a href="/docs/reference/wire/action_envelope">action_envelope.proto</a></li>
+<li><a href="/docs/reference/wire/approval">approval.proto</a></li>
+<li><a href="/docs/reference/wire/bundle">bundle.proto</a></li>
+<li><a href="/docs/reference/wire/common">common.proto</a></li>
+<li><a href="/docs/reference/wire/decision">decision.proto</a></li>
+<li><a href="/docs/reference/wire/event">event.proto</a></li>
+<li><a href="/docs/reference/wire/finding">finding.proto</a></li>
+<li><a href="/docs/reference/wire/result">result.proto</a></li>
+</ul>
+<h2>Specification</h2><ul>
+<li><a href="/docs/contracts">Wire contracts</a></li>
+</ul>
+<h2>Extending</h2><ul>
+<li><a href="/docs/extending/adapters">Writing an adapter</a></li>
+<li><a href="/docs/extending/runtime-profiles">Adding a coding runtime&#39;s hooks</a></li>
+</ul>
+<h2>Project</h2><ul>
+<li><a href="/docs/adoption-and-incident-workflows">Adoption and incident workflows</a></li>
+<li><a href="/docs/backlog">Delivery backlog</a></li>
+<li><a href="/docs/changelog">Changelog</a></li>
+<li><a href="/docs/dependencies">Dependencies</a></li>
+<li><a href="/docs/roadmap">Roadmap</a></li>
+<li><a href="/docs/status">Implementation status</a></li>
+<li><a href="/docs/#decision-records">Decision records</a></li>
+</ul>
+</nav>
+</details>
+<main id="main" class="prose">
+<h1 id="adr-0096-the-trail-is-hash-linked-and-sealed-by-signed-checkpoints">ADR-0096: The trail is hash-linked and sealed by signed checkpoints</h1>
+<p>Status: proposed
+Date: 2026-12-03</p>
+<h2 id="context">Context</h2>
+<p>ADR-0004 planned a hash chain and signed checkpoints and forbade calling the
+trail tamper-evident until both exist. The status page says the trail is not
+tamper-evident. <code>prev_event_id</code> (field 30) orders a request's events and shows
+gaps. It cannot show that a record changed. ADR-0011 declared
+<code>prev_event_digest</code> (field 31). It is empty and no reader uses it, so filling
+it breaks no 1.0 reader. ADR-0066 named a checkpoint key role and put
+checkpoint signing off the decision path.</p>
+<p>The plane encodes each event as an evidence line. Today the spool, the
+OpenTelemetry exporter and the collector's trail writer each encode the
+decoded event again. Only the final export copies the stored bytes. A
+reader can therefore see different bytes from those the plane wrote. The
+JSON encoder does not guarantee stable output across versions.</p>
+<h2 id="decision">Decision</h2>
+<ol>
+<li>
+<p><strong>The link.</strong> <code>prev_event_digest</code> is <code>sha256:</code> followed by 64 lower-case
+hex digits. It holds the SHA-256 digest of the previous event's evidence
+line for the same tenant, project and request. The digest covers the line
+exactly as the plane encoded it, excluding the newline. A chain starts at
+an <code>ACTION_PROPOSED</code> with an empty link. Each later event in the chain
+links to the previous line. If the plane admits the same request id after
+its trail closes, the new <code>ACTION_PROPOSED</code> starts a new chain with an
+empty link. A later algorithm gets a new prefix. The meaning of <code>sha256:</code>
+stays fixed.
+An id opens at the first trail event. On a successful close, it stays
+open until the closing record is on the trail. Calls that never held
+release ids when the append returns, even if refused. Unclosed held
+trails reserve ids until the plane stops, including after failed
+startup closes. A trail removes only a hold journal entry it filed.</p>
+</li>
+<li>
+<p><strong>Lines travel as bytes.</strong> The spool hands the stored line to the
+exporter, which sends it as the log record's body. The collector decodes
+the line only to check it and stores the bytes it received. The export
+copies those bytes. A hop refuses a line it cannot keep byte for byte.
+The collector that <code>collect</code> runs returns 400 for records with argument
+or result previews or redaction profiles. It also refuses JSON <code>null</code>,
+lines with a carriage return or a raw rune the encoder escapes, and
+lines whose bytes differ from the plane's encoding of the decoded event.
+Refusals quote no content. The golden lines in
+<code>testdata/evidence/lines.jsonl</code> pin that spelling. Changing that spelling
+requires updating this record.</p>
+</li>
+<li>
+<p><strong>Across a restart.</strong> The plane's saved position for a held request
+carries the last line's digest beside its event id. The hold journal's
+format version rises to <code>1.1</code>. After a restart, the plane uses that
+digest to link the resumed request's next event. A <code>1.0</code> entry from an
+earlier release holds no digest. The first event after the plane
+resumes that request has an empty link, as do its earlier events.</p>
+</li>
+<li>
+<p><strong>Checkpoints.</strong> The plane signs a chain of checkpoints off the decision
+path. Each checkpoint records the plane's <code>plane_id</code>, tenant and project,
+its sequence, the previous checkpoint's digest and the time. Sequence
+numbers start at 1. The first checkpoint has an empty previous digest.
+<code>plane_id</code> is required when checkpoints are on. For each request with
+events written since the previous checkpoint, it records the request id,
+event count and last line digest. A checkpoint is due at a clean stop.
+During operation, it is due when an event has been written and the
+interval has elapsed (60 seconds by default). Each checkpoint is signed
+with Ed25519 over DSSE with a dedicated payload type.</p>
+</li>
+<li>
+<p><strong>The key.</strong> <code>evidence.checkpoint_key</code> names an Ed25519 private key file.
+The plane applies the same checks as for its other key files and refuses
+a key whose id is named by its policy trust. The public key reaches
+verifiers out of band. The roster's <code>checkpoint</code> role (ADR-0066) is left
+for later.</p>
+</li>
+<li>
+<p><strong>The carrier.</strong> Checkpoints travel to the collector over the export
+channel as a separate record type. The collector keeps them in a separate
+log beside the trail. A command exports them in a dedicated versioned
+format. An older collector refuses them. The plane quarantines refused
+checkpoints and reports integrity unknown.</p>
+</li>
+<li>
+<p><strong>A floor.</strong> The plane keeps the last sequence and checkpoint digest as
+a raise-only floor with its recovery state. A restore never lowers the
+floor. A plane that cannot read its floor signs nothing and reports
+integrity unknown. While the signer is unavailable, the plane serves
+calls and reports integrity unknown (ADR-0066).</p>
+</li>
+<li>
+<p><strong>The verifier.</strong> <code>guardana-control trail verify</code> reads an export, the
+checkpoints, the public key, the expected planes and the query used to
+make the export. For each request it reports <code>verified</code>, <code>altered</code>,
+<code>truncated</code>, <code>pruned</code>, <code>filtered</code> or <code>unsealed</code>. For the checkpoint chain
+it reports a bad signature, a sequence gap, a previous checkpoint digest
+mismatch or an unexpected plane. A chain starts at an <code>ACTION_PROPOSED</code>.
+A request can have several chains. An empty link after a filled one in
+the same chain is <code>altered</code>. The checkpoint's event count covers all of
+the request's chains. An empty link on its own is unverified. The log's
+tombstones distinguish pruned requests from deleted ones. The query
+identifies filtered requests. Exit 0 requires every request to be
+<code>verified</code>, <code>pruned</code> or <code>filtered</code>.</p>
+</li>
+<li>
+<p><strong>A second verifier.</strong> A Python verifier under <code>clients/python</code> is
+written from the specification on the docs page and checks the same
+cases. Both verifiers agree on a shared set of adversarial exports.</p>
+</li>
+<li>
+<p><strong>The claim.</strong> The docs page says anyone with the public key can detect
+alteration, deletion or reordering of an event sealed by a checkpoint.
+The claim excludes events the plane never wrote or wrote falsely and
+events after the newest checkpoint. With no outside anchor, it also
+excludes removal of the newest checkpoints together with the events
+after them. It excludes tampering by anyone who controls the plane host
+and its key. ADR-0004's limit and the status line change only when the
+verifier ships.</p>
+</li>
+</ol>
+<h2 id="security--compatibility-impact">Security / compatibility impact</h2>
+<p>Field 31 keeps its wire number and type. Its comment changes from
+&quot;planned, empty&quot; to the link rule above. 1.0 readers decode it as before.
+<code>buf breaking</code> stays clean. The evidence schema and the trail export format
+keep their versions. The checkpoint export and hold journal have their own
+format versions.</p>
+<p>The plane still honors the setting to disable content capture. It encodes
+lines after redaction, so the digest covers only what is stored.</p>
+<p>The checkpoint key lives on the plane host. The docs page says anyone who
+compromises that host can sign false checkpoints.</p>
+<p>Nothing on the decision path waits for a checkpoint.</p>
+<h2 id="alternatives-considered">Alternatives considered</h2>
+<ul>
+<li>A canonical form over event fields, recomputed at each hop. Every verifier
+would have to reproduce protobuf JSON encoding for timestamps, 64-bit
+integers, bytes and structs.</li>
+<li>One chain over the plane's whole log. A filtered or pruned export could
+not be verified.</li>
+<li>A Merkle tree log with inclusion and consistency proofs. It needs more
+format and code than the claim requires. Checkpoints can grow into it later.</li>
+</ul>
+<h2 id="consequences">Consequences</h2>
+<p>Exports are verifiable per request, and deletion of a request inside a sealed
+window is detectable. Operators enable this coverage by configuring
+<code>plane_id</code> and a checkpoint key and running a collector of this release.</p>
+<p>Rolling back the collector stops checkpoints. The older collector refuses
+them and the plane quarantines them. Rolling back the plane stops links. A
+0.20 plane refuses <code>1.1</code> hold journal entries. A request held in one of
+those entries across a rollback stays at <code>APPROVAL_REQUESTED</code>. The lost-hold
+close leaves it open, and the request never runs. Before rolling back, close
+every held request or let it expire.</p>
+<h2 id="validation">Validation</h2>
+<ul>
+<li>Check byte identity from the plane's encoding through the spool, exporter
+and collector to the export file.</li>
+<li>Check an event altered with its link recomputed, a deleted request, a
+truncated trail and two swapped events.</li>
+<li>Check a missing middle checkpoint, a replayed old checkpoint, a checkpoint
+signed with another key and a checkpoint from an unexpected plane.</li>
+<li>Both verifiers must give the expected verdict for each adversarial export.</li>
+</ul>
+<p class="src">Rendered from <a href="https://github.com/guardana/control/blob/main/docs/adr/0096-the-trail-is-hash-linked-and-sealed-by-signed-checkpoints.md">docs/adr/0096-the-trail-is-hash-linked-and-sealed-by-signed-checkpoints.md</a> on <code>main</code>. It describes the tree as it is now; a release's notes say what a tag holds. The latest release is v0.20.0, and <a href="https://github.com/guardana/control/tree/v0.20.0/docs">its documentation</a> is in its tag.</p>
+</main>
+<nav class="side" aria-label="Documentation">
+<ul class="home"><li><a href="/docs/">Overview</a></li></ul>
+<h2>Get started</h2><ul>
+<li><a href="/docs/get-started/try-the-demo">Try the demo</a></li>
+<li><a href="/docs/get-started/try-the-rest-of-the-demo">Try the rest of the demo</a></li>
+</ul>
+<h2>Guides</h2><ul>
+<li><a href="/docs/guides/authenticate-mcp-callers">Authenticate the callers of an MCP listener</a></li>
+<li><a href="/docs/guides/back-up-and-restore-a-log">Back up and restore a log</a></li>
+<li><a href="/docs/guides/back-up-and-restore-a-plane">Back up and restore a plane</a></li>
+<li><a href="/docs/guides/check-a-security-testing-agent">Check a security-testing agent&#39;s calls against a scope you declare</a></li>
+<li><a href="/docs/guides/compare-a-candidate-policy">Compare a candidate policy</a></li>
+<li><a href="/docs/guides/connect-an-existing-mcp-setup">Connect an existing MCP setup</a></li>
+<li><a href="/docs/guides/count-controlled-attempts">Count controlled attempts</a></li>
+<li><a href="/docs/guides/decide-a-tool-of-your-own">Decide a tool of your own</a></li>
+<li><a href="/docs/guides/keep-two-tasks-apart">Keep two tasks apart</a></li>
+<li><a href="/docs/guides/let-a-decision-point-veto">Let a decision point veto calls</a></li>
+<li><a href="/docs/guides/read-the-evidence-from-a-program">Read the evidence from a program</a></li>
+<li><a href="/docs/guides/run-in-a-container">Run the gateway in a container</a></li>
+<li><a href="/docs/guides/run-the-gateway">Run the gateway</a></li>
+<li><a href="/docs/guides/set-up-signed-operators">Set up signed operators</a></li>
+<li><a href="/docs/guides/supervise-and-stop-a-run">Supervise and stop a run</a></li>
+<li><a href="/docs/guides/test-a-procedure">Test a procedure</a></li>
+<li><a href="/docs/guides/troubleshoot-a-plane">Troubleshoot a plane</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-17">Upgrade a plane from 0.17</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-18">Upgrade a plane from 0.18</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-19">Upgrade a plane from 0.19</a></li>
+<li><a href="/docs/guides/watch-a-plane-without-a-collector">Watch a plane without a collector</a></li>
+<li><a href="/docs/guides/watch-an-egress-proxy">Watch an egress proxy</a></li>
+<li><a href="/docs/guides/write-and-test-a-policy">Write and test a policy</a></li>
+</ul>
+<h2>Concepts</h2><ul>
+<li><a href="/docs/concepts/agent-tool-call-controls">Which tools check AI agent tool calls against policy?</a></li>
+<li><a href="/docs/concepts/approvals-and-the-held-call">Approvals and the held request</a></li>
+<li><a href="/docs/concepts/architecture">Architecture</a></li>
+<li><a href="/docs/concepts/control-and-supervision">Control and supervision</a></li>
+<li><a href="/docs/concepts/enforcement-modes">Enforcement modes</a></li>
+<li><a href="/docs/concepts/evidence-and-the-spool">Evidence and the spool</a></li>
+<li><a href="/docs/concepts/glossary">Glossary</a></li>
+<li><a href="/docs/concepts/how-a-call-is-decided">How a call is decided</a></li>
+<li><a href="/docs/concepts/mcp-gateway">The MCP gateway</a></li>
+<li><a href="/docs/concepts/observations-coverage-and-supervision">Observations, coverage, supervision and a stop</a></li>
+<li><a href="/docs/concepts/privacy">Privacy</a></li>
+<li><a href="/docs/concepts/signed-operations">Signed operations</a></li>
+<li><a href="/docs/concepts/threat-model">Threat model</a></li>
+<li><a href="/docs/concepts/where-it-fits">Where it fits</a></li>
+</ul>
+<h2>Reference</h2><ul>
+<li><a href="/docs/reference/attempt-format">Attempt format</a></li>
+<li><a href="/docs/reference/benchmarks">Benchmarks</a></li>
+<li><a href="/docs/reference/channels">Channels</a></li>
+<li><a href="/docs/reference/claude-code-hooks">Claude Code hooks</a></li>
+<li><a href="/docs/reference/cli">Command line</a></li>
+<li><a href="/docs/reference/configuration">Configuration</a></li>
+<li><a href="/docs/reference/console">The approvals page</a></li>
+<li><a href="/docs/reference/coverage">Coverage</a></li>
+<li><a href="/docs/reference/dev">Dev mode</a></li>
+<li><a href="/docs/reference/egress-access-log">Egress access log</a></li>
+<li><a href="/docs/reference/failure-modes">Failure modes</a></li>
+<li><a href="/docs/reference/findings">Findings</a></li>
+<li><a href="/docs/reference/host-process-events">Host process events</a></li>
+<li><a href="/docs/reference/mcp-coverage">MCP enforcement coverage</a></li>
+<li><a href="/docs/reference/metrics">Metrics</a></li>
+<li><a href="/docs/reference/obligations">Obligations</a></li>
+<li><a href="/docs/reference/observations">Observations</a></li>
+<li><a href="/docs/reference/policy-compare">Policy compare</a></li>
+<li><a href="/docs/reference/policy-explain">Policy explain</a></li>
+<li><a href="/docs/reference/policy-format">Policy document format</a></li>
+<li><a href="/docs/reference/reaction-signed">Signed reaction</a></li>
+<li><a href="/docs/reference/reaction">Reaction</a></li>
+<li><a href="/docs/reference/reason-codes">Reason codes</a></li>
+<li><a href="/docs/reference/risks/advisories">Advisories on agentic attacks</a></li>
+<li><a href="/docs/reference/risks/owasp-agentic-top-10">OWASP Top 10 for Agentic Applications</a></li>
+<li><a href="/docs/reference/risks/owasp-llm-top-10">OWASP Top 10 for LLM Applications</a></li>
+<li><a href="/docs/reference/run-view">Run view</a></li>
+<li><a href="/docs/reference/runs">Runs</a></li>
+<li><a href="/docs/reference/scenario-format">Scenario format</a></li>
+<li><a href="/docs/reference/starter-packs">Starter policy packs</a></li>
+<li><a href="/docs/reference/supervision">Supervision</a></li>
+<li><a href="/docs/reference/versions">Format versions</a></li>
+<li><a href="/docs/reference/wire/action_envelope">action_envelope.proto</a></li>
+<li><a href="/docs/reference/wire/approval">approval.proto</a></li>
+<li><a href="/docs/reference/wire/bundle">bundle.proto</a></li>
+<li><a href="/docs/reference/wire/common">common.proto</a></li>
+<li><a href="/docs/reference/wire/decision">decision.proto</a></li>
+<li><a href="/docs/reference/wire/event">event.proto</a></li>
+<li><a href="/docs/reference/wire/finding">finding.proto</a></li>
+<li><a href="/docs/reference/wire/result">result.proto</a></li>
+</ul>
+<h2>Specification</h2><ul>
+<li><a href="/docs/contracts">Wire contracts</a></li>
+</ul>
+<h2>Extending</h2><ul>
+<li><a href="/docs/extending/adapters">Writing an adapter</a></li>
+<li><a href="/docs/extending/runtime-profiles">Adding a coding runtime&#39;s hooks</a></li>
+</ul>
+<h2>Project</h2><ul>
+<li><a href="/docs/adoption-and-incident-workflows">Adoption and incident workflows</a></li>
+<li><a href="/docs/backlog">Delivery backlog</a></li>
+<li><a href="/docs/changelog">Changelog</a></li>
+<li><a href="/docs/dependencies">Dependencies</a></li>
+<li><a href="/docs/roadmap">Roadmap</a></li>
+<li><a href="/docs/status">Implementation status</a></li>
+<li><a href="/docs/#decision-records">Decision records</a></li>
+</ul>
+</nav>
+</div>
+<footer class="ft"><div class="w">
+  <div class="fb"><a class="logo" href="/"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.8 4.5 5.6v6.1c0 4.6 3.2 8.2 7.5 9.5 4.3-1.3 7.5-4.9 7.5-9.5V5.6z"/><path d="M10.2 8.4v7.8M10.2 12.3h5.3"/></svg>Guardana Control</a><p>A control and supervision layer for AI agents. <a href="https://github.com/guardana/control/blob/main/LICENSE">Apache-2.0</a>.</p><p><a href="https://guardana.dev">Guardana</a> and Guardana Control are independent projects. See <a href="https://github.com/guardana/guardana">Guardana on GitHub</a>.</p></div>
+  <div><b>Product</b><a href="/#how">How it works</a><a href="/#get">What you get</a><a href="/#limits">Limits</a><a href="/docs/status">Status</a></div>
+  <div><b>Docs</b><a href="/docs/get-started/try-the-demo">Try the demo</a><a href="/docs/guides/connect-an-existing-mcp-setup">Connect an MCP setup</a><a href="/docs/guides/write-and-test-a-policy">Write a policy</a><a href="/docs/concepts/threat-model">Threat model</a></div>
+  <div><b>Project</b><a href="https://github.com/guardana/control">GitHub</a><a href="https://github.com/guardana/control/releases">Releases</a><a href="/docs/roadmap">Roadmap</a><a href="https://github.com/guardana/control/blob/main/SECURITY.md">Security</a><a href="https://github.com/guardana/control/blob/main/TRADEMARKS.md">Trademarks</a></div>
+</div></footer>
+</body>
+</html>

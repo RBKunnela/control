@@ -124,11 +124,10 @@ counted on `/healthz`:
 | an entry that will not decode | nothing, and the pass is not complete | `holds_unmeasured`, `reconcile_incomplete` |
 | more journal entries than `approvals.reconcile_max` | the pass stops and reports itself unmeasured rather than done | `reconcile_incomplete` |
 
-A plane that cannot write a held trail's closing record before
-hand-out, or move a journal entry that may stand out of `held`, leaves that
-trail open, reserves its request id until restart so no other call writes under
-it, and counts it in `held_trails_left_open`; after hand-out it counts
-`sink_failures_after_effect`. The next start reports its entry, if any.
+A held trail stays open if its close fails or its journal entry may stand and
+cannot be moved out of `held` before hand-out. The plane keeps the entry for
+the next start to report and reserves the id until shutdown, as after a failed
+startup close. The trail counts in `held_trails_left_open`. Refused closing records also count as sink failures.
 
 **A plane under `memory` keeps no hold journal and does not close a hold it
 loses.** The other two authorities require `approvals.hold_journal_dir`, and

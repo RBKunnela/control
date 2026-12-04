@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
+	"github.com/guardana/control/internal/evidence/evidencetest"
 	"github.com/guardana/control/internal/segmentlog"
 	"github.com/guardana/control/internal/trailfile"
 )
@@ -54,7 +55,7 @@ func prunedLog(t *testing.T) string {
 		t.Fatal(err)
 	}
 	for _, ev := range trailOf("a", kProposed, kDecided, kStarted) {
-		if err := l.Append(context.Background(), []*controlv1.Event{ev}); err != nil {
+		if err := l.Append(context.Background(), evidencetest.LinesOf(t, []*controlv1.Event{ev})); err != nil {
 			t.Fatal(err)
 		}
 	}

@@ -188,21 +188,21 @@ func lastLineEnd(f *os.File, size int64) (int64, error) {
 	return size - window + int64(start), nil
 }
 
-// Append writes events as evidence lines at the end of the file, and syncs it
-// before it returns nil.
+// Append writes lines at the end of the file, each as the bytes it was handed
+// and a line end, and syncs it before it returns nil.
 //
-// An event whose line the file already holds, byte for byte, is taken and not
-// written again. An event id the file or the append holds with another line
+// A line the file already holds, byte for byte, is taken and not written
+// again. An event id the file or the append holds with another line
 // refuses the whole append as ErrConflict, which matches otel.ErrSinkRefused
 // too. An append that fails leaves the file as it was before it, and is
 // ErrWrite; when the file cannot be cut back, the writer refuses every later
 // append with ErrFailed. Before the write and after the sync, the path must
 // still name the writer's file, a regular one and not a link, at the length
 // the writer left it; otherwise the append is ErrChanged, and so is every
-// later one. Nothing is written for an event the codec refuses, or once ctx
-// has ended.
-func (w *Writer) Append(ctx context.Context, events []*controlv1.Event) error {
-	lines, err := encodeLines(events)
+// later one. Nothing is written for a line holding no event, or once ctx has
+// ended.
+func (w *Writer) Append(ctx context.Context, lines []evidence.Line) error {
+	events, ended, err := splitLines(lines)
 	if err != nil {
 		return err
 	}
@@ -211,7 +211,7 @@ func (w *Writer) Append(ctx context.Context, events []*controlv1.Event) error {
 	if err := w.ready(ctx); err != nil {
 		return err
 	}
-	buf, added, _, err := w.ids.fresh(events, lines, w.size)
+	buf, added, _, err := w.ids.fresh(events, ended, w.size)
 	if err != nil {
 		return err
 	}
@@ -285,17 +285,19 @@ func (w *Writer) writeSynced(buf []byte) error {
 	return w.ops.sync(w.f)
 }
 
-// encodeLines writes each event as its own evidence line.
-func encodeLines(events []*controlv1.Event) ([][]byte, error) {
-	out := make([][]byte, 0, len(events))
-	for i, ev := range events {
-		var b bytes.Buffer
-		if err := evidence.EncodeJSONL(&b, []*controlv1.Event{ev}); err != nil {
-			return nil, fmt.Errorf("%w: event %d: %w", ErrEvent, i, err)
+// splitLines returns the event of each line and its bytes with a line end, as
+// the file holds them.
+func splitLines(lines []evidence.Line) ([]*controlv1.Event, [][]byte, error) {
+	events := make([]*controlv1.Event, 0, len(lines))
+	ended := make([][]byte, 0, len(lines))
+	for i, line := range lines {
+		if line.Event() == nil {
+			return nil, nil, fmt.Errorf("%w: line %d: %w", ErrEvent, i, evidence.ErrNoEvent)
 		}
-		out = append(out, b.Bytes())
+		events = append(events, line.Event())
+		ended = append(ended, append(line.Bytes(), '\n'))
 	}
-	return out, nil
+	return events, ended, nil
 }
 
 // stillHeld checks that the path, not followed, still names the writer's file

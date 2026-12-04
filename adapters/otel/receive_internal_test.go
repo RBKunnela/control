@@ -11,6 +11,7 @@ import (
 
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
 	"github.com/guardana/control/internal/evidence"
+	"github.com/guardana/control/internal/evidence/evidencetest"
 )
 
 // TestTheWorstRecordFitsInOneRequest: a record at the line bound whose
@@ -34,7 +35,7 @@ func TestTheWorstRecordFitsInOneRequest(t *testing.T) {
 	if line.Len()-1 != evidence.MaxLineBytes {
 		t.Fatalf("the line is %d bytes, want exactly %d", line.Len()-1, evidence.MaxLineBytes)
 	}
-	body, err := encode([]*controlv1.Event{ev})
+	body, err := encode(evidencetest.LinesOf(t, []*controlv1.Event{ev}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -45,14 +46,14 @@ func TestTheWorstRecordFitsInOneRequest(t *testing.T) {
 		t.Fatalf("one record at the line bound makes a request of %d bytes, over the bound of %d", len(body), MaxRequestBytes)
 	}
 	got, err := ReadRequest(body)
-	if err != nil || len(got) != 1 || !proto.Equal(got[0], ev) {
+	if err != nil || len(got) != 1 || !proto.Equal(got[0].Event(), ev) || !bytes.Equal(got[0].Bytes(), bytes.TrimSuffix(line.Bytes(), []byte{'\n'})) {
 		t.Fatalf("the worst record did not read back as itself: %v", err)
 	}
 }
 
 // FuzzReadRequest: nothing the reader is handed makes it panic, and whatever
 // it accepts the exporter's encoder writes back as a request it reads as the
-// same events.
+// same lines, byte for byte.
 func FuzzReadRequest(f *testing.F) {
 	golden, err := os.ReadFile(filepath.Join("..", "..", "testdata", "otlp", "export_logs_request.json"))
 	if err != nil {
@@ -64,14 +65,14 @@ func FuzzReadRequest(f *testing.F) {
 	f.Add([]byte(`{"resource_logs":[]}`))
 	f.Add([]byte(`{"resourceLogs":[{"scopeLogs":[{"logRecords":[{"body":{"stringValue":"\ud800"}}]}]}]}`))
 	f.Fuzz(func(t *testing.T, body []byte) {
-		events, err := ReadRequest(body)
+		lines, err := ReadRequest(body)
 		if err != nil {
-			if events != nil {
-				t.Fatalf("a refusal returned %d events", len(events))
+			if lines != nil {
+				t.Fatalf("a refusal returned %d lines", len(lines))
 			}
 			return
 		}
-		again, err := encode(events)
+		again, err := encode(lines)
 		if err != nil {
 			t.Fatalf("an accepted request's events do not encode: %v", err)
 		}
@@ -79,12 +80,12 @@ func FuzzReadRequest(f *testing.F) {
 			return
 		}
 		back, err := ReadRequest(again)
-		if err != nil || len(back) != len(events) {
-			t.Fatalf("the encoder's request of accepted events reads as %d events, %v", len(back), err)
+		if err != nil || len(back) != len(lines) {
+			t.Fatalf("the encoder's request of accepted lines reads as %d lines, %v", len(back), err)
 		}
-		for i := range events {
-			if !proto.Equal(events[i], back[i]) {
-				t.Fatalf("event %d changed on the way round", i)
+		for i := range lines {
+			if !bytes.Equal(lines[i].Bytes(), back[i].Bytes()) || !proto.Equal(lines[i].Event(), back[i].Event()) {
+				t.Fatalf("line %d changed on the way round", i)
 			}
 		}
 	})

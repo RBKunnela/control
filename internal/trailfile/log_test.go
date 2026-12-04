@@ -16,6 +16,7 @@ import (
 
 	"github.com/guardana/control/adapters/otel"
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
+	"github.com/guardana/control/internal/evidence/evidencetest"
 	"github.com/guardana/control/internal/segmentlog"
 )
 
@@ -40,7 +41,7 @@ func openTestLog(t *testing.T, cfg LogConfig) *Log {
 
 func appendTo(t *testing.T, l *Log, events ...*controlv1.Event) {
 	t.Helper()
-	if err := l.Append(context.Background(), events); err != nil {
+	if err := l.Append(context.Background(), evidencetest.LinesOf(t, events)); err != nil {
 		t.Fatalf("Append = %v", err)
 	}
 }
@@ -66,7 +67,7 @@ func TestALogTakesOnlyItsTenantsAndProjectsEvents(t *testing.T) {
 	tenant := event(3)
 	tenant.TenantId = "t2"
 	for _, ev := range []*controlv1.Event{other, tenant} {
-		err := l.Append(context.Background(), []*controlv1.Event{event(1), ev})
+		err := l.Append(context.Background(), evidencetest.LinesOf(t, []*controlv1.Event{event(1), ev}))
 		if !errors.Is(err, ErrBinding) || !errors.Is(err, otel.ErrSinkRefused) {
 			t.Errorf("an append with %s/%s: %v, want ErrBinding and ErrSinkRefused", ev.GetTenantId(), ev.GetProjectId(), err)
 		}
@@ -98,7 +99,7 @@ func TestAResendAcrossASealIsWrittenOnce(t *testing.T) {
 	}
 	changed := event(1)
 	changed.RunId = "other"
-	if err := l.Append(context.Background(), []*controlv1.Event{changed}); !errors.Is(err, ErrConflict) {
+	if err := l.Append(context.Background(), evidencetest.LinesOf(t, []*controlv1.Event{changed})); !errors.Is(err, ErrConflict) {
 		t.Errorf("e1 with other content: %v, want ErrConflict", err)
 	}
 	if err := l.Close(); err != nil {
@@ -500,15 +501,17 @@ func TestALogWhoseLiveFileChangedTakesNothingMore(t *testing.T) {
 	appendTo(t, l, event(1), event(2))
 	appendTo(t, l, event(3))
 	appendLive(t, dir, lines(t, event(4)))
-	if err := l.Append(context.Background(), []*controlv1.Event{event(5)}); !errors.Is(err, ErrChanged) {
+	if err := l.Append(context.Background(), evidencetest.LinesOf(t, []*controlv1.Event{event(5)})); !errors.Is(err, ErrChanged) {
 		t.Fatalf("an append after the live file changed = %v, want ErrChanged", err)
 	}
 	big := event(6)
 	big.RequestId = strings.Repeat("r", int(twoPerSegment))
 	for name, step := range map[string]func() error{
-		"an append that seals": func() error { return l.Append(context.Background(), []*controlv1.Event{big}) },
-		"an append":            func() error { return l.Append(context.Background(), []*controlv1.Event{event(7)}) },
-		"a prune":              func() error { return l.Prune(1) },
+		"an append that seals": func() error { return l.Append(context.Background(), evidencetest.LinesOf(t, []*controlv1.Event{big})) },
+		"an append": func() error {
+			return l.Append(context.Background(), evidencetest.LinesOf(t, []*controlv1.Event{event(7)}))
+		},
+		"a prune": func() error { return l.Prune(1) },
 	} {
 		if err := step(); !errors.Is(err, segmentlog.ErrFailed) {
 			t.Errorf("%s after the live file changed = %v, want segmentlog.ErrFailed", name, err)
@@ -603,7 +606,7 @@ func TestAnIndexThatCannotBeReadAfterAPruneFailsTheLog(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, n := range []int{6, 7} {
-		err := l.Append(context.Background(), []*controlv1.Event{event(n)})
+		err := l.Append(context.Background(), evidencetest.LinesOf(t, []*controlv1.Event{event(n)}))
 		if !errors.Is(err, segmentlog.ErrFailed) || !strings.Contains(err.Error(), "the prune completed") {
 			t.Errorf("append %d after the index could not be read: %v, want segmentlog.ErrFailed saying the prune completed", n, err)
 		}
@@ -623,7 +626,7 @@ func TestAnAppendThatSealsALiveFileChangedUnderItIsRefused(t *testing.T) {
 	l := openTestLog(t, cfg)
 	appendTo(t, l, event(1), event(2))
 	appendLive(t, dir, lines(t, event(3)))
-	if err := l.Append(context.Background(), []*controlv1.Event{event(4)}); !errors.Is(err, segmentlog.ErrFailed) {
+	if err := l.Append(context.Background(), evidencetest.LinesOf(t, []*controlv1.Event{event(4)})); !errors.Is(err, segmentlog.ErrFailed) {
 		t.Errorf("a sealing append after the live file changed = %v, want segmentlog.ErrFailed", err)
 	}
 	if n := len(l.Manifest().Segments); n != 0 {
@@ -646,10 +649,10 @@ func TestADuplicateAfterTheLogFailedIsRefused(t *testing.T) {
 	if err := os.Truncate(filepath.Join(dir, segmentlog.LiveName), 0); err != nil {
 		t.Fatal(err)
 	}
-	if err := l.Append(context.Background(), []*controlv1.Event{event(2)}); !errors.Is(err, segmentlog.ErrFailed) {
+	if err := l.Append(context.Background(), evidencetest.LinesOf(t, []*controlv1.Event{event(2)})); !errors.Is(err, segmentlog.ErrFailed) {
 		t.Fatalf("an append after the live file was cut = %v, want segmentlog.ErrFailed", err)
 	}
-	if err := l.Append(context.Background(), []*controlv1.Event{event(1)}); !errors.Is(err, segmentlog.ErrFailed) {
+	if err := l.Append(context.Background(), evidencetest.LinesOf(t, []*controlv1.Event{event(1)})); !errors.Is(err, segmentlog.ErrFailed) {
 		t.Errorf("a resend of an event the cut file lost = %v, want segmentlog.ErrFailed", err)
 	}
 }
@@ -680,7 +683,7 @@ func TestAnIndexAfterAPruneIsNotReadFromAnotherDirectory(t *testing.T) {
 	if err := os.Rename(other, dir); err != nil {
 		t.Fatal(err)
 	}
-	err := l.Append(context.Background(), []*controlv1.Event{event(6)})
+	err := l.Append(context.Background(), evidencetest.LinesOf(t, []*controlv1.Event{event(6)}))
 	if got := liveText(t, moved); err == nil && got != lines(t, event(5), event(6)) {
 		t.Errorf("the append after the directory was replaced = nil, and the log's live segment holds %q: event 6 taken as written", got)
 	}

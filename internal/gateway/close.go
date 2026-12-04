@@ -24,9 +24,12 @@ import (
 // EXECUTED_ARGS_MISMATCH, returned as ErrExecutedArgsMismatch, and halts
 // material calls until restart; a sink error is returned wrapped in
 // ErrNotRecorded and halts them until an append succeeds. The caller delivers
-// the result either way. The journal entry of a hold the execution resumed is
-// forgotten only once the closing record lands: a trail a refused append left
-// open keeps its entry, for a later plane to report as an interrupted close.
+// the result either way. The request id is open until the closing record is
+// appended or refused, so a call admitted under it meanwhile is refused as one
+// whose trail is open. An execution that resumed a hold has its journal entry
+// forgotten once the closing record lands; one whose closing record is refused
+// leaves its trail open with its entry and its request id, for a later plane
+// to report as an interrupted close, and counts in HeldTrailsLeftOpen.
 func (p *Pipeline) Close(ctx context.Context, d Disposition, sent []byte, result *controlv1.ActionResult) error {
 	return p.close(ctx, d, sent, result, false)
 }
@@ -57,6 +60,8 @@ func (p *Pipeline) close(ctx context.Context, d Disposition, sent []byte, result
 	if ex == nil {
 		return ErrNotMinted
 	}
+	closed := false
+	defer func() { p.end(ex, closed) }()
 	executed, err := canon.DigestV1(ex.envelope, sent)
 	matched := err == nil && executed == ex.digest
 	var mismatch error
@@ -71,16 +76,37 @@ func (p *Pipeline) close(ctx context.Context, d Disposition, sent []byte, result
 		return mismatch
 	}
 	gen := p.counts.generation()
-	if err := p.sinkAppend(ctx, ex.closing(result, executed, matched)); err != nil {
-		p.counts.sinkFailed(true)
+	if err := p.sinkAppend(ctx, ex.trail, ex.closing(result, executed, matched)); err != nil {
+		p.counts.sinkFailed(err, true)
 		if mismatch != nil {
 			return fmt.Errorf("%w: %w: %w", mismatch, ErrNotRecorded, err)
 		}
 		return fmt.Errorf("%w: %w", ErrNotRecorded, err)
 	}
 	p.counts.appended(gen)
-	p.journalForget(ctx, ex.requestID)
+	p.forgetFiled(ctx, ex)
+	closed = true
 	return mismatch
+}
+
+// end frees the request id of ex now that its ending returned, closed saying
+// whether its closing record is on the trail. A trail that resumed a hold and
+// has no closing record stays open with its id and its journal entry, so no
+// later chain of the id interleaves with it or forgets that entry.
+func (p *Pipeline) end(ex *execution, closed bool) {
+	if ex.held && !closed {
+		p.counts.leftOpen()
+		return
+	}
+	p.release(ex.requestID)
+}
+
+// forgetFiled forgets the journal entry of the hold ex resumed, the only
+// entry under its request id this chain filed.
+func (p *Pipeline) forgetFiled(ctx context.Context, ex *execution) {
+	if ex.held {
+		p.journalForget(ctx, ex.requestID)
+	}
 }
 
 // haltScope is the opened run a mismatch of ex halts, or empty for the plane.
@@ -171,8 +197,8 @@ func (c AbortCause) Code() (string, bool) {
 // consumes the execution and never halts the plane. It refuses a cause this
 // build does not declare with ErrAbortCause, leaving the execution open, and a
 // disposition it did not mint, or closed already, with ErrNotMinted; a sink
-// error is returned wrapped in ErrNotRecorded, and the journal entry of a hold
-// the execution resumed stays, as it does at Close.
+// error is returned wrapped in ErrNotRecorded, and an execution that resumed a
+// hold keeps its trail open, as it does at Close.
 func (p *Pipeline) Abort(ctx context.Context, d Disposition, cause AbortCause) error {
 	if p == nil || p.kernel == nil {
 		return ErrUnbuilt
@@ -192,6 +218,8 @@ func (p *Pipeline) abort(ctx context.Context, d Disposition, code string) error 
 	if ex == nil {
 		return ErrNotMinted
 	}
+	closed := false
+	defer func() { p.end(ex, closed) }()
 	if ex.unrecorded {
 		return nil
 	}
@@ -200,12 +228,13 @@ func (p *Pipeline) abort(ctx context.Context, d Disposition, code string) error 
 	aborted.ToolProtocolStatus = code
 	aborted.EndedAt = timestampOf(p.cfg.Clock())
 	gen := p.counts.generation()
-	if err := p.sinkAppend(ctx, ex.trail.Failed(aborted)); err != nil {
-		p.counts.sinkFailed(false)
+	if err := p.sinkAppend(ctx, ex.trail, ex.trail.Failed(aborted)); err != nil {
+		p.counts.sinkFailed(err, false)
 		return fmt.Errorf("%w: %w", ErrNotRecorded, err)
 	}
 	p.counts.appended(gen)
-	p.journalForget(ctx, ex.requestID)
+	p.forgetFiled(ctx, ex)
+	closed = true
 	return nil
 }
 
@@ -226,9 +255,9 @@ func (ex *execution) stamp(result *controlv1.ActionResult) *controlv1.ActionResu
 // EXECUTION_ABANDONED in tool_protocol_status and no executed digest, because
 // nobody knows whether the call ran and no comparison did (ADR-0051). It
 // consumes the execution and never halts the plane, a sink refusal included,
-// which is returned wrapped in ErrNotRecorded and leaves the journal entry of
-// a hold the execution resumed, as Abort does. A disposition this pipeline did not mint,
-// or closed already, is refused with ErrNotMinted.
+// which is returned wrapped in ErrNotRecorded and leaves the trail of an
+// execution that resumed a hold open, as Abort does. A disposition this
+// pipeline did not mint, or closed already, is refused with ErrNotMinted.
 func (p *Pipeline) Abandon(ctx context.Context, d Disposition) error {
 	if p == nil || p.kernel == nil {
 		return ErrUnbuilt
@@ -238,6 +267,8 @@ func (p *Pipeline) Abandon(ctx context.Context, d Disposition) error {
 	if ex == nil {
 		return ErrNotMinted
 	}
+	closed := false
+	defer func() { p.end(ex, closed) }()
 	p.counts.add(func(s *Stats) *uint64 { return &s.Abandoned })
 	if ex.unrecorded {
 		return nil
@@ -247,11 +278,12 @@ func (p *Pipeline) Abandon(ctx context.Context, d Disposition) error {
 	abandoned.ToolProtocolStatus = codeExecutionAbandoned
 	abandoned.EndedAt = timestampOf(p.cfg.Clock())
 	gen := p.counts.generation()
-	if err := p.sinkAppend(ctx, ex.trail.Failed(abandoned)); err != nil {
-		p.counts.sinkFailedAbandoning()
+	if err := p.sinkAppend(ctx, ex.trail, ex.trail.Failed(abandoned)); err != nil {
+		p.counts.sinkFailedAbandoning(err)
 		return fmt.Errorf("%w: %w", ErrNotRecorded, err)
 	}
 	p.counts.appended(gen)
-	p.journalForget(ctx, ex.requestID)
+	p.forgetFiled(ctx, ex)
+	closed = true
 	return nil
 }

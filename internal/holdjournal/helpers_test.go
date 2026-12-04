@@ -57,8 +57,9 @@ func heldEntry(requestID string) holdjournal.Entry {
 			RequestID: requestID, RunID: "run-7",
 			ProjectID: "proj-2", TenantID: "tenant-3",
 		},
-		LastEventID: "evt-" + requestID,
-		Binding:     approval.Binding("bind-" + requestID),
+		LastEventID:    "evt-" + requestID,
+		LastLineDigest: evidence.LineDigest([]byte("the line of evt-" + requestID)),
+		Binding:        approval.Binding("bind-" + requestID),
 		Approval: &controlv1.Approval{
 			SchemaVersion: "1.0",
 			ApprovalId:    "appr-" + requestID,

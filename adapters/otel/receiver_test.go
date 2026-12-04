@@ -16,7 +16,7 @@ import (
 	"time"
 
 	"github.com/guardana/control/adapters/otel"
-	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
+	"github.com/guardana/control/internal/evidence"
 	"github.com/guardana/control/internal/spool"
 )
 
@@ -25,17 +25,17 @@ type memorySink struct {
 	failing atomic.Bool
 	mu      sync.Mutex
 	calls   int
-	kept    []*controlv1.Event
+	kept    []evidence.Line
 }
 
-func (s *memorySink) Append(_ context.Context, events []*controlv1.Event) error {
+func (s *memorySink) Append(_ context.Context, lines []evidence.Line) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.calls++
 	if s.failing.Load() {
 		return errors.New("the disk is full")
 	}
-	s.kept = append(s.kept, events...)
+	s.kept = append(s.kept, lines...)
 	return nil
 }
 
@@ -43,8 +43,8 @@ func (s *memorySink) ids() []string {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	out := make([]string, 0, len(s.kept))
-	for _, ev := range s.kept {
-		out = append(out, ev.GetEventId())
+	for _, line := range s.kept {
+		out = append(out, line.Event().GetEventId())
 	}
 	return out
 }
@@ -148,7 +148,7 @@ func TestTheReceiverAnswersAsTheProtocolSays(t *testing.T) {
 // refusingSink refuses every append with err.
 type refusingSink struct{ err error }
 
-func (s refusingSink) Append(context.Context, []*controlv1.Event) error { return s.err }
+func (s refusingSink) Append(context.Context, []evidence.Line) error { return s.err }
 
 // TestASinkThatRefusesForGoodIsAnswered400: a sink's error matching
 // ErrSinkRefused is answered 400, which the exporter quarantines on, and any

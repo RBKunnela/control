@@ -137,7 +137,7 @@ func (c *call) hold(binding approval.Binding) Disposition {
 	if !c.openTrail() {
 		return c.refuseOpen()
 	}
-	if !c.record(c.trail.Proposed(c.in.Envelope)) || !c.record(c.trail.Decided(c.kernel)) || c.unrecorded {
+	if !c.record(c.trail, c.trail.Proposed(c.in.Envelope)) || !c.record(c.trail, c.trail.Decided(c.kernel)) || c.unrecorded {
 		return c.blockUnrecorded()
 	}
 	a := &controlv1.Approval{
@@ -150,22 +150,22 @@ func (c *call) hold(binding approval.Binding) Disposition {
 		RequestedAt:        timestampOf(c.now),
 		ExpiresAt:          timestampOf(c.now.Add(c.p.cfg.ApprovalTTL)),
 	}
-	if !c.record(c.trail.ApprovalRequested(a)) || c.unrecorded {
+	if !c.record(c.trail, c.trail.ApprovalRequested(a)) || c.unrecorded {
 		return c.blockUnrecorded()
 	}
 	c.held = true
 	// Held after the event, because the hold names the event it stands at.
-	position := c.trail.Position().LastEventID
+	position := c.trail.Position()
 	own := &heldRequest{
-		ids:         c.trailIDs(),
-		approval:    proto.CloneOf(a),
-		envelope:    proto.CloneOf(c.in.Envelope),
-		decision:    proto.CloneOf(c.kernel),
-		basis:       c.basis,
-		binding:     binding,
-		lastEventID: position,
-		expires:     a.GetExpiresAt().AsTime(),
-		run:         c.flow.openedID(),
+		ids:      c.trailIDs(),
+		approval: proto.CloneOf(a),
+		envelope: proto.CloneOf(c.in.Envelope),
+		decision: proto.CloneOf(c.kernel),
+		basis:    c.basis,
+		binding:  binding,
+		at:       position,
+		expires:  a.GetExpiresAt().AsTime(),
+		run:      c.flow.openedID(),
 	}
 	// Journalled before anything is told about the hold and after
 	// APPROVAL_REQUESTED is on the trail, so the entry is only ever recorded
@@ -181,7 +181,7 @@ func (c *call) hold(binding approval.Binding) Disposition {
 	}
 	held := Held{
 		Approval: a, Envelope: c.in.Envelope, Decision: c.kernel,
-		Binding: binding, LastEventID: position,
+		Binding: binding, LastEventID: position.LastEventID,
 	}
 	if err := c.p.cfg.Approvals.Hold(c.ctx, held, c.now); err != nil {
 		if !c.p.takeHold(own) {
@@ -203,21 +203,16 @@ func (c *call) hold(binding approval.Binding) Disposition {
 // the trail where it stands, for a later plane to close from an entry that
 // still says so.
 func (c *call) refuseHold(a *controlv1.Approval, journalled bool) Disposition {
-	requestID := c.requestID
-	if journalled && !c.p.journalMark(c.ctx, requestID, HoldClosing) {
+	if journalled && !c.p.journalMark(c.ctx, c.requestID, HoldClosing) {
 		return c.blockUnrecorded()
 	}
 	expired := proto.CloneOf(a)
 	expired.State = approvalExpired
-	if !c.record(c.trail.ApprovalExpired(expired)) {
+	if !c.record(c.trail, c.trail.ApprovalExpired(expired)) {
 		return c.blockUnrecorded()
 	}
 	c.decide(verdictIndeterminate, codeEvidenceUnavailable)
-	d, closed := c.block()
-	if journalled && closed {
-		c.p.journalForget(c.ctx, requestID)
-	}
-	return d
+	return c.block(journalled)
 }
 
 // lostHold answers a call whose hold the sweep or a resume took while the
@@ -251,9 +246,8 @@ func (c *call) freshBlock() Disposition {
 	if !c.openTrail() {
 		return c.refuseOpen()
 	}
-	if !c.record(c.trail.Proposed(c.in.Envelope)) || !c.record(c.trail.Decided(c.kernel)) {
+	if !c.record(c.trail, c.trail.Proposed(c.in.Envelope)) || !c.record(c.trail, c.trail.Decided(c.kernel)) {
 		return c.blockUnrecorded()
 	}
-	d, _ := c.block()
-	return d
+	return c.block(false)
 }

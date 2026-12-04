@@ -13,6 +13,25 @@ verify one.
 
 ### Added
 
+- `Event.prev_event_digest` (field 31) holds the SHA-256 of the previous
+  evidence line's exact bytes in the chain, excluding the newline. A filled
+  link is `sha256:` followed by 64 lower-case hex digits. Each
+  `ACTION_PROPOSED` starts a chain with an empty link, even when a request id
+  is reused after its trail closes. `prev_event_id` keeps its meaning. The
+  exporter sends the spooled line as the log record's body. The collector
+  stores those bytes. Trail export copies them. If the plane cannot seal an event, it takes the refused append path and
+  halts material calls. `Pipeline.SealFailures`,
+  `Pipeline.SealFailuresAfterEffect` and `Pipeline.SealFailuresAbandoned`
+  count total, after-effect and abandoned seal failures, respectively. The
+  corresponding metrics are `guardana_control_pipeline_seal_failures_total`,
+  `guardana_control_pipeline_seal_failures_after_effect_total` and
+  `guardana_control_pipeline_seal_failures_abandoned_total`. The health keys
+  are `seal_failures`, `seal_failures_after_effect` and
+  `seal_failures_abandoned`. Sink failure counts exclude seal failures.
+  Closing records lost to seal failures after the effect or to the spool
+  count as lost closings for `run`'s exit status. The trail
+  is still not tamper-evident. Signed checkpoints and the verifier are planned
+  under B29. ([ADR-0096](docs/adr/0096-the-trail-is-hash-linked-and-sealed-by-signed-checkpoints.md))
 - `observe import` reads a log of processes started on the agent's host. A
   `host-process-events` source maps top-level members of each JSON line to
   time, process id, parent process id, executable and user. Time and
@@ -87,6 +106,28 @@ verify one.
 
 ### Changed
 
+- The plane refuses calls under open request ids immediately, before
+  writing, with `INDETERMINATE` and reason `INVALID_FIELD_VALUE`. Ids stay
+  open from first event to closing record. Chains under one id never
+  interleave. Calls that never held always release ids when the closing
+  append returns. Unclosed held trails reserve ids until the plane stops,
+  keep entries for the next start to report, and count in
+  `held_trails_left_open`. Refused closing records also count as sink failures.
+- The collector returns 400 for log records with argument or result previews
+  or redaction profiles. It used to clear those fields. Clearing would change
+  the bytes the link covers. It also refuses JSON `null`, lines with a
+  carriage return or a raw rune the encoder escapes, and lines whose bytes
+  differ from the plane's encoding of the decoded event.
+  `testdata/evidence/lines.jsonl` pins that spelling. Refusals quote no
+  content. The plane retries the record, then quarantines and counts it. The
+  next event links to the missing line. ([ADR-0096](docs/adr/0096-the-trail-is-hash-linked-and-sealed-by-signed-checkpoints.md))
+- Hold journal `1.1` stores the last line's digest beside its event id. After
+  a restart, the next event links to that line. A `1.0` entry holds no digest.
+  The first event after resumption has an empty link, as do that request's
+  earlier events. On rollback to 0.20, the plane refuses `1.1` entries. Their
+  requests stay at `APPROVAL_REQUESTED`. The lost-hold close leaves them open,
+  and they never run. Before rolling back, close every held request or let it
+  expire. ([ADR-0096](docs/adr/0096-the-trail-is-hash-linked-and-sealed-by-signed-checkpoints.md))
 - Under `TRUST_INDEPENDENT`, `observe import` now walks egress and process
   input paths from `/`, following symbolic links and checking each directory.
   Group- or other-writable directories like a group-writable `/var/log` must

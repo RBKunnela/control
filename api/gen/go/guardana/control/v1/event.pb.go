@@ -146,10 +146,14 @@ type Event struct {
 	// not altered. Append-only is a write discipline, not tamper evidence. See
 	// ADR-0004.
 	PrevEventId string `protobuf:"bytes,30,opt,name=prev_event_id,json=prevEventId,proto3" json:"prev_event_id,omitempty"`
-	// Planned: the digest of the previous event, the link that would show a
-	// record was not altered. Empty in 1.0 and read by nothing, so an empty link
-	// claims nothing. Declared now so that filling it later is not a field every
-	// 1.0 reader refuses (ADR-0011).
+	// The link to the previous event of the same chain: "sha256:" and 64
+	// lower-case hex digits, the SHA-256 digest of that event's evidence line
+	// on the same request_id, project and tenant, exactly as the plane encoded
+	// it, without its line end. A chain opens at ACTION_PROPOSED with this field
+	// empty; a request id admitted again opens a new chain. It is also empty on
+	// every event of a plane that predates the link, so an empty link alone
+	// claims nothing. Without a signed checkpoint, a link does not show that a
+	// trail was not rewritten. A later algorithm takes another prefix (ADR-0096).
 	PrevEventDigest string `protobuf:"bytes,31,opt,name=prev_event_digest,json=prevEventDigest,proto3" json:"prev_event_digest,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache

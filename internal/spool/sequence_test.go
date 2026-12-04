@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
+	"github.com/guardana/control/internal/evidence/evidencetest"
 	"github.com/guardana/control/internal/spool"
 )
 
@@ -35,7 +36,7 @@ func TestAnAppendPastTheSequenceIsRefused(t *testing.T) {
 				t.Fatal(err)
 			}
 			s = open(t, opts)
-			err := s.Append(t.Context(), event(controlv1.EventKind_EVENT_KIND_ACTION_PROPOSED, "req-1", 3))
+			err := s.Append(t.Context(), evidencetest.LineOf(t, event(controlv1.EventKind_EVENT_KIND_ACTION_PROPOSED, "req-1", 3)))
 			if c.taken != (err == nil) || (err != nil && !errors.Is(err, spool.ErrFull)) {
 				t.Errorf("Append = %v, want taken %t or ErrFull", err, c.taken)
 			}

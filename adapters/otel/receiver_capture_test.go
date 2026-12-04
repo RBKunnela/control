@@ -62,11 +62,11 @@ func postEvent(t *testing.T, h http.Handler, ev *controlv1.Event) int {
 	return rec.Code
 }
 
-// TestAReceivedPreviewIsNotKept: previews and their profiles a producer sent
-// are cleared before the trail file holds the event, and the rest of the
-// record is kept. The same events sent again are the lines the file holds
-// already, so nothing is written twice.
-func TestAReceivedPreviewIsNotKept(t *testing.T) {
+// TestAReceivedPreviewIsRefusedNotKept: a record carrying a preview or the
+// profile naming one is refused 400, which its sender quarantines, and the
+// trail file holds nothing it captured. The collector keeps each line as it
+// was sent, so it cannot clear what a producer put there.
+func TestAReceivedPreviewIsRefusedNotKept(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "trail.jsonl")
 	w, err := trailfile.Open(path)
 	if err != nil {
@@ -78,46 +78,42 @@ func TestAReceivedPreviewIsNotKept(t *testing.T) {
 		t.Fatal(err)
 	}
 	h := carrying(raw)
-
-	postAll(t, h)
-	first := readTrail(t, path)
-	assertUncaptured(t, first)
-
-	postAll(t, h)
-	if again := readTrail(t, path); !bytes.Equal(again, first) {
-		t.Errorf("sending the same events again changed the trail file:\n%s\nwas:\n%s", again, first)
-	}
-}
-
-// assertUncaptured fails the test unless trail holds the two previewed events
-// with their hashes and without a preview or a profile.
-func assertUncaptured(t *testing.T, trail []byte) {
-	t.Helper()
-	if bytes.Contains(trail, []byte(previewMarker)) {
-		t.Errorf("the trail file holds what the producer captured:\n%s", trail)
-	}
-	kept, err := evidence.DecodeJSONL(bytes.NewReader(trail), 10)
-	if err != nil {
-		t.Fatalf("reading the trail file back: %v", err)
-	}
-	if len(kept) != 2 {
-		t.Fatalf("the trail file holds %d events, want 2", len(kept))
-	}
-	if args := kept[0].GetProposed().GetArguments(); args.GetCanonicalHash() == "" || args.GetRedactedPreview() != "" || args.GetRedactionProfile() != "" {
-		t.Errorf("the proposed event's arguments read back as %v, want the hash and no preview", args)
-	}
-	if res := kept[1].GetResult(); res.GetResultHash() == "" || res.GetRedactedResultPreview() != "" || res.GetRedactionProfile() != "" {
-		t.Errorf("the result reads back as %v, want the hash and no preview", res)
-	}
-}
-
-// postAll sends every previewed event to h, one request each, and fails the
-// test on any answer but 200.
-func postAll(t *testing.T, h http.Handler) {
-	t.Helper()
 	for _, ev := range previewedEvents() {
+		if got := postEvent(t, h, ev); got != http.StatusBadRequest {
+			t.Errorf("posting %s answered %d, want 400", ev.GetEventId(), got)
+		}
+		clearPreviews(ev, false)
+		if got := postEvent(t, h, ev); got != http.StatusBadRequest {
+			t.Errorf("posting %s with its profile and no preview answered %d, want 400", ev.GetEventId(), got)
+		}
+	}
+	if trail := readTrail(t, path); len(trail) != 0 {
+		t.Errorf("the trail file holds what refused records carried:\n%s", trail)
+	}
+	for _, ev := range previewedEvents() {
+		clearPreviews(ev, true)
 		if got := postEvent(t, h, ev); got != http.StatusOK {
-			t.Fatalf("posting %s answered %d, want 200", ev.GetEventId(), got)
+			t.Errorf("posting %s without a preview answered %d, want 200", ev.GetEventId(), got)
+		}
+	}
+	if trail := readTrail(t, path); bytes.Contains(trail, []byte(previewMarker)) || bytes.Count(trail, []byte{'\n'}) != 2 {
+		t.Errorf("the trail file holds\n%s\nwant the two records without a preview", trail)
+	}
+}
+
+// clearPreviews clears the previews on ev, and the profiles naming them too
+// when profiles is set.
+func clearPreviews(ev *controlv1.Event, profiles bool) {
+	if a := ev.GetProposed().GetArguments(); a != nil {
+		a.RedactedPreview = ""
+		if profiles {
+			a.RedactionProfile = ""
+		}
+	}
+	if r := ev.GetResult(); r != nil {
+		r.RedactedResultPreview = ""
+		if profiles {
+			r.RedactionProfile = ""
 		}
 	}
 }

@@ -10,6 +10,7 @@ import (
 	"github.com/guardana/control/adapters/otel"
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
 	"github.com/guardana/control/internal/evidence"
+	"github.com/guardana/control/internal/evidence/evidencetest"
 )
 
 // changed is event(n) carrying other content under the same event id.
@@ -51,7 +52,7 @@ func TestAnIdWithOtherContentIsRefused(t *testing.T) {
 		"an id the file holds":           {event(2), changed(1)},
 		"an id the append carries twice": {event(3), changed(3)},
 	} {
-		err := w.Append(context.Background(), batch)
+		err := w.Append(context.Background(), evidencetest.LinesOf(t, batch))
 		if !errors.Is(err, ErrConflict) || !errors.Is(err, otel.ErrSinkRefused) {
 			t.Errorf("%s: Append = %v, want ErrConflict and otel.ErrSinkRefused", name, err)
 		}
@@ -61,7 +62,7 @@ func TestAnIdWithOtherContentIsRefused(t *testing.T) {
 	}
 	_ = w.Close()
 	again := openWriter(t, path)
-	if err := again.Append(context.Background(), []*controlv1.Event{changed(1)}); !errors.Is(err, ErrConflict) {
+	if err := again.Append(context.Background(), evidencetest.LinesOf(t, []*controlv1.Event{changed(1)})); !errors.Is(err, ErrConflict) {
 		t.Errorf("after the file was opened again: Append = %v, want ErrConflict", err)
 	}
 	mustAppend(t, again, event(2))

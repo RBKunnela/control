@@ -16,6 +16,7 @@ import (
 	"github.com/guardana/control/adapters/otel"
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
 	"github.com/guardana/control/internal/evidence"
+	"github.com/guardana/control/internal/evidence/evidencetest"
 	"github.com/guardana/control/internal/spool"
 )
 
@@ -80,10 +81,10 @@ func exporterTo(t *testing.T, socket string, uid uint32, n int) (*otel.Exporter,
 	}
 	t.Cleanup(func() { _ = s.Close() })
 	for i := 1; i <= n; i++ {
-		if err := s.Append(context.Background(), &controlv1.Event{
+		if err := s.Append(context.Background(), evidencetest.LineOf(t, &controlv1.Event{
 			EventId: "evt-" + strconv.Itoa(i), Kind: controlv1.EventKind_EVENT_KIND_ACTION_PROPOSED,
 			RequestId: "req-1", SchemaVersion: evidence.SchemaVersion,
-		}); err != nil {
+		})); err != nil {
 			t.Fatal(err)
 		}
 	}

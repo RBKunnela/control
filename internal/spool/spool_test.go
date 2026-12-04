@@ -17,6 +17,7 @@ import (
 
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
 	"github.com/guardana/control/internal/evidence"
+	"github.com/guardana/control/internal/evidence/evidencetest"
 	"github.com/guardana/control/internal/spool"
 )
 
@@ -25,7 +26,7 @@ import (
 // into the void.
 func TestZeroValueRefusesEverything(t *testing.T) {
 	var s spool.Spool
-	if err := s.Append(context.Background(), &controlv1.Event{EventId: "e-1"}); !errors.Is(err, spool.ErrClosed) {
+	if err := s.Append(context.Background(), evidencetest.LineOf(t, &controlv1.Event{EventId: "e-1"})); !errors.Is(err, spool.ErrClosed) {
 		t.Errorf("Append on the zero value = %v, want ErrClosed", err)
 	}
 	if r, err := s.Reader(spool.Cursor{}); r != nil || !errors.Is(err, spool.ErrClosed) {
@@ -235,7 +236,7 @@ func TestTheBudgetCountsBytesOnDisk(t *testing.T) {
 	s := open(t, spool.Options{Dir: t.TempDir(), MaxBytes: 2 * size, SegmentBytes: 2 * size})
 	mustAppend(t, s, ev)
 	mustAppend(t, s, ev)
-	if err := s.Append(context.Background(), ev); !errors.Is(err, spool.ErrFull) {
+	if err := s.Append(context.Background(), evidencetest.LineOf(t, ev)); !errors.Is(err, spool.ErrFull) {
 		t.Fatalf("third Append into a two-record budget = %v, want ErrFull", err)
 	}
 	r, err := s.Reader(spool.Cursor{})
@@ -250,7 +251,7 @@ func TestTheBudgetCountsBytesOnDisk(t *testing.T) {
 	if st := stats(t, s); st.Bytes != 2*size || st.Unacknowledged != size {
 		t.Fatalf("Stats after a half acknowledgement = %+v", st)
 	}
-	if err := s.Append(context.Background(), ev); !errors.Is(err, spool.ErrFull) {
+	if err := s.Append(context.Background(), evidencetest.LineOf(t, ev)); !errors.Is(err, spool.ErrFull) {
 		t.Errorf("Append with the budget held by a half-acknowledged segment = %v, want ErrFull", err)
 	}
 	if err := r.Ack(second); err != nil {
@@ -382,17 +383,17 @@ func TestARecordLargerThanTheBudgetIsFull(t *testing.T) {
 	ev := event(controlv1.EventKind_EVENT_KIND_ACTION_PROPOSED, "req-1", 1)
 	size := recordSize(t, ev)
 	s := open(t, spool.Options{Dir: t.TempDir(), MaxBytes: size - 1, SegmentBytes: size - 1})
-	if err := s.Append(context.Background(), ev); !errors.Is(err, spool.ErrFull) {
+	if err := s.Append(context.Background(), evidencetest.LineOf(t, ev)); !errors.Is(err, spool.ErrFull) {
 		t.Errorf("Append of a record one byte over the budget = %v, want ErrFull", err)
 	}
 	s = open(t, spool.Options{Dir: t.TempDir(), MaxBytes: size, SegmentBytes: size})
 	mustAppend(t, s, ev)
-	if err := s.Append(context.Background(), nil); !errors.Is(err, evidence.ErrNoEvent) {
+	if err := s.Append(context.Background(), evidencetest.LineOf(t, nil)); !errors.Is(err, evidence.ErrNoEvent) {
 		t.Errorf("Append(nil) = %v, want ErrNoEvent", err)
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	if err := s.Append(ctx, ev); !errors.Is(err, context.Canceled) {
+	if err := s.Append(ctx, evidencetest.LineOf(t, ev)); !errors.Is(err, context.Canceled) {
 		t.Errorf("Append under a cancelled context = %v, want Canceled", err)
 	}
 }
@@ -407,7 +408,7 @@ func TestSeveralAppendersAndOneReader(t *testing.T) {
 			defer wg.Done()
 			for i := range each {
 				ev := event(controlv1.EventKind_EVENT_KIND_ACTION_PROPOSED, "req-"+strconv.Itoa(w), i)
-				if err := s.Append(context.Background(), ev); err != nil {
+				if err := s.Append(context.Background(), evidencetest.LineOf(t, ev)); err != nil {
 					t.Errorf("Append: %v", err)
 				}
 			}
@@ -455,7 +456,7 @@ func open(t *testing.T, opts spool.Options) *spool.Spool {
 
 func mustAppend(t *testing.T, s *spool.Spool, ev *controlv1.Event) {
 	t.Helper()
-	if err := s.Append(context.Background(), ev); err != nil {
+	if err := s.Append(context.Background(), evidencetest.LineOf(t, ev)); err != nil {
 		t.Fatalf("Append %s: %v", ev.GetEventId(), err)
 	}
 }
@@ -609,7 +610,7 @@ func TestAReserveAtTheTypesLimitIsFull(t *testing.T) {
 	for name, limit := range map[string]int64{"2^62": 1 << 62, "MaxInt64": math.MaxInt64} {
 		t.Run(name, func(t *testing.T) {
 			s := open(t, spool.Options{Dir: t.TempDir(), MaxBytes: limit, SegmentBytes: 1 << 20, ClosingReserve: limit})
-			err := s.Append(context.Background(), event(controlv1.EventKind_EVENT_KIND_ACTION_STARTED, "req-1", 1))
+			err := s.Append(context.Background(), evidencetest.LineOf(t, event(controlv1.EventKind_EVENT_KIND_ACTION_STARTED, "req-1", 1)))
 			if !errors.Is(err, spool.ErrFull) {
 				t.Fatalf("ACTION_STARTED with a reserve of the whole budget = %v, want ErrFull", err)
 			}

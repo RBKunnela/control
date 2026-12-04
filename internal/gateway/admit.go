@@ -138,12 +138,11 @@ func (c *call) run() Disposition {
 	if !c.openTrail() {
 		return c.refuseOpen()
 	}
-	if !c.record(c.trail.Proposed(c.in.Envelope)) || !c.record(c.trail.Decided(c.kernel)) {
+	if !c.record(c.trail, c.trail.Proposed(c.in.Envelope)) || !c.record(c.trail, c.trail.Decided(c.kernel)) {
 		return c.blockUnrecorded()
 	}
 	if c.action == core.Block {
-		d, _ := c.block()
-		return d
+		return c.block(false)
 	}
 	return c.start(c.trail)
 }
@@ -236,17 +235,18 @@ func (c *call) refuseOpen() Disposition {
 	return Disposition{Action: core.Block, Decision: c.decision}
 }
 
-// record appends event and reports whether the call may go on writing. A
+// record appends event, the last one trail made, and reports whether the call
+// may go on writing. A
 // refused append blocks a material call, a call on a held trail and, without
 // the risk setting, a read; under AllowReadsUnrecorded any other read goes on
 // unrecorded.
-func (c *call) record(event *controlv1.Event) bool {
+func (c *call) record(trail *evidence.Builder, event *controlv1.Event) bool {
 	if c.unrecorded {
 		return true
 	}
 	gen := c.p.counts.generation()
-	if err := c.p.sinkAppend(c.ctx, event); err != nil {
-		c.p.counts.sinkFailed(false)
+	if err := c.p.sinkAppend(c.ctx, trail, event); err != nil {
+		c.p.counts.sinkFailed(err, false)
 		if c.material || c.held || !c.p.cfg.AllowReadsUnrecorded {
 			return false
 		}
@@ -275,16 +275,21 @@ func (c *call) blockUnrecorded() Disposition {
 }
 
 // block writes ACTION_BLOCKED with the decision the block carries, the
-// kernel's or the plane's own, answers it, and reports whether the record is
-// on the trail. A refused record the call may not go on without leaves the
-// trail open, so the answer is blockUnrecorded's.
-func (c *call) block() (Disposition, bool) {
-	if !c.record(c.trail.Blocked(c.decision)) {
-		return c.blockUnrecorded(), false
+// kernel's or the plane's own, and answers it. A refused record the call may
+// not go on without leaves the trail open, so the answer is
+// blockUnrecorded's. With forget, the trail's journal entry is forgotten
+// once ACTION_BLOCKED is on it, while its request id is still this call's,
+// so the entry of a later chain under the id is never the one forgotten.
+func (c *call) block(forget bool) Disposition {
+	if !c.record(c.trail, c.trail.Blocked(c.decision)) {
+		return c.blockUnrecorded()
 	}
 	c.p.counts.blocked(firstCode(c.decision))
+	if forget && !c.unrecorded {
+		c.p.journalForget(c.ctx, c.requestID)
+	}
 	c.close()
-	return Disposition{Action: core.Block, Decision: c.decision}, !c.unrecorded
+	return Disposition{Action: core.Block, Decision: c.decision}
 }
 
 // agentGone reports whether the agent gave up on this call, which then spends
@@ -306,32 +311,32 @@ func (c *call) close() {
 // a resumed hold's entry is forgotten there, as Close would. One that lapsed
 // while ACTION_STARTED was appended is aborted instead of handed out.
 func (c *call) start(trail *evidence.Builder) Disposition {
-	requestID := c.requestID
 	if c.refusedBeforeStart() {
-		return c.blockStart(trail, requestID)
+		return c.blockStart(trail)
 	}
 	handle, executionID := c.decision.GetDecisionId(), c.p.cfg.NewID()
 	ex := &execution{
-		trail: trail, requestID: requestID, executionID: executionID,
+		trail: trail, requestID: c.requestID, executionID: executionID,
 		envelope: c.env, digest: c.actionDigest, runID: c.flow.openedID(), unrecorded: c.unrecorded,
+		held: c.held,
 	}
 	if executionID == "" || !c.p.keep(handle, ex) {
 		c.decide(verdictIndeterminate, codeEvidenceUnavailable)
-		return c.blockStart(trail, requestID)
+		return c.blockStart(trail)
 	}
 	ok, wrote := c.raise()
 	if !ok {
 		c.p.drop(handle)
 		c.decide(verdictIndeterminate, codeEvidenceUnavailable)
-		return c.blockStart(trail, requestID)
+		return c.blockStart(trail)
 	}
 	// A raise can wait on its root's lock; a pause or stop published while it
 	// waited covers the call before it is recorded as started.
 	if wrote && c.refusedBeforeStart() {
 		c.p.drop(handle)
-		return c.blockStart(trail, requestID)
+		return c.blockStart(trail)
 	}
-	if !c.record(trail.Started(executionID)) {
+	if !c.record(trail, trail.Started(executionID)) {
 		c.p.drop(handle)
 		return c.blockUnrecorded()
 	}
@@ -359,15 +364,11 @@ func (c *call) start(trail *evidence.Builder) Disposition {
 	}
 }
 
-// blockStart writes the block start decided on trail and forgets the journal
-// entry of requestID once the trail is closed.
-func (c *call) blockStart(trail *evidence.Builder, requestID string) Disposition {
+// blockStart writes the block start decided on trail and, for a resumed
+// hold, forgets the trail's journal entry once the trail is closed.
+func (c *call) blockStart(trail *evidence.Builder) Disposition {
 	c.trail = trail
-	d, closed := c.block()
-	if closed {
-		c.p.journalForget(c.ctx, requestID)
-	}
-	return d
+	return c.block(c.held)
 }
 
 func firstCode(d *controlv1.Decision) string {

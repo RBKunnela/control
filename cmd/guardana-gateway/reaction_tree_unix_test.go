@@ -17,6 +17,7 @@ import (
 
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 
+	"github.com/guardana/control/internal/evidence/evidencetest"
 	"github.com/guardana/control/internal/policystate"
 	"github.com/guardana/control/internal/reaction/stopwrite"
 	"github.com/guardana/control/internal/runs"
@@ -165,7 +166,7 @@ func (rp *runsPlane) exportTrail() string {
 	if err != nil {
 		rp.t.Fatalf("opening the trail: %v", err)
 	}
-	err = w.Append(context.Background(), rp.collector.events(rp.t))
+	err = w.Append(context.Background(), evidencetest.LinesOf(rp.t, rp.collector.events(rp.t)))
 	if err = errors.Join(err, w.Close()); err != nil {
 		rp.t.Fatalf("writing the trail: %v", err)
 	}

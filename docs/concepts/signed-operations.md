@@ -79,10 +79,10 @@ archive was built from.
 
 ## What is not signed
 
-- **The evidence trail.** Events are linked by order, not by hash, and no
-  checkpoint is signed; whoever can write the trail can rewrite it. Hash
-  links and signed checkpoints are backlog task B29, `planned`
-  ([threat model](threat-model.md#evidence-what-a-trail-proves)).
+- **The evidence trail.** Events carry hash links within each chain. No
+  checkpoint is signed. Whoever can write the trail can rewrite an event and
+  every link after it. Signed checkpoints and the verifier are `planned` under
+  B29 ([threat model](threat-model.md#evidence-what-a-trail-proves)).
 - **The floors.** The policy serial floor, the roster's floor and the pause,
   route and stop list floors are state the plane's account writes itself, as
   is the time a restore stamps on them. That account can lower one, or

@@ -118,12 +118,12 @@ type recordingSink struct {
 	kept []*controlv1.Event
 }
 
-func (s *recordingSink) Append(ctx context.Context, event *controlv1.Event) error {
-	if err := s.next.Append(ctx, event); err != nil {
+func (s *recordingSink) Append(ctx context.Context, line evidence.Line) error {
+	if err := s.next.Append(ctx, line); err != nil {
 		return err
 	}
 	s.mu.Lock()
-	s.kept = append(s.kept, proto.CloneOf(event))
+	s.kept = append(s.kept, proto.CloneOf(line.Event()))
 	s.mu.Unlock()
 	return nil
 }

@@ -11,6 +11,7 @@ import (
 	"pgregory.net/rapid"
 
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
+	"github.com/guardana/control/internal/evidence/evidencetest"
 	"github.com/guardana/control/internal/spool"
 )
 
@@ -72,7 +73,7 @@ func TestATornWriteEndsTheLog(t *testing.T) {
 
 		// The next append starts clean and replays after the survivors.
 		fresh := event(controlv1.EventKind_EVENT_KIND_FINDING_RAISED, "", 1000)
-		if err := s.Append(context.Background(), fresh); err != nil {
+		if err := s.Append(context.Background(), evidencetest.LineOf(t, fresh)); err != nil {
 			rt.Fatalf("Append after the cut: %v", err)
 		}
 		if got, _, err := r.Next(contextWithin(t, 5*time.Second)); err != nil || !proto.Equal(got, fresh) {
@@ -108,7 +109,7 @@ func fillSpool(rt *rapid.T, opts spool.Options, n int) []*controlv1.Event {
 	for i := range n {
 		ev := event(controlv1.EventKind_EVENT_KIND_ACTION_PROPOSED, "req-1", i)
 		ev.RunId = rapid.StringMatching(`[a-z]{0,40}`).Draw(rt, "runId")
-		if err := s.Append(context.Background(), ev); err != nil {
+		if err := s.Append(context.Background(), evidencetest.LineOf(rt, ev)); err != nil {
 			rt.Fatal(err)
 		}
 		written = append(written, ev)

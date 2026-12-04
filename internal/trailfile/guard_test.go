@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
+	"github.com/guardana/control/internal/evidence/evidencetest"
 )
 
 // fileChange is something another process does to the file under a writer,
@@ -84,7 +85,7 @@ func TestAFileChangedUnderTheWriterTakesNoMore(t *testing.T) {
 		w := openWriter(t, path)
 		mustAppend(t, w, event(1))
 		c.do(t, path, moved)
-		err := w.Append(context.Background(), []*controlv1.Event{event(2)})
+		err := w.Append(context.Background(), evidencetest.LinesOf(t, []*controlv1.Event{event(2)}))
 		if !errors.Is(err, ErrChanged) || (c.also != nil && !errors.Is(err, c.also)) {
 			t.Errorf("%s: Append = %v, want ErrChanged %v", name, err, c.also)
 		}
@@ -96,7 +97,7 @@ func TestAFileChangedUnderTheWriterTakesNoMore(t *testing.T) {
 		c.undo(t, path, moved)
 		holds(t, name+", undone", path, firstLine)
 		for range 2 {
-			if err := w.Append(context.Background(), []*controlv1.Event{event(3)}); !errors.Is(err, ErrChanged) || errors.Is(err, ErrFailed) {
+			if err := w.Append(context.Background(), evidencetest.LinesOf(t, []*controlv1.Event{event(3)})); !errors.Is(err, ErrChanged) || errors.Is(err, ErrFailed) {
 				t.Errorf("%s: an append once the change was undone = %v, want ErrChanged and not ErrFailed", name, err)
 			}
 		}
@@ -117,12 +118,12 @@ func TestAFileMovedDuringAnAppendIsNotReported(t *testing.T) {
 		}
 		return f.Sync()
 	}}
-	if err := w.Append(context.Background(), []*controlv1.Event{event(2)}); !errors.Is(err, ErrChanged) {
+	if err := w.Append(context.Background(), evidencetest.LinesOf(t, []*controlv1.Event{event(2)})); !errors.Is(err, ErrChanged) {
 		t.Errorf("Append = %v, want ErrChanged", err)
 	}
 	w.ops = osOps
 	mustDo(t, os.Rename(path+".moved", path))
-	if err := w.Append(context.Background(), []*controlv1.Event{event(3)}); !errors.Is(err, ErrChanged) || errors.Is(err, ErrFailed) {
+	if err := w.Append(context.Background(), evidencetest.LinesOf(t, []*controlv1.Event{event(3)})); !errors.Is(err, ErrChanged) || errors.Is(err, ErrFailed) {
 		t.Errorf("an append after = %v, want ErrChanged and not ErrFailed", err)
 	}
 }

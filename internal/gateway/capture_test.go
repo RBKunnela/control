@@ -16,21 +16,20 @@ import (
 // captureMarker stands for content an adapter put in a preview.
 const captureMarker = "planted-content-4b1e"
 
-// encodingSink keeps every event it takes as the spool's line encoding, so a
-// test reads the bytes a store would hold rather than the messages.
+// encodingSink keeps the bytes of every line it takes, so a test reads what a
+// store would hold rather than the messages.
 type encodingSink struct {
 	mu     sync.Mutex
 	lines  bytes.Buffer
 	events evidence.MemorySink
 }
 
-func (s *encodingSink) Append(ctx context.Context, e *controlv1.Event) error {
+func (s *encodingSink) Append(ctx context.Context, line evidence.Line) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if err := evidence.EncodeJSONL(&s.lines, []*controlv1.Event{e}); err != nil {
-		return err
-	}
-	return s.events.Append(ctx, e)
+	s.lines.Write(line.Bytes())
+	s.lines.WriteByte('\n')
+	return s.events.Append(ctx, line)
 }
 
 func (s *encodingSink) bytes() []byte {

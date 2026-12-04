@@ -670,8 +670,9 @@ reads where a producer left a value out, as ADR-0011 and the comments in
   been enforced: the chain validator reads such a trail as broken
   (`implemented`), and `examples/evidence-report` reports its request as
   unknown.
-- An empty `Event.prev_event_digest` claims nothing; the hash chain that would
-  fill it is `planned`.
+- An empty `Event.prev_event_digest` makes no integrity claim. Each
+  `ACTION_PROPOSED` starts a chain with an empty link. Hash links are
+  `implemented`. Signed checkpoints and the verifier are `planned` under B29.
 - An absent or malformed `schema_version` is refused, never read as the
   current version. `implemented`.
 
@@ -1102,11 +1103,16 @@ about shape and about nothing else; it is not "verified", not "intact" and not
 
 **`prev_event_id` is an identifier chain and not tamper evidence.** It shows a
 gap. It does not show that a record was not altered, and append-only is a write
-discipline rather than a proof. The hash chain over records and the signed
-checkpoints that would prove integrity are `planned`.
-`prev_event_digest`, field 31 of `Event`, is declared for the digest link
-([ADR-0011](adr/0011-contract-corrections-before-publication.md)); it is empty
-in 1.0 and nothing here reads it, so an empty link claims nothing.
+discipline rather than a proof.
+`prev_event_digest` is field 31 of `Event`
+([ADR-0011](adr/0011-contract-corrections-before-publication.md)). A filled
+link is `sha256:` followed by 64 lower-case hex digits. It gives the SHA-256
+of the previous evidence line's exact bytes in the chain, excluding the
+newline. Each `ACTION_PROPOSED` starts a chain with an empty link, including
+when the plane admits a request id again after its trail closes. An empty link
+makes no integrity claim. Hash links are `implemented`. Signed checkpoints and
+the verifier are `planned` under B29. The trail is still not tamper-evident
+([ADR-0096](adr/0096-the-trail-is-hash-linked-and-sealed-by-signed-checkpoints.md)).
 [ADR-0004](adr/0004-evidence-and-privacy-defaults.md) states this and it is the
 one claim on this page most likely to be read as stronger than it is.
 

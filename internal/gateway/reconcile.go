@@ -18,7 +18,8 @@ type Reconciliation struct {
 	Closed int
 	// Unclosed is the held entries whose closing could not be written, so
 	// their trails still stand at their request for approval and their
-	// entries still say so.
+	// entries still say so. Their request ids stay reserved until the plane
+	// stops: a call under one is refused as one whose trail is open.
 	Unclosed int
 	// Interrupted is the entries left mid-close by a plane that stopped. One
 	// per interrupted close; what landed on those trails is not something
@@ -81,6 +82,7 @@ func (p *Pipeline) Reconcile(ctx context.Context) Reconciliation {
 			r.Closed++
 			continue
 		}
+		p.keepReserved(entry.IDs.RequestID)
 		r.Unclosed++
 	}
 	p.counts.reconciled(r)
@@ -117,7 +119,7 @@ func (p *Pipeline) closeLostHold(ctx context.Context, entry HoldEntry, now time.
 	}
 	trail, err := evidence.Resume(
 		entry.IDs, p.cfg.Mode, func() time.Time { return now }, p.cfg.NewID,
-		evidence.Position{LastEventID: entry.LastEventID},
+		evidence.Position{LastEventID: entry.LastEventID, LastLineDigest: entry.LastLineDigest},
 	)
 	if err != nil {
 		return false
@@ -126,10 +128,10 @@ func (p *Pipeline) closeLostHold(ctx context.Context, entry HoldEntry, now time.
 	if answer != nil {
 		outcome = decidedEvent(answer)
 	}
-	if !p.append(ctx, outcome(trail)) {
+	if !p.append(ctx, trail, outcome(trail)) {
 		return false
 	}
-	if !p.append(ctx, trail.Blocked(p.mint(lostHoldDecision(entry), now, verdict, code))) {
+	if !p.append(ctx, trail, trail.Blocked(p.mint(lostHoldDecision(entry), now, verdict, code))) {
 		return false
 	}
 	p.counts.blocked(code)

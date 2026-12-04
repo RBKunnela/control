@@ -7,6 +7,8 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/guardana/control/internal/evidence/evidencetest"
 )
 
 // closeFailingFile is the file seam with a Close that fails once fail is set;
@@ -46,7 +48,7 @@ func TestCloseReportsASegmentThatFailedToClose(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := s.Append(context.Background(), sample(0)); err != nil {
+	if err := s.Append(context.Background(), evidencetest.LineOf(t, sample(0))); err != nil {
 		t.Fatal(err)
 	}
 	r, err := s.Reader(Cursor{})

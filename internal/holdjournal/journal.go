@@ -86,6 +86,10 @@ type journalMarker struct {
 
 const markerKind = "hold_journal"
 
+// markerSchemaVersion is the directory's layout, which no entry version
+// changes.
+const markerSchemaVersion = "1.0"
+
 var markerKeys = []string{"schema_version", "kind"}
 
 // ownerWanted is the account info has to belong to: this process's, for the
@@ -297,7 +301,7 @@ func (j *Journal) readMarker() error {
 }
 
 func (j *Journal) writeMarker() error {
-	raw, err := json.Marshal(journalMarker{SchemaVersion: SchemaVersion, Kind: markerKind})
+	raw, err := json.Marshal(journalMarker{SchemaVersion: markerSchemaVersion, Kind: markerKind})
 	if err != nil {
 		return fmt.Errorf("%w: %w", ErrNotAJournal, err)
 	}

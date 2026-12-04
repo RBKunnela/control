@@ -13,7 +13,7 @@ import (
 )
 
 // holdEntrySchemaVersion is the version of the entry shape a journal stores.
-const holdEntrySchemaVersion = "1.0"
+const holdEntrySchemaVersion = "1.1"
 
 // defaultReconcileMax bounds one reconciliation where the configuration names
 // no bound, so a journal nobody bounded still costs a start a fixed amount of
@@ -54,6 +54,10 @@ type HoldEntry struct {
 	IDs evidence.IDs
 	// LastEventID is where that trail stands: its APPROVAL_REQUESTED.
 	LastEventID string
+	// LastLineDigest is the digest of that event's line, which the next
+	// event's link carries. An entry of version 1.0 has none, and the trail
+	// it closes goes on with an empty link.
+	LastLineDigest string
 	// Binding is what the approval was held under, and all the plane needs to
 	// ask a store about it.
 	Binding approval.Binding
@@ -106,9 +110,9 @@ type HoldJournal interface {
 	// neither, with ErrHoldFlip. It returns only after the flip is durable.
 	Mark(ctx context.Context, requestID string, state HoldState) error
 	// Forget drops the entry of requestID, which its trail can take nothing
-	// more after. The plane calls it for every execution it closes, including
-	// calls it never held, so forgetting a request it holds no entry for is
-	// no error and is worth making cheap.
+	// more after. The plane calls it when a trail that filed an entry, or may
+	// have, closes, so forgetting a request it holds no entry for is no error
+	// and is worth making cheap.
 	Forget(ctx context.Context, requestID string) error
 	// List reads at most bound entries and reports what it found. A
 	// non-positive bound reads nothing and reports Complete false, because a
@@ -139,13 +143,14 @@ func (p *Pipeline) journalRecord(ctx context.Context, own *heldRequest) recordOu
 		return entryFiled
 	}
 	entry := HoldEntry{
-		SchemaVersion: holdEntrySchemaVersion,
-		State:         HoldHeld,
-		IDs:           own.ids,
-		LastEventID:   own.lastEventID,
-		Binding:       own.binding,
-		Approval:      proto.CloneOf(own.approval),
-		Expires:       own.expires,
+		SchemaVersion:  holdEntrySchemaVersion,
+		State:          HoldHeld,
+		IDs:            own.ids,
+		LastEventID:    own.at.LastEventID,
+		LastLineDigest: own.at.LastLineDigest,
+		Binding:        own.binding,
+		Approval:       proto.CloneOf(own.approval),
+		Expires:        own.expires,
 	}
 	err := p.cfg.Journal.Record(ctx, entry)
 	if err == nil {

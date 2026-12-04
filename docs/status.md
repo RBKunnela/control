@@ -707,6 +707,10 @@ notifiers `internal/notify/`, channels `adapters/`,
 seam and a memory sink for tests; the package itself reads no clock and touches
 no file, and the spool that writes disk implements the seam from
 `internal/spool/`.
+The plane links events within each chain by hashing the previous evidence
+line (`prev_event_digest`). The trail is still not tamper-evident: no
+checkpoint is signed, and no verifier reads the links
+([ADR-0096](adr/0096-the-trail-is-hash-linked-and-sealed-by-signed-checkpoints.md)).
 
 ### evidence-spool
 

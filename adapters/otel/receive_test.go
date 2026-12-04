@@ -43,13 +43,16 @@ func variant(t *testing.T, old, replacement string) string {
 }
 
 func TestTheBaseRequestReadsAsItsOneEvent(t *testing.T) {
-	events, err := otel.ReadRequest([]byte(base()))
+	lines, err := otel.ReadRequest([]byte(base()))
 	if err != nil {
 		t.Fatalf("ReadRequest(base) = %v", err)
 	}
-	if len(events) != 1 || events[0].GetEventId() != "evt-1" || events[0].GetKind() != controlv1.EventKind_EVENT_KIND_ACTION_PROPOSED ||
-		events[0].GetTenantId() != "tenant-1" {
-		t.Fatalf("ReadRequest(base) = %v", events)
+	if len(lines) != 1 || string(lines[0].Bytes()) != bodyLine {
+		t.Fatalf("ReadRequest(base) = %v, want the body's line as it was sent", lines)
+	}
+	if ev := lines[0].Event(); ev.GetEventId() != "evt-1" || ev.GetKind() != controlv1.EventKind_EVENT_KIND_ACTION_PROPOSED ||
+		ev.GetTenantId() != "tenant-1" {
+		t.Fatalf("ReadRequest(base) holds the event %v", ev)
 	}
 }
 
@@ -57,13 +60,14 @@ func TestTheBaseRequestReadsAsItsOneEvent(t *testing.T) {
 // golden: the request the protocol's own types produced, read here, gives back
 // the lines the same run wrote, byte for byte.
 func TestTheGoldenRequestReadsBackToItsEvents(t *testing.T) {
-	events, err := otel.ReadRequest(readFixture(t, "export_logs_request.json"))
+	lines, err := otel.ReadRequest(readFixture(t, "export_logs_request.json"))
 	if err != nil {
 		t.Fatalf("ReadRequest(golden) = %v", err)
 	}
 	var got bytes.Buffer
-	if err := evidence.EncodeJSONL(&got, events); err != nil {
-		t.Fatal(err)
+	for _, line := range lines {
+		got.Write(line.Bytes())
+		got.WriteByte('\n')
 	}
 	if want := readFixture(t, "events.jsonl"); !bytes.Equal(got.Bytes(), want) {
 		t.Errorf("the golden request reads back as\n%s\nwant\n%s", got.Bytes(), want)
@@ -165,25 +169,29 @@ func TestEveryRefusalHasItsInput(t *testing.T) {
 	}
 }
 
-// TestABodyIsOneEvidenceLine: the body is the record, so a body with a line
-// break, one that is not an event, and one the codec would not write back are
-// refused, each for its own reason.
+// TestABodyIsOneEvidenceLine: the body is the record and is kept byte for
+// byte, so a body with a line break, one that is not an event, one over the
+// bound, and one spelling what a trail file may not hold raw are refused,
+// each for its own reason.
 func TestABodyIsOneEvidenceLine(t *testing.T) {
 	other := strings.Replace(bodyLine, "evt-1", "evt-2", 1)
 	cases := map[string]struct {
 		body string
 		want error
 	}{
-		"two lines":                  {bodyLine + "\n" + other, evidence.ErrTooManyEvents},
-		"a line and its newline":     {bodyLine + "\n", evidence.ErrTooManyEvents},
+		"two lines":                  {bodyLine + "\n" + other, evidence.ErrMalformedLine},
+		"a line and its newline":     {bodyLine + "\n", evidence.ErrMalformedLine},
+		"a carriage return":          {bodyLine + "\r", evidence.ErrMalformedLine},
+		"a raw line separator":       {strings.Replace(bodyLine, "evt-1", "evt-\u20281", 1), evidence.ErrMalformedLine},
+		"a null":                     {strings.Replace(bodyLine, `"kind"`, `"runId":null,"kind"`, 1), evidence.ErrMalformedLine},
 		"a newline inside the event": {strings.Replace(bodyLine, `,"kind"`, "\n,\"kind\"", 1), evidence.ErrMalformedLine},
 		"not an event":               {`{"nope":1}`, evidence.ErrMalformedLine},
 		"not JSON":                   {`hello`, evidence.ErrMalformedLine},
 		"empty":                      {``, evidence.ErrMalformedLine},
-		"a line over the bound":      {padded(bodyLine, evidence.MaxLineBytes+1), evidence.ErrLineTooLong},
+		"a line over the bound":      {stretched(bodyLine, evidence.MaxLineBytes+1), evidence.ErrLineTooLong},
 		// Raw, a line separator is three bytes; the codec writes it as six.
-		// The line fits as sent and not as the file would hold it.
-		"a line over the bound once written": {longAsWritten(), evidence.ErrLineTooLong},
+		// The line fits as sent and is refused as one a reader could split.
+		"a line of raw separators at the bound": {longAsWritten(), evidence.ErrMalformedLine},
 	}
 	for name, c := range cases {
 		events, err := otel.ReadRequest([]byte(requestWithBody(strconv.Quote(c.body))))
@@ -191,15 +199,15 @@ func TestABodyIsOneEvidenceLine(t *testing.T) {
 			t.Errorf("%s: ReadRequest = %v, %v; want ErrRequest and %v", name, events, err, c.want)
 		}
 	}
-	if _, err := otel.ReadRequest([]byte(requestWithBody(strconv.Quote(padded(bodyLine, evidence.MaxLineBytes))))); err != nil {
+	if _, err := otel.ReadRequest([]byte(requestWithBody(strconv.Quote(stretched(bodyLine, evidence.MaxLineBytes))))); err != nil {
 		t.Errorf("a line at the bound was refused: %v", err)
 	}
 }
 
-// padded is line with spaces before its closing brace up to n bytes. JSON
-// counts them as white space, so the event is the same.
-func padded(line string, n int) string {
-	return line[:len(line)-1] + strings.Repeat(" ", n-len(line)) + "}"
+// stretched is line with its event id lengthened to make it n bytes, still
+// spelled as the codec spells it.
+func stretched(line string, n int) string {
+	return strings.Replace(line, `"evt-1"`, `"evt-1`+strings.Repeat("x", n-len(line))+`"`, 1)
 }
 
 // esc is the JSON escape of one UTF-16 code unit, built at run time so the
@@ -267,15 +275,15 @@ func TestAllocationFollowsTheRequestNotItsRecordCount(t *testing.T) {
 }
 
 // TestALineBreakInOneOfManyBodiesRefusesTheRequest: two log records whose
-// first body holds two evidence lines carry three lines for two records, and
-// the request is refused rather than read as three events.
+// first body holds two evidence lines refuse the request rather than read as
+// three events.
 func TestALineBreakInOneOfManyBodiesRefusesTheRequest(t *testing.T) {
 	other := strings.Replace(bodyLine, "evt-1", "evt-2", 1)
 	third := strings.Replace(bodyLine, "evt-1", "evt-3", 1)
 	record := func(body string) string { return `{"body":{"stringValue":` + strconv.Quote(body) + `}}` }
 	req := `{"resourceLogs":[{"scopeLogs":[{"logRecords":[` + record(bodyLine+"\n"+other) + `,` + record(third) + `]}]}]}`
 	events, err := otel.ReadRequest([]byte(req))
-	if !errors.Is(err, otel.ErrRequest) || !errors.Is(err, evidence.ErrTooManyEvents) || events != nil {
-		t.Errorf("ReadRequest = %d events, %v; want ErrRequest and ErrTooManyEvents", len(events), err)
+	if !errors.Is(err, otel.ErrRequest) || !errors.Is(err, evidence.ErrMalformedLine) || events != nil {
+		t.Errorf("ReadRequest = %d events, %v; want ErrRequest and ErrMalformedLine", len(events), err)
 	}
 }

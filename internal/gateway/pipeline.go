@@ -127,6 +127,10 @@ type execution struct {
 	// unrecorded: the sink refused the trail and the read ran anyway under
 	// AllowReadsUnrecorded, so the closing record is not written either.
 	unrecorded bool
+	// held: the execution resumed a hold, so its trail has a journal entry
+	// and stays open, keeping its request id, while no closing record is on
+	// it.
+	held bool
 }
 
 // openTrail is a request id whose trail was started and has not concluded.

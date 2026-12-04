@@ -28,8 +28,9 @@ func seedEntry() Entry {
 		IDs: evidence.IDs{
 			RequestID: "req-1", RunID: "run-1", ProjectID: "proj-1", TenantID: "tenant-1",
 		},
-		LastEventID: "evt-1",
-		Binding:     approval.Binding("sha256:aaaa|sha256:bbbb"),
+		LastEventID:    "evt-1",
+		LastLineDigest: evidence.LineDigest([]byte("the line of evt-1")),
+		Binding:        approval.Binding("sha256:aaaa|sha256:bbbb"),
 		Approval: &controlv1.Approval{
 			SchemaVersion: "1.0",
 			ApprovalId:    "appr-1",
@@ -138,8 +139,8 @@ func TestTheDecoderTellsItsRefusalsApart(t *testing.T) {
 		"a body that does not check":     {badChecksum, ErrCorrupt},
 		"a file that is not an entry":    {bytes.Repeat([]byte("."), headerBytes+16), ErrCorrupt},
 		"a body that is not an object":   {withBody([]byte(`["an entry"]`)), ErrMalformed},
-		"a major nobody reads":           {withBody(bytes.Replace(body, []byte(`"schema_version":"1.0"`), []byte(`"schema_version":"2.0"`), 1)), ErrSchemaVersion},
-		"no schema version":              {withBody(bytes.Replace(body, []byte(`"schema_version":"1.0"`), []byte(`"schema_version":""`), 1)), ErrSchemaVersion},
+		"a major nobody reads":           {withBody(bytes.Replace(body, []byte(`"schema_version":"1.1"`), []byte(`"schema_version":"2.0"`), 1)), ErrSchemaVersion},
+		"no schema version":              {withBody(bytes.Replace(body, []byte(`"schema_version":"1.1"`), []byte(`"schema_version":""`), 1)), ErrSchemaVersion},
 		"a field this build cannot name": {withBody(bytes.Replace(body, []byte(`"binding"`), []byte(`"bindinx"`), 1)), ErrUnknownField},
 		"a field of another type":        {withBody(bytes.Replace(body, []byte(`"last_event_id":"evt-1"`), []byte(`"last_event_id":7`), 1)), ErrFieldType},
 		"a state nobody knows":           {withBody(bytes.Replace(body, []byte(`"state":"held"`), []byte(`"state":"unknown"`), 1)), ErrMalformed},
@@ -191,7 +192,7 @@ func TestTheDecoderTellsItsRefusalsApart(t *testing.T) {
 		cases["the version "+v] = struct {
 			data []byte
 			want Error
-		}{withBody(bytes.Replace(body, []byte(`"schema_version":"1.0"`), []byte(`"schema_version":"`+v+`"`), 1)), ErrSchemaVersion}
+		}{withBody(bytes.Replace(body, []byte(`"schema_version":"1.1"`), []byte(`"schema_version":"`+v+`"`), 1)), ErrSchemaVersion}
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {

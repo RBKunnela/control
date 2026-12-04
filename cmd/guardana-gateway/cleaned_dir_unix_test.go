@@ -11,6 +11,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/guardana/control/internal/evidence/evidencetest"
 	"github.com/guardana/control/internal/recordlog"
 	"github.com/guardana/control/internal/segmentlog"
 	"github.com/guardana/control/internal/trailfile"
@@ -71,7 +72,7 @@ func TestTrailExportPastALinkReadsTheDirectoryItsTextNames(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if err := l.Append(context.Background(), trailOf("request-"+request, kProposed, kDecided)); err != nil {
+		if err := l.Append(context.Background(), evidencetest.LinesOf(t, trailOf("request-"+request, kProposed, kDecided))); err != nil {
 			t.Fatal(err)
 		}
 		if err := l.Close(); err != nil {

@@ -32,7 +32,11 @@ confirmed blocks every call but a read under `policy.fail_open_read`, which
 reports; and a refused evidence append
 blocks the call it records, which `guardana_control_pipeline_sink_failures_before_effect_total`
 counts. That counter also holds a client's abort whose record was refused; the
-aborted call never ran, and the plane does not halt for it.
+aborted call never ran, and the plane does not halt for it. An event that could not
+be sealed is counted in `guardana_control_pipeline_seal_failures_total` instead, and a closing
+record lost that way after an effect also in
+`guardana_control_pipeline_seal_failures_after_effect_total`; it halts material calls as a
+closing record the sink refused does.
 
 No label carries an identifier, a digest or a reason: `code` is a code of the reason
 registry, or an error code of the enforcement API contract in lower case without its
@@ -60,6 +64,9 @@ edit made here does not survive the next run.
 | `guardana_control_pipeline_runs_halted` | gauge |  | `Pipeline.RunsHalted` | Opened runs whose material calls are blocked until restart because a caller reported bytes that were not the authorized ones. |
 | `guardana_control_pipeline_abandoned_total` | counter |  | `Pipeline.Abandoned` | Executions nobody completed or aborted before they expired, closed with the outcome unknown. |
 | `guardana_control_pipeline_sink_failures_abandoned_total` | counter |  | `Pipeline.SinkFailuresAbandoned` | Closing records of abandoned executions that could not be written; none halts material calls. |
+| `guardana_control_pipeline_seal_failures_total` | counter |  | `Pipeline.SealFailures` | Events the plane could not seal as evidence lines; each was handled as a refused append and is not counted as one. |
+| `guardana_control_pipeline_seal_failures_after_effect_total` | counter |  | `Pipeline.SealFailuresAfterEffect` | Seal failures of closing records after an effect; each lost that record and halted material calls. |
+| `guardana_control_pipeline_seal_failures_abandoned_total` | counter |  | `Pipeline.SealFailuresAbandoned` | Seal failures of closing records of abandoned executions; none halts material calls. |
 | `guardana_control_pipeline_multi_use_refused_total` | counter |  | `Pipeline.MultiUseRefused` | Approvals a store held as multi-use, which the plane left pending. |
 | `guardana_control_pipeline_stale_handed_out_total` | counter |  | `Pipeline.StaleHandedOut` | Calls OBSERVE let through whose decision's policy was no longer current at hand-out, which ENFORCE would withhold. |
 | `guardana_control_pipeline_unheld_records_total` | counter |  | `Pipeline.UnheldRecords` | Approval records for a request the plane did not hold, each held anew. |

@@ -1,7 +1,6 @@
 package spool
 
 import (
-	"bytes"
 	"context"
 	"fmt"
 
@@ -22,8 +21,10 @@ func trailOf(event *controlv1.Event) trail {
 	return trail{request: event.GetRequestId(), execution: event.GetExecutionId()}
 }
 
-// Append writes one event as a framed, checksummed record and returns when it
-// is durable under the fsync policy. It answers ErrFull when the budget is
+// Append writes one line as a framed, checksummed record, its bytes as the
+// plane encoded them and a line end, and returns when it is durable under the
+// fsync policy. It reads the line's event only for what it admits on: the
+// kind, the request and the execution. It answers ErrFull when the budget is
 // reached, and a caller blocks the call it was recording.
 //
 // An ACTION_STARTED reserves ClosingReserve bytes for its trail, the request
@@ -33,20 +34,17 @@ func trailOf(event *controlv1.Event) trail {
 // reservation: it is never refused on the budget for the bytes the reservation
 // covers, and the bytes past them are checked like any record's. A closing
 // record naming another trail is an ordinary append, budget and all. A closing
-// append can still fail on I/O, and on an event the codec refuses, which is an
+// append can still fail on I/O, and on a line holding no event, which is an
 // error of evidence and not of the disk.
-func (s *Spool) Append(ctx context.Context, event *controlv1.Event) error {
+func (s *Spool) Append(ctx context.Context, line evidence.Line) error {
+	event := line.Event()
 	if event == nil {
 		return evidence.ErrNoEvent
 	}
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	var line bytes.Buffer
-	if err := evidence.EncodeJSONL(&line, []*controlv1.Event{event}); err != nil {
-		return err
-	}
-	record := frame(line.Bytes())
+	record := frame(append(line.Bytes(), '\n'))
 
 	s.mu.Lock()
 	defer s.mu.Unlock()

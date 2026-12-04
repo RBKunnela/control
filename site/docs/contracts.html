@@ -897,8 +897,9 @@ the gateway's <code>Requirements</code>); in evidence it means nothing is known 
 been enforced: the chain validator reads such a trail as broken
 (<code>implemented</code>), and <code>examples/evidence-report</code> reports its request as
 unknown.</li>
-<li>An empty <code>Event.prev_event_digest</code> claims nothing; the hash chain that would
-fill it is <code>planned</code>.</li>
+<li>An empty <code>Event.prev_event_digest</code> makes no integrity claim. Each
+<code>ACTION_PROPOSED</code> starts a chain with an empty link. Hash links are
+<code>implemented</code>. Signed checkpoints and the verifier are <code>planned</code> under B29.</li>
 <li>An absent or malformed <code>schema_version</code> is refused, never read as the
 current version. <code>implemented</code>.</li>
 </ul>
@@ -1346,11 +1347,16 @@ about shape and about nothing else; it is not &quot;verified&quot;, not &quot;in
 &quot;untampered&quot;.</p>
 <p><strong><code>prev_event_id</code> is an identifier chain and not tamper evidence.</strong> It shows a
 gap. It does not show that a record was not altered, and append-only is a write
-discipline rather than a proof. The hash chain over records and the signed
-checkpoints that would prove integrity are <code>planned</code>.
-<code>prev_event_digest</code>, field 31 of <code>Event</code>, is declared for the digest link
-(<a href="/docs/adr/0011-contract-corrections-before-publication">ADR-0011</a>); it is empty
-in 1.0 and nothing here reads it, so an empty link claims nothing.
+discipline rather than a proof.
+<code>prev_event_digest</code> is field 31 of <code>Event</code>
+(<a href="/docs/adr/0011-contract-corrections-before-publication">ADR-0011</a>). A filled
+link is <code>sha256:</code> followed by 64 lower-case hex digits. It gives the SHA-256
+of the previous evidence line's exact bytes in the chain, excluding the
+newline. Each <code>ACTION_PROPOSED</code> starts a chain with an empty link, including
+when the plane admits a request id again after its trail closes. An empty link
+makes no integrity claim. Hash links are <code>implemented</code>. Signed checkpoints and
+the verifier are <code>planned</code> under B29. The trail is still not tamper-evident
+(<a href="/docs/adr/0096-the-trail-is-hash-linked-and-sealed-by-signed-checkpoints">ADR-0096</a>).
 <a href="/docs/adr/0004-evidence-and-privacy-defaults">ADR-0004</a> states this and it is the
 one claim on this page most likely to be read as stronger than it is.</p>
 <p>Chain validation, the event builder and a JSONL codec are <code>implemented</code> in

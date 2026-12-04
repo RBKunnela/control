@@ -15,6 +15,7 @@ import (
 
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
 	"github.com/guardana/control/internal/evidence"
+	"github.com/guardana/control/internal/evidence/evidencetest"
 	"github.com/guardana/control/internal/spool"
 )
 
@@ -62,7 +63,7 @@ func TestQuarantineKeepsTheRecordsDurablyAndForGood(t *testing.T) {
 	mustAppend(t, s, second)
 	r := reader(t, s)
 	last := deliveredCursors(t, r, 2)[1]
-	if written, err := r.Quarantine([]*controlv1.Event{first, second}); err != nil || written != 2 {
+	if written, err := r.Quarantine(evidencetest.LinesOf(t, []*controlv1.Event{first, second})); err != nil || written != 2 {
 		t.Fatal(err)
 	}
 	if err := r.Ack(last); err != nil {
@@ -97,14 +98,14 @@ func TestTheQuarantineCountsAgainstTheBudget(t *testing.T) {
 	mustAppend(t, s, ev)
 	r := reader(t, s)
 	cursors := deliveredCursors(t, r, 2)
-	if _, err := r.Quarantine([]*controlv1.Event{ev}); err != nil {
+	if _, err := r.Quarantine(evidencetest.LinesOf(t, []*controlv1.Event{ev})); err != nil {
 		t.Fatalf("Quarantine on a full budget = %v, want it taken", err)
 	}
 	if err := r.Ack(cursors[0]); err != nil {
 		t.Fatal(err)
 	}
 	// One segment of one record and the quarantine's one record: full.
-	if err := s.Append(context.Background(), ev); !errors.Is(err, spool.ErrFull) {
+	if err := s.Append(context.Background(), evidencetest.LineOf(t, ev)); !errors.Is(err, spool.ErrFull) {
 		t.Errorf("Append with the budget held by a segment and the quarantine = %v, want ErrFull", err)
 	}
 	if err := r.Ack(cursors[1]); err != nil {
@@ -130,7 +131,7 @@ func writeQuarantined(t *testing.T, n int) (spool.Options, []*controlv1.Event, [
 	}
 	r := reader(t, s)
 	deliveredCursors(t, r, n)
-	if _, err := r.Quarantine(events); err != nil {
+	if _, err := r.Quarantine(evidencetest.LinesOf(t, events)); err != nil {
 		t.Fatal(err)
 	}
 	if err := s.Close(); err != nil {
@@ -203,7 +204,7 @@ func TestATornQuarantineAppendEndsTheQuarantine(t *testing.T) {
 		fresh := event(controlv1.EventKind_EVENT_KIND_FINDING_RAISED, "", 1000)
 		next := reader(t, s)
 		deliveredCursors(t, next, 1)
-		if _, err := next.Quarantine([]*controlv1.Event{fresh}); err != nil {
+		if _, err := next.Quarantine(evidencetest.LinesOf(t, []*controlv1.Event{fresh})); err != nil {
 			rt.Fatalf("Quarantine after the cut: %v", err)
 		}
 		expectQuarantined(rt, t, opts.Dir, append(events[:whole:whole], fresh))
@@ -240,13 +241,13 @@ func expectQuarantined(rt *rapid.T, t *testing.T, dir string, want []*controlv1.
 
 func TestQuarantineRefusesWhatTheSpoolCannotHold(t *testing.T) {
 	var zero spool.Reader
-	if _, err := zero.Quarantine([]*controlv1.Event{event(controlv1.EventKind_EVENT_KIND_ACTION_PROPOSED, "req-1", 1)}); !errors.Is(err, spool.ErrClosed) {
+	if _, err := zero.Quarantine(evidencetest.LinesOf(t, []*controlv1.Event{event(controlv1.EventKind_EVENT_KIND_ACTION_PROPOSED, "req-1", 1)})); !errors.Is(err, spool.ErrClosed) {
 		t.Errorf("Quarantine on the zero reader = %v, want ErrClosed", err)
 	}
 	s := open(t, spool.Options{Dir: t.TempDir(), MaxBytes: 1 << 20, SegmentBytes: 1 << 16})
 	r := reader(t, s)
-	if _, err := r.Quarantine([]*controlv1.Event{nil}); !errors.Is(err, evidence.ErrNilEvent) {
-		t.Errorf("Quarantine of a nil event = %v, want ErrNilEvent", err)
+	if _, err := r.Quarantine([]evidence.Line{{}}); !errors.Is(err, evidence.ErrNoEvent) {
+		t.Errorf("Quarantine of a line holding no event = %v, want ErrNoEvent", err)
 	}
 	if st := stats(t, s); st.QuarantinedRecords != 0 {
 		t.Errorf("a refused quarantine counted records: %+v", st)
@@ -254,7 +255,7 @@ func TestQuarantineRefusesWhatTheSpoolCannotHold(t *testing.T) {
 	if err := s.Close(); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := r.Quarantine([]*controlv1.Event{event(controlv1.EventKind_EVENT_KIND_ACTION_PROPOSED, "req-1", 1)}); !errors.Is(err, spool.ErrClosed) {
+	if _, err := r.Quarantine(evidencetest.LinesOf(t, []*controlv1.Event{event(controlv1.EventKind_EVENT_KIND_ACTION_PROPOSED, "req-1", 1)})); !errors.Is(err, spool.ErrClosed) {
 		t.Errorf("Quarantine after Close = %v, want ErrClosed", err)
 	}
 }
@@ -272,15 +273,15 @@ func TestTheQuarantineTakesNoMoreThanTheAcknowledgementReleases(t *testing.T) {
 	mustAppend(t, s, first)
 	r := reader(t, s)
 	cursors := deliveredCursors(t, r, 1)
-	if written, err := r.Quarantine([]*controlv1.Event{first}); err != nil || written != 1 {
+	if written, err := r.Quarantine(evidencetest.LinesOf(t, []*controlv1.Event{first})); err != nil || written != 1 {
 		t.Fatalf("Quarantine of the delivered record = %d, %v", written, err)
 	}
 	// Nothing more was delivered, so nothing more is covered.
-	if _, err := r.Quarantine([]*controlv1.Event{second}); !errors.Is(err, spool.ErrFull) {
+	if _, err := r.Quarantine(evidencetest.LinesOf(t, []*controlv1.Event{second})); !errors.Is(err, spool.ErrFull) {
 		t.Fatalf("a second Quarantine with nothing further delivered = %v, want ErrFull", err)
 	}
 	for i := range 40 {
-		if _, err := r.Quarantine([]*controlv1.Event{second}); !errors.Is(err, spool.ErrFull) {
+		if _, err := r.Quarantine(evidencetest.LinesOf(t, []*controlv1.Event{second})); !errors.Is(err, spool.ErrFull) {
 			t.Fatalf("Quarantine %d = %v, want ErrFull", i, err)
 		}
 	}
@@ -294,7 +295,7 @@ func TestTheQuarantineTakesNoMoreThanTheAcknowledgementReleases(t *testing.T) {
 	}
 	mustAppend(t, s, second)
 	deliveredCursors(t, r, 1)
-	if written, err := r.Quarantine([]*controlv1.Event{second}); err != nil || written != 1 {
+	if written, err := r.Quarantine(evidencetest.LinesOf(t, []*controlv1.Event{second})); err != nil || written != 1 {
 		t.Fatalf("Quarantine after the acknowledgement = %d, %v", written, err)
 	}
 }
@@ -311,10 +312,10 @@ func TestTheQuarantineHoldsOneCopyOfARecord(t *testing.T) {
 	mustAppend(t, s, ev)
 	r := reader(t, s)
 	deliveredCursors(t, r, 1)
-	if written, err := r.Quarantine([]*controlv1.Event{ev, ev}); err != nil || written != 1 {
+	if written, err := r.Quarantine(evidencetest.LinesOf(t, []*controlv1.Event{ev, ev})); err != nil || written != 1 {
 		t.Fatalf("Quarantine of one record named twice = %d, %v; want one written", written, err)
 	}
-	if written, err := r.Quarantine([]*controlv1.Event{ev}); err != nil || written != 0 {
+	if written, err := r.Quarantine(evidencetest.LinesOf(t, []*controlv1.Event{ev})); err != nil || written != 0 {
 		t.Fatalf("Quarantine of a record the quarantine holds = %d, %v; want nothing written", written, err)
 	}
 	if st := stats(t, s); st.QuarantinedRecords != 1 || st.QuarantinedBytes != size {
@@ -328,7 +329,7 @@ func TestTheQuarantineHoldsOneCopyOfARecord(t *testing.T) {
 	mustAppend(t, s, ev)
 	r = reader(t, s)
 	deliveredCursors(t, r, 1)
-	if written, err := r.Quarantine([]*controlv1.Event{ev}); err != nil || written != 0 {
+	if written, err := r.Quarantine(evidencetest.LinesOf(t, []*controlv1.Event{ev})); err != nil || written != 0 {
 		t.Fatalf("Quarantine after a reopen = %d, %v; want nothing written", written, err)
 	}
 	if got := readQuarantine(t, dir); len(got) != 1 {
@@ -354,7 +355,7 @@ func TestTheQuarantineTellsRecordsApartByContent(t *testing.T) {
 	}
 	r := reader(t, s)
 	deliveredCursors(t, r, 4)
-	if written, err := r.Quarantine([]*controlv1.Event{first, sameID, noID}); err != nil || written != 3 {
+	if written, err := r.Quarantine(evidencetest.LinesOf(t, []*controlv1.Event{first, sameID, noID})); err != nil || written != 3 {
 		t.Fatalf("Quarantine of three records, two sharing an identifier = %d, %v; want three written", written, err)
 	}
 	if err := s.Close(); err != nil {
@@ -366,7 +367,7 @@ func TestTheQuarantineTellsRecordsApartByContent(t *testing.T) {
 	}
 	r = reader(t, s)
 	deliveredCursors(t, r, 8)
-	if written, err := r.Quarantine(batch); err != nil || written != 1 {
+	if written, err := r.Quarantine(evidencetest.LinesOf(t, batch)); err != nil || written != 1 {
 		t.Fatalf("Quarantine after a reopen = %d, %v; want only the record with no identifier and other content written", written, err)
 	}
 	got := readQuarantine(t, dir)

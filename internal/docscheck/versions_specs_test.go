@@ -181,6 +181,8 @@ func versionSpecs() map[string]versionSpec {
 		"Hold journal": {
 			cites: []versionCite{
 				{"internal/holdjournal/entry.go#SchemaVersion", writes},
+				{"internal/holdjournal/entry.go#SchemaVersionNoLink", writes | reads},
+				{"internal/holdjournal/journal.go#markerSchemaVersion", writes},
 				{"internal/gateway/journal.go#holdEntrySchemaVersion", writes},
 				{"internal/holdjournal/codec.go#checkSchemaVersion/major", readsMajor},
 			},

@@ -16,6 +16,7 @@ import (
 
 	"github.com/guardana/control/adapters/otel"
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
+	"github.com/guardana/control/internal/evidence/evidencetest"
 	"github.com/guardana/control/internal/spool"
 )
 
@@ -135,7 +136,7 @@ func spoolHolding(t *testing.T, events []*controlv1.Event) *spool.Spool {
 	}
 	t.Cleanup(func() { _ = sp.Close() })
 	for _, ev := range events {
-		if err := sp.Append(context.Background(), ev); err != nil {
+		if err := sp.Append(context.Background(), evidencetest.LineOf(t, ev)); err != nil {
 			t.Fatal(err)
 		}
 	}

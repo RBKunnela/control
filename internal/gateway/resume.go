@@ -239,7 +239,7 @@ func (c *call) resumeApproved(own *heldRequest, a *controlv1.Approval) Dispositi
 	c.requestID, c.trail, c.held = own.ids.RequestID, trail, true
 	c.approvalExpires = a.GetExpiresAt().AsTime()
 	c.kernel, c.decision, c.basis = own.decision, own.decision, own.basis
-	if !c.record(trail.ApprovalDecided(a)) {
+	if !c.record(trail, trail.ApprovalDecided(a)) {
 		return c.blockUnrecorded()
 	}
 	if len(c.rest) > 0 {
@@ -357,7 +357,7 @@ func (c *call) resumeBlocked(own *heldRequest, verdict controlv1.Verdict, code s
 	decision := c.p.mint(own.decision, c.now, verdict, code)
 	trail, err := c.resumedTrail(own)
 	if err == nil && c.p.journalMark(c.ctx, own.ids.RequestID, HoldClosing) &&
-		c.p.append(c.ctx, outcome(trail)) && c.p.append(c.ctx, trail.Blocked(decision)) {
+		c.p.append(c.ctx, trail, outcome(trail)) && c.p.append(c.ctx, trail, trail.Blocked(decision)) {
 		c.p.counts.blocked(code)
 		c.p.journalForget(c.ctx, own.ids.RequestID)
 		c.p.release(own.ids.RequestID)
@@ -372,6 +372,6 @@ func (c *call) resumeBlocked(own *heldRequest, verdict controlv1.Verdict, code s
 func (c *call) resumedTrail(own *heldRequest) (*evidence.Builder, error) {
 	return evidence.Resume(
 		own.ids, c.p.cfg.Mode, func() time.Time { return c.now }, c.p.cfg.NewID,
-		evidence.Position{LastEventID: own.lastEventID},
+		own.at,
 	)
 }

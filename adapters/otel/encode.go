@@ -1,11 +1,9 @@
 package otel
 
 import (
-	"bytes"
 	"encoding/json"
 	"math"
 	"strconv"
-	"strings"
 	"time"
 
 	"google.golang.org/protobuf/types/known/timestamppb"
@@ -66,21 +64,20 @@ const (
 	severityInfoText = "INFO"
 )
 
-// encode builds one request over events: one log record per event, its JSONL
-// line as the body and its identifiers as attributes under the product's
-// namespace, an empty identifier left out.
-func encode(events []*controlv1.Event) ([]byte, error) {
-	records := make([]logRecord, 0, len(events))
-	var line bytes.Buffer
-	for _, ev := range events {
-		line.Reset()
-		if err := evidence.EncodeJSONL(&line, []*controlv1.Event{ev}); err != nil {
-			return nil, err
+// encode builds one request over lines: one log record per line, the line's
+// bytes as they were stored as the body and its event's identifiers as
+// attributes under the product's namespace, an empty identifier left out.
+func encode(lines []evidence.Line) ([]byte, error) {
+	records := make([]logRecord, 0, len(lines))
+	for _, line := range lines {
+		ev := line.Event()
+		if ev == nil {
+			return nil, evidence.ErrNoEvent
 		}
 		rec := logRecord{
 			SeverityNumber: severityInfo,
 			SeverityText:   severityInfoText,
-			Body:           anyValue{StringValue: strings.TrimSuffix(line.String(), "\n")},
+			Body:           anyValue{StringValue: string(line.Bytes())},
 			Attributes:     attributes(ev),
 		}
 		if n, ok := unixNano(ev.GetOccurredAt()); ok {
