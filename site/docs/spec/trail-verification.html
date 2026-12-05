@@ -1,0 +1,1004 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Trail verification · Guardana Control</title>
+<meta name="description" content="The checkpoint, its signed envelope and the checkpoint export, and how `guardana-gateway trail verify` judges evidence exports against signed checkpoints."/>
+<link rel="canonical" href="https://control.guardana.dev/docs/spec/trail-verification"/>
+<meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)"/>
+<meta name="theme-color" content="#0A0A0A" media="(prefers-color-scheme: dark)"/>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
+<link rel="stylesheet" href="/assets/control/v2/tokens.css"/>
+<link rel="stylesheet" href="/assets/control/control.css"/>
+<link rel="stylesheet" href="/assets/control/docs.css"/>
+</head>
+<body class="doc">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="w">
+  <a class="logo" href="/"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.8 4.5 5.6v6.1c0 4.6 3.2 8.2 7.5 9.5 4.3-1.3 7.5-4.9 7.5-9.5V5.6z"/><path d="M10.2 8.4v7.8M10.2 12.3h5.3"/></svg>Guardana Control</a>
+  <a class="vlink" href="https://github.com/guardana/control/releases/tag/v0.20.0"><span class="ver">v0.20.0</span></a>
+  <nav class="links" aria-label="Primary"><a href="/#how">How it works</a><a href="/#signed">Signed</a><a href="/#get">What you get</a><a href="/#start">Quickstart</a><a href="/#limits">Limits</a><a href="/docs/">Docs</a></nav>
+  <div class="right">
+    <input type="checkbox" id="theme" aria-label="Switch between light and dark"/><label class="tgl" for="theme" title="Switch theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/></svg></label>
+    <a class="btn s sm" href="https://github.com/guardana/control">Star on GitHub</a>
+  </div>
+</div></header>
+<div class="w shell">
+<details class="mnav">
+<summary>Menu · <b>Trail verification</b></summary>
+<nav class="inner" aria-label="Documentation">
+<ul class="home"><li><a href="/docs/">Overview</a></li></ul>
+<h2>Get started</h2><ul>
+<li><a href="/docs/get-started/try-the-demo">Try the demo</a></li>
+<li><a href="/docs/get-started/try-the-rest-of-the-demo">Try the rest of the demo</a></li>
+</ul>
+<h2>Guides</h2><ul>
+<li><a href="/docs/guides/authenticate-mcp-callers">Authenticate the callers of an MCP listener</a></li>
+<li><a href="/docs/guides/back-up-and-restore-a-log">Back up and restore a log</a></li>
+<li><a href="/docs/guides/back-up-and-restore-a-plane">Back up and restore a plane</a></li>
+<li><a href="/docs/guides/check-a-security-testing-agent">Check a security-testing agent&#39;s calls against a scope you declare</a></li>
+<li><a href="/docs/guides/compare-a-candidate-policy">Compare a candidate policy</a></li>
+<li><a href="/docs/guides/connect-an-existing-mcp-setup">Connect an existing MCP setup</a></li>
+<li><a href="/docs/guides/count-controlled-attempts">Count controlled attempts</a></li>
+<li><a href="/docs/guides/decide-a-tool-of-your-own">Decide a tool of your own</a></li>
+<li><a href="/docs/guides/keep-two-tasks-apart">Keep two tasks apart</a></li>
+<li><a href="/docs/guides/let-a-decision-point-veto">Let a decision point veto calls</a></li>
+<li><a href="/docs/guides/read-the-evidence-from-a-program">Read the evidence from a program</a></li>
+<li><a href="/docs/guides/run-in-a-container">Run the gateway in a container</a></li>
+<li><a href="/docs/guides/run-the-gateway">Run the gateway</a></li>
+<li><a href="/docs/guides/set-up-signed-operators">Set up signed operators</a></li>
+<li><a href="/docs/guides/supervise-and-stop-a-run">Supervise and stop a run</a></li>
+<li><a href="/docs/guides/test-a-procedure">Test a procedure</a></li>
+<li><a href="/docs/guides/troubleshoot-a-plane">Troubleshoot a plane</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-17">Upgrade a plane from 0.17</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-18">Upgrade a plane from 0.18</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-19">Upgrade a plane from 0.19</a></li>
+<li><a href="/docs/guides/watch-a-plane-without-a-collector">Watch a plane without a collector</a></li>
+<li><a href="/docs/guides/watch-an-egress-proxy">Watch an egress proxy</a></li>
+<li><a href="/docs/guides/write-and-test-a-policy">Write and test a policy</a></li>
+</ul>
+<h2>Concepts</h2><ul>
+<li><a href="/docs/concepts/agent-tool-call-controls">Which tools check AI agent tool calls against policy?</a></li>
+<li><a href="/docs/concepts/approvals-and-the-held-call">Approvals and the held request</a></li>
+<li><a href="/docs/concepts/architecture">Architecture</a></li>
+<li><a href="/docs/concepts/control-and-supervision">Control and supervision</a></li>
+<li><a href="/docs/concepts/enforcement-modes">Enforcement modes</a></li>
+<li><a href="/docs/concepts/evidence-and-the-spool">Evidence and the spool</a></li>
+<li><a href="/docs/concepts/glossary">Glossary</a></li>
+<li><a href="/docs/concepts/how-a-call-is-decided">How a call is decided</a></li>
+<li><a href="/docs/concepts/mcp-gateway">The MCP gateway</a></li>
+<li><a href="/docs/concepts/observations-coverage-and-supervision">Observations, coverage, supervision and a stop</a></li>
+<li><a href="/docs/concepts/privacy">Privacy</a></li>
+<li><a href="/docs/concepts/signed-operations">Signed operations</a></li>
+<li><a href="/docs/concepts/threat-model">Threat model</a></li>
+<li><a href="/docs/concepts/where-it-fits">Where it fits</a></li>
+</ul>
+<h2>Reference</h2><ul>
+<li><a href="/docs/reference/attempt-format">Attempt format</a></li>
+<li><a href="/docs/reference/benchmarks">Benchmarks</a></li>
+<li><a href="/docs/reference/channels">Channels</a></li>
+<li><a href="/docs/reference/claude-code-hooks">Claude Code hooks</a></li>
+<li><a href="/docs/reference/cli">Command line</a></li>
+<li><a href="/docs/reference/configuration">Configuration</a></li>
+<li><a href="/docs/reference/console">The approvals page</a></li>
+<li><a href="/docs/reference/coverage">Coverage</a></li>
+<li><a href="/docs/reference/dev">Dev mode</a></li>
+<li><a href="/docs/reference/egress-access-log">Egress access log</a></li>
+<li><a href="/docs/reference/failure-modes">Failure modes</a></li>
+<li><a href="/docs/reference/findings">Findings</a></li>
+<li><a href="/docs/reference/host-process-events">Host process events</a></li>
+<li><a href="/docs/reference/mcp-coverage">MCP enforcement coverage</a></li>
+<li><a href="/docs/reference/metrics">Metrics</a></li>
+<li><a href="/docs/reference/obligations">Obligations</a></li>
+<li><a href="/docs/reference/observations">Observations</a></li>
+<li><a href="/docs/reference/policy-compare">Policy compare</a></li>
+<li><a href="/docs/reference/policy-explain">Policy explain</a></li>
+<li><a href="/docs/reference/policy-format">Policy document format</a></li>
+<li><a href="/docs/reference/reaction-signed">Signed reaction</a></li>
+<li><a href="/docs/reference/reaction">Reaction</a></li>
+<li><a href="/docs/reference/reason-codes">Reason codes</a></li>
+<li><a href="/docs/reference/risks/advisories">Advisories on agentic attacks</a></li>
+<li><a href="/docs/reference/risks/owasp-agentic-top-10">OWASP Top 10 for Agentic Applications</a></li>
+<li><a href="/docs/reference/risks/owasp-llm-top-10">OWASP Top 10 for LLM Applications</a></li>
+<li><a href="/docs/reference/run-view">Run view</a></li>
+<li><a href="/docs/reference/runs">Runs</a></li>
+<li><a href="/docs/reference/scenario-format">Scenario format</a></li>
+<li><a href="/docs/reference/starter-packs">Starter policy packs</a></li>
+<li><a href="/docs/reference/supervision">Supervision</a></li>
+<li><a href="/docs/reference/versions">Format versions</a></li>
+<li><a href="/docs/reference/wire/action_envelope">action_envelope.proto</a></li>
+<li><a href="/docs/reference/wire/approval">approval.proto</a></li>
+<li><a href="/docs/reference/wire/bundle">bundle.proto</a></li>
+<li><a href="/docs/reference/wire/common">common.proto</a></li>
+<li><a href="/docs/reference/wire/decision">decision.proto</a></li>
+<li><a href="/docs/reference/wire/event">event.proto</a></li>
+<li><a href="/docs/reference/wire/finding">finding.proto</a></li>
+<li><a href="/docs/reference/wire/result">result.proto</a></li>
+</ul>
+<h2>Specification</h2><ul>
+<li><a href="/docs/contracts">Wire contracts</a></li>
+<li><a href="/docs/spec/trail-verification" aria-current="page">Trail verification</a></li>
+</ul>
+<h2>Extending</h2><ul>
+<li><a href="/docs/extending/adapters">Writing an adapter</a></li>
+<li><a href="/docs/extending/runtime-profiles">Adding a coding runtime&#39;s hooks</a></li>
+</ul>
+<h2>Project</h2><ul>
+<li><a href="/docs/adoption-and-incident-workflows">Adoption and incident workflows</a></li>
+<li><a href="/docs/backlog">Delivery backlog</a></li>
+<li><a href="/docs/changelog">Changelog</a></li>
+<li><a href="/docs/dependencies">Dependencies</a></li>
+<li><a href="/docs/roadmap">Roadmap</a></li>
+<li><a href="/docs/status">Implementation status</a></li>
+<li><a href="/docs/#decision-records">Decision records</a></li>
+</ul>
+</nav>
+</details>
+<main id="main" class="prose">
+<h1 id="trail-verification">Trail verification</h1>
+<p>This page specifies checkpoint formats and how
+<code>guardana-gateway trail verify</code> checks chained evidence exports against a
+checkpoint export and the expected planes' public keys
+(<a href="/docs/adr/0096-the-trail-is-hash-linked-and-sealed-by-signed-checkpoints">ADR-0096</a>).
+A plane key holder can sign anything, both <code>pruned_before</code> markers and
+the evidence query are unsigned, and events after the newest checkpoint
+are unsealed. The plane does not sign checkpoints yet, and detecting
+removal of the newest checkpoints and the events after them requires an
+outside anchor.</p>
+<h2 id="the-checkpoint-message">The checkpoint message</h2>
+<p><code>Checkpoint</code> and <code>Seal</code> are proto3 messages in
+<code>guardana.control.evidence.v1alpha1</code>. The <code>buf</code> breaking-change check
+skips this package. The package is outside the v1 promise.</p>
+<div class="tbl">
+<table>
+<thead>
+<tr>
+<th><code>Checkpoint</code> member</th>
+<th>Number</th>
+<th>Type</th>
+<th>JSON name</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>plane_id</code></td>
+<td>1</td>
+<td><code>string</code></td>
+<td><code>planeId</code></td>
+</tr>
+<tr>
+<td><code>tenant_id</code></td>
+<td>2</td>
+<td><code>string</code></td>
+<td><code>tenantId</code></td>
+</tr>
+<tr>
+<td><code>project_id</code></td>
+<td>3</td>
+<td><code>string</code></td>
+<td><code>projectId</code></td>
+</tr>
+<tr>
+<td><code>sequence</code></td>
+<td>4</td>
+<td><code>uint64</code></td>
+<td><code>sequence</code></td>
+</tr>
+<tr>
+<td><code>prev_checkpoint_digest</code></td>
+<td>5</td>
+<td><code>string</code></td>
+<td><code>prevCheckpointDigest</code></td>
+</tr>
+<tr>
+<td><code>issued_at</code></td>
+<td>6</td>
+<td><code>google.protobuf.Timestamp</code></td>
+<td><code>issuedAt</code></td>
+</tr>
+<tr>
+<td><code>seals</code></td>
+<td>7</td>
+<td>repeated <code>Seal</code></td>
+<td><code>seals</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="tbl">
+<table>
+<thead>
+<tr>
+<th><code>Seal</code> member</th>
+<th>Number</th>
+<th>Type</th>
+<th>JSON name</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>request_id</code></td>
+<td>1</td>
+<td><code>string</code></td>
+<td><code>requestId</code></td>
+</tr>
+<tr>
+<td><code>chain_start_digest</code></td>
+<td>2</td>
+<td><code>string</code></td>
+<td><code>chainStartDigest</code></td>
+</tr>
+<tr>
+<td><code>event_count</code></td>
+<td>3</td>
+<td><code>uint64</code></td>
+<td><code>eventCount</code></td>
+</tr>
+<tr>
+<td><code>last_line_digest</code></td>
+<td>4</td>
+<td><code>string</code></td>
+<td><code>lastLineDigest</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>A seal covers one chain, a run of a request from its <code>ACTION_PROPOSED</code>.
+<code>chain_start_digest</code> is the digest of that line. <code>event_count</code> counts
+events from that line, including the <code>ACTION_PROPOSED</code>.
+<code>last_line_digest</code> is the digest at position <code>event_count</code>.</p>
+<p>A digest is <code>sha256:</code> followed by 64 lower-case hex digits of SHA-256
+over the exact bytes. An evidence line's digest excludes its line end.
+A link is a digest in that spelling or the empty string.
+<code>Digest(payload)</code> hashes the payload bytes. The next checkpoint's
+<code>prev_checkpoint_digest</code> names that digest.</p>
+<h3 id="identifiers-and-checkpoint-rules">Identifiers and checkpoint rules</h3>
+<p>An identifier is non-empty, valid UTF-8 of at most 1024 bytes. It has no
+white space at either end. It excludes C0 controls below U+0020, DEL,
+<code>Cc</code>, <code>Cf</code>, <code>Zl</code> and <code>Zp</code> runes, <code>Zs</code> runes other than U+0020,
+default-ignorable code points and variation selectors.</p>
+<ul>
+<li><code>plane_id</code>, <code>tenant_id</code>, <code>project_id</code> and each <code>request_id</code> must be
+identifiers.</li>
+<li><code>issued_at</code> is required. Its seconds must fall within <code>0001-01-01</code>
+through <code>9999-12-31</code>. Its nanoseconds must be in <code>0</code> through
+<code>999999999</code>.</li>
+<li>Sequence 0 is refused. Sequence 1 requires an empty previous digest.
+A higher sequence requires a non-empty previous digest in link
+spelling.</li>
+<li>A checkpoint holds at most 255 seals. Each chain start and last line
+digest must be a non-empty link. Each <code>event_count</code> must be at least
+<ol>
+<li>At count 1 the two digests must match.</li>
+</ol>
+</li>
+<li>Seals must increase strictly by <code>request_id</code>, then
+<code>chain_start_digest</code>, using bytewise string comparison. A repeated
+pair is refused. A checkpoint holds at most one seal per chain.</li>
+</ul>
+<h3 id="canonical-encoding">Canonical encoding</h3>
+<p>The checkpoint writer checks the rules above before encoding the message.</p>
+<ol>
+<li>Refuse a nil message or one carrying unknown fields.</li>
+<li>Marshal with <code>protojson.Marshal</code>. Write members in field-number
+order using the JSON names in the tables.</li>
+<li>Remove insignificant white space with <code>json.Compact</code>.</li>
+<li>Apply <code>escapeLine</code>. Escape DEL, U+0080 through U+009F, U+2028,
+U+2029 and every Unicode <code>Bidi_Control</code> rune as <code>\uXXXX</code> with
+lower-case hex.</li>
+<li>Write no line end.</li>
+</ol>
+<p>The encoder omits members at their proto3 defaults.
+<code>prevCheckpointDigest</code> is absent at sequence 1. <code>seals</code> is absent when
+empty. The message encoder emits <code>{}</code> for an empty <code>Checkpoint</code>.
+<code>uint64</code> values are decimal JSON strings, as in <code>&quot;sequence&quot;:&quot;2&quot;</code> and
+<code>&quot;eventCount&quot;:&quot;18446744073709551615&quot;</code>.</p>
+<p><code>issuedAt</code> is RFC 3339 in UTC with <code>Z</code>. The fraction uses the shortest of
+0, 3, 6 or 9 digits that preserves its value. Examples include
+<code>2026-12-01T10:00:00Z</code>, <code>2026-12-01T10:00:00.500Z</code>,
+<code>2026-12-01T10:00:00.123456Z</code> and <code>2026-12-01T10:00:00.000000001Z</code>.</p>
+<p>The protobuf JSON encoder escapes <code>&quot;</code> and <code>\</code> in strings. It escapes
+controls below U+0020, for example U+0001 as <code>\u0001</code>. It leaves <code>/</code>,
+<code>&lt;</code>, <code>&gt;</code>, <code>&amp;</code> and letters such as <code>é</code> as raw UTF-8. The identifier rule
+excludes controls and every rune that step 4 escapes. Valid checkpoint
+strings need only <code>\&quot;</code> and <code>\\</code> and never exercise the encoder's
+spellings for <code>\b</code>, <code>\f</code>, <code>\n</code>, <code>\r</code> or <code>\t</code>. Evidence lines use the
+same message encoding.</p>
+<p>The writer checks <code>MaxPayloadBytes</code> after encoding. Every checkpoint
+that passes validation fits. The maximum is <code>6372 + 2285 × 255</code>,
+or 589,047 bytes.</p>
+<p>The reader checks <code>MaxPayloadBytes</code> before decoding. It accepts an
+otherwise valid payload padded with JSON white space to exactly the
+bound. It refuses any JSON <code>null</code> anywhere, including
+<code>&quot;prevCheckpointDigest&quot;:null</code>. It refuses unknown members, repeated
+members even under both their proto and JSON names, invalid UTF-8 and
+anything else the protobuf JSON decoder refuses. It also refuses
+checkpoints that fail the rules above.</p>
+<p>The reader accepts proto field names such as <code>tenant_id</code>, JSON numbers
+for <code>uint64</code>, any member order and JSON white space. Signatures verify
+the original payload bytes.</p>
+<h2 id="the-signed-envelope">The signed envelope</h2>
+<p>The DSSE payload type is <code>application/vnd.agent-checkpoint+json</code>.
+The pre-authentication encoding (PAE) concatenates these bytes. Both
+lengths are ASCII decimal byte counts.</p>
+<pre><code class="language-text">&#34;DSSEv1 &#34; + len(type) + &#34; &#34; + type + &#34; &#34; + len(body) + &#34; &#34; + body
+DSSEv1 37 application/vnd.agent-checkpoint+json &lt;len&gt; &lt;payload&gt;
+</code></pre>
+<p>The signature is Ed25519 over the PAE. Verification refuses an empty or
+unknown key id, a public key whose length differs from 32 bytes, a
+small-order public key or a signature that fails verification.</p>
+<p><code>keyid</code> is <code>ed25519-</code> followed by lower-case hex of the first eight
+bytes of SHA-256 over the 32-byte public key. It is 24 characters.</p>
+<p>A public key file holds one line of standard padded base64 for the
+32-byte key. It has 44 base64 characters and an optional final <code>\n</code>.
+The base64 must re-encode to itself. The file is at most 1 KiB.</p>
+<p>The writer joins the two fragments below without adding bytes. It uses
+standard padded base64, applies no HTML escaping and writes no line end.
+The result is at most <code>MaxLineBytes</code>. Signing returns the envelope line
+and <code>Digest(payload)</code>.</p>
+<pre><code class="language-text">{&#34;payloadType&#34;:&#34;&lt;type&gt;&#34;,&#34;payload&#34;:&#34;&lt;base64&gt;&#34;,
+&#34;signatures&#34;:[{&#34;keyid&#34;:&#34;&lt;id&gt;&#34;,&#34;sig&#34;:&#34;&lt;base64&gt;&#34;}]}
+</code></pre>
+<p>The reader enforces the same line bound. The top-level object must have
+exactly <code>payloadType</code>, <code>payload</code> and <code>signatures</code>, each once. It refuses
+null members and trailing content. <code>signatures</code> must be a list of
+exactly one object with exactly <code>keyid</code> and <code>sig</code>. <code>keyid</code> must be
+non-empty and at most 256 bytes. <code>payload</code> and <code>sig</code> must be strict
+standard padded base64 and re-encode to themselves. Member order is free.</p>
+<h2 id="the-checkpoint-export">The checkpoint export</h2>
+<p>The format is <code>guardana.control.checkpoint-export</code>. The writer uses
+version <code>&quot;0.1&quot;</code>. The reader accepts versions of major <code>0</code>. A version is
+<code>MAJOR.MINOR</code>. The minor is plain decimal with at most nine digits and
+no leading zero on a multi-digit value.</p>
+<p>The first line is the header. Join the two fragments below without
+adding bytes, then add <code>\n</code>. <code>log</code> is an informational string of at most
+4096 bytes. <code>pruned_before</code> is an unsigned integer in plain decimal. A
+value above 0 says checkpoints before the first exported one are gone.</p>
+<pre><code class="language-text">{&#34;type&#34;:&#34;header&#34;,&#34;format&#34;:&#34;guardana.control.checkpoint-export&#34;,
+&#34;version&#34;:&#34;0.1&#34;,&#34;log&#34;:&#34;&lt;string&gt;&#34;,&#34;pruned_before&#34;:&lt;uint&gt;}
+</code></pre>
+<p>Each subsequent line wraps the envelope verbatim and ends with <code>\n</code>.
+The export has no trailer.</p>
+<pre><code class="language-text">{&#34;type&#34;:&#34;checkpoint&#34;,&#34;envelope&#34;:&lt;envelope&gt;}
+</code></pre>
+<p>The reader refuses a line over <code>MaxExportLineBytes</code>, a last line without
+<code>\n</code>, a missing header or a first record of another type. A header must
+have exactly the five members shown, with no null member. The reader
+refuses another format, a version outside <code>0.&lt;decimal&gt;</code>, a <code>log</code> over
+4096 bytes or a <code>pruned_before</code> outside plain decimal.</p>
+<p>Each later record must have exactly <code>type</code> and <code>envelope</code>, with type
+<code>checkpoint</code>. The reader refuses any other record type, including a
+second header. It also refuses an envelope that fails envelope parsing
+or a checkpoint beyond the reader's limit. The export reader leaves
+checkpoint order and payload checks to the verifier.</p>
+<h2 id="the-evidence-export">The evidence export</h2>
+<p>The verifier reads <code>guardana.control.evidence-export</code> of major <code>1</code>.
+Each record is one JSON object. A member can occur only once. The
+reader refuses null members and trailing content. A nested <code>null</code> can
+pass where the member's own rules allow it.</p>
+<p>The header comes first and the trailer comes last. The reader refuses a
+second header or any record after the trailer. It refuses an export
+without a trailer as cut short.</p>
+<ul>
+<li>The header requires <code>type</code>, <code>format</code>, <code>version</code>, <code>file</code> and <code>query</code>.
+It allows <code>source</code> and <code>pruned_before</code>. <code>source</code> must be a non-empty
+string when present. <code>pruned_before</code> is required from minor 1 and
+reads as 0 when absent at minor 0.</li>
+<li>The <code>query</code> requires <code>limit</code>. It allows <code>after</code>, <code>max_bytes</code>,
+<code>request</code>, <code>run</code>, <code>tenant</code>, <code>project</code> and <code>kind</code>. <code>limit</code> and
+<code>max_bytes</code> are plain decimal. <code>after</code> must be non-empty when present.
+Each filter is a list of strings. A <code>null</code> element reads as the empty
+string, so <code>[&quot;a&quot;,null]</code> reads as <code>[&quot;a&quot;,&quot;&quot;]</code>. A member whose whole value
+is <code>null</code> is refused.</li>
+<li>An event record has exactly <code>type</code>, <code>offset</code>, <code>cursor</code> and <code>event</code>.
+<code>offset</code> is plain decimal and <code>cursor</code> is non-empty. The reader keeps
+the exact bytes of <code>event</code>. The exporter writes the evidence line
+verbatim. The line's digest covers those bytes.</li>
+<li>A gap record requires <code>type</code>, <code>offset</code> and <code>reason</code>. It allows
+<code>cursor</code>. The reason is <code>malformed</code>, <code>too_long</code>, <code>unsupported_version</code>,
+<code>conflicting_event_id</code>, <code>carriage_return</code> or <code>partial_tail</code>. <code>cursor</code>
+can be any non-null JSON value.</li>
+<li>A duplicate record has exactly <code>type</code>, <code>offset</code>, <code>event_id</code> and
+<code>first_offset</code>. <code>offset</code> and <code>first_offset</code> are plain decimal.
+<code>event_id</code> can be any non-null JSON value.</li>
+<li>The trailer requires <code>type</code>, <code>end_reached</code>, <code>tail_bytes</code>,
+<code>writer_held</code>, <code>counts</code>, <code>scanned_bytes</code> and <code>dedup_scope</code>. It allows
+<code>next_cursor</code>, which must be non-empty when present. <code>end_reached</code>
+and <code>writer_held</code> are booleans. <code>counts</code> holds exactly <code>event</code>, <code>gap</code>
+and <code>duplicate</code>, each equal to the number of records of that type
+read. <code>dedup_scope</code> is ignored. It can be any non-null JSON value,
+including one with a nested <code>null</code>.</li>
+</ul>
+<p>The reader accepts a record of exactly <code>MaxEvidenceLineBytes</code> before
+its line end and refuses one byte more. It accepts up to <code>limit</code>
+events and refuses the next one.</p>
+<p>Each <code>event</code> goes through <code>evidence.ParseLine</code>. It refuses a line over
+<code>MaxLineBytes</code>, a CR or LF inside it, any raw rune the encoder escapes
+in step 4, a JSON <code>null</code> or anything <code>DecodeJSONL</code> in
+<code>internal/evidence/jsonl.go</code> refuses. It accepts non-canonical spellings.</p>
+<h2 id="the-command">The command</h2>
+<pre><code class="language-text">guardana-gateway trail verify --export &lt;file&gt;... --checkpoints &lt;file&gt; \
+  --plane &lt;id&gt;=&lt;public-key-file&gt;... --tenant &lt;id&gt; --project &lt;id&gt;
+</code></pre>
+<p>Repeat <code>--export</code> in chain order. Give <code>--checkpoints</code> exactly once.
+Repeat <code>--plane</code> with one key per expected plane. An assignment without
+<code>=</code>, an empty id or file, a repeated plane or a refused public key file
+is an input error. <code>--tenant</code> and <code>--project</code> are shared with
+<code>trail export</code>. Give each exactly once with a non-empty value.</p>
+<p><code>verify</code> refuses <code>--after</code>, <code>--limit</code>, <code>--max-bytes</code>, <code>--request</code>, <code>--run</code>
+and <code>--kind</code>. <code>export</code> refuses <code>--export</code>, <code>--checkpoints</code> and <code>--plane</code>.
+Plain <code>trail</code> refuses every flag. <code>verify</code> takes no positional arguments.
+On a usage error it exits 2, writes nothing to stdout and prints one
+line to stderr.</p>
+<pre><code class="language-text">guardana-gateway: trail verify: &lt;message&gt;
+</code></pre>
+<p>Each input file must be regular and fit both the per-file bound and the
+remaining total file allowance. More planes or exports than the limits
+allow cause <code>ErrBound</code> and exit 2 before any file is read. Event records
+count across all evidence exports. Envelopes count against the
+checkpoint limit. The verifier input carries the same default limits.</p>
+<p>The checkpoint export's <code>pruned_before</code> sets <code>HeadPruned</code> when above 0.
+The verifier honours it only when the first evidence export's
+<code>pruned_before</code> is also above 0.</p>
+<h3 id="output">Output</h3>
+<p>The command prints one line per request, sorted by id. It quotes each
+request id as Go's <code>strconv.QuoteToASCII</code> does.</p>
+<pre><code class="language-text">request &#34;&lt;id&gt;&#34; &lt;verdict&gt; sealed=&lt;n&gt; tail=&lt;m&gt;
+</code></pre>
+<p>It then prints one line per chain fault in the order of algorithm step 5.</p>
+<pre><code class="language-text">chain &lt;plane&gt; &lt;fault&gt;[ checkpoint=&lt;index&gt;][ sequence=&lt;from&gt;-&lt;to&gt;]
+</code></pre>
+<p><code>&lt;plane&gt;</code> is the quoted id or <code>-</code> when no plane could be read.
+<code>checkpoint=</code> appears for a positive index, counted from 1.
+<code>sequence=</code> appears when <code>&lt;from&gt;</code> is positive.</p>
+<p>It then prints one line per expected plane, sorted by id. <code>lowest</code> and
+<code>newest</code> are the lowest and highest accepted sequences, or 0 when none
+was accepted. <code>issued_at</code> appears when <code>newest</code> is positive and gives
+that checkpoint's time in <code>RFC3339Nano</code> UTC. Join the following
+fragments with one space. Brackets mark the optional field.</p>
+<pre><code class="language-text">plane &#34;&lt;id&gt;&#34; checkpoints=&lt;n&gt; lowest=&lt;l&gt; newest=&lt;s&gt;
+[issued_at=&lt;RFC3339Nano UTC&gt;] faults=&lt;f&gt;
+</code></pre>
+<p>The summary is one line. Join these fragments with one space.</p>
+<pre><code class="language-text">summary: &lt;N&gt; requests: verified=… altered=… truncated=…
+unsealed=… pruned=… filtered=…; &lt;F&gt; chain faults;
+&lt;E&gt; events, &lt;G&gt; gaps, &lt;D&gt; duplicates
+</code></pre>
+<p><code>&lt;E&gt;</code> counts every event record read, including exact repeats. Append the
+first suffix for each plane with zero faults and the second for each
+plane with faults, in plane order.</p>
+<pre><code class="language-text">; plane &#34;&lt;id&gt;&#34; verified checkpoints &lt;l&gt; through &lt;s&gt;
+; plane &#34;&lt;id&gt;&#34; not verified
+</code></pre>
+<div class="tbl">
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>2</code></td>
+<td>A usage or input error.</td>
+</tr>
+<tr>
+<td><code>1</code></td>
+<td>A chain fault, no plane in the report or a stdout write error.</td>
+</tr>
+<tr>
+<td><code>1</code></td>
+<td>Otherwise, any request is <code>altered</code>, <code>truncated</code> or <code>unknown</code>.</td>
+</tr>
+<tr>
+<td><code>3</code></td>
+<td>Otherwise, any request is <code>unsealed</code>.</td>
+</tr>
+<tr>
+<td><code>0</code></td>
+<td>Otherwise, all requests are <code>verified</code>, <code>pruned</code> or <code>filtered</code>.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h2 id="verification-algorithm">Verification algorithm</h2>
+<ol>
+<li>
+<p><strong>Check the input.</strong> Default <code>Limits</code> field by field to the totals
+below. The tenant and project must be identifiers. Refuse no planes
+or too many planes, a plane id that fails the identifier rule, an
+empty key id, a key whose length differs from 32 bytes or too many
+checkpoints.</p>
+</li>
+<li>
+<p><strong>Check export chaining.</strong> Refuse no exports or too many exports,
+a non-empty <code>after</code> on the first export or a false <code>end_reached</code>
+on the last. For each later export, refuse a previous export that
+reached the end or has no <code>next_cursor</code>, or an <code>after</code> different
+from that cursor. Refuse filters that differ between exports.
+Refuse a tenant or project filter that omits the verified tenant
+or project and name the filter. These refusals are <code>ErrInput</code> or
+<code>ErrBound</code> and exit 2 with no report.</p>
+</li>
+<li>
+<p><strong>Read the lines.</strong> Parse every event with <code>ParseLine</code>. Refuse an
+empty event id or request id, another tenant or project, or an event
+the query's filters leave out. Compare the kind filter with the
+event's <code>EVENT_KIND_*</code> enum name. Count every event before skipping
+a line whose digest was already read. Enforce the event and request
+limits. A line is in the first segment if every export through its
+own has the same <code>source</code> as export 1. The query is partial if it
+has a run filter or a kind filter that omits a kind other than
+<code>EVENT_KIND_UNSPECIFIED</code>. A kind filter naming every kind is no
+filter.</p>
+</li>
+<li>
+<p><strong>Check each envelope.</strong> The first failed check gives the envelope
+its one fault.</p>
+<div class="tbl">
+<table>
+<thead>
+<tr>
+<th>Check</th>
+<th>Fault</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The payload type matches the checkpoint payload type.</td>
+<td><code>malformed</code></td>
+</tr>
+<tr>
+<td>The payload decodes under the checkpoint rules.</td>
+<td><code>malformed</code></td>
+</tr>
+<tr>
+<td>The plane is expected.</td>
+<td><code>unexpected_plane</code></td>
+</tr>
+<tr>
+<td>The signature verifies under that plane's key alone.</td>
+<td><code>bad_signature</code></td>
+</tr>
+<tr>
+<td>The tenant and project match the verified scope.</td>
+<td><code>other_scope</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Count only accepted checkpoints. Count their seals against the
+seals limit.</p>
+</li>
+<li>
+<p><strong>Report chain faults.</strong> Report the envelope faults first, in
+envelope order. <code>malformed</code> names no plane (<code>-</code>). Each other
+envelope fault names the plane in the unverified payload. Then,
+for each expected plane in id order, check its accepted checkpoints
+in export order. If none was accepted, report <code>no_checkpoint</code> alone
+for that plane's chain. Otherwise report these faults in order.</p>
+<ul>
+<li>Order faults in export order. <code>replay</code> is the same payload digest
+again at a sequence. <code>fork</code> is another payload at a sequence
+already seen. <code>out_of_order</code> is a sequence below the highest seen
+so far.</li>
+<li><code>no_start</code> for sequences 1 through <code>lowest - 1</code> when the lowest
+sequence is above 1. Suppress this fault only when the checkpoint
+export and the first evidence export both have <code>pruned_before</code>
+above 0.</li>
+<li>Each <code>gap</code> with <code>sequence=&lt;from&gt;-&lt;to&gt;</code>, in ascending order.</li>
+<li>Each <code>prev_mismatch</code> in export order. For sequence <code>s &gt; 1</code> with
+<code>s-1</code> present, report it when none of the payload digests at
+<code>s-1</code> matches <code>prev_checkpoint_digest</code>. An absent <code>s-1</code> gives
+a gap.</li>
+</ul>
+<p>A plane's <code>faults</code> counts every fault naming that plane, including
+<code>bad_signature</code> and <code>other_scope</code> from an unverified payload.
+<code>malformed</code> counts to no plane. <code>unexpected_plane</code> counts to no
+expected plane. Report each plane's <code>lowest</code>, <code>newest</code> and
+<code>issued_at</code> as specified above.</p>
+</li>
+<li>
+<p><strong>Judge requests in two passes.</strong> Take the union of request ids
+from present lines and accepted seals. Enforce the requests limit
+and sort by id. In the first pass, run the line checks and the
+seal walks in steps 7 through 10. Group each request's seals by
+<code>chain_start_digest</code>.</p>
+<p>Find <code>c_min</code> for each plane across all walks. It is the lowest
+accepted checkpoint sequence on that plane holding a seal whose
+<code>event_count</code> is at least the lowest position a walk placed in
+that chain. Such a seal covers a present line. A back walk places
+a present last line at its count. A forward walk from a present
+start places that line at 1. A plane with no such seal has no
+<code>c_min</code>.</p>
+<p>In the second pass, classify missing events in step 11 and give
+each request its verdict in step 12.</p>
+</li>
+<li>
+<p><strong>Check the lines.</strong> Mark the request <code>altered</code> in these cases.</p>
+<ul>
+<li>Two different lines carry the same event id.</li>
+<li>Two present lines of the request link to the same line, whether
+that line is present or absent. This is a fork.</li>
+<li>A line names a present predecessor by <code>prev_event_id</code> and has a
+non-empty link different from that predecessor's digest.</li>
+<li>A line names a present predecessor by <code>prev_event_id</code> and has
+an empty link while that predecessor has a non-empty link.</li>
+<li>A line links to a present line of another request.</li>
+</ul>
+<p>An empty link after an empty link named by id passes the line
+check. The line counts toward <code>tail</code> if no seal covers it. A back
+walk that reaches it away from position 1 or a forward walk that
+tries to pass it finds alteration. A line with a non-empty link
+to an absent line is a head. Step 11 classifies heads.</p>
+</li>
+<li>
+<p><strong>Choose each seal walk.</strong> Visit chains in bytewise chain-start
+order. Within a chain, visit seals by descending <code>event_count</code>,
+breaking ties by ascending bytewise <code>last_line_digest</code>. A chain is
+wholly absent when its start and all its seals' last lines are
+absent. Leave it for step 11. For any other chain, use the first
+applicable rule.</p>
+<ul>
+<li>If the count is already placed, it must hold the line the seal
+names. A different line is <code>altered</code>.</li>
+<li>If the last line is present, walk back.</li>
+<li>If the chain start is absent, hold the count for step 11.</li>
+<li>If the forward walk has run, a count past where it stopped is
+missing.</li>
+<li>Otherwise walk forward.</li>
+</ul>
+</li>
+<li>
+<p><strong>Walk back from the sealed line at its count.</strong> Each step places
+the line at its position and marks it covered. A position already
+placed ends the walk. A different line there is <code>altered</code>. A line
+of another request or more steps than the request has lines is
+<code>altered</code>.</p>
+<p>An empty link must be at position 1 on an <code>ACTION_PROPOSED</code> whose
+digest equals the seal's chain start. Any other empty link is
+<code>altered</code>. A non-empty link at position 1 is <code>altered</code>. A link to an
+absent line ends the walk and makes the current line a head.</p>
+</li>
+<li>
+<p><strong>Walk forward from the chain start.</strong> Run this walk at most once
+per chain. The start must be an <code>ACTION_PROPOSED</code> of this request
+with an empty link. Place and cover each line. Reaching the count
+with the sealed last line absent is <code>altered</code> because another line
+stands there.</p>
+<p>Follow exactly one child by link. Two or more children are
+<code>altered</code>. No child while a present line names the current event by
+<code>prev_event_id</code> is also <code>altered</code>. With no child and no such line,
+the remainder is missing. The walks are linear in the chain. Back
+walks stop at a placed position and the forward walk runs once.</p>
+</li>
+<li>
+<p><strong>Classify what is missing.</strong> Apply these rules per chain.</p>
+<ul>
+<li>
+<p>A present start means the chain has no missing prefix. Any head
+in it is missing under the last rule below.</p>
+</li>
+<li>
+<p>With the start absent and lines placed, let <code>L</code> be the lowest
+position placed in link order, regardless of file order. The
+missing prefix is positions 1 through <code>L-1</code>. A held count above
+<code>L</code> is missing, as is a head placed above <code>L</code>. The prefix is
+<code>pruned</code> only when all of the following hold. Otherwise it is
+missing.</p>
+<ul>
+<li>Export 1's <code>pruned_before</code> is above 0.</li>
+<li>The line at <code>L</code> is in the first segment.</li>
+<li>Every seal of this chain counting fewer than <code>L</code> events is in
+a checkpoint with sequence below its plane's <code>c_min</code>. That
+plane must have a <code>c_min</code>.</li>
+<li>On every plane sealing position <code>L-1</code>, its lowest checkpoint
+doing so is at or below that plane's <code>c_min</code>. A checkpoint above
+<code>c_min</code> that first seals <code>L-1</code> dates the missing events after a
+present line.</li>
+</ul>
+</li>
+<li>
+<p>A wholly absent chain is <code>pruned</code> only when export 1's
+<code>pruned_before</code> is above 0, every seal of the chain is in a
+checkpoint below its plane's <code>c_min</code>, and no present line of
+the request is orphaned. Every present line must lead back by
+links through present lines of this request to a present
+<code>ACTION_PROPOSED</code> with an empty link. Otherwise the chain is
+missing.</p>
+</li>
+<li>
+<p>A head other than the line at <code>L</code> of a chain with an absent start
+is missing. It follows a gap in its chain or no seal places it.</p>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>Give the verdict.</strong> <code>sealed</code> counts lines covered by the walks.
+<code>tail</code> is the number of present lines minus <code>sealed</code>. The query
+explains missing events if a request filter omits the request or
+the query is partial. Use the first verdict that applies.</p>
+<div class="tbl">
+<table>
+<thead>
+<tr>
+<th>Verdict</th>
+<th>Condition</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>altered</code></td>
+<td>A line check or walk found alteration.</td>
+</tr>
+<tr>
+<td><code>truncated</code></td>
+<td>The query leaves any missing event unexplained.</td>
+</tr>
+<tr>
+<td><code>unsealed</code></td>
+<td><code>tail</code> is above 0.</td>
+</tr>
+<tr>
+<td><code>filtered</code></td>
+<td>The query explains it and anything is missing or pruned.</td>
+</tr>
+<tr>
+<td><code>pruned</code></td>
+<td>Anything is pruned.</td>
+</tr>
+<tr>
+<td><code>verified</code></td>
+<td>None of the preceding conditions holds.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The zero verdict is <code>unknown</code> and exits 1.</p>
+</li>
+<li>
+<p><strong>Apply the same rules to a request named only by a seal.</strong> With
+no present lines, its chains are wholly absent. Step 11 classifies
+them.</p>
+</li>
+</ol>
+<h2 id="bounds">Bounds</h2>
+<div class="tbl">
+<table>
+<thead>
+<tr>
+<th>Bound</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>MaxLineBytes</code></td>
+<td>3 × <code>contract.MaxEnvelopeBytes</code> = 786,432 bytes</td>
+</tr>
+<tr>
+<td><code>MaxPayloadBytes</code></td>
+<td>589,485 bytes</td>
+</tr>
+<tr>
+<td><code>MaxSealsPerCheckpoint</code></td>
+<td>255</td>
+</tr>
+<tr>
+<td><code>MaxKeyIDBytes</code></td>
+<td>256 bytes</td>
+</tr>
+<tr>
+<td>Identifier</td>
+<td>1024 bytes</td>
+</tr>
+<tr>
+<td><code>MaxExportLineBytes</code>, <code>MaxEvidenceLineBytes</code></td>
+<td><code>MaxLineBytes</code> + 4096</td>
+</tr>
+<tr>
+<td><code>MaxLogBytes</code></td>
+<td>4096 bytes</td>
+</tr>
+<tr>
+<td>Version minor</td>
+<td>9 decimal digits</td>
+</tr>
+<tr>
+<td>Exports</td>
+<td>10,000</td>
+</tr>
+<tr>
+<td>Events</td>
+<td>1,000,000</td>
+</tr>
+<tr>
+<td>Requests</td>
+<td>100,000</td>
+</tr>
+<tr>
+<td>Checkpoints</td>
+<td>100,000</td>
+</tr>
+<tr>
+<td>Seals</td>
+<td>1,000,000</td>
+</tr>
+<tr>
+<td>Planes</td>
+<td>64</td>
+</tr>
+<tr>
+<td>CLI input file</td>
+<td>256 MiB per file, 1 GiB across all files</td>
+</tr>
+<tr>
+<td>Public key file</td>
+<td>1 KiB</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><code>MaxPayloadBytes</code> is <code>(MaxLineBytes − envelopeOverhead) / 4 × 3</code> with
+integer division. <code>envelopeOverhead</code> is the length of the envelope
+member skeleton plus the length of the payload type, 256 for the key id
+and 88 for the signature. The worst-case payload is <code>6372 + 2285 × N</code>
+bytes for <code>N</code> seals, at least one, and 6362 with none. At 255 it fits.
+At 256 it exceeds the payload bound.</p>
+<p>A checkpoint export line of exactly <code>MaxExportLineBytes</code> fits. A <code>log</code>
+of 4096 bytes and a key id of 256 bytes fit. The readers refuse one more
+byte in each case.</p>
+<p>Exceeding a total gives <code>ErrBound</code> and exits 2. Tests check bounds at
+their value and one past it. They check the worst-case seal payload at
+255 and 256. No valid checkpoint reaches the writer's payload bound.
+The totals are tested with small limits. Planes, checkpoints and exports
+are also tested at their default constants. For events, requests and
+seals, the default-limits test pins the constants.</p>
+<h2 id="known-limits">Known limits</h2>
+<ul>
+<li>Both <code>pruned_before</code> markers are unsigned. With the evidence export's
+marker set, deleting a request's head lines from the first segment
+can read <code>pruned</code>. This occurs when the deleted events were sealed
+only below <code>c_min</code>, or only at <code>c_min</code> together with a later present
+event of the chain. <code>deletion-disguised</code> exits 0.</li>
+<li>Events before the export's first line can read <code>pruned</code> whether they
+were pruned or deleted. This holds when they share a checkpoint
+interval with a later present event of the same chain and were
+sealed only together with it.</li>
+<li>Deleting every line sealed below a checkpoint <code>k</code> and setting
+<code>pruned_before</code> raises <code>c_min</code> past <code>k</code>. Requests sealed only below
+that checkpoint read <code>pruned</code>.</li>
+<li>When both exports mark their heads as pruned, removing the oldest
+checkpoints with the events they alone sealed reads as pruning.
+<code>checkpoints-head-pruned</code> shows this case. The checkpoint export's
+marker alone cannot suppress <code>no_start</code>.
+<code>checkpoints-head-pruned-alone</code> and <code>head-hidden</code> exit 1 with
+<code>no_start</code>.</li>
+<li>The query is unsigned. A run or partial kind filter, or a request
+filter that omits the request, can make missing events read
+<code>filtered</code>. A tenant or project filter that omits the verified
+scope is refused. A kind filter naming every kind is no filter.</li>
+<li>A real prune can read <code>truncated</code>. This occurs for a wholly absent
+chain beside an orphan line of the same request, a head no seal
+places, or a chain sealed only on a plane with no <code>c_min</code>.</li>
+</ul>
+<p class="src">Rendered from <a href="https://github.com/guardana/control/blob/main/docs/spec/trail-verification.md">docs/spec/trail-verification.md</a> on <code>main</code>. It describes the tree as it is now; a release's notes say what a tag holds. The latest release is v0.20.0, and <a href="https://github.com/guardana/control/tree/v0.20.0/docs">its documentation</a> is in its tag.</p>
+</main>
+<nav class="side" aria-label="Documentation">
+<ul class="home"><li><a href="/docs/">Overview</a></li></ul>
+<h2>Get started</h2><ul>
+<li><a href="/docs/get-started/try-the-demo">Try the demo</a></li>
+<li><a href="/docs/get-started/try-the-rest-of-the-demo">Try the rest of the demo</a></li>
+</ul>
+<h2>Guides</h2><ul>
+<li><a href="/docs/guides/authenticate-mcp-callers">Authenticate the callers of an MCP listener</a></li>
+<li><a href="/docs/guides/back-up-and-restore-a-log">Back up and restore a log</a></li>
+<li><a href="/docs/guides/back-up-and-restore-a-plane">Back up and restore a plane</a></li>
+<li><a href="/docs/guides/check-a-security-testing-agent">Check a security-testing agent&#39;s calls against a scope you declare</a></li>
+<li><a href="/docs/guides/compare-a-candidate-policy">Compare a candidate policy</a></li>
+<li><a href="/docs/guides/connect-an-existing-mcp-setup">Connect an existing MCP setup</a></li>
+<li><a href="/docs/guides/count-controlled-attempts">Count controlled attempts</a></li>
+<li><a href="/docs/guides/decide-a-tool-of-your-own">Decide a tool of your own</a></li>
+<li><a href="/docs/guides/keep-two-tasks-apart">Keep two tasks apart</a></li>
+<li><a href="/docs/guides/let-a-decision-point-veto">Let a decision point veto calls</a></li>
+<li><a href="/docs/guides/read-the-evidence-from-a-program">Read the evidence from a program</a></li>
+<li><a href="/docs/guides/run-in-a-container">Run the gateway in a container</a></li>
+<li><a href="/docs/guides/run-the-gateway">Run the gateway</a></li>
+<li><a href="/docs/guides/set-up-signed-operators">Set up signed operators</a></li>
+<li><a href="/docs/guides/supervise-and-stop-a-run">Supervise and stop a run</a></li>
+<li><a href="/docs/guides/test-a-procedure">Test a procedure</a></li>
+<li><a href="/docs/guides/troubleshoot-a-plane">Troubleshoot a plane</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-17">Upgrade a plane from 0.17</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-18">Upgrade a plane from 0.18</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-19">Upgrade a plane from 0.19</a></li>
+<li><a href="/docs/guides/watch-a-plane-without-a-collector">Watch a plane without a collector</a></li>
+<li><a href="/docs/guides/watch-an-egress-proxy">Watch an egress proxy</a></li>
+<li><a href="/docs/guides/write-and-test-a-policy">Write and test a policy</a></li>
+</ul>
+<h2>Concepts</h2><ul>
+<li><a href="/docs/concepts/agent-tool-call-controls">Which tools check AI agent tool calls against policy?</a></li>
+<li><a href="/docs/concepts/approvals-and-the-held-call">Approvals and the held request</a></li>
+<li><a href="/docs/concepts/architecture">Architecture</a></li>
+<li><a href="/docs/concepts/control-and-supervision">Control and supervision</a></li>
+<li><a href="/docs/concepts/enforcement-modes">Enforcement modes</a></li>
+<li><a href="/docs/concepts/evidence-and-the-spool">Evidence and the spool</a></li>
+<li><a href="/docs/concepts/glossary">Glossary</a></li>
+<li><a href="/docs/concepts/how-a-call-is-decided">How a call is decided</a></li>
+<li><a href="/docs/concepts/mcp-gateway">The MCP gateway</a></li>
+<li><a href="/docs/concepts/observations-coverage-and-supervision">Observations, coverage, supervision and a stop</a></li>
+<li><a href="/docs/concepts/privacy">Privacy</a></li>
+<li><a href="/docs/concepts/signed-operations">Signed operations</a></li>
+<li><a href="/docs/concepts/threat-model">Threat model</a></li>
+<li><a href="/docs/concepts/where-it-fits">Where it fits</a></li>
+</ul>
+<h2>Reference</h2><ul>
+<li><a href="/docs/reference/attempt-format">Attempt format</a></li>
+<li><a href="/docs/reference/benchmarks">Benchmarks</a></li>
+<li><a href="/docs/reference/channels">Channels</a></li>
+<li><a href="/docs/reference/claude-code-hooks">Claude Code hooks</a></li>
+<li><a href="/docs/reference/cli">Command line</a></li>
+<li><a href="/docs/reference/configuration">Configuration</a></li>
+<li><a href="/docs/reference/console">The approvals page</a></li>
+<li><a href="/docs/reference/coverage">Coverage</a></li>
+<li><a href="/docs/reference/dev">Dev mode</a></li>
+<li><a href="/docs/reference/egress-access-log">Egress access log</a></li>
+<li><a href="/docs/reference/failure-modes">Failure modes</a></li>
+<li><a href="/docs/reference/findings">Findings</a></li>
+<li><a href="/docs/reference/host-process-events">Host process events</a></li>
+<li><a href="/docs/reference/mcp-coverage">MCP enforcement coverage</a></li>
+<li><a href="/docs/reference/metrics">Metrics</a></li>
+<li><a href="/docs/reference/obligations">Obligations</a></li>
+<li><a href="/docs/reference/observations">Observations</a></li>
+<li><a href="/docs/reference/policy-compare">Policy compare</a></li>
+<li><a href="/docs/reference/policy-explain">Policy explain</a></li>
+<li><a href="/docs/reference/policy-format">Policy document format</a></li>
+<li><a href="/docs/reference/reaction-signed">Signed reaction</a></li>
+<li><a href="/docs/reference/reaction">Reaction</a></li>
+<li><a href="/docs/reference/reason-codes">Reason codes</a></li>
+<li><a href="/docs/reference/risks/advisories">Advisories on agentic attacks</a></li>
+<li><a href="/docs/reference/risks/owasp-agentic-top-10">OWASP Top 10 for Agentic Applications</a></li>
+<li><a href="/docs/reference/risks/owasp-llm-top-10">OWASP Top 10 for LLM Applications</a></li>
+<li><a href="/docs/reference/run-view">Run view</a></li>
+<li><a href="/docs/reference/runs">Runs</a></li>
+<li><a href="/docs/reference/scenario-format">Scenario format</a></li>
+<li><a href="/docs/reference/starter-packs">Starter policy packs</a></li>
+<li><a href="/docs/reference/supervision">Supervision</a></li>
+<li><a href="/docs/reference/versions">Format versions</a></li>
+<li><a href="/docs/reference/wire/action_envelope">action_envelope.proto</a></li>
+<li><a href="/docs/reference/wire/approval">approval.proto</a></li>
+<li><a href="/docs/reference/wire/bundle">bundle.proto</a></li>
+<li><a href="/docs/reference/wire/common">common.proto</a></li>
+<li><a href="/docs/reference/wire/decision">decision.proto</a></li>
+<li><a href="/docs/reference/wire/event">event.proto</a></li>
+<li><a href="/docs/reference/wire/finding">finding.proto</a></li>
+<li><a href="/docs/reference/wire/result">result.proto</a></li>
+</ul>
+<h2>Specification</h2><ul>
+<li><a href="/docs/contracts">Wire contracts</a></li>
+<li><a href="/docs/spec/trail-verification" aria-current="page">Trail verification</a></li>
+</ul>
+<h2>Extending</h2><ul>
+<li><a href="/docs/extending/adapters">Writing an adapter</a></li>
+<li><a href="/docs/extending/runtime-profiles">Adding a coding runtime&#39;s hooks</a></li>
+</ul>
+<h2>Project</h2><ul>
+<li><a href="/docs/adoption-and-incident-workflows">Adoption and incident workflows</a></li>
+<li><a href="/docs/backlog">Delivery backlog</a></li>
+<li><a href="/docs/changelog">Changelog</a></li>
+<li><a href="/docs/dependencies">Dependencies</a></li>
+<li><a href="/docs/roadmap">Roadmap</a></li>
+<li><a href="/docs/status">Implementation status</a></li>
+<li><a href="/docs/#decision-records">Decision records</a></li>
+</ul>
+</nav>
+</div>
+<footer class="ft"><div class="w">
+  <div class="fb"><a class="logo" href="/"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.8 4.5 5.6v6.1c0 4.6 3.2 8.2 7.5 9.5 4.3-1.3 7.5-4.9 7.5-9.5V5.6z"/><path d="M10.2 8.4v7.8M10.2 12.3h5.3"/></svg>Guardana Control</a><p>A control and supervision layer for AI agents. <a href="https://github.com/guardana/control/blob/main/LICENSE">Apache-2.0</a>.</p><p><a href="https://guardana.dev">Guardana</a> and Guardana Control are independent projects. See <a href="https://github.com/guardana/guardana">Guardana on GitHub</a>.</p></div>
+  <div><b>Product</b><a href="/#how">How it works</a><a href="/#get">What you get</a><a href="/#limits">Limits</a><a href="/docs/status">Status</a></div>
+  <div><b>Docs</b><a href="/docs/get-started/try-the-demo">Try the demo</a><a href="/docs/guides/connect-an-existing-mcp-setup">Connect an MCP setup</a><a href="/docs/guides/write-and-test-a-policy">Write a policy</a><a href="/docs/concepts/threat-model">Threat model</a></div>
+  <div><b>Project</b><a href="https://github.com/guardana/control">GitHub</a><a href="https://github.com/guardana/control/releases">Releases</a><a href="/docs/roadmap">Roadmap</a><a href="https://github.com/guardana/control/blob/main/SECURITY.md">Security</a><a href="https://github.com/guardana/control/blob/main/TRADEMARKS.md">Trademarks</a></div>
+</div></footer>
+</body>
+</html>

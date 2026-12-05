@@ -1,0 +1,2 @@
+{"type":"header","format":"guardana.control.checkpoint-export","version":"0.1","log":"/srv/collector/checkpoints","pruned_before":0}
+{"type":"checkpoint","envelope":{"payloadType":"application/vnd.agent-checkpoint+json","payload":"eyJwbGFuZUlkIjoicGxhbmUtYSIsInRlbmFudElkIjoiYWNtZSIsInByb2plY3RJZCI6Im9yZGVycyIsInNlcXVlbmNlIjoiMSIsImlzc3VlZEF0IjoiMjAyNi0xMi0wMVQxMDowMTowMFoifQ==","signatures":[{"keyid":"ed25519-730a5edc28c2f8da","sig":"AvKINbaRGAJuLa8szte06E9jE2Xt/8Fk7EdCz+BAOtSWWhV7SFTdUFsvK1Wd2GhnMETXdEGI1Uqy9Le+8axLBQ=="}]}}

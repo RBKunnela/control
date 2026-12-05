@@ -98,6 +98,7 @@ This is alpha software and not a security boundary: do not deploy it as one. Wha
 ## Specification
 
 - [Wire contracts](https://control.guardana.dev/docs/contracts): What the v1 messages are versioned by, what a receiver refuses them for, and how the evidence events chain.
+- [Trail verification](https://control.guardana.dev/docs/spec/trail-verification): The checkpoint, its signed envelope and the checkpoint export, and how `guardana-gateway trail verify` judges evidence exports against signed checkpoints.
 
 ## Extending
 

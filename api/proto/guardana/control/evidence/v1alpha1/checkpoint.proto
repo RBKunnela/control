@@ -1,0 +1,39 @@
+// Unstable checkpoint contract, outside the v1 promise. A plane signs each
+// checkpoint over DSSE under the payload type
+// application/vnd.agent-checkpoint+json; the payload is the protobuf JSON
+// mapping of Checkpoint, compacted, with the evidence line's escapes. See
+// ADR-0096.
+
+syntax = "proto3";
+
+package guardana.control.evidence.v1alpha1;
+
+import "google/protobuf/timestamp.proto";
+
+// One chain of one request as the plane had written it when it signed.
+message Seal {
+  string request_id = 1;
+  // The link of the chain's ACTION_PROPOSED line: "sha256:" and 64
+  // lower-case hex digits over that line without its line end.
+  string chain_start_digest = 2;
+  // The chain's events the plane had written, its ACTION_PROPOSED counted.
+  uint64 event_count = 3;
+  // The link of the chain's last written line, the one at event_count.
+  string last_line_digest = 4;
+}
+
+// One signed statement of a plane about the trail it wrote.
+message Checkpoint {
+  string plane_id = 1;
+  string tenant_id = 2;
+  string project_id = 3;
+  // From 1, one more than the plane's previous checkpoint.
+  uint64 sequence = 4;
+  // Empty on sequence 1; otherwise "sha256:" and 64 lower-case hex digits
+  // over the previous checkpoint's DSSE payload.
+  string prev_checkpoint_digest = 5;
+  google.protobuf.Timestamp issued_at = 6;
+  // One per chain with an event written since the previous checkpoint, in
+  // order of request_id, then chain_start_digest.
+  repeated Seal seals = 7;
+}

@@ -1,0 +1,17 @@
+{
+  "note": "plane-b's chain of req-1 when only plane-a is expected: never counted",
+  "tenant": "acme",
+  "project": "orders",
+  "exports": [
+    "export-1.jsonl"
+  ],
+  "checkpoints": "checkpoints.jsonl",
+  "planes": {
+    "plane-a": "../keys/plane-a.pub"
+  },
+  "exit": 3,
+  "requests": {
+    "req-1": "unsealed"
+  },
+  "faults": []
+}

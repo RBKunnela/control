@@ -81,8 +81,10 @@ archive was built from.
 
 - **The evidence trail.** Events carry hash links within each chain. No
   checkpoint is signed. Whoever can write the trail can rewrite an event and
-  every link after it. Signed checkpoints and the verifier are `planned` under
-  B29 ([threat model](threat-model.md#evidence-what-a-trail-proves)).
+  every link after it. `guardana-gateway trail verify` checks exports against
+  signed checkpoints ([trail verification](../spec/trail-verification.md)). The
+  plane's checkpoint signing is `planned` under B29 ([threat
+  model](threat-model.md#evidence-what-a-trail-proves)).
 - **The floors.** The policy serial floor, the roster's floor and the pause,
   route and stop list floors are state the plane's account writes itself, as
   is the time a restore stamps on them. That account can lower one, or

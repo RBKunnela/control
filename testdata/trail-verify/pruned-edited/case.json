@@ -1,0 +1,18 @@
+{
+  "note": "segment 1 pruned and pruned_before edited to 0",
+  "tenant": "acme",
+  "project": "orders",
+  "exports": [
+    "export-1.jsonl"
+  ],
+  "checkpoints": "checkpoints.jsonl",
+  "planes": {
+    "plane-a": "../keys/plane-a.pub"
+  },
+  "exit": 1,
+  "requests": {
+    "req-1": "truncated",
+    "req-2": "truncated"
+  },
+  "faults": []
+}

@@ -42,8 +42,10 @@ run, see the [comparison of Guardana Control and other tool call controls](agent
   ([run-stop](../status.md#run-stop)).
 - Its evidence trail has hash links and is still not tamper-evident. Whoever
   can write the trail can rewrite it ([signed
-  operations](signed-operations.md#what-is-not-signed)). Signed checkpoints
-  and the verifier are planned under [backlog B29](../backlog.md).
+  operations](signed-operations.md#what-is-not-signed)).
+  `guardana-gateway trail verify` is available ([trail
+  verification](../spec/trail-verification.md)). The plane's checkpoint signing
+  is planned under [backlog B29](../backlog.md).
 - It records a call's arguments and result as hashes, keeps no model prompt or
   output, and never stores hidden reasoning ([privacy](privacy.md)).
 - It does not isolate processes, route model calls or count their cost.

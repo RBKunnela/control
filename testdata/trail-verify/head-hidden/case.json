@@ -1,0 +1,20 @@
+{
+  "note": "req-0, sealed only by checkpoint 1, deleted with checkpoint 1, the checkpoint export alone saying its head was pruned",
+  "tenant": "acme",
+  "project": "orders",
+  "exports": [
+    "export-1.jsonl"
+  ],
+  "checkpoints": "checkpoints.jsonl",
+  "planes": {
+    "plane-a": "../keys/plane-a.pub"
+  },
+  "exit": 1,
+  "requests": {
+    "req-1": "verified",
+    "req-2": "verified"
+  },
+  "faults": [
+    "no_start"
+  ]
+}

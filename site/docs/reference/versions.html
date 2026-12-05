@@ -118,6 +118,7 @@
 </ul>
 <h2>Specification</h2><ul>
 <li><a href="/docs/contracts">Wire contracts</a></li>
+<li><a href="/docs/spec/trail-verification">Trail verification</a></li>
 </ul>
 <h2>Extending</h2><ul>
 <li><a href="/docs/extending/adapters">Writing an adapter</a></li>
@@ -172,6 +173,13 @@ version. <a href="/docs/status">status.md</a> is the inventory.</p>
 <td><code>1.x</code></td>
 <td><code>experimental</code></td>
 <td><a href="/docs/contracts#the-evidence-export">contracts.md</a></td>
+</tr>
+<tr>
+<td>Checkpoint export (<code>guardana.control.checkpoint-export</code>)</td>
+<td><code>0.1</code></td>
+<td><code>0.x</code></td>
+<td><code>experimental</code></td>
+<td><a href="/docs/spec/trail-verification#the-checkpoint-export">trail verification</a></td>
 </tr>
 <tr>
 <td>Segment manifest (<code>guardana.control.segments</code>)</td>
@@ -429,13 +437,12 @@ version. <a href="/docs/status">status.md</a> is the inventory.</p>
 </table>
 </div>
 <p>The gateway's configuration file and a <code>policy test</code> case carry no version.
-Each refuses a key it does not know, so a file that names a key a later
-release added is refused, not read in part. The signed envelopes around a
-policy bundle, a freshness statement, a route and a lift carry no version of
-their own, only the payload type each is signed under, and the evidence
-spool frames its segments with no version at all, so a spool another release
-wrote is not promised readable. <code>notify</code>'s <code>--state</code> list of delivered alerts,
-one quoted key per line, carries none either.</p>
+Each refuses a key it does not know, so a file that names a key a later release
+added is refused, not read in part. Unversioned policy bundle, freshness
+statement, route and lift envelopes carry their signed payload type.
+Unversioned evidence spool segment frames have no cross-release readability
+guarantee. <code>notify</code>'s unversioned <code>--state</code> lists delivered alerts, one quoted
+key per line.</p>
 <p>Which version a plane reads depends on its authority. 0.17 refuses each
 format 0.18 writes under <code>signed</code>
 (<a href="/docs/guides/upgrade-a-plane-from-0-17">upgrade a plane</a>).</p>
@@ -634,6 +641,7 @@ accepts a version the page does not name.</p>
 </ul>
 <h2>Specification</h2><ul>
 <li><a href="/docs/contracts">Wire contracts</a></li>
+<li><a href="/docs/spec/trail-verification">Trail verification</a></li>
 </ul>
 <h2>Extending</h2><ul>
 <li><a href="/docs/extending/adapters">Writing an adapter</a></li>

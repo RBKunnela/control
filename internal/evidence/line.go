@@ -100,7 +100,7 @@ func ParseLine(raw []byte) (Line, error) {
 	if err != nil {
 		return Line{}, err
 	}
-	if holdsNull(raw) {
+	if HoldsNull(raw) {
 		return Line{}, fmt.Errorf("%w: a null", ErrMalformedLine)
 	}
 	return Line{event: event, raw: bytes.Clone(raw)}, nil
@@ -124,8 +124,9 @@ func CheckCanonical(l Line) error {
 	return nil
 }
 
-// holdsNull reports whether a line the codec read holds a JSON null.
-func holdsNull(line []byte) bool {
+// HoldsNull reports whether JSON holds a null, which protojson reads as an
+// absent member.
+func HoldsNull(line []byte) bool {
 	dec := json.NewDecoder(bytes.NewReader(line))
 	for {
 		tok, err := dec.Token()

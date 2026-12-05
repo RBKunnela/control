@@ -42,7 +42,8 @@ type inspection struct {
 // directories that a start would close and a ledger mark beside it, an
 // expired pause entry, an open run, a trail file that ends in a partial line,
 // a directory of trail segments, one sealed, whose live segment ends in one,
-// and an observation and a findings log of segments that end in one too.
+// an observation and a findings log of segments that end in one too, and a
+// trail export with its checkpoint export and the key they verify under.
 // Every writer of it would change something at its next open.
 func damagedTree(t *testing.T) (tree, string) {
 	t.Helper()
@@ -95,6 +96,8 @@ func damagedTree(t *testing.T) (tree, string) {
 	}
 	segmentedTrail(t, segmentsOf(trailPath))
 	namedLogs(t, tr.dir)
+	copyTree(t, filepath.Join(trailVerifyDir, "untouched"), filepath.Join(tr.dir, "trail-verify"))
+	copyTree(t, filepath.Join(trailVerifyDir, "keys"), filepath.Join(tr.dir, "trail-verify", "keys"))
 	return tr, trailPath
 }
 
@@ -196,6 +199,15 @@ func inspections(tr tree, trailPath string) map[string][]inspection {
 				free:           []string{`"eventId":"req-1-0"`, "segment-00000001.jsonl"},
 				whileHeld:      []string{`"eventId":"req-1-0"`, "segment-00000001.jsonl"},
 				whileSpoolFree: []string{`"eventId":"req-1-0"`, "segment-00000001.jsonl"},
+				freeExit:       exitOK, heldExit: exitOK, spoolFreeExit: exitOK,
+			},
+			{
+				args: []string{"trail", "verify", "--export", filepath.Join(tr.dir, "trail-verify", "export-1.jsonl"),
+					"--checkpoints", filepath.Join(tr.dir, "trail-verify", "checkpoints.jsonl"),
+					"--plane", "plane-a=" + filepath.Join(tr.dir, "trail-verify", "keys", "plane-a.pub"), "--tenant", "acme", "--project", "orders"},
+				free:           []string{`request "req-1" verified sealed=4 tail=0`},
+				whileHeld:      []string{`request "req-1" verified sealed=4 tail=0`},
+				whileSpoolFree: []string{`request "req-1" verified sealed=4 tail=0`},
 				freeExit:       exitOK, heldExit: exitOK, spoolFreeExit: exitOK,
 			},
 			{

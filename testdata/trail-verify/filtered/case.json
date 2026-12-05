@@ -1,0 +1,18 @@
+{
+  "note": "exported with --request req-2",
+  "tenant": "acme",
+  "project": "orders",
+  "exports": [
+    "export-1.jsonl"
+  ],
+  "checkpoints": "checkpoints.jsonl",
+  "planes": {
+    "plane-a": "../keys/plane-a.pub"
+  },
+  "exit": 0,
+  "requests": {
+    "req-1": "filtered",
+    "req-2": "verified"
+  },
+  "faults": []
+}

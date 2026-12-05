@@ -118,6 +118,7 @@
 </ul>
 <h2>Specification</h2><ul>
 <li><a href="/docs/contracts">Wire contracts</a></li>
+<li><a href="/docs/spec/trail-verification">Trail verification</a></li>
 </ul>
 <h2>Extending</h2><ul>
 <li><a href="/docs/extending/adapters">Writing an adapter</a></li>
@@ -1121,8 +1122,9 @@ seam and a memory sink for tests; the package itself reads no clock and touches
 no file, and the spool that writes disk implements the seam from
 <code>internal/spool/</code>.
 The plane links events within each chain by hashing the previous evidence
-line (<code>prev_event_digest</code>). The trail is still not tamper-evident: no
-checkpoint is signed, and no verifier reads the links
+line (<code>prev_event_digest</code>). <code>guardana-gateway trail verify</code> judges exports against signed checkpoints
+(<a href="/docs/spec/trail-verification">trail verification</a>). The plane does not sign
+checkpoints yet, so the trail is still not tamper-evident
 (<a href="/docs/adr/0096-the-trail-is-hash-linked-and-sealed-by-signed-checkpoints">ADR-0096</a>).</p>
 <h3 id="evidence-spool">evidence-spool</h3>
 <p><code>internal/spool/</code> (segmented log with CRC32C per record, fsync policy, a budget
@@ -1913,6 +1915,7 @@ never withheld from the open build, whatever its status above.</p>
 </ul>
 <h2>Specification</h2><ul>
 <li><a href="/docs/contracts">Wire contracts</a></li>
+<li><a href="/docs/spec/trail-verification">Trail verification</a></li>
 </ul>
 <h2>Extending</h2><ul>
 <li><a href="/docs/extending/adapters">Writing an adapter</a></li>

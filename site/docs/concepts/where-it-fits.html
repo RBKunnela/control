@@ -118,6 +118,7 @@
 </ul>
 <h2>Specification</h2><ul>
 <li><a href="/docs/contracts">Wire contracts</a></li>
+<li><a href="/docs/spec/trail-verification">Trail verification</a></li>
 </ul>
 <h2>Extending</h2><ul>
 <li><a href="/docs/extending/adapters">Writing an adapter</a></li>
@@ -198,8 +199,10 @@ later calls
 (<a href="/docs/status#run-stop">run-stop</a>).</li>
 <li>Its evidence trail has hash links and is still not tamper-evident. Whoever
 can write the trail can rewrite it (<a href="/docs/concepts/signed-operations#what-is-not-signed">signed
-operations</a>). Signed checkpoints
-and the verifier are planned under <a href="/docs/backlog">backlog B29</a>.</li>
+operations</a>).
+<code>guardana-gateway trail verify</code> is available (<a href="/docs/spec/trail-verification">trail
+verification</a>). The plane's checkpoint signing
+is planned under <a href="/docs/backlog">backlog B29</a>.</li>
 <li>It records a call's arguments and result as hashes, keeps no model prompt or
 output, and never stores hidden reasoning (<a href="/docs/concepts/privacy">privacy</a>).</li>
 <li>It does not isolate processes, route model calls or count their cost.</li>
@@ -354,6 +357,7 @@ enforcement API; <code>adapters/authzen/</code> asks a decision point;
 </ul>
 <h2>Specification</h2><ul>
 <li><a href="/docs/contracts">Wire contracts</a></li>
+<li><a href="/docs/spec/trail-verification">Trail verification</a></li>
 </ul>
 <h2>Extending</h2><ul>
 <li><a href="/docs/extending/adapters">Writing an adapter</a></li>

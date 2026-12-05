@@ -118,6 +118,7 @@
 </ul>
 <h2>Specification</h2><ul>
 <li><a href="/docs/contracts">Wire contracts</a></li>
+<li><a href="/docs/spec/trail-verification">Trail verification</a></li>
 </ul>
 <h2>Extending</h2><ul>
 <li><a href="/docs/extending/adapters">Writing an adapter</a></li>
@@ -195,12 +196,16 @@ resumes that request has an empty link, as do its earlier events.</p>
 path. Each checkpoint records the plane's <code>plane_id</code>, tenant and project,
 its sequence, the previous checkpoint's digest and the time. Sequence
 numbers start at 1. The first checkpoint has an empty previous digest.
-<code>plane_id</code> is required when checkpoints are on. For each request with
-events written since the previous checkpoint, it records the request id,
-event count and last line digest. A checkpoint is due at a clean stop.
-During operation, it is due when an event has been written and the
-interval has elapsed (60 seconds by default). Each checkpoint is signed
-with Ed25519 over DSSE with a dedicated payload type.</p>
+<code>plane_id</code> is required when checkpoints are on. Each chain with an event
+since the previous checkpoint gets one seal. The seal records the request
+id, the digest of the chain's <code>ACTION_PROPOSED</code> line, the event count so
+far and the last line's digest. A checkpoint holds at most 255 seals. A
+plane with more chains to seal issues several checkpoints in a row.
+<code>prev_checkpoint_digest</code> is the digest of the previous checkpoint's
+payload. The payload type is <code>application/vnd.agent-checkpoint+json</code>. A
+checkpoint is due at a clean stop. During operation, it is due when an
+event has been written and the interval has elapsed (60 seconds by
+default). Each checkpoint is signed with Ed25519 over DSSE.</p>
 </li>
 <li>
 <p><strong>The key.</strong> <code>evidence.checkpoint_key</code> names an Ed25519 private key file.
@@ -212,9 +217,11 @@ for later.</p>
 <li>
 <p><strong>The carrier.</strong> Checkpoints travel to the collector over the export
 channel as a separate record type. The collector keeps them in a separate
-log beside the trail. A command exports them in a dedicated versioned
-format. An older collector refuses them. The plane quarantines refused
-checkpoints and reports integrity unknown.</p>
+log beside the trail. The checkpoint export uses
+<code>guardana.control.checkpoint-export</code> <code>0.1</code>. See <a href="/docs/spec/trail-verification">trail
+verification</a>. An older collector refuses
+them. The plane quarantines refused checkpoints and reports integrity
+unknown.</p>
 </li>
 <li>
 <p><strong>A floor.</strong> The plane keeps the last sequence and checkpoint digest as
@@ -224,18 +231,31 @@ integrity unknown. While the signer is unavailable, the plane serves
 calls and reports integrity unknown (ADR-0066).</p>
 </li>
 <li>
-<p><strong>The verifier.</strong> <code>guardana-control trail verify</code> reads an export, the
-checkpoints, the public key, the expected planes and the query used to
-make the export. For each request it reports <code>verified</code>, <code>altered</code>,
-<code>truncated</code>, <code>pruned</code>, <code>filtered</code> or <code>unsealed</code>. For the checkpoint chain
-it reports a bad signature, a sequence gap, a previous checkpoint digest
-mismatch or an unexpected plane. A chain starts at an <code>ACTION_PROPOSED</code>.
-A request can have several chains. An empty link after a filled one in
-the same chain is <code>altered</code>. The checkpoint's event count covers all of
-the request's chains. An empty link on its own is unverified. The log's
-tombstones distinguish pruned requests from deleted ones. The query
-identifies filtered requests. Exit 0 requires every request to be
-<code>verified</code>, <code>pruned</code> or <code>filtered</code>.</p>
+<p><strong>The verifier.</strong> <code>guardana-gateway trail verify</code> is in the plane's binary
+beside <code>trail export</code>. The approver's <code>guardana-control</code> binary links no
+evidence code. The verifier reads ordered, chained evidence exports, one
+checkpoint export, a pinned key per expected plane (<code>--plane id=file</code>), and
+the tenant and project. A tenant or project filter omitting the verified
+scope is an input error.</p>
+<p>It checks every seal by walking links. A chain starts at <code>ACTION_PROPOSED</code>,
+and a request can have several chains. Two lines linking to one line form a
+fork. A fork or an empty link after a filled one is <code>altered</code>. Pruning
+requires the unsigned evidence <code>pruned_before</code>. The first line placed after
+a pruned prefix must be in the first source segment. Seals with lower
+counts must precede their plane's first accepted checkpoint covering a
+present line. Each plane sealing the last missing event must have sealed it
+by then. For wholly absent chains, every seal must be earlier and no
+request line orphaned.</p>
+<p>Verdict precedence is <code>altered</code>, <code>truncated</code> (missing events the query or
+pruning cannot explain), <code>unsealed</code> (events no checkpoint seals),
+<code>filtered</code>, <code>pruned</code>, <code>verified</code>.</p>
+<p>Plane faults are <code>no_checkpoint</code>, <code>replay</code>, <code>fork</code>, <code>out_of_order</code>,
+<code>no_start</code>, <code>gap</code> and <code>prev_mismatch</code>. Envelope faults are <code>malformed</code>,
+<code>unexpected_plane</code>, <code>bad_signature</code> and <code>other_scope</code>.</p>
+<p>Exit 0 requires <code>verified</code>, <code>pruned</code> or <code>filtered</code> for every request and no
+chain fault. Exit 1 means <code>altered</code>, <code>truncated</code> or a fault. Exit 3 means
+only <code>unsealed</code> remains. Exit 2 means input error. See <a href="/docs/spec/trail-verification">trail
+verification</a>.</p>
 </li>
 <li>
 <p><strong>A second verifier.</strong> A Python verifier under <code>clients/python</code> is
@@ -387,6 +407,7 @@ signed with another key and a checkpoint from an unexpected plane.</li>
 </ul>
 <h2>Specification</h2><ul>
 <li><a href="/docs/contracts">Wire contracts</a></li>
+<li><a href="/docs/spec/trail-verification">Trail verification</a></li>
 </ul>
 <h2>Extending</h2><ul>
 <li><a href="/docs/extending/adapters">Writing an adapter</a></li>

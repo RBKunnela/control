@@ -1,0 +1,18 @@
+{
+  "note": "the trail cut after req-2, losing req-1's last two events",
+  "tenant": "acme",
+  "project": "orders",
+  "exports": [
+    "export-1.jsonl"
+  ],
+  "checkpoints": "checkpoints.jsonl",
+  "planes": {
+    "plane-a": "../keys/plane-a.pub"
+  },
+  "exit": 1,
+  "requests": {
+    "req-1": "truncated",
+    "req-2": "verified"
+  },
+  "faults": []
+}

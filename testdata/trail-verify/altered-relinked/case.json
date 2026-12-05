@@ -1,0 +1,18 @@
+{
+  "note": "an event of req-1 altered and every later link recomputed",
+  "tenant": "acme",
+  "project": "orders",
+  "exports": [
+    "export-1.jsonl"
+  ],
+  "checkpoints": "checkpoints.jsonl",
+  "planes": {
+    "plane-a": "../keys/plane-a.pub"
+  },
+  "exit": 1,
+  "requests": {
+    "req-1": "altered",
+    "req-2": "verified"
+  },
+  "faults": []
+}

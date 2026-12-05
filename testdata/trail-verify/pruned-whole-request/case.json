@@ -1,0 +1,19 @@
+{
+  "note": "req-0, sealed only by checkpoint 1, wholly in a pruned segment; checkpoint 2, the lowest sealing a present line, seals req-1 and req-2",
+  "tenant": "acme",
+  "project": "orders",
+  "exports": [
+    "export-1.jsonl"
+  ],
+  "checkpoints": "checkpoints.jsonl",
+  "planes": {
+    "plane-a": "../keys/plane-a.pub"
+  },
+  "exit": 0,
+  "requests": {
+    "req-0": "pruned",
+    "req-1": "verified",
+    "req-2": "verified"
+  },
+  "faults": []
+}

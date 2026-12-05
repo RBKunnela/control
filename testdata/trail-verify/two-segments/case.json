@@ -1,0 +1,19 @@
+{
+  "note": "req-1 and req-2 each span two segments, exported one after the other",
+  "tenant": "acme",
+  "project": "orders",
+  "exports": [
+    "export-1.jsonl",
+    "export-2.jsonl"
+  ],
+  "checkpoints": "checkpoints.jsonl",
+  "planes": {
+    "plane-a": "../keys/plane-a.pub"
+  },
+  "exit": 0,
+  "requests": {
+    "req-1": "verified",
+    "req-2": "verified"
+  },
+  "faults": []
+}

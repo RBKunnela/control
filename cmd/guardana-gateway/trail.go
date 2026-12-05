@@ -20,27 +20,35 @@ const maxShownID = 64
 // links and the order, and a nil from it is not a verification.
 const shapeNote = "the check proves each chain's shape and not its integrity: a record altered to keep that shape passes it"
 
-const trailForm = "[segments] [export [--after <cursor>] [--limit <n>] [--max-bytes <n>] [--request <id>]... [--run <id>]... " +
-	"[--tenant <id>]... [--project <id>]... [--kind <kind>]...] <file or dir>"
+const trailForm = "{[segments] [export [--after <cursor>] [--limit <n>] [--max-bytes <n>] [--request <id>]... [--run <id>]... " +
+	"[--tenant <id>]... [--project <id>]... [--kind <kind>]...] <file or dir>|verify " + trailVerifyForm + "}"
 
-// declareTrail declares the flags of trail export on the trail command's set,
-// so the help lists them; plain trail takes none of them.
+// declareTrail declares the flags of trail export and trail verify on the
+// trail command's set, so the help lists them; plain trail takes none of
+// them, and each of the two refuses the other's own.
 func declareTrail(flags *flag.FlagSet) commandFunc {
 	q := trailfile.Query{}
+	v := declareTrailVerify(flags)
 	flags.StringVar(&q.After, "after", "", "trail export: start after the line this `cursor`, from an earlier export, names")
 	flags.IntVar(&q.Limit, "limit", trailfile.DefaultExportLimit, "trail export: the most records to write, every type counted; at most 100000")
 	flags.Int64Var(&q.MaxBytes, "max-bytes", 0, "trail export: the most bytes of whole lines to read; 0 is no bound")
 	var requests, runs, tenants, projects, kinds valueList
 	flags.Var(&requests, "request", "trail export: write the events of this request `id`; repeatable")
 	flags.Var(&runs, "run", "trail export: write the events of this run `id`; repeatable")
-	flags.Var(&tenants, "tenant", "trail export: write the events of this tenant `id`; repeatable")
-	flags.Var(&projects, "project", "trail export: write the events of this project `id`; repeatable")
+	flags.Var(&tenants, "tenant", "trail export: write the events of this tenant `id`; repeatable. trail verify: the one tenant the trail is of")
+	flags.Var(&projects, "project", "trail export: write the events of this project `id`; repeatable. trail verify: the one project the trail is of")
 	flags.Var(&kinds, "kind", "trail export: write the events of this `kind`, as the contract spells it; repeatable")
 	return func(_ context.Context, args []string, stdout, stderr io.Writer) int {
+		if len(args) > 0 && args[0] == "verify" {
+			if err := flags.Parse(args[1:]); err != nil {
+				return exitUsage
+			}
+			return trailVerify(flags, v, tenants, projects, stdout, stderr)
+		}
 		if len(args) == 0 || args[0] != "export" {
 			switch {
 			case flags.NFlag() > 0:
-				writeLine(stderr, flags.Name()+": its flags are trail export's: "+flags.Name()+" "+trailForm)
+				writeLine(stderr, flags.Name()+": its flags are trail export's and trail verify's: "+flags.Name()+" "+trailForm)
 				return exitUsage
 			case len(args) == 2 && args[0] == "segments":
 				return trailSegments(args[1], stdout, stderr)
@@ -52,6 +60,10 @@ func declareTrail(flags *flag.FlagSet) commandFunc {
 		}
 		path, ok := exportPath(flags, args[1:], stderr)
 		if !ok {
+			return exitUsage
+		}
+		if stray := strayFlag(flags, trailVerifyOnly); stray != "" {
+			writeLine(stderr, flags.Name()+" export: --"+stray+" is trail verify's")
 			return exitUsage
 		}
 		q.Requests, q.Runs, q.Tenants, q.Projects, q.Kinds = requests, runs, tenants, projects, kinds

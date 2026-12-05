@@ -142,6 +142,7 @@ Have a tool ask before it acts or a sensor report what happened, hold a client t
 ## Specification
 
 - [Wire contracts](contracts.md): What the v1 messages are versioned by, what a receiver refuses them for, and how the evidence events chain.
+- [Trail verification](spec/trail-verification.md): The checkpoint, its signed envelope and the checkpoint export, and how `guardana-gateway trail verify` judges evidence exports against signed checkpoints.
 
 ## Extending
 

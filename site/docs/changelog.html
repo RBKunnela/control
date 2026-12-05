@@ -118,6 +118,7 @@
 </ul>
 <h2>Specification</h2><ul>
 <li><a href="/docs/contracts">Wire contracts</a></li>
+<li><a href="/docs/spec/trail-verification">Trail verification</a></li>
 </ul>
 <h2>Extending</h2><ul>
 <li><a href="/docs/extending/adapters">Writing an adapter</a></li>
@@ -246,6 +247,20 @@ only spaces, with the same verdict and exit status. At start, <code>run</code> w
 standard error of each <code>export.headers</code> key set by a configuration file its
 group or others may read, even when the environment sets it again, naming
 the key, the file and its mode. No refusal or warning holds the value.</p>
+</li>
+<li>
+<p>The <code>guardana.control.evidence.v1alpha1</code> checkpoint message, outside the v1
+promise, its signed envelope and checkpoint export <code>0.1</code>.
+<code>guardana-gateway trail verify</code> reads chained evidence exports, a checkpoint
+export, each expected plane's public key, and the tenant and project. It
+reports <code>altered</code>, <code>truncated</code>, <code>unsealed</code>, <code>filtered</code>, <code>pruned</code> or
+<code>verified</code> per request and lists chain faults. It exits 0 with <code>verified</code>,
+<code>pruned</code> or <code>filtered</code> verdicts and no chain fault, 1 on <code>altered</code>,
+<code>truncated</code>, a chain fault or an output error, 3 when only <code>unsealed</code>
+remains, and 2 on a usage or input error. Adversarial fixtures are in
+<code>testdata/trail-verify/</code>. The plane does not sign checkpoints yet. See <a href="/docs/spec/trail-verification">trail
+verification</a> and
+<a href="/docs/adr/0096-the-trail-is-hash-linked-and-sealed-by-signed-checkpoints">ADR-0096</a>.</p>
 </li>
 <li>
 <p><code>supervise</code> reads up to four <code>egress-access-log</code> sources declaring
@@ -4564,6 +4579,7 @@ independence of this project from Guardana
 </ul>
 <h2>Specification</h2><ul>
 <li><a href="/docs/contracts">Wire contracts</a></li>
+<li><a href="/docs/spec/trail-verification">Trail verification</a></li>
 </ul>
 <h2>Extending</h2><ul>
 <li><a href="/docs/extending/adapters">Writing an adapter</a></li>

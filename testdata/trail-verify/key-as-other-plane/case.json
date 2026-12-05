@@ -1,0 +1,21 @@
+{
+  "note": "plane-a's key signs a checkpoint naming plane-b",
+  "tenant": "acme",
+  "project": "orders",
+  "exports": [
+    "export-1.jsonl"
+  ],
+  "checkpoints": "checkpoints.jsonl",
+  "planes": {
+    "plane-a": "../keys/plane-a.pub",
+    "plane-b": "../keys/plane-b.pub"
+  },
+  "exit": 1,
+  "requests": {
+    "req-1": "unsealed"
+  },
+  "faults": [
+    "bad_signature",
+    "no_checkpoint"
+  ]
+}

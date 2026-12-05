@@ -103,6 +103,19 @@ verify one.
   group or others may read, even when the environment sets it again, naming
   the key, the file and its mode. No refusal or warning holds the value.
 
+- The `guardana.control.evidence.v1alpha1` checkpoint message, outside the v1
+  promise, its signed envelope and checkpoint export `0.1`.
+  `guardana-gateway trail verify` reads chained evidence exports, a checkpoint
+  export, each expected plane's public key, and the tenant and project. It
+  reports `altered`, `truncated`, `unsealed`, `filtered`, `pruned` or
+  `verified` per request and lists chain faults. It exits 0 with `verified`,
+  `pruned` or `filtered` verdicts and no chain fault, 1 on `altered`,
+  `truncated`, a chain fault or an output error, 3 when only `unsealed`
+  remains, and 2 on a usage or input error. Adversarial fixtures are in
+  `testdata/trail-verify/`. The plane does not sign checkpoints yet. See [trail
+  verification](docs/spec/trail-verification.md) and
+  [ADR-0096](docs/adr/0096-the-trail-is-hash-linked-and-sealed-by-signed-checkpoints.md).
+
 - `supervise` reads up to four `egress-access-log` sources declaring
   `CALLER_BASIS_AUTHENTICATED` and `TRUST_INDEPENDENT` and mapping a status.
   Refused input exits `2` without printing. It joins by caller, tenant,

@@ -427,11 +427,13 @@ closing event is written after the effect: when the spool refuses it, the
 result still reaches the agent, the trail stays open, and every material call
 is blocked until an append succeeds again.
 The evidence exists before the effect
-([ADR-0004](../adr/0004-evidence-and-privacy-defaults.md)). The plane links
-events within each chain by hashing the previous line. The trail is still
-not tamper-evident. No checkpoint is signed, and no verifier reads the
-links ([ADR-0096](../adr/0096-the-trail-is-hash-linked-and-sealed-by-signed-checkpoints.md)). `trail` checks
-that each chain has a shape a run could produce. It does not prove nobody
-changed it: the plane's account can rewrite the file, bytes rewritten in place
-at the same size are not detected, and whoever holds the collector's
-credential can post events to `collect`. What a record holds is on the [privacy](privacy.md) page.
+([ADR-0004](../adr/0004-evidence-and-privacy-defaults.md)). Events are
+hash-linked within each chain, but the trail is still not tamper-evident: no
+checkpoint is signed yet
+([ADR-0096](../adr/0096-the-trail-is-hash-linked-and-sealed-by-signed-checkpoints.md)).
+`trail verify` checks the links against signed checkpoints ([trail
+verification](../spec/trail-verification.md)). `trail` checks that each chain
+has a shape a run could produce. It does not prove nobody changed it: the
+plane's account can rewrite the file, bytes rewritten in place at the same size
+are not detected, and whoever holds the collector's credential can post events
+to `collect`. What a record holds is on the [privacy](privacy.md) page.

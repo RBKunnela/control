@@ -708,8 +708,9 @@ seam and a memory sink for tests; the package itself reads no clock and touches
 no file, and the spool that writes disk implements the seam from
 `internal/spool/`.
 The plane links events within each chain by hashing the previous evidence
-line (`prev_event_digest`). The trail is still not tamper-evident: no
-checkpoint is signed, and no verifier reads the links
+line (`prev_event_digest`). `guardana-gateway trail verify` judges exports against signed checkpoints
+([trail verification](spec/trail-verification.md)). The plane does not sign
+checkpoints yet, so the trail is still not tamper-evident
 ([ADR-0096](adr/0096-the-trail-is-hash-linked-and-sealed-by-signed-checkpoints.md)).
 
 ### evidence-spool

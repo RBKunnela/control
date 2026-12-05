@@ -59,12 +59,16 @@ JSON encoder does not guarantee stable output across versions.
    path. Each checkpoint records the plane's `plane_id`, tenant and project,
    its sequence, the previous checkpoint's digest and the time. Sequence
    numbers start at 1. The first checkpoint has an empty previous digest.
-   `plane_id` is required when checkpoints are on. For each request with
-   events written since the previous checkpoint, it records the request id,
-   event count and last line digest. A checkpoint is due at a clean stop.
-   During operation, it is due when an event has been written and the
-   interval has elapsed (60 seconds by default). Each checkpoint is signed
-   with Ed25519 over DSSE with a dedicated payload type.
+   `plane_id` is required when checkpoints are on. Each chain with an event
+   since the previous checkpoint gets one seal. The seal records the request
+   id, the digest of the chain's `ACTION_PROPOSED` line, the event count so
+   far and the last line's digest. A checkpoint holds at most 255 seals. A
+   plane with more chains to seal issues several checkpoints in a row.
+   `prev_checkpoint_digest` is the digest of the previous checkpoint's
+   payload. The payload type is `application/vnd.agent-checkpoint+json`. A
+   checkpoint is due at a clean stop. During operation, it is due when an
+   event has been written and the interval has elapsed (60 seconds by
+   default). Each checkpoint is signed with Ed25519 over DSSE.
 
 5. **The key.** `evidence.checkpoint_key` names an Ed25519 private key file.
    The plane applies the same checks as for its other key files and refuses
@@ -74,9 +78,11 @@ JSON encoder does not guarantee stable output across versions.
 
 6. **The carrier.** Checkpoints travel to the collector over the export
    channel as a separate record type. The collector keeps them in a separate
-   log beside the trail. A command exports them in a dedicated versioned
-   format. An older collector refuses them. The plane quarantines refused
-   checkpoints and reports integrity unknown.
+   log beside the trail. The checkpoint export uses
+   `guardana.control.checkpoint-export` `0.1`. See [trail
+   verification](../spec/trail-verification.md). An older collector refuses
+   them. The plane quarantines refused checkpoints and reports integrity
+   unknown.
 
 7. **A floor.** The plane keeps the last sequence and checkpoint digest as
    a raise-only floor with its recovery state. A restore never lowers the
@@ -84,18 +90,35 @@ JSON encoder does not guarantee stable output across versions.
    integrity unknown. While the signer is unavailable, the plane serves
    calls and reports integrity unknown (ADR-0066).
 
-8. **The verifier.** `guardana-control trail verify` reads an export, the
-   checkpoints, the public key, the expected planes and the query used to
-   make the export. For each request it reports `verified`, `altered`,
-   `truncated`, `pruned`, `filtered` or `unsealed`. For the checkpoint chain
-   it reports a bad signature, a sequence gap, a previous checkpoint digest
-   mismatch or an unexpected plane. A chain starts at an `ACTION_PROPOSED`.
-   A request can have several chains. An empty link after a filled one in
-   the same chain is `altered`. The checkpoint's event count covers all of
-   the request's chains. An empty link on its own is unverified. The log's
-   tombstones distinguish pruned requests from deleted ones. The query
-   identifies filtered requests. Exit 0 requires every request to be
-   `verified`, `pruned` or `filtered`.
+8. **The verifier.** `guardana-gateway trail verify` is in the plane's binary
+   beside `trail export`. The approver's `guardana-control` binary links no
+   evidence code. The verifier reads ordered, chained evidence exports, one
+   checkpoint export, a pinned key per expected plane (`--plane id=file`), and
+   the tenant and project. A tenant or project filter omitting the verified
+   scope is an input error.
+
+   It checks every seal by walking links. A chain starts at `ACTION_PROPOSED`,
+   and a request can have several chains. Two lines linking to one line form a
+   fork. A fork or an empty link after a filled one is `altered`. Pruning
+   requires the unsigned evidence `pruned_before`. The first line placed after
+   a pruned prefix must be in the first source segment. Seals with lower
+   counts must precede their plane's first accepted checkpoint covering a
+   present line. Each plane sealing the last missing event must have sealed it
+   by then. For wholly absent chains, every seal must be earlier and no
+   request line orphaned.
+
+   Verdict precedence is `altered`, `truncated` (missing events the query or
+   pruning cannot explain), `unsealed` (events no checkpoint seals),
+   `filtered`, `pruned`, `verified`.
+
+   Plane faults are `no_checkpoint`, `replay`, `fork`, `out_of_order`,
+   `no_start`, `gap` and `prev_mismatch`. Envelope faults are `malformed`,
+   `unexpected_plane`, `bad_signature` and `other_scope`.
+
+   Exit 0 requires `verified`, `pruned` or `filtered` for every request and no
+   chain fault. Exit 1 means `altered`, `truncated` or a fault. Exit 3 means
+   only `unsealed` remains. Exit 2 means input error. See [trail
+   verification](../spec/trail-verification.md).
 
 9. **A second verifier.** A Python verifier under `clients/python` is
    written from the specification on the docs page and checks the same

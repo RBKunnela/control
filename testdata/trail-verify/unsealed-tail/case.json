@@ -1,0 +1,18 @@
+{
+  "note": "two events of req-1 after the newest checkpoint",
+  "tenant": "acme",
+  "project": "orders",
+  "exports": [
+    "export-1.jsonl"
+  ],
+  "checkpoints": "checkpoints.jsonl",
+  "planes": {
+    "plane-a": "../keys/plane-a.pub"
+  },
+  "exit": 3,
+  "requests": {
+    "req-1": "unsealed",
+    "req-2": "verified"
+  },
+  "faults": []
+}

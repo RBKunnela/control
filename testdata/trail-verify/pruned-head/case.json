@@ -1,0 +1,18 @@
+{
+  "note": "segment 1, holding the first events of req-1 and req-2, pruned",
+  "tenant": "acme",
+  "project": "orders",
+  "exports": [
+    "export-1.jsonl"
+  ],
+  "checkpoints": "checkpoints.jsonl",
+  "planes": {
+    "plane-a": "../keys/plane-a.pub"
+  },
+  "exit": 0,
+  "requests": {
+    "req-1": "pruned",
+    "req-2": "pruned"
+  },
+  "faults": []
+}

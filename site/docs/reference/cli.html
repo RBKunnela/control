@@ -118,6 +118,7 @@
 </ul>
 <h2>Specification</h2><ul>
 <li><a href="/docs/contracts">Wire contracts</a></li>
+<li><a href="/docs/spec/trail-verification">Trail verification</a></li>
 </ul>
 <h2>Extending</h2><ul>
 <li><a href="/docs/extending/adapters">Writing an adapter</a></li>
@@ -137,8 +138,8 @@
 <main id="main" class="prose">
 <h1 id="command-line">Command line</h1>
 <p>Build both binaries from the repository root with <code>go build ./cmd/&lt;name&gt;</code>.
-<a href="/docs/status">status.md</a> describes each. The test named in each marker diffs
-the fenced block against the binary's exact help on a usage error.</p>
+<a href="/docs/status">status.md</a> describes each. Each marker's test diffs its fenced
+block against the binary's exact help.</p>
 <div class="tbl">
 <table>
 <thead>
@@ -158,7 +159,11 @@ the fenced block against the binary's exact help on a usage error.</p>
 </tr>
 <tr>
 <td>2</td>
-<td>A usage error (stderr carries the help below or names the flag or argument), a scenario that could not run, an export refused or cut short, an incomplete <code>observe import</code>, or a refused <code>coverage</code>, <code>supervise</code>, <code>notify</code>, <code>procedure</code> or <code>policy compare</code> input.</td>
+<td>A usage error (stderr shows the help or names the flag or argument), a scenario that could not run, an export refused or cut short, an incomplete <code>observe import</code>, or a refused <code>coverage</code>, <code>supervise</code>, <code>notify</code>, <code>procedure</code> or <code>policy compare</code> input.</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>trail verify</code>: some events unsealed, nothing failed.</td>
 </tr>
 </tbody>
 </table>
@@ -393,7 +398,7 @@ directory and back:
 (<a href="/docs/reference/scenario-format">scenario-format.md</a>); it exits 1 when one differed, and
 2, a failure too, when one could not run.</p>
 <p><code>dev</code>: <a href="/docs/reference/dev">dev.md</a>.</p>
-<pre><code>usage: guardana-gateway [run --config &lt;file&gt; [--run-token-file &lt;file&gt;] | doctor --config &lt;file&gt; | collect --listen unix:///&lt;path&gt; --dir &lt;dir&gt; --tenant &lt;id&gt; --project &lt;id&gt; --credential-file &lt;file&gt; [--segment-bytes &lt;n&gt;] [--max-bytes &lt;n&gt;] | trail [segments] [export [--after &lt;cursor&gt;] [--limit &lt;n&gt;] [--max-bytes &lt;n&gt;] [--request &lt;id&gt;]... [--run &lt;id&gt;]... [--tenant &lt;id&gt;]... [--project &lt;id&gt;]... [--kind &lt;kind&gt;]...] &lt;file or dir&gt; | prune --through &lt;segment&gt; &lt;dir&gt; | log {backup &lt;dir&gt; &lt;dest&gt;|restore &lt;src&gt; &lt;dir&gt;} | spool drain &lt;dir&gt; &lt;out&gt; | scenario run --config &lt;file&gt; --trail &lt;file&gt; [--control &lt;file&gt;] [--timeout &lt;d&gt;] &lt;path&gt;... | dev --config &lt;file&gt; --policy &lt;file&gt; [--decision-point=silent] [--state &lt;dir&gt;] [--scenario &lt;file&gt;]... | attempts run --manifest &lt;file&gt; --report &lt;file&gt; [--state &lt;dir&gt;]]
+<pre><code>usage: guardana-gateway [run --config &lt;file&gt; [--run-token-file &lt;file&gt;] | doctor --config &lt;file&gt; | collect --listen unix:///&lt;path&gt; --dir &lt;dir&gt; --tenant &lt;id&gt; --project &lt;id&gt; --credential-file &lt;file&gt; [--segment-bytes &lt;n&gt;] [--max-bytes &lt;n&gt;] | trail {[segments] [export [--after &lt;cursor&gt;] [--limit &lt;n&gt;] [--max-bytes &lt;n&gt;] [--request &lt;id&gt;]... [--run &lt;id&gt;]... [--tenant &lt;id&gt;]... [--project &lt;id&gt;]... [--kind &lt;kind&gt;]...] &lt;file or dir&gt;|verify --export &lt;file&gt;... --checkpoints &lt;file&gt; --plane &lt;id&gt;=&lt;public-key-file&gt;... --tenant &lt;id&gt; --project &lt;id&gt;} | prune --through &lt;segment&gt; &lt;dir&gt; | log {backup &lt;dir&gt; &lt;dest&gt;|restore &lt;src&gt; &lt;dir&gt;} | spool drain &lt;dir&gt; &lt;out&gt; | scenario run --config &lt;file&gt; --trail &lt;file&gt; [--control &lt;file&gt;] [--timeout &lt;d&gt;] &lt;path&gt;... | dev --config &lt;file&gt; --policy &lt;file&gt; [--decision-point=silent] [--state &lt;dir&gt;] [--scenario &lt;file&gt;]... | attempts run --manifest &lt;file&gt; --report &lt;file&gt; [--state &lt;dir&gt;]]
 
 run
   -config string
@@ -424,20 +429,26 @@ collect
 trail
   -after cursor
     	trail export: start after the line this cursor, from an earlier export, names
+  -checkpoints file
+    	trail verify: the checkpoint export file; given once
+  -export file
+    	trail verify: an evidence export file; repeated in chain order, the first from the start
   -kind kind
     	trail export: write the events of this kind, as the contract spells it; repeatable
   -limit int
     	trail export: the most records to write, every type counted; at most 100000 (default 1000)
   -max-bytes int
     	trail export: the most bytes of whole lines to read; 0 is no bound
+  -plane id=file
+    	trail verify: an expected plane and the public key file its checkpoints verify under, as id=file; repeatable
   -project id
-    	trail export: write the events of this project id; repeatable
+    	trail export: write the events of this project id; repeatable. trail verify: the one project the trail is of
   -request id
     	trail export: write the events of this request id; repeatable
   -run id
     	trail export: write the events of this run id; repeatable
   -tenant id
-    	trail export: write the events of this tenant id; repeatable
+    	trail export: write the events of this tenant id; repeatable. trail verify: the one tenant the trail is of
 
 prune
   -through segment
@@ -570,6 +581,7 @@ attempts
 </ul>
 <h2>Specification</h2><ul>
 <li><a href="/docs/contracts">Wire contracts</a></li>
+<li><a href="/docs/spec/trail-verification">Trail verification</a></li>
 </ul>
 <h2>Extending</h2><ul>
 <li><a href="/docs/extending/adapters">Writing an adapter</a></li>

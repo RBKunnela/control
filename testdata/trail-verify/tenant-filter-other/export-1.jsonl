@@ -1,0 +1,2 @@
+{"type":"header","format":"guardana.control.evidence-export","version":"1.1","file":"/srv/collector/trail/000000.jsonl","source":"f7cf862f1a85ca2a7fca90ac4556ef7dc45a82f76ddd2ce3a98e7124c7a547cb","pruned_before":0,"query":{"limit":1000,"tenant":["someone-else"]}}
+{"type":"trailer","next_cursor":"v1:f7cf862f1a85ca2a7fca90ac4556ef7dc45a82f76ddd2ce3a98e7124c7a547cb:2438:c3a748d5ae9cde15bbcad92bdad0852ec60112501b7f2c6a9fd1ad4f997416f1","end_reached":true,"tail_bytes":0,"writer_held":false,"counts":{"event":0,"gap":0,"duplicate":0},"scanned_bytes":2438,"dedup_scope":"export"}

@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"google.golang.org/protobuf/encoding/protojson"
+	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protoreflect"
 
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
@@ -98,19 +99,10 @@ func EncodeJSONL(w io.Writer, events []*controlv1.Event) error {
 		if event == nil {
 			return fmt.Errorf("event %d: %w", i, ErrNilEvent)
 		}
-		if hasUnknownFields(event.ProtoReflect()) {
-			return fmt.Errorf("event %d: %w: writing it would drop the field", i, ErrUnknownField)
-		}
-		raw, err := protojson.Marshal(event)
-		if err != nil {
-			return fmt.Errorf("event %d: %w", i, err)
-		}
-		compact.Reset()
-		if err := json.Compact(&compact, raw); err != nil {
-			return fmt.Errorf("event %d: %w", i, err)
-		}
 		line.Reset()
-		escapeLine(&line, compact.Bytes())
+		if err := encodeMessage(&line, &compact, event); err != nil {
+			return fmt.Errorf("event %d: %w", i, err)
+		}
 		if line.Len() > MaxLineBytes {
 			return fmt.Errorf("event %d: %w: %d bytes, limit %d",
 				i, ErrLineTooLong, line.Len(), MaxLineBytes)
@@ -120,6 +112,39 @@ func EncodeJSONL(w io.Writer, events []*controlv1.Event) error {
 			return fmt.Errorf("event %d: %w", i, err)
 		}
 	}
+	return nil
+}
+
+// EncodeMessage is m in the spelling EncodeJSONL gives an event: the
+// protobuf JSON mapping, compacted, with every rune the line encoder escapes
+// escaped, and no line end. It refuses a nil message, with ErrNilEvent, and
+// one carrying a field this build cannot name, with ErrUnknownField. It
+// bounds nothing; a caller holds the result to its own bound.
+func EncodeMessage(m proto.Message) ([]byte, error) {
+	if m == nil || !m.ProtoReflect().IsValid() {
+		return nil, ErrNilEvent
+	}
+	var compact, line bytes.Buffer
+	if err := encodeMessage(&line, &compact, m); err != nil {
+		return nil, err
+	}
+	return line.Bytes(), nil
+}
+
+// encodeMessage appends m's spelling to line, using compact as scratch.
+func encodeMessage(line, compact *bytes.Buffer, m proto.Message) error {
+	if hasUnknownFields(m.ProtoReflect()) {
+		return fmt.Errorf("%w: writing it would drop the field", ErrUnknownField)
+	}
+	raw, err := protojson.Marshal(m)
+	if err != nil {
+		return err
+	}
+	compact.Reset()
+	if err := json.Compact(compact, raw); err != nil {
+		return err
+	}
+	escapeLine(line, compact.Bytes())
 	return nil
 }
 
@@ -275,9 +300,10 @@ func hasUnknownFields(m protoreflect.Message) bool {
 }
 
 // fieldHasUnknownFields descends into one populated field. The recursion is
-// bounded by the frozen v1 contract, in which no message contains itself and
-// nothing carries a google.protobuf.Struct or an Any; the depth is the schema's
-// and not a caller's.
+// bounded by the schemas this package encodes, the frozen v1 contract and the
+// checkpoint, in which no message contains itself and nothing carries a
+// google.protobuf.Struct or an Any; the depth is the schema's and not a
+// caller's.
 func fieldHasUnknownFields(fd protoreflect.FieldDescriptor, v protoreflect.Value) bool {
 	switch {
 	case fd.IsMap():

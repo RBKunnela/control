@@ -8,14 +8,15 @@ covers: [cmd/guardana-control/**, cmd/guardana-gateway/**, internal/policykey/**
 # Command line
 
 Build both binaries from the repository root with `go build ./cmd/<name>`.
-[status.md](../status.md) describes each. The test named in each marker diffs
-the fenced block against the binary's exact help on a usage error.
+[status.md](../status.md) describes each. Each marker's test diffs its fenced
+block against the binary's exact help.
 
 | Exit status | Means |
 | --- | --- |
 | 0 | The command did what it was asked. |
 | 1 | A case or a check failed, or input refused by a command 2 does not name: stderr says why, one line each; `policy test`, `procedure test`, a scenario, `coverage` and `supervise` print what failed. So do an export with a gap and a failed `notify` delivery. |
-| 2 | A usage error (stderr carries the help below or names the flag or argument), a scenario that could not run, an export refused or cut short, an incomplete `observe import`, or a refused `coverage`, `supervise`, `notify`, `procedure` or `policy compare` input. |
+| 2 | A usage error (stderr shows the help or names the flag or argument), a scenario that could not run, an export refused or cut short, an incomplete `observe import`, or a refused `coverage`, `supervise`, `notify`, `procedure` or `policy compare` input. |
+| 3 | `trail verify`: some events unsealed, nothing failed. |
 
 Without arguments either binary prints its version and one status line on
 stdout and exits 0.
@@ -277,7 +278,7 @@ directory and back:
 
 <!-- generated: go test ./cmd/guardana-gateway -run TestCLIPage -->
 ```
-usage: guardana-gateway [run --config <file> [--run-token-file <file>] | doctor --config <file> | collect --listen unix:///<path> --dir <dir> --tenant <id> --project <id> --credential-file <file> [--segment-bytes <n>] [--max-bytes <n>] | trail [segments] [export [--after <cursor>] [--limit <n>] [--max-bytes <n>] [--request <id>]... [--run <id>]... [--tenant <id>]... [--project <id>]... [--kind <kind>]...] <file or dir> | prune --through <segment> <dir> | log {backup <dir> <dest>|restore <src> <dir>} | spool drain <dir> <out> | scenario run --config <file> --trail <file> [--control <file>] [--timeout <d>] <path>... | dev --config <file> --policy <file> [--decision-point=silent] [--state <dir>] [--scenario <file>]... | attempts run --manifest <file> --report <file> [--state <dir>]]
+usage: guardana-gateway [run --config <file> [--run-token-file <file>] | doctor --config <file> | collect --listen unix:///<path> --dir <dir> --tenant <id> --project <id> --credential-file <file> [--segment-bytes <n>] [--max-bytes <n>] | trail {[segments] [export [--after <cursor>] [--limit <n>] [--max-bytes <n>] [--request <id>]... [--run <id>]... [--tenant <id>]... [--project <id>]... [--kind <kind>]...] <file or dir>|verify --export <file>... --checkpoints <file> --plane <id>=<public-key-file>... --tenant <id> --project <id>} | prune --through <segment> <dir> | log {backup <dir> <dest>|restore <src> <dir>} | spool drain <dir> <out> | scenario run --config <file> --trail <file> [--control <file>] [--timeout <d>] <path>... | dev --config <file> --policy <file> [--decision-point=silent] [--state <dir>] [--scenario <file>]... | attempts run --manifest <file> --report <file> [--state <dir>]]
 
 run
   -config string
@@ -308,20 +309,26 @@ collect
 trail
   -after cursor
     	trail export: start after the line this cursor, from an earlier export, names
+  -checkpoints file
+    	trail verify: the checkpoint export file; given once
+  -export file
+    	trail verify: an evidence export file; repeated in chain order, the first from the start
   -kind kind
     	trail export: write the events of this kind, as the contract spells it; repeatable
   -limit int
     	trail export: the most records to write, every type counted; at most 100000 (default 1000)
   -max-bytes int
     	trail export: the most bytes of whole lines to read; 0 is no bound
+  -plane id=file
+    	trail verify: an expected plane and the public key file its checkpoints verify under, as id=file; repeatable
   -project id
-    	trail export: write the events of this project id; repeatable
+    	trail export: write the events of this project id; repeatable. trail verify: the one project the trail is of
   -request id
     	trail export: write the events of this request id; repeatable
   -run id
     	trail export: write the events of this run id; repeatable
   -tenant id
-    	trail export: write the events of this tenant id; repeatable
+    	trail export: write the events of this tenant id; repeatable. trail verify: the one tenant the trail is of
 
 prune
   -through segment

@@ -1,0 +1,20 @@
+{
+  "note": "checkpoint 2 naming a previous digest that is not checkpoint 1's",
+  "tenant": "acme",
+  "project": "orders",
+  "exports": [
+    "export-1.jsonl"
+  ],
+  "checkpoints": "checkpoints.jsonl",
+  "planes": {
+    "plane-a": "../keys/plane-a.pub"
+  },
+  "exit": 1,
+  "requests": {
+    "req-1": "verified",
+    "req-2": "verified"
+  },
+  "faults": [
+    "prev_mismatch"
+  ]
+}
