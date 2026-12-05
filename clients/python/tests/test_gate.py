@@ -278,8 +278,8 @@ class Runner(unittest.TestCase):
         self.assertIn("the run was cut short", err.getvalue())
 
     def test_the_promised_tests_are_all_there(self) -> None:
-        self.assertEqual(len(run_tests.PROMISED), 45)
-        self.assertEqual(len(set(run_tests.PROMISED)), 45)
+        self.assertEqual(len(run_tests.PROMISED), 54)
+        self.assertEqual(len(set(run_tests.PROMISED)), 54)
 
     def test_the_required_tests_hold_every_case_every_vector_and_the_promised_ones(self) -> None:
         required = run_tests.required_tests()

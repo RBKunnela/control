@@ -2,10 +2,13 @@ package main
 
 import (
 	"bytes"
+	"encoding/base64"
 	"slices"
+	"strings"
 	"testing"
 
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
+	"github.com/guardana/control/internal/checkpointfile"
 	"github.com/guardana/control/internal/evidence"
 	"github.com/guardana/control/internal/trailfile"
 )
@@ -81,5 +84,55 @@ func tvCheckpointCases(t *testing.T, r1, r2 tvRequest, untouched []byte, base []
 		tvOne("checkpoint-out-of-order", "checkpoint 1 after checkpoint 2", export, tvCheckpointExport(t, 0, base[1], base[0]), 1, ok, "out_of_order"),
 		tvOne("checkpoint-malformed", "a copy of checkpoint 1 under another payload type", export,
 			tvCheckpointExport(t, 0, append(base, malformed)...), 1, ok, "malformed"),
+	}
+}
+
+// tvSignatureCases are checkpoints the pinned key's signature check alone
+// refuses: the key id names plane-a's key in all but the last.
+func tvSignatureCases(t *testing.T, r1, r2 tvRequest, untouched []byte, base [][]byte) []tvCase {
+	t.Helper()
+	export := tvWhole(t, untouched, trailfile.Query{})
+	cp2 := tvCP("plane-a", tvTenant, 2, evidence.LineDigest(payloadOf(t, base[0])), r1.seal(4), r2.seal(3))
+	byA, byOther := tvSign(t, cp2, tvKeys["plane-a"]), tvSign(t, cp2, tvKeys["other"])
+	keyIDOf := func(line []byte) []byte {
+		env, err := checkpointfile.ParseEnvelope(line)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return []byte(`"keyid":"` + env.KeyID + `"`)
+	}
+	env, err := checkpointfile.ParseEnvelope(byA)
+	if err != nil {
+		t.Fatal(err)
+	}
+	flipped := slices.Clone(env.Sig)
+	flipped[0] ^= 1
+	replace := func(line, old, repl []byte) []byte {
+		if bytes.Count(line, old) != 1 {
+			t.Fatalf("%s is not in the envelope once", old)
+		}
+		return bytes.Replace(line, old, repl, 1)
+	}
+	sig := func(b []byte) []byte { return []byte(base64.StdEncoding.EncodeToString(b)) }
+	escaped := func(name, escape string, n int) []byte {
+		return []byte(`"` + name + `":"` + strings.Repeat(escape, n) + `"`)
+	}
+	unsealed := both("unsealed", "unsealed")
+	cps := tvCheckpointExport(t, 0, base...)
+	return []tvCase{
+		tvOne("signature-of-another-key", "checkpoint 2 signed with a key no plane is pinned to, its key id naming plane-a's",
+			export, tvCheckpointExport(t, 0, base[0], replace(byOther, keyIDOf(byOther), keyIDOf(byA))), 1, unsealed, "bad_signature"),
+		tvOne("signature-bit-flipped", "one bit of checkpoint 2's signature by plane-a's key flipped",
+			export, tvCheckpointExport(t, 0, base[0], replace(byA, sig(env.Sig), sig(flipped))), 1, unsealed, "bad_signature"),
+		tvOne("signature-of-another-key-id", "checkpoint 2 signed with plane-a's key, its key id naming another",
+			export, tvCheckpointExport(t, 0, base[0], replace(byA, keyIDOf(byA), []byte(`"keyid":"ed25519-0000000000000000"`))),
+			1, unsealed, "bad_signature"),
+		tvOne("key-id-at-its-bound", "checkpoint 2's key id is 85 lone surrogate escapes, 255 bytes once decoded",
+			export, tvCheckpointExport(t, 0, base[0], replace(byA, keyIDOf(byA), escaped("keyid", `\ud800`, 85))), 1, unsealed, "bad_signature"),
+		tvOne("key-id-over-its-bound", "checkpoint 2's key id is 86 lone surrogate escapes, 258 bytes once decoded",
+			export, replace(tvCheckpointExport(t, 0, base[0], byA), byA, replace(byA, keyIDOf(byA), escaped("keyid", `\ud800`, 86))),
+			2, map[string]string{}),
+		tvOne("log-over-its-bound", "the checkpoint export's log is 1366 lone surrogate escapes, 4098 bytes once decoded",
+			export, replace(cps, []byte(`"log":"/srv/collector/checkpoints"`), escaped("log", `\udc80`, 1366)), 2, map[string]string{}),
 	}
 }

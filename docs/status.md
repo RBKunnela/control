@@ -87,7 +87,7 @@ Nothing here is a security boundary. Do not deploy it as one.
 | listener-authenticator | Listener authenticator | `experimental` | Names each call's principal on an MCP HTTP listener from a bearer token whose digest a token file holds, so a principal stop or pause names one caller. [details](#listener-authenticator) |
 | credential-echo | Withholding an answer that quotes a credential | `experimental` | Withholds an upstream answer that quotes a credential the plane sends, raw, escaped or in base64; it catches an echo, not an upstream set on leaking. [details](#credential-echo) |
 | enforce-client | Enforcement API reference client and conformance cases | `experimental` | A Go client that admits, completes and aborts a tool call over the enforcement API, and the cases and answer vectors a client must pass. [details](#enforce-client) |
-| python-client | Python client of the enforcement API | `experimental` | A Python package, `guardana-control`, that admits a tool call, runs the tool with the authorized bytes only and closes the call; it cooperates rather than enforces. [details](#python-client) |
+| python-client | Python client of the enforcement API | `experimental` | A Python package, `guardana-control`, that admits a tool call, runs the tool with the authorized bytes only and closes the call, and verifies evidence trails; it cooperates rather than enforces. [details](#python-client) |
 | enforce-receiver | Enforcement API receiver | `experimental` | Lets a tool outside MCP ask the plane over a Unix socket before it acts; the client enforces the answer, so nothing proves it obeyed. [details](#enforce-receiver) |
 | hook-bridge | Coding-agent hook integration | `experimental` | Admits a coding agent's tool calls through the enforcement API from the runtime's own hooks, with one built-in runtime profile qualified on two of its releases. [details](#hook-bridge) |
 | connect-filesystem | Connect an existing MCP setup | `experimental` | A guide and a profile that put the reference filesystem server's tools behind the gateway under the approval-for-writes pack, which an external client runs on every pull request. [details](#connect-filesystem) |
@@ -594,6 +594,13 @@ library alone; answers read in the form the receiver writes, from a field table
 answer vector of `testdata/enforce/` on the two CPython versions pinned in
 `scripts/tool-versions.env`, drives a real plane once, and builds and imports
 the wheel.
+
+`guardana_control.trail` is a second verifier. Run
+`python -m guardana_control.trail verify --export <file>... --checkpoints <file> --plane <id>=<public-key-file>... --tenant <id> --project <id>`.
+It uses the standard library alone. Its output and exit statuses match
+`guardana-gateway trail verify` on every shared case on both pinned CPython
+versions. It checks only part of the event schema. It was written from [trail
+verification](spec/trail-verification.md).
 
 It cooperates: a plane reports its calls `decided, not enforced`. No `asyncio`
 entry point. The release workflow uploads the wheel and source archive to PyPI

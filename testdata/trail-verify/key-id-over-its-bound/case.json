@@ -1,0 +1,15 @@
+{
+  "note": "checkpoint 2's key id is 86 lone surrogate escapes, 258 bytes once decoded",
+  "tenant": "acme",
+  "project": "orders",
+  "exports": [
+    "export-1.jsonl"
+  ],
+  "checkpoints": "checkpoints.jsonl",
+  "planes": {
+    "plane-a": "../keys/plane-a.pub"
+  },
+  "exit": 2,
+  "requests": {},
+  "faults": []
+}

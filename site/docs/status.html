@@ -334,7 +334,7 @@ already holds a package doc and a test holds nothing that decides.</li>
 <td>python-client</td>
 <td>Python client of the enforcement API</td>
 <td><code>experimental</code></td>
-<td>A Python package, <code>guardana-control</code>, that admits a tool call, runs the tool with the authorized bytes only and closes the call; it cooperates rather than enforces. <a href="#python-client">details</a></td>
+<td>A Python package, <code>guardana-control</code>, that admits a tool call, runs the tool with the authorized bytes only and closes the call, and verifies evidence trails; it cooperates rather than enforces. <a href="#python-client">details</a></td>
 </tr>
 <tr>
 <td>enforce-receiver</td>
@@ -1028,6 +1028,12 @@ library alone; answers read in the form the receiver writes, from a field table
 answer vector of <code>testdata/enforce/</code> on the two CPython versions pinned in
 <code>scripts/tool-versions.env</code>, drives a real plane once, and builds and imports
 the wheel.</p>
+<p><code>guardana_control.trail</code> is a second verifier. Run
+<code>python -m guardana_control.trail verify --export &lt;file&gt;... --checkpoints &lt;file&gt; --plane &lt;id&gt;=&lt;public-key-file&gt;... --tenant &lt;id&gt; --project &lt;id&gt;</code>.
+It uses the standard library alone. Its output and exit statuses match
+<code>guardana-gateway trail verify</code> on every shared case on both pinned CPython
+versions. It checks only part of the event schema. It was written from <a href="/docs/spec/trail-verification">trail
+verification</a>.</p>
 <p>It cooperates: a plane reports its calls <code>decided, not enforced</code>. No <code>asyncio</code>
 entry point. The release workflow uploads the wheel and source archive to PyPI
 by trusted publishing, and its dry run to TestPyPI;

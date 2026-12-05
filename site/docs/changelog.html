@@ -278,6 +278,14 @@ connections, it writes to the findings log under the record's project and
 exits <code>1</code>. <a href="/docs/reference/supervision#egress-connections">Supervision</a>,
 <a href="/docs/adr/0094-an-egress-connection-names-its-run-through-the-proxys-authentication">ADR-0094</a>.</p>
 </li>
+<li>
+<p>A second trail verifier, <code>guardana_control.trail</code> in <code>clients/python/</code>. Run
+<code>python -m guardana_control.trail verify --export &lt;file&gt;... --checkpoints &lt;file&gt; --plane &lt;id&gt;=&lt;public-key-file&gt;... --tenant &lt;id&gt; --project &lt;id&gt;</code>.
+It uses the standard library alone. Its output and exit statuses match
+<code>guardana-gateway trail verify</code> on every shared case. It checks only part
+of the event schema and accepts unknown event members that the Go verifier
+rejects. See <a href="/docs/spec/trail-verification">trail verification</a>.</p>
+</li>
 </ul>
 <h3 id="changed">Changed</h3>
 <ul>

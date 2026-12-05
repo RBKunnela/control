@@ -1,4 +1,7 @@
-"""What the module may import: the standard library modules named here, and itself."""
+"""What the module may import: the standard library modules named here, and itself.
+
+The enforcement client and the trail verifier each have their own list.
+"""
 
 from __future__ import annotations
 
@@ -28,6 +31,25 @@ ALLOWED = {
     "typing",
 }
 
+# The verifier reads files and runs as a command; it opens no socket.
+TRAIL_ALLOWED = {
+    "__future__",
+    "base64",
+    "collections",
+    "dataclasses",
+    "datetime",
+    "enum",
+    "hashlib",
+    "itertools",
+    "json",
+    "os",
+    "re",
+    "stat",
+    "sys",
+    "typing",
+    "unicodedata",
+}
+
 # The names a test's own client or harness may take from the module.
 PUBLIC = {
     "Answer",
@@ -46,14 +68,12 @@ PUBLIC = {
 }
 
 
-# The standard library's modules the list does not hold.
-UNLISTED = set(sys.stdlib_module_names) - ALLOWED
 # Names that load or build code, and the two refused as an attribute of anything.
 LOADERS = {"__import__", "importlib", "eval", "exec", "compile"}
 LOADERS_ANYWHERE = {"__import__", "importlib"}
 
 
-def _reached(node: ast.Attribute, bound: set[str]) -> set[str]:
+def _reached(node: ast.Attribute, bound: set[str], unlisted: set[str]) -> set[str]:
     """The chain node ends, as written, when it reaches a module the list does not hold."""
     names = [node.attr]
     value = node.value
@@ -61,12 +81,12 @@ def _reached(node: ast.Attribute, bound: set[str]) -> set[str]:
         names.append(value.attr)
         value = value.value
     start = value.id if isinstance(value, ast.Name) else ""
-    if node.attr in LOADERS_ANYWHERE or (start in bound and node.attr in UNLISTED):
+    if node.attr in LOADERS_ANYWHERE or (start in bound and node.attr in unlisted):
         return {".".join([start, *reversed(names)]) if start else node.attr}
     return set()
 
 
-def imports_of(source: str) -> tuple[set[str], set[str]]:
+def imports_of(source: str, allowed: set[str] = ALLOWED) -> tuple[set[str], set[str]]:
     """The top-level modules source imports absolutely, and each other way it reaches a module.
 
     Only what is written is read: an import, a name that loads or builds
@@ -75,6 +95,7 @@ def imports_of(source: str) -> tuple[set[str], set[str]]:
     getattr, vars, a __dict__ or __builtins__, or under a name an assignment
     gave it, is not seen.
     """
+    unlisted = set(sys.stdlib_module_names) - allowed
     tree = ast.parse(source)
     modules: set[str] = set()
     other: set[str] = set()
@@ -88,12 +109,12 @@ def imports_of(source: str) -> tuple[set[str], set[str]]:
                 modules.add((node.module or "").split(".")[0])
             origin = "." * node.level + (node.module or "")
             bound |= {alias.asname or alias.name for alias in node.names}
-            other |= {f"{origin}.{alias.name}" for alias in node.names if alias.name in UNLISTED}
+            other |= {f"{origin}.{alias.name}" for alias in node.names if alias.name in unlisted}
         elif isinstance(node, ast.Name) and node.id in LOADERS:
             other.add(node.id)
     for node in ast.walk(tree):
         if isinstance(node, ast.Attribute):
-            other |= _reached(node, bound)
+            other |= _reached(node, bound, unlisted)
     return modules, other
 
 
@@ -162,7 +183,7 @@ class Imports(unittest.TestCase):
         self.assertEqual(imports_of(source), ({"re", "socket", "inspect", "datetime"}, set()))
 
     def test_every_allowed_module_is_of_the_standard_library(self) -> None:
-        self.assertEqual(ALLOWED - set(sys.stdlib_module_names), set())
+        self.assertEqual((ALLOWED | TRAIL_ALLOWED) - set(sys.stdlib_module_names), set())
 
     def test_the_module_imports_only_the_allowed_modules_and_itself(self) -> None:
         files = sorted((SRC / PACKAGE).rglob("*.py"))
@@ -177,15 +198,40 @@ class Imports(unittest.TestCase):
                 f"{PACKAGE}/enforce/_transport.py",
                 f"{PACKAGE}/enforce/_types.py",
                 f"{PACKAGE}/enforce/_wire.py",
+                f"{PACKAGE}/trail/__init__.py",
+                f"{PACKAGE}/trail/__main__.py",
+                f"{PACKAGE}/trail/_checkpoint.py",
+                f"{PACKAGE}/trail/_cli.py",
+                f"{PACKAGE}/trail/_ed25519.py",
+                f"{PACKAGE}/trail/_errors.py",
+                f"{PACKAGE}/trail/_exports.py",
+                f"{PACKAGE}/trail/_judge.py",
+                f"{PACKAGE}/trail/_line.py",
+                f"{PACKAGE}/trail/_members.py",
+                f"{PACKAGE}/trail/_report.py",
+                f"{PACKAGE}/trail/_text.py",
+                f"{PACKAGE}/trail/_verify.py",
             ],
         )
-        used: set[str] = set()
-        for path in files:
-            modules, other = imports_of(path.read_text(encoding="utf-8"))
-            self.assertEqual(modules - ALLOWED - {PACKAGE}, set(), path.name)
-            self.assertEqual(other, set(), path.name)
-            used |= modules
-        self.assertEqual(ALLOWED - used, set(), "a module is allowed that nothing imports")
+        for subpackage, allowed in (("enforce", ALLOWED), ("trail", TRAIL_ALLOWED)):
+            used: set[str] = set()
+            for path in files:
+                if path.parent.name != subpackage and not (
+                    subpackage == "enforce" and path.parent.name == PACKAGE
+                ):
+                    continue
+                modules, other = imports_of(path.read_text(encoding="utf-8"), allowed)
+                self.assertEqual(modules - allowed - {PACKAGE}, set(), path.name)
+                self.assertEqual(other, set(), path.name)
+                used |= modules
+            self.assertEqual(
+                allowed - used, set(), f"{subpackage}: a module is allowed that nothing imports"
+            )
+
+    def test_the_verifier_may_not_reach_the_network(self) -> None:
+        self.assertEqual(TRAIL_ALLOWED & {"socket", "http", "urllib", "ssl", "subprocess"}, set())
+        modules, other = imports_of("import socket\nimport os\nos.system('x')\n", TRAIL_ALLOWED)
+        self.assertEqual((modules - TRAIL_ALLOWED, other), ({"socket"}, set()))
 
     def test_every_source_file_is_ascii(self) -> None:
         """A character a reader cannot see, or tell from its twin, is written as an escape."""

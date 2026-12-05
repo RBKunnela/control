@@ -65,8 +65,11 @@ what it may depend on and how the gate runs it.
   carries the outer call's answer.
 - **It cooperates and is never a boundary.** It runs inside the process it
   constrains. A plane it talks to reports every path `decided, not enforced`,
-  as ADR-0051 says, and no page calls this module an enforcement point. It
-  computes no digest and verifies no signature.
+  as ADR-0051 says, and no page calls this module an enforcement point. The
+  enforcement module computes no digest and verifies no signature. The trail
+  verifier from
+  [ADR-0096](0096-the-trail-is-hash-linked-and-sealed-by-signed-checkpoints.md)
+  checks digests and signatures offline and decides nothing.
 - **No runtime dependency.** The standard library alone, held by a test that
   reads the module's imports. An agent's process already carries its
   framework's pins, and a client that adds its own cannot be installed beside

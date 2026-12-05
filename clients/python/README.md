@@ -1,19 +1,19 @@
 # guardana-control
 
-A Python client of the Guardana Control enforcement API. A tool of yours asks
-a plane before it acts and reports how the call ended, so the policy, the
-approvals and the evidence trail that cover an MCP call cover it too.
+Python client for the Guardana Control enforcement API. Your tool asks a
+plane before acting and reports the outcome. The same policy, approvals and
+evidence trail apply as for an MCP call.
 
-`experimental`: the contract is `v1alpha1` and may change with any release.
-Use the client of the plane's own release. Python 3.11 or later, no
+This client is `experimental`. Its `v1alpha1` contract may change with any
+release. Use the client from the plane's release. Python 3.11 or later, no
 dependencies.
 
 ```
 pip install guardana-control
 ```
 
-From a checkout of the repository, `pip install ./clients/python` builds it
-on your machine with `flit_core`.
+From a repository checkout, `pip install ./clients/python` builds locally
+with `flit_core`.
 
 ```python
 from guardana_control.enforce import (
@@ -40,28 +40,41 @@ except CallPending as held:
     ...  # an approver decides; ask again after held.answer.held.retry_after
 ```
 
-What `call` does for you:
+What `call` does:
 
-- runs the tool only on an `EXECUTE` answer it reads in full, with the bytes
-  the plane authorized, which differ from yours when a rule rewrote them;
-- sends one `complete` or one `abort`, never both, never twice;
-- reports `UNKNOWN` when the tool raised, since it cannot tell whether the
-  effect happened; raise `NotSent` only when the bytes never left;
-- returns only when the tool ran and the closing record landed. Anything else
-  raises. Only an `EnforceError` tells you, in `answer.ran`, whether the tool
-  ran: entered, and not ended by `NotSent`. Any other exception is the tool's
-  own, or an interrupt after it returned, raised again once the run was
-  reported `UNKNOWN`; one your clock or an interrupt raised before the tool,
-  raised again after the abort; or a `TypeError` or `ValueError` for a call
-  misused before sending;
-- raises `ToolRaised`, an `EnforceError` with the outer call's answer, when
-  your tool lets out the exception of a call of its own, alone or in a group
-  of exceptions.
+- Runs the tool only after reading an `EXECUTE` answer in full. It uses
+  plane-authorized bytes, which differ from yours when a rule rewrites them.
+- Sends one `complete` or `abort`, never both or twice.
+- Reports `UNKNOWN` if the tool raises, since the effect is uncertain.
+  Raise `NotSent` only when the bytes never left.
+- Returns only if the tool ran and the closing record was written. Otherwise
+  it raises. Among exceptions, only `EnforceError` exposes `answer.ran`, which
+  says whether the tool was entered and did not exit via `NotSent`.
+- For other exceptions, `call` reports `UNKNOWN` before reraising the tool's
+  own exception or an interrupt that follows the tool's return. After
+  sending `abort`, it reraises an exception from your clock or an interrupt
+  before the tool ran. Misuse raises `TypeError` or `ValueError` before sending.
+- Raises `ToolRaised`, an `EnforceError` with the outer call's answer, if
+  the tool lets an exception from its own call escape, alone or in a group.
 
 It cooperates and is not a security boundary. It runs inside the process it
 constrains, so a plane reports its calls as `decided, not enforced`.
 
-The guide is
-[Decide a tool of your own](https://control.guardana.dev/docs/guides/decide-a-tool-of-your-own/);
-the rules a client keeps are the cases in
-[testdata/enforce](https://github.com/guardana/control/tree/main/testdata/enforce).
+## Verify an evidence trail
+
+`guardana_control.trail` is a second verifier based on
+[Trail verification](https://control.guardana.dev/docs/spec/trail-verification/).
+It uses only the standard library to check evidence exports against
+checkpoints offline and makes no decisions.
+
+```text
+python -m guardana_control.trail verify --export <file>... \
+  --checkpoints <file> --plane <id>=<public-key-file>... \
+  --tenant <id> --project <id>
+```
+
+See the guide
+[Decide a tool of your own](https://control.guardana.dev/docs/guides/decide-a-tool-of-your-own/).
+The cases in
+[testdata/enforce](https://github.com/guardana/control/tree/main/testdata/enforce)
+show the rules clients follow.

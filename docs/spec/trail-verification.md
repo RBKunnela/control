@@ -2,7 +2,7 @@
 title: Trail verification
 summary: The checkpoint, its signed envelope and the checkpoint export, and how `guardana-gateway trail verify` judges evidence exports against signed checkpoints.
 type: spec
-covers: [api/proto/guardana/control/evidence/v1alpha1/**, api/gen/go/guardana/control/evidence/v1alpha1/**, internal/evidence/checkpoint/**, internal/checkpointfile/**, cmd/guardana-gateway/trail_verify.go, testdata/trail-verify/**]
+covers: [api/proto/guardana/control/evidence/v1alpha1/**, api/gen/go/guardana/control/evidence/v1alpha1/**, internal/evidence/checkpoint/**, internal/checkpointfile/**, cmd/guardana-gateway/trail_verify.go, testdata/trail-verify/**, clients/python/src/guardana_control/trail/**]
 stability: alpha
 ---
 
@@ -565,6 +565,71 @@ their value and one past it. They check the worst-case seal payload at
 The totals are tested with small limits. Planes, checkpoints and exports
 are also tested at their default constants. For events, requests and
 seals, the default-limits test pins the constants.
+
+## A second verifier
+
+The Python client's `guardana_control.trail` in `clients/python/` is a
+second verifier written from this specification.
+
+```text
+python -m guardana_control.trail verify --export <file>... \
+  --checkpoints <file> --plane <id>=<public-key-file>... \
+  --tenant <id> --project <id>
+```
+
+It shares the report format and exit statuses (`0`, `1`, `3`, `2`) with
+`guardana-gateway trail verify`. It uses the standard library alone.
+Ed25519 verification follows RFC 8032 section 5.1.7 and the Go
+verifier's acceptance rules. Tests use the RFC 8032 vectors.
+
+Both verifiers print the same bytes and exit the same way on every case
+in `testdata/trail-verify/`. `make check-python` runs them on both
+pinned CPython versions.
+
+The Python verifier checks event line bytes, identifiers, links and
+seals. It checks only part of the event schema. It accepts event lines
+with unknown members that the Go verifier rejects with exit status
+`2`. The two handle invalid UTF-8 outside event lines differently.
+Each uses its runtime's Unicode tables. The wording on standard error
+differs.
+
+## Details a second implementation needs
+
+- For `unexpected_plane`, `bad_signature`, `other_scope`, `replay`,
+  `fork`, `out_of_order` and `prev_mismatch`, `sequence=` reports
+  the checkpoint's sequence as both endpoints. `malformed` omits it.
+- An evidence export's last line must end with `\n`. EOF before the
+  trailer means the export was cut short.
+- A plain decimal count has no sign, leading zero or exponent. It
+  reads back as the same digits.
+- The evidence export header's `file` must be a string.
+- The trailer's `tail_bytes` and `scanned_bytes` are plain decimal
+  counts. `writer_held` is a boolean.
+- A line bound excludes the line's `\n`. The reader checks the event
+  limit before parsing a record.
+- Besides controls and runes the encoder escapes, identifiers exclude
+  `White_Space`, `Other_Default_Ignorable_Code_Point` and
+  `Variation_Selector`.
+- Verification refuses small-order public keys in any encoding. The Go
+  verifier reduces non-canonical encodings modulo `p` before matching
+  seven encodings. Rejecting keys when `[8]A` equals the identity
+  gives the same result.
+- A public key file's base64 line is exactly 44 bytes before an optional
+  `\n`. The reader follows symbolic links to the file.
+- Flags follow Go's `flag` package. `--plane` splits at the first `=`.
+  If several flags are wrong for the subcommand, the error names the
+  first in lexical order.
+- A `uint64` member accepts any integral JSON number, bare or in a
+  string, including `1.0`, `1e0` and `10e-1`. An enum accepts integral
+  numbers in `int32` range. A timestamp offset accepts hours `00`
+  through `24` and minutes `00` through `60`.
+- The envelope's `keyid` is at most 256 bytes. The checkpoint export
+  header's `log` is at most 4096 bytes. Both bounds count UTF-8 bytes
+  after Go's `encoding/json` decodes the string. Each lone surrogate
+  escape such as `\ud800` and each invalid UTF-8 byte becomes U+FFFD,
+  three bytes in UTF-8. A key id of 85 `\ud800` escapes fits at 255
+  bytes. With 86 escapes it is 258 bytes and the reader refuses the
+  export.
 
 ## Known limits
 

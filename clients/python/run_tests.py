@@ -39,8 +39,9 @@ sys.path += [str(HERE / "src"), str(HERE)]
 
 # Tests a page or the record names: the run against a real plane, the reading
 # of the module's imports, the harness's independence, the rules no case file
-# holds, the reader's refusals, the transport's bounds, and this gate's own
-# controls. A renamed, deleted or uncollected one fails the run.
+# holds, the reader's refusals, the transport's bounds, this gate's own
+# controls, and the trail verifier's shared set, signature rules and bounds.
+# A renamed, deleted or uncollected one fails the run.
 _CONSTRUCTION = "tests.test_rules_construction.Construction"
 _RETURNING = "tests.test_rules_returning.Returning"
 _ABORTING = "tests.test_rules_aborting.Aborting"
@@ -94,6 +95,15 @@ PROMISED = (
     "tests.test_gate.Wheel.test_a_version_given_is_the_one_the_files_must_carry",
     "tests.test_gate.Wheel.test_a_release_tag_is_spelled_as_python_spells_it",
     "tests.test_gate.Wheel.test_a_source_archive_of_another_version_is_refused",
+    "tests.test_trail_cases.SharedSet.test_every_case_gives_its_exit_verdicts_and_faults",
+    "tests.test_trail_cases.SharedSet.test_a_directory_with_no_case_is_refused_and_the_key_directory_is_not",
+    "tests.test_trail_cases.SharedSet.test_an_empty_set_is_refused",
+    "tests.test_trail_ed25519.Vectors.test_each_rfc_8032_vector_verifies",
+    "tests.test_trail_ed25519.GoRules.test_s_at_or_above_the_group_order_is_refused",
+    "tests.test_trail_bounds.Defaults.test_the_defaults_are_the_constants",
+    "tests.test_trail_hostile.Signatures.test_only_the_pinned_keys_signature_under_its_own_id_holds",
+    "tests.test_trail_hostile.Nesting.test_a_deeply_nested_payload_is_malformed",
+    "tests.test_imports.Imports.test_the_verifier_may_not_reach_the_network",
 )
 
 

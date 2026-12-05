@@ -856,6 +856,64 @@ their value and one past it. They check the worst-case seal payload at
 The totals are tested with small limits. Planes, checkpoints and exports
 are also tested at their default constants. For events, requests and
 seals, the default-limits test pins the constants.</p>
+<h2 id="a-second-verifier">A second verifier</h2>
+<p>The Python client's <code>guardana_control.trail</code> in <code>clients/python/</code> is a
+second verifier written from this specification.</p>
+<pre><code class="language-text">python -m guardana_control.trail verify --export &lt;file&gt;... \
+  --checkpoints &lt;file&gt; --plane &lt;id&gt;=&lt;public-key-file&gt;... \
+  --tenant &lt;id&gt; --project &lt;id&gt;
+</code></pre>
+<p>It shares the report format and exit statuses (<code>0</code>, <code>1</code>, <code>3</code>, <code>2</code>) with
+<code>guardana-gateway trail verify</code>. It uses the standard library alone.
+Ed25519 verification follows RFC 8032 section 5.1.7 and the Go
+verifier's acceptance rules. Tests use the RFC 8032 vectors.</p>
+<p>Both verifiers print the same bytes and exit the same way on every case
+in <code>testdata/trail-verify/</code>. <code>make check-python</code> runs them on both
+pinned CPython versions.</p>
+<p>The Python verifier checks event line bytes, identifiers, links and
+seals. It checks only part of the event schema. It accepts event lines
+with unknown members that the Go verifier rejects with exit status
+<code>2</code>. The two handle invalid UTF-8 outside event lines differently.
+Each uses its runtime's Unicode tables. The wording on standard error
+differs.</p>
+<h2 id="details-a-second-implementation-needs">Details a second implementation needs</h2>
+<ul>
+<li>For <code>unexpected_plane</code>, <code>bad_signature</code>, <code>other_scope</code>, <code>replay</code>,
+<code>fork</code>, <code>out_of_order</code> and <code>prev_mismatch</code>, <code>sequence=</code> reports
+the checkpoint's sequence as both endpoints. <code>malformed</code> omits it.</li>
+<li>An evidence export's last line must end with <code>\n</code>. EOF before the
+trailer means the export was cut short.</li>
+<li>A plain decimal count has no sign, leading zero or exponent. It
+reads back as the same digits.</li>
+<li>The evidence export header's <code>file</code> must be a string.</li>
+<li>The trailer's <code>tail_bytes</code> and <code>scanned_bytes</code> are plain decimal
+counts. <code>writer_held</code> is a boolean.</li>
+<li>A line bound excludes the line's <code>\n</code>. The reader checks the event
+limit before parsing a record.</li>
+<li>Besides controls and runes the encoder escapes, identifiers exclude
+<code>White_Space</code>, <code>Other_Default_Ignorable_Code_Point</code> and
+<code>Variation_Selector</code>.</li>
+<li>Verification refuses small-order public keys in any encoding. The Go
+verifier reduces non-canonical encodings modulo <code>p</code> before matching
+seven encodings. Rejecting keys when <code>[8]A</code> equals the identity
+gives the same result.</li>
+<li>A public key file's base64 line is exactly 44 bytes before an optional
+<code>\n</code>. The reader follows symbolic links to the file.</li>
+<li>Flags follow Go's <code>flag</code> package. <code>--plane</code> splits at the first <code>=</code>.
+If several flags are wrong for the subcommand, the error names the
+first in lexical order.</li>
+<li>A <code>uint64</code> member accepts any integral JSON number, bare or in a
+string, including <code>1.0</code>, <code>1e0</code> and <code>10e-1</code>. An enum accepts integral
+numbers in <code>int32</code> range. A timestamp offset accepts hours <code>00</code>
+through <code>24</code> and minutes <code>00</code> through <code>60</code>.</li>
+<li>The envelope's <code>keyid</code> is at most 256 bytes. The checkpoint export
+header's <code>log</code> is at most 4096 bytes. Both bounds count UTF-8 bytes
+after Go's <code>encoding/json</code> decodes the string. Each lone surrogate
+escape such as <code>\ud800</code> and each invalid UTF-8 byte becomes U+FFFD,
+three bytes in UTF-8. A key id of 85 <code>\ud800</code> escapes fits at 255
+bytes. With 86 escapes it is 258 bytes and the reader refuses the
+export.</li>
+</ul>
 <h2 id="known-limits">Known limits</h2>
 <ul>
 <li>Both <code>pruned_before</code> markers are unsigned. With the evidence export's

@@ -109,6 +109,7 @@ func trailVerifyCases(t *testing.T) []tvCase {
 	cases = append(cases, tvPlaneCases(t, keyA, keyB)...)
 	cases = append(cases, tvPruneCases(t, r1, r2, base)...)
 	cases = append(cases, tvQueryCases(t, r1, untouched, base)...)
+	cases = append(cases, tvSignatureCases(t, r1, r2, untouched, base)...)
 	return append(cases, tvCheckpointCases(t, r1, r2, untouched, base)...)
 }
 
