@@ -193,22 +193,31 @@ when the user field is a well-formed run id.</p>
 with three values. A kind names no run, names it in the record
 (<code>otel-genai-traces</code>), or names it by authenticated caller
 (<code>egress-access-log</code>). An egress source names runs only under
-<code>CALLER_BASIS_AUTHENTICATED</code>. Under any other basis it names none,
-and <code>supervise</code> still refuses it.</p>
+<code>CALLER_BASIS_AUTHENTICATED</code>. Under any other basis it names none, and
+<code>supervise</code> refuses it. It also refuses an authenticated source with no
+status mapped, since a refused authentication could not be told from an
+admitted one.</p>
 </li>
 <li>
 <p><strong>Join at read time.</strong> A pure function in <code>internal/observe</code> joins a
-connection to a run record. It returns attributed, unattributed or
-unknown. Attribution requires an exact match between the caller and
-run id. The tenant and project must match. The event time must be at
-or after <code>opened_at</code> and before the earlier of <code>expires_at</code> and
-<code>closed_at</code>. Status <code>407</code> means the proxy refused authentication and
-rules out attribution. An unreadable runs directory, record or roster
-gives unknown, as does a pruned run record. Unknown puts the run in
-doubt and never reads as no egress. A connection whose caller is the
-run id but whose time falls outside the run's window is counted on a
-line of its own, since a proxy may keep a credential cached after the
-run closes.</p>
+connection to a run record. It returns attributed, outside the window,
+of unknown run or naming no run. Attribution requires an exact match
+between the caller and run id. The tenant and project must match. The
+event time must be at or after <code>opened_at</code> and before the earlier of
+<code>expires_at</code> and <code>closed_at</code>. Status <code>407</code> means the proxy refused
+authentication and rules out attribution. Any other known status records
+the run's attempt. A connection of the run with unknown status is
+unknown. A connection without <code>407</code> names no run if its caller is
+missing or malformed, its descriptor at import lacked either
+declaration, or its caller names another run without a readable record,
+unless a known time places it outside a whole window. It is counted and
+puts the run in doubt: the proxy let it through and cannot show it came
+from another run. An unknown window puts every admitted source in doubt.
+An unreadable runs directory, record or roster gives unknown, as does a
+pruned run record. Unknown puts the run in doubt and never reads as no
+egress. A connection whose caller is the run id but whose time falls
+outside the run's window is counted on a line of its own, since a proxy
+may keep a credential cached after the run closes.</p>
 </li>
 <li>
 <p><strong>Stored records.</strong> A connection stores no run and keeps the id and
@@ -224,8 +233,11 @@ because it compares the proxy's clock with the operator's.</p>
 </li>
 <li>
 <p><strong>Who reads it.</strong> <code>coverage</code> counts attributed, unattributed and unknown
-connections per run. <code>supervise --run</code> lists the run's attributed
-connections in its report. No procedure rule reads them in this release.</p>
+connections per run. <code>supervise --run</code> reports, per admitted source, the
+counts of attributed connections, those outside the window, those of
+unknown run and those naming no run. It lists up to six attributed
+connections. A run seen only by egress still gets its report. No
+procedure rule reads them in this release.</p>
 </li>
 </ol>
 <h2 id="security--compatibility-impact">Security / compatibility impact</h2>

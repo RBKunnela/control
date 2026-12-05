@@ -165,8 +165,10 @@ GiB, <code>supervise</code> exits <code>2</code> without appending anything.</p>
 run's tenant and project and exits <code>2</code>. It also exits <code>2</code> if the directory holds
 <code>findings.jsonl</code>, leaving it untouched. <code>react</code>, <code>notify</code> and <code>findings export</code>
 can read either form and never write to the single file.</p>
-<p><code>supervise</code> writes only after reading an event of the run. It ends each write
-with a <code>SuperviseReport</code>, and readers take only writes that a report closes.</p>
+<p><code>supervise</code> writes after reading a plane event of the run or counting an egress
+connection. With egress alone it takes the project from the run's record. It
+ends each write with a <code>SuperviseReport</code>, and readers take only writes that a
+report closes.</p>
 <p><code>guardana-gateway prune --through &lt;n&gt; &lt;dir&gt;</code> removes sealed segments through
 <code>&lt;n&gt;</code> and refuses to prune while <code>supervise</code> holds the log. The duplicate index
 covers only the remaining segments, so a rerun writes a finding from a pruned
@@ -211,6 +213,44 @@ segment as new. If any segments were pruned, <code>react</code> prints <code>fin
 </div>
 <p>The reader refuses an unknown schema, a member its schema lacks or one at
 its default.</p>
+<p>A record is schema <code>0.3</code> exactly when it carries <code>SuperviseReport.egress</code>
+(<a href="/docs/adr/0094-an-egress-connection-names-its-run-through-the-proxys-authentication">ADR-0094</a>).</p>
+<div class="tbl">
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>In <code>0.3</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>SuperviseReport.egress</code></td>
+<td>one <code>EgressOfRun</code> per source, in input order</td>
+</tr>
+<tr>
+<td><code>EgressOfRun.source_id</code></td>
+<td>the source id</td>
+</tr>
+<tr>
+<td><code>attributed</code>, <code>outside_window</code>, <code>unknown_run</code>, <code>unnamed</code></td>
+<td>exact counts</td>
+</tr>
+<tr>
+<td><code>observation_id</code>, <code>host</code>, <code>port</code>, <code>event_time</code></td>
+<td>per listed connection</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The log refuses as damaged a record with more than four egress entries, a
+repeated source id or a list whose length differs from the lesser of
+<code>attributed</code> and six. It refuses connections repeated or out of order by event
+time then observation id, a missing <code>source_id</code>, <code>observation_id</code>, <code>host</code> or
+<code>event_time</code>, and a port past 65535. A source id must be 1 to 128 bytes and use
+only <code>A-Z</code>, <code>a-z</code>, <code>0-9</code>, <code>.</code>, <code>_</code>, <code>:</code> and <code>-</code>. A host must be valid, in its
+one spelling and at most 253 bytes. The <code>0.20</code> readers (<code>react</code>, <code>notify</code>,
+<code>findings export</code>) refuse a log holding a <code>0.3</code> record as damaged.</p>
 <h2 id="notify">notify</h2>
 <pre><code>guardana-control notify --findings &lt;dir&gt; --state &lt;dir&gt; [--init] [--timeout &lt;duration&gt;]
     [--env &lt;name&gt;]... -- &lt;program&gt; [&lt;arg&gt;]...

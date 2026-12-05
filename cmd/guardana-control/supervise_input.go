@@ -48,7 +48,7 @@ func readRun(dir, id string, mode supervise.Children, read runsReadFlags) (super
 	tree := make([]supervise.Run, 0, len(recs))
 	for _, r := range recs {
 		tree = append(tree, supervise.Run{ID: r.ID, Tenant: r.Who.TenantID, Project: r.Who.ProjectID,
-			Closed: r.Closed(), Parent: r.Parent})
+			Closed: r.Closed(), Parent: r.Parent, OpenedAt: r.OpenedAt, ExpiresAt: r.ExpiresAt, ClosedAt: r.ClosedAt})
 	}
 	if mode == supervise.ChildrenUnstated {
 		return tree[0], nil, nil
@@ -100,6 +100,9 @@ func readSupervisedSource(descriptor, logDir string) (supervise.Source, bool, er
 	out := supervise.Source{
 		SourceID:         src.Descriptor.GetSourceId(),
 		Kind:             src.Descriptor.GetKind(),
+		Trust:            src.Descriptor.GetTrust(),
+		CallerBasis:      src.Descriptor.GetEgressAccessLog().GetCallerBasis(),
+		MapsStatus:       src.Descriptor.GetEgressAccessLog().GetFields().GetStatus() != "",
 		Tenant:           src.Descriptor.GetTenantId(),
 		Project:          src.Descriptor.GetProjectId(),
 		HeartbeatSeconds: src.Descriptor.GetHeartbeatSeconds(),

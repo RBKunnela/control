@@ -26,17 +26,30 @@ type Run struct {
 	Closed  bool
 	// Parent is the run this one was opened under, or empty for a root.
 	Parent string
+	// OpenedAt, ExpiresAt and ClosedAt are the run's window as its record
+	// says; ClosedAt is zero while the run is open. A connection is joined to
+	// the run only within a window given whole and agreeing with Closed.
+	OpenedAt, ExpiresAt, ClosedAt time.Time
 }
 
 // MaxTreeRuns bounds the runs one supervision reads as its tree, the
 // supervised run included, so the report that lists them fits a findings
 // log line with every string it carries at the contract's longest.
-const MaxTreeRuns = 400
+const MaxTreeRuns = 190
 
 // MaxSources bounds the sources one supervision is given, read or not, so
 // the report that names each one it could not rely on still fits a findings
 // log line.
 const MaxSources = 32
+
+// MaxEgressSources bounds the egress sources, of the MaxSources, whose
+// connections one supervision joins to its run, and MaxListedConnections the
+// connections the report lists of each; the rest are counted. Both keep the
+// report within a findings log line.
+const (
+	MaxEgressSources     = 4
+	MaxListedConnections = 6
+)
 
 // Export is one evidence export's events. Whole is true when it holds every
 // line of its trail; NotWhole says why it does not.
@@ -49,7 +62,13 @@ type Export struct {
 // Source is one observation source with the observations of its log, read
 // under one identity: its descriptor's source id, tenant and project. Kind is
 // its descriptor's kind; a source of a kind whose observations name no run,
-// or of no kind, is refused.
+// or of no kind, is refused. Trust, CallerBasis and MapsStatus are its
+// descriptor's: an egress source is read only when it declares
+// TRUST_INDEPENDENT and CALLER_BASIS_AUTHENTICATED and maps the proxy's
+// status, without which a refused authentication reads as an admitted one.
+// Its connections are joined to the supervised run alone, never to another
+// run of its tree, and its liveness is judged at the run's close when the
+// run is closed.
 // LastHeard and Heard are what observe.LastHeard reads from its import
 // reports, and EveryRunDoubted and DoubtedRuns what observe.DoubtedRuns
 // reads: a span an import refused, or an observation the log refused for an
@@ -61,6 +80,9 @@ type Export struct {
 type Source struct {
 	SourceID         string
 	Kind             string
+	Trust            observev1.Trust
+	CallerBasis      observev1.CallerBasis
+	MapsStatus       bool
 	Tenant, Project  string
 	HeartbeatSeconds uint32
 	Sampling         observev1.Sampling
@@ -91,6 +113,11 @@ type Input struct {
 	Exports        []Export
 	Sources        []Source
 	SourcesNotRead []string
+	// Recorded is the well-formed ids, other than the tree's, that an egress
+	// source names as callers and whose record the runs directory holds, as
+	// the caller looked them up: a connection naming any other run may be the
+	// supervised run's.
+	Recorded []string
 }
 
 // StepMatch names one step's instances, the plane requests, and the
@@ -132,9 +159,9 @@ type Result struct {
 // Evaluate checks one run against its procedure. It refuses a run id that is
 // not an opened run's with ErrRunID, and a procedure ReadProcedure did not
 // make, a run with no tenant, a tree its procedure does not read, more than
-// MaxSources sources, a source given twice, a run whose events name two projects or another than its
-// record, or a source of another tenant or project than the run's with
-// ErrInput.
+// MaxSources sources or MaxEgressSources egress sources, a source given
+// twice, a run whose events name two projects or another than its record, or
+// a source of another tenant or project than the run's with ErrInput.
 func Evaluate(in Input) (*Result, error) {
 	e, err := prepare(in)
 	if err != nil {

@@ -335,12 +335,13 @@ importer reads a caller as an address, since the codec's tree may not import
 <code>net/netip</code>. Bytes after the last newline are not
 a line: the proxy may still be writing them, so they are neither read nor
 refused, and the next import reads them.</p>
-<p>A refused line names no run, so the report sets <code>every_run_doubted</code>. That
-weighs on nothing: <code>supervise</code> refuses a source of this kind
-(<a href="/docs/reference/supervision">supervision</a>). <code>coverage</code> prints a row for every source
-whose reports count a refusal, and one for every source given that is not
-live, and exits 1 on either. It refuses a log holding this kind's records
-that no descriptor of this kind given with that log names
+<p>A refused line names no run, so the report sets <code>every_run_doubted</code>. An
+admitted source's refused line puts the run in doubt. <code>supervise</code> refuses one
+without authenticated callers, independent trust or a mapped status
+(<a href="/docs/reference/supervision#what-belongs-to-the-run">supervision</a>). <code>coverage</code> prints a
+row for every source whose reports count a refusal, and one for every source
+given that is not live, and exits 1 on either. It refuses a log holding this
+kind's records that no descriptor of this kind given with that log names
 (<a href="/docs/reference/coverage">coverage</a>).</p>
 <p>Importing a log again refuses its bad line again and writes another report
 counting it, so a log that still holds one exits 1 on every import, and the
@@ -376,8 +377,9 @@ other-writable descriptors always fail. <code>coverage</code> prints the trust a
 <code>independent (unsigned descriptor)</code>.</p>
 <p>A forged line can make a destination look observed, and deleting its lines can
 make it look not observed, never covered. A line is the proxy's account of a
-request, not proof that a connection succeeded. <code>supervise</code> refuses this kind;
-a finding may rest on this trust only once the descriptor is signed.</p>
+request, not proof that a connection succeeded. No procedure rule reads a
+connection. A finding may rest on this trust only once the descriptor is
+signed.</p>
 <p class="src">Rendered from <a href="https://github.com/guardana/control/blob/main/docs/reference/egress-access-log.md">docs/reference/egress-access-log.md</a> on <code>main</code>. It describes the tree as it is now; a release's notes say what a tag holds. The latest release is v0.20.0, and <a href="https://github.com/guardana/control/tree/v0.20.0/docs">its documentation</a> is in its tag.</p>
 </main>
 <nav class="side" aria-label="Documentation">

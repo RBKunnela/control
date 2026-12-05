@@ -1,7 +1,7 @@
-// Unstable finding contract; schema_version is "0.1" or "0.2". Outside the v1
-// promise: a reader takes exactly the minors it knows, and a record is "0.2"
-// exactly when it carries a member "0.1" does not have. See ADR-0045 and
-// ADR-0047.
+// Unstable finding contract; schema_version is "0.1", "0.2" or "0.3". Outside
+// the v1 promise: a reader takes exactly the minors it knows, and a record is
+// of the latest minor that added a member it carries, or "0.1". See ADR-0045,
+// ADR-0047 and ADR-0094.
 //
 // An unspecified enum, or a number a reader does not know, reads as its most
 // restrictive meaning, written beside each enum.
@@ -9,6 +9,8 @@
 syntax = "proto3";
 
 package guardana.control.finding.v1alpha1;
+
+import "google/protobuf/timestamp.proto";
 
 // Whether a rule was applied to the run. Unspecified reads as not checked,
 // never as checked.
@@ -127,4 +129,35 @@ message SuperviseReport {
   // silent, every group in the order given. Set only in a "0.2" report, and
   // a report that sets it is "0.2" whatever its procedure's schema.
   repeated SourceInDoubt sources_in_doubt = 11;
+  // One entry per authenticating egress source given, in the order given,
+  // present even when it saw nothing of the run. Set only in a "0.3" report,
+  // and a report that sets it is "0.3".
+  repeated EgressOfRun egress = 12;
+}
+
+// EgressOfRun is what one authenticating egress source saw of the supervised
+// run: the connections whose authenticated caller is the run, and those
+// within its window that name no run. No rule reads it.
+message EgressOfRun {
+  string source_id = 1;
+  // At most a bound the writer names, by event time, then observation id.
+  repeated AttributedConnection connections = 2;
+  // Every connection made within the run's window, listed or not.
+  uint64 attributed = 3;
+  // Connections whose caller is the run, at a time outside its window.
+  uint64 outside_window = 4;
+  // Connections whose caller is the run that its record, their time or the
+  // proxy's status could not place; each puts the run in doubt.
+  uint64 unknown_run = 5;
+  // Connections the source let through within the run's window that name no
+  // run; each puts the run in doubt.
+  uint64 unnamed = 6;
+}
+
+// One connection of the run, as the egress source recorded it.
+message AttributedConnection {
+  string observation_id = 1;
+  string host = 2;
+  uint32 port = 3;
+  google.protobuf.Timestamp event_time = 4;
 }

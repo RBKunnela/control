@@ -293,8 +293,10 @@ func versionSpecs() map[string]versionSpec {
 				{"internal/supervise/evaluate.go#RecordSchemaVersion", writes},
 				{"internal/supervise/record.go#recordSchema02", writes},
 				{"internal/supervise/report.go#reportSchema02", writes},
+				{"internal/supervise/egress.go#reportSchema03", writes},
 				{"internal/findinglog/check.go#SchemaVersion01", reads},
 				{"internal/findinglog/check.go#SchemaVersion02", writes | reads},
+				{"internal/findinglog/check.go#SchemaVersion03", reads},
 			},
 		},
 		"Health answer": {

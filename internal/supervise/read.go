@@ -157,18 +157,22 @@ func (r *read) takeProject() error {
 
 // checkSources refuses a source of a kind whose observations name no run,
 // and one of no kind: its liveness and the doubt its refusals cast would
-// weigh on every run while none of its observations could be the run's. It
+// weigh on every run while none of its observations could be the run's. An
+// egress source names its run only through the caller its proxy
+// authenticated, so one that does not declare that basis, and that the agent
+// cannot write, is refused too, and so is one past MaxEgressSources. It
 // refuses a source whose tenant is not the run's, or whose project is not
 // the one the run's record or its events name: observations are taken under
 // the run's identity and liveness and doubt read under the source's, so the
 // two must be one. With no event read and no project recorded, only the
 // tenant is held.
 func (r *read) checkSources(sources []Source) error {
+	egress := 0
 	for _, s := range sources {
+		if err := admitKind(s); err != nil {
+			return err
+		}
 		switch {
-		case observe.LookupKind(s.Kind).Runs != observe.RunsNamed:
-			return ErrInput.with(fmt.Sprintf("source %s is of kind %s, whose observations name no run; supervise reads none",
-				strconv.Quote(s.SourceID), strconv.Quote(s.Kind)))
 		case s.Tenant != r.tenant:
 			return ErrInput.with(fmt.Sprintf("source %s is of tenant %s, the run of tenant %s",
 				strconv.Quote(s.SourceID), strconv.Quote(s.Tenant), strconv.Quote(r.tenant)))
@@ -179,17 +183,64 @@ func (r *read) checkSources(sources []Source) error {
 			return ErrInput.with(fmt.Sprintf("source %s is of project %s, the run's events of project %s",
 				strconv.Quote(s.SourceID), strconv.Quote(s.Project), strconv.Quote(r.project)))
 		}
+		if isEgress(s) {
+			egress++
+		}
+	}
+	if egress > MaxEgressSources {
+		return ErrInput.with(fmt.Sprintf("%d egress sources are given, bound %d", egress, MaxEgressSources))
 	}
 	return nil
 }
 
+// admitKind refuses a source whose kind names no run, and an egress source
+// that does not declare both what attributing a connection needs.
+func admitKind(s Source) error {
+	switch observe.LookupKind(s.Kind).Runs {
+	case observe.RunsNamed:
+		return nil
+	case observe.RunsByAuthenticatedCaller:
+		basis := observe.CallerBasisOf(s.CallerBasis) == observev1.CallerBasis_CALLER_BASIS_AUTHENTICATED
+		trust := observe.TrustOf(s.Trust) == observev1.Trust_TRUST_INDEPENDENT
+		var lacks string
+		switch {
+		case basis && trust && !s.MapsStatus:
+			return ErrInput.with(fmt.Sprintf("source %s is of kind %s and maps no status, so a refused authentication "+
+				"cannot be told from an admitted one; supervise reads none", strconv.Quote(s.SourceID), strconv.Quote(s.Kind)))
+		case basis && trust:
+			return nil
+		case !basis && !trust:
+			lacks = "declares neither CALLER_BASIS_AUTHENTICATED nor TRUST_INDEPENDENT"
+		case !basis:
+			lacks = "does not declare CALLER_BASIS_AUTHENTICATED"
+		default:
+			lacks = "does not declare TRUST_INDEPENDENT"
+		}
+		return ErrInput.with(fmt.Sprintf("source %s is of kind %s and %s, so its connections name no run; supervise reads none",
+			strconv.Quote(s.SourceID), strconv.Quote(s.Kind), lacks))
+	}
+	return ErrInput.with(fmt.Sprintf("source %s is of kind %s, whose observations name no run; supervise reads none",
+		strconv.Quote(s.SourceID), strconv.Quote(s.Kind)))
+}
+
+// isEgress reports a source whose connections name a run through the caller
+// its proxy authenticated.
+func isEgress(s Source) bool {
+	return observe.LookupKind(s.Kind).Runs == observe.RunsByAuthenticatedCaller
+}
+
 // takeObservations keeps the tool observations that claim a run read, in
-// its tenant and project, each observation id once.
+// its tenant and project, each observation id once. An egress source's
+// connections are joined apart, so they are neither taken nor left out here.
 func (r *read) takeObservations(sources []Source) {
 	digests := map[string]string{}
 	for i := range sources {
 		src := &sources[i]
+		egress := isEgress(*src)
 		for _, o := range src.Observations {
+			if egress && o.GetSubject().GetKind() == observev1.SubjectKind_SUBJECT_KIND_CONNECTION {
+				continue
+			}
 			why := r.observationOutside(o, src)
 			if why == outNotTool {
 				r.spans[src] = append(r.spans[src], o)

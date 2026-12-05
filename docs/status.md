@@ -847,8 +847,9 @@ import` follows symbolic links from `/`, requires group- or other-writable
 directories on the path to be sticky, takes from them only entries of root,
 the directory's owner or the importing account and an input file with one
 name, and refuses symbolic links at input names, trailing separators and final
-`.` or `..` elements; no connection names a run,
-and `supervise` refuses such a source; `buf breaking` ignores that package and
+`.` or `..` elements; a connection stores no run, and `supervise` joins
+it to the run its authenticated caller names, refusing egress sources
+without `CALLER_BASIS_AUTHENTICATED`, `TRUST_INDEPENDENT` or a mapped status; `buf breaking` ignores that package and
 `scripts/proto-breaking-probe.sh` shows v1 still compared.
 
 `observe import --log <dir>` writes a log of segments bound to the descriptor's
@@ -1018,6 +1019,15 @@ two events' times no event ties to one plane
 names each source not read, never heard or silent. `notify` gives its program
 only `PATH`, `HOME`, `LANG`, `LC_ALL`, `TMPDIR`, `USER` and each variable
 `--env` names.
+
+`supervise` reads up to four egress sources declaring
+`CALLER_BASIS_AUTHENTICATED` and `TRUST_INDEPENDENT` and mapping a status. It
+joins by caller, tenant, project, status and the run's window. It counts
+attributed connections, those outside the window, those of unknown run and
+those naming no run. It skips `407` and callers of other runs with readable
+records. Under `inherit` it joins to the root alone. No procedure rule reads a
+connection. Unknown never reads as no egress
+([ADR-0094](adr/0094-an-egress-connection-names-its-run-through-the-proxys-authentication.md)).
 
 `supervise --findings <dir>` writes a log of segments bound to the supervised
 run's tenant and project (another is refused, exit `2`), which `guardana-gateway

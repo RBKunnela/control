@@ -42,8 +42,10 @@ run's tenant and project and exits `2`. It also exits `2` if the directory holds
 `findings.jsonl`, leaving it untouched. `react`, `notify` and `findings export`
 can read either form and never write to the single file.
 
-`supervise` writes only after reading an event of the run. It ends each write
-with a `SuperviseReport`, and readers take only writes that a report closes.
+`supervise` writes after reading a plane event of the run or counting an egress
+connection. With egress alone it takes the project from the run's record. It
+ends each write with a `SuperviseReport`, and readers take only writes that a
+report closes.
 
 `guardana-gateway prune --through <n> <dir>` removes sealed segments through
 `<n>` and refuses to prune while `supervise` holds the log. The duplicate index
@@ -65,6 +67,25 @@ A record is schema `0.2` exactly when it carries a member `0.1` lacks
 
 The reader refuses an unknown schema, a member its schema lacks or one at
 its default.
+
+A record is schema `0.3` exactly when it carries `SuperviseReport.egress`
+([ADR-0094](../adr/0094-an-egress-connection-names-its-run-through-the-proxys-authentication.md)).
+
+| Member | In `0.3` |
+| --- | --- |
+| `SuperviseReport.egress` | one `EgressOfRun` per source, in input order |
+| `EgressOfRun.source_id` | the source id |
+| `attributed`, `outside_window`, `unknown_run`, `unnamed` | exact counts |
+| `observation_id`, `host`, `port`, `event_time` | per listed connection |
+
+The log refuses as damaged a record with more than four egress entries, a
+repeated source id or a list whose length differs from the lesser of
+`attributed` and six. It refuses connections repeated or out of order by event
+time then observation id, a missing `source_id`, `observation_id`, `host` or
+`event_time`, and a port past 65535. A source id must be 1 to 128 bytes and use
+only `A-Z`, `a-z`, `0-9`, `.`, `_`, `:` and `-`. A host must be valid, in its
+one spelling and at most 253 bytes. The `0.20` readers (`react`, `notify`,
+`findings export`) refuse a log holding a `0.3` record as damaged.
 
 ## notify
 

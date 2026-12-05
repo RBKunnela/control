@@ -107,7 +107,7 @@ func (e *evaluation) result(drafts []draft, states map[string]ruleState) *Result
 	if s, on := states[RuleExceptionTaken]; on && s.state == checked.state {
 		states[RuleExceptionTaken] = e.takenState(states, checked)
 	}
-	s := scope{tenant: e.in.Run.Tenant, project: e.rd.project, run: e.in.Run.ID, proc: e.p}
+	s := scope{tenant: e.in.Run.Tenant, project: e.rd.projectOf(), run: e.in.Run.ID, proc: e.p}
 	res := &Result{PlaneBlocks: map[string]uint64{}, SourcesNotRead: e.in.SourcesNotRead,
 		NeverHeard: e.neverHeard, Silent: e.lapsed}
 	for _, d := range drafts {
@@ -125,6 +125,7 @@ func (e *evaluation) result(drafts []draft, states map[string]ruleState) *Result
 	}
 	e.reportTree(res.Report)
 	e.reportSources(res.Report)
+	e.reportEgress(res.Report)
 	for _, rq := range e.reqs {
 		if rq.terminal.GetKind() == blocked && !rq.denied() {
 			res.PlaneBlocks[rq.blockCode()]++
@@ -234,6 +235,15 @@ func (e *evaluation) reportDoubts() []string {
 	if why := inDoubt("source", e.unclosed); why != "" {
 		reports = append(reports, why+": its log holds a write no import report closes")
 	}
+	if why := inDoubt("source", e.unplaced); why != "" {
+		reports = append(reports, why+": a connection whose caller is the run could not be placed in the run's window")
+	}
+	if why := inDoubt("source", e.unnamed); why != "" {
+		reports = append(reports, why+": a connection it let through names no run on record and is not placed outside the run's window")
+	}
+	if why := inDoubt("source", e.unwindowed); why != "" {
+		reports = append(reports, why+": the run's window is unknown, so what it saw cannot be placed")
+	}
 	reports = append(reports, e.prunedDoubts()...)
 	if slices.Contains(slices.Collect(maps.Values(e.joinDoubt)), true) {
 		reports = append(reports, "a span walk ran out of steps, so a source's report may be a plane call")
@@ -241,15 +251,19 @@ func (e *evaluation) reportDoubts() []string {
 	return reports
 }
 
-// prunedDoubts says, per source in order of id, how many segments of its log
-// were pruned: a call it reported in one is not read.
+// prunedDoubts says in one line which sources' logs had segments pruned,
+// and for one source how many: a call one reported in such a segment is not
+// read.
 func (e *evaluation) prunedDoubts() []string {
-	var out []string
-	for _, id := range slices.Sorted(maps.Keys(e.pruned)) {
-		out = append(out, inDoubt("source", []string{id})+": "+strconv.Itoa(e.pruned[id])+
-			" segment(s) of its log were pruned, so what it holds is not its whole log")
+	ids := slices.Collect(maps.Keys(e.pruned))
+	switch len(ids) {
+	case 0:
+		return nil
+	case 1:
+		return []string{inDoubt("source", ids) + ": " + strconv.Itoa(e.pruned[ids[0]]) +
+			" segment(s) of its log were pruned, so what it holds is not its whole log"}
 	}
-	return out
+	return []string{inDoubt("source", ids) + ": segments of their logs were pruned, so what they hold is not their whole logs"}
 }
 
 // inDoubt names the least of ids, quoted and cut as a producer's bytes are,

@@ -94,11 +94,14 @@ Every other finding stays in the log, for `notify`,
 
 ## Where the parts meet
 
-Observations and plane events meet by trace and span id: a joined
-observation is the plane's call, not a second one. Coverage and supervision
-read a source's liveness from the same import reports and heartbeat:
-coverage as of now, supervision as of the run's last plane event, so a
-source heard after that event is live. Each treats a silent source as
+Observations and plane events meet by trace and span id: a joined observation
+is the plane's call, not a second one. An egress connection joins the run named
+by the caller the proxy authenticated, within the run's window; `supervise`
+lists it, and no rule reads it. Coverage and supervision read a source's
+liveness from the same import reports and heartbeat: coverage as of now,
+supervision as of the run's last plane event, so a source heard after that
+event is live. For egress, supervision uses the latest of that event, the
+opening and, for a closed run, the close. Each treats a silent source as
 unknown, never as one with nothing to report.
 
 Coverage answers a different question from supervision. It says which paths

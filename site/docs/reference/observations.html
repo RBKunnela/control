@@ -169,7 +169,7 @@ another kind is refused
 <td><code>egress-access-log</code></td>
 <td><code>egress_access_log</code>, on <a href="/docs/reference/egress-access-log">egress access log</a></td>
 <td>allowed, unsigned</td>
-<td>no</td>
+<td>under <code>CALLER_BASIS_AUTHENTICATED</code></td>
 </tr>
 <tr>
 <td><code>host-process-events</code></td>
@@ -346,8 +346,8 @@ counting a refusal or conflict without naming a run, as in <code>0.1</code>, is 
 as doubting every run. <a href="/docs/reference/supervision#the-verdict">Supervision</a> lists what a
 doubted run leaves unchecked. Doubt and liveness come only from reports
 matching the source, tenant, project and kind. <code>supervise</code> refuses a
-<code>--source</code> whose tenant or project differs from the run's or whose kind
-names no run.</p>
+<code>--source</code> of another tenant or project, a process source, or an egress
+source without authenticated callers, independent trust or a mapped status.</p>
 <p>A process observation names no run. A <code>host-process-events</code> import report
 refuses <code>every_run_doubted</code> and <code>doubted_run_ids</code>. Its refused lines cast
 doubt on no run.</p>

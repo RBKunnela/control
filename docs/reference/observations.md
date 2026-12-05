@@ -25,7 +25,7 @@ another kind is refused
 | Kind | Its members | `TRUST_INDEPENDENT` | Names a run |
 | --- | --- | --- | --- |
 | `otel-genai-traces` | the four below | refused: the agent's own process writes the spans | yes |
-| `egress-access-log` | `egress_access_log`, on [egress access log](egress-access-log.md) | allowed, unsigned | no |
+| `egress-access-log` | `egress_access_log`, on [egress access log](egress-access-log.md) | allowed, unsigned | under `CALLER_BASIS_AUTHENTICATED` |
 | `host-process-events` | `host_process_events`, on [host process events](host-process-events.md) | allowed, unsigned | no |
 
 | Member | Required | Value |
@@ -124,8 +124,8 @@ counting a refusal or conflict without naming a run, as in `0.1`, is read
 as doubting every run. [Supervision](supervision.md#the-verdict) lists what a
 doubted run leaves unchecked. Doubt and liveness come only from reports
 matching the source, tenant, project and kind. `supervise` refuses a
-`--source` whose tenant or project differs from the run's or whose kind
-names no run.
+`--source` of another tenant or project, a process source, or an egress
+source without authenticated callers, independent trust or a mapped status.
 
 A process observation names no run. A `host-process-events` import report
 refuses `every_run_doubted` and `doubted_run_ids`. Its refused lines cast

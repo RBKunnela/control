@@ -49,22 +49,63 @@ same id and version under another digest.
 
 ## What belongs to the run
 
-Only a run opened in a runs directory is supervised, not a plane's local
-run. Under `0.1` and `inherit` the run must be a root. `inherit` reads
-the root's tree, up to 400 runs, and refuses a member of another tenant
-or project or a parent chain that misses the root; every member is judged, and
-the tree is closed when every member is. `separate` takes any opened run and
-lists its children, not judged. Plane events count when their run is judged
-and their tenant the run's; one of another project refuses the input.
-Observations count when their correlation is claimed, with such a run id,
-tenant and project; a 33rd `--source`, one of another tenant or project, or
-of a kind naming no run ([observations](observations.md#the-source-descriptor)), is
-refused. Only a tool call is a step. An observation joined to a plane event
-by trace and span id is that call. Everything else is counted and left out.
+Only a run opened in a runs directory is supervised, not a plane's local run.
+Under `0.1` and `inherit` the run must be a root. `inherit` reads the root's
+tree, up to 190 runs, and refuses a member of another tenant or project or a
+parent chain that misses the root. Every member is judged, and the tree is
+closed when every member is. `separate` takes any opened run, judges it alone
+and lists its children. A plane event counts when its run is judged and its
+tenant matches; one of another project refuses the input. Observations count
+when their correlation is claimed and their run id, tenant and project match;
+egress connections join by caller ([below](#egress-connections)). `supervise`
+refuses a 33rd `--source`, a source of another tenant or project, a process
+source or a fifth `egress-access-log` source
+([observations](observations.md#the-source-descriptor)). An egress source must
+declare `CALLER_BASIS_AUTHENTICATED` and `TRUST_INDEPENDENT` and map a status.
+Under `inherit`, a child's connections are neither listed nor counted. Only a
+tool call is a step. An observation joined to a plane event by trace and span
+id is that call. Everything else is counted and left out.
 
 The procedure, descriptors and exports must be regular files only this
 account can write: a `CONFIRMED` finding rests on
 the export being the plane's.
+
+## Egress connections
+
+Each connection of an admitted source joins once to the run's record in the
+runs directory
+([ADR-0094](../adr/0094-an-egress-connection-names-its-run-through-the-proxys-authentication.md)).
+Source and connection must match the run's tenant and project. A `407` and a
+caller naming another run with a readable record are skipped. Any other known
+status records the run's attempt.
+
+- `attributed`: the caller equals the run id, the status is known, and the time
+  runs from `opened_at` inclusive to the earlier of `expires_at` and
+  `closed_at` exclusive.
+- `outside_window`: the same, with the time outside that window.
+- `unknown_run`: the same caller, with an unreadable record, a malformed
+  window, no time or an unknown status.
+- `unnamed`: a missing or malformed caller, a line imported under a descriptor
+  lacking either declaration, or another run's id with no readable record,
+  unless a known time falls outside a whole window. `supervise` looks up at
+  most 256 such ids, read as the run's record is; any further id is `unnamed`.
+
+A window is malformed when it lacks an opening or expiry, closes before it
+opens, or has a close its state disagrees with.
+
+The report holds one `egress` entry per admitted source, in input order, even
+with zero counts: `source_id`, the four exact counts and up to six attributed
+connections (`observation_id`, `host`, `port`, `event_time`), ordered by event
+time then observation id.
+
+An `unknown_run` or `unnamed` connection, or a refused line, puts its source in
+doubt; an unreadable record or a malformed window puts every egress source in
+doubt. `sources_in_doubt` names a silent egress source, its liveness judged at
+the latest of the run's last plane event, its opening and any close. An unknown
+never reads as no egress. No rule reads a connection.
+
+A run with counted connections but no plane event read still has its report
+written under its record's project, and exits `1`.
 
 ## The rules
 
@@ -101,8 +142,8 @@ unless the request is held on an open run. `supervise` keeps findings and leaves
 observation has two contents, a source doubts a judged run, a join is cut short,
 a source is sampled, silent, unheard or unread, or a write is unclosed. An
 observation log with pruned segments also puts its source in doubt and leaves
-both rules unchecked. `supervise` reports the number of pruned segments and
-exits `1`. The doubt lasts until a new log starts
+both rules unchecked. `supervise` exits `1`. The pruning doubt line gives a segment count
+only when it names one source. The doubt lasts until a new log starts
 ([observations](observations.md#the-log)). The step rules rest on something not
 seen: `SUSPECTED` at most, `INDETERMINATE` while a `--source` is absent, never
 heard or silent, and checked only on a closed run whose exports are whole. Under
@@ -112,10 +153,15 @@ heard or silent, and checked only on a closed run whose exports are whole. Under
 ## Output and exit status
 
 After the run's line come, under `0.2`, its children mode and a `tree:` line
-per run; a line per step, its requests apart from the observations no plane
-call joins; per finding, with its run under `0.2` and the references it left
-out; per rule; and `not checked: source <path> absent`, `<id> never heard`
-or `<id> silent` for each `--source` not judged.
+per run. Each source with pruned segments gets
+`source <id>: <n> segment(s) of its log were pruned`, in id order, beside the
+report's folded line. Each admitted egress source gets
+`egress <id>: N attributed, N outside the window, N of unknown run, N naming no run`,
+then `egress <id>: <host>:<port> at <time> <observation id>` per listed
+connection. Then come a line per step, its requests apart from the observations
+no plane call joins; per finding, with its run under `0.2` and the references
+it left out; per rule; and `not checked: source <path> absent`,
+`<id> never heard` or `<id> silent` for each `--source` not judged.
 
 | Exit | When |
 | --- | --- |

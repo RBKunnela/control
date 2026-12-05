@@ -124,12 +124,13 @@ importer reads a caller as an address, since the codec's tree may not import
 a line: the proxy may still be writing them, so they are neither read nor
 refused, and the next import reads them.
 
-A refused line names no run, so the report sets `every_run_doubted`. That
-weighs on nothing: `supervise` refuses a source of this kind
-([supervision](supervision.md)). `coverage` prints a row for every source
-whose reports count a refusal, and one for every source given that is not
-live, and exits 1 on either. It refuses a log holding this kind's records
-that no descriptor of this kind given with that log names
+A refused line names no run, so the report sets `every_run_doubted`. An
+admitted source's refused line puts the run in doubt. `supervise` refuses one
+without authenticated callers, independent trust or a mapped status
+([supervision](supervision.md#what-belongs-to-the-run)). `coverage` prints a
+row for every source whose reports count a refusal, and one for every source
+given that is not live, and exits 1 on either. It refuses a log holding this
+kind's records that no descriptor of this kind given with that log names
 ([coverage](coverage.md)).
 
 Importing a log again refuses its bad line again and writes another report
@@ -171,5 +172,6 @@ other-writable descriptors always fail. `coverage` prints the trust as
 
 A forged line can make a destination look observed, and deleting its lines can
 make it look not observed, never covered. A line is the proxy's account of a
-request, not proof that a connection succeeded. `supervise` refuses this kind;
-a finding may rest on this trust only once the descriptor is signed.
+request, not proof that a connection succeeded. No procedure rule reads a
+connection. A finding may rest on this trust only once the descriptor is
+signed.

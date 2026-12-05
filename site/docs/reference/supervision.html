@@ -210,21 +210,57 @@ same id and version under another digest.</p>
 </table>
 </div>
 <h2 id="what-belongs-to-the-run">What belongs to the run</h2>
-<p>Only a run opened in a runs directory is supervised, not a plane's local
-run. Under <code>0.1</code> and <code>inherit</code> the run must be a root. <code>inherit</code> reads
-the root's tree, up to 400 runs, and refuses a member of another tenant
-or project or a parent chain that misses the root; every member is judged, and
-the tree is closed when every member is. <code>separate</code> takes any opened run and
-lists its children, not judged. Plane events count when their run is judged
-and their tenant the run's; one of another project refuses the input.
-Observations count when their correlation is claimed, with such a run id,
-tenant and project; a 33rd <code>--source</code>, one of another tenant or project, or
-of a kind naming no run (<a href="/docs/reference/observations#the-source-descriptor">observations</a>), is
-refused. Only a tool call is a step. An observation joined to a plane event
-by trace and span id is that call. Everything else is counted and left out.</p>
+<p>Only a run opened in a runs directory is supervised, not a plane's local run.
+Under <code>0.1</code> and <code>inherit</code> the run must be a root. <code>inherit</code> reads the root's
+tree, up to 190 runs, and refuses a member of another tenant or project or a
+parent chain that misses the root. Every member is judged, and the tree is
+closed when every member is. <code>separate</code> takes any opened run, judges it alone
+and lists its children. A plane event counts when its run is judged and its
+tenant matches; one of another project refuses the input. Observations count
+when their correlation is claimed and their run id, tenant and project match;
+egress connections join by caller (<a href="#egress-connections">below</a>). <code>supervise</code>
+refuses a 33rd <code>--source</code>, a source of another tenant or project, a process
+source or a fifth <code>egress-access-log</code> source
+(<a href="/docs/reference/observations#the-source-descriptor">observations</a>). An egress source must
+declare <code>CALLER_BASIS_AUTHENTICATED</code> and <code>TRUST_INDEPENDENT</code> and map a status.
+Under <code>inherit</code>, a child's connections are neither listed nor counted. Only a
+tool call is a step. An observation joined to a plane event by trace and span
+id is that call. Everything else is counted and left out.</p>
 <p>The procedure, descriptors and exports must be regular files only this
 account can write: a <code>CONFIRMED</code> finding rests on
 the export being the plane's.</p>
+<h2 id="egress-connections">Egress connections</h2>
+<p>Each connection of an admitted source joins once to the run's record in the
+runs directory
+(<a href="/docs/adr/0094-an-egress-connection-names-its-run-through-the-proxys-authentication">ADR-0094</a>).
+Source and connection must match the run's tenant and project. A <code>407</code> and a
+caller naming another run with a readable record are skipped. Any other known
+status records the run's attempt.</p>
+<ul>
+<li><code>attributed</code>: the caller equals the run id, the status is known, and the time
+runs from <code>opened_at</code> inclusive to the earlier of <code>expires_at</code> and
+<code>closed_at</code> exclusive.</li>
+<li><code>outside_window</code>: the same, with the time outside that window.</li>
+<li><code>unknown_run</code>: the same caller, with an unreadable record, a malformed
+window, no time or an unknown status.</li>
+<li><code>unnamed</code>: a missing or malformed caller, a line imported under a descriptor
+lacking either declaration, or another run's id with no readable record,
+unless a known time falls outside a whole window. <code>supervise</code> looks up at
+most 256 such ids, read as the run's record is; any further id is <code>unnamed</code>.</li>
+</ul>
+<p>A window is malformed when it lacks an opening or expiry, closes before it
+opens, or has a close its state disagrees with.</p>
+<p>The report holds one <code>egress</code> entry per admitted source, in input order, even
+with zero counts: <code>source_id</code>, the four exact counts and up to six attributed
+connections (<code>observation_id</code>, <code>host</code>, <code>port</code>, <code>event_time</code>), ordered by event
+time then observation id.</p>
+<p>An <code>unknown_run</code> or <code>unnamed</code> connection, or a refused line, puts its source in
+doubt; an unreadable record or a malformed window puts every egress source in
+doubt. <code>sources_in_doubt</code> names a silent egress source, its liveness judged at
+the latest of the run's last plane event, its opening and any close. An unknown
+never reads as no egress. No rule reads a connection.</p>
+<p>A run with counted connections but no plane event read still has its report
+written under its record's project, and exits <code>1</code>.</p>
 <h2 id="the-rules">The rules</h2>
 <div class="tbl">
 <table>
@@ -299,8 +335,8 @@ unless the request is held on an open run. <code>supervise</code> keeps findings
 observation has two contents, a source doubts a judged run, a join is cut short,
 a source is sampled, silent, unheard or unread, or a write is unclosed. An
 observation log with pruned segments also puts its source in doubt and leaves
-both rules unchecked. <code>supervise</code> reports the number of pruned segments and
-exits <code>1</code>. The doubt lasts until a new log starts
+both rules unchecked. <code>supervise</code> exits <code>1</code>. The pruning doubt line gives a segment count
+only when it names one source. The doubt lasts until a new log starts
 (<a href="/docs/reference/observations#the-log">observations</a>). The step rules rest on something not
 seen: <code>SUSPECTED</code> at most, <code>INDETERMINATE</code> while a <code>--source</code> is absent, never
 heard or silent, and checked only on a closed run whose exports are whole. Under
@@ -308,10 +344,15 @@ heard or silent, and checked only on a closed run whose exports are whole. Under
 <code>SUSPECTED</code> at most.</p>
 <h2 id="output-and-exit-status">Output and exit status</h2>
 <p>After the run's line come, under <code>0.2</code>, its children mode and a <code>tree:</code> line
-per run; a line per step, its requests apart from the observations no plane
-call joins; per finding, with its run under <code>0.2</code> and the references it left
-out; per rule; and <code>not checked: source &lt;path&gt; absent</code>, <code>&lt;id&gt; never heard</code>
-or <code>&lt;id&gt; silent</code> for each <code>--source</code> not judged.</p>
+per run. Each source with pruned segments gets
+<code>source &lt;id&gt;: &lt;n&gt; segment(s) of its log were pruned</code>, in id order, beside the
+report's folded line. Each admitted egress source gets
+<code>egress &lt;id&gt;: N attributed, N outside the window, N of unknown run, N naming no run</code>,
+then <code>egress &lt;id&gt;: &lt;host&gt;:&lt;port&gt; at &lt;time&gt; &lt;observation id&gt;</code> per listed
+connection. Then come a line per step, its requests apart from the observations
+no plane call joins; per finding, with its run under <code>0.2</code> and the references
+it left out; per rule; and <code>not checked: source &lt;path&gt; absent</code>,
+<code>&lt;id&gt; never heard</code> or <code>&lt;id&gt; silent</code> for each <code>--source</code> not judged.</p>
 <div class="tbl">
 <table>
 <thead>

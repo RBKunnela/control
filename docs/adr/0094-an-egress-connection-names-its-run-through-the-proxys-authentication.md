@@ -60,20 +60,29 @@ certificate or a proxy user to a run.
    with three values. A kind names no run, names it in the record
    (`otel-genai-traces`), or names it by authenticated caller
    (`egress-access-log`). An egress source names runs only under
-   `CALLER_BASIS_AUTHENTICATED`. Under any other basis it names none,
-   and `supervise` still refuses it.
+   `CALLER_BASIS_AUTHENTICATED`. Under any other basis it names none, and
+   `supervise` refuses it. It also refuses an authenticated source with no
+   status mapped, since a refused authentication could not be told from an
+   admitted one.
 4. **Join at read time.** A pure function in `internal/observe` joins a
-   connection to a run record. It returns attributed, unattributed or
-   unknown. Attribution requires an exact match between the caller and
-   run id. The tenant and project must match. The event time must be at
-   or after `opened_at` and before the earlier of `expires_at` and
-   `closed_at`. Status `407` means the proxy refused authentication and
-   rules out attribution. An unreadable runs directory, record or roster
-   gives unknown, as does a pruned run record. Unknown puts the run in
-   doubt and never reads as no egress. A connection whose caller is the
-   run id but whose time falls outside the run's window is counted on a
-   line of its own, since a proxy may keep a credential cached after the
-   run closes.
+   connection to a run record. It returns attributed, outside the window,
+   of unknown run or naming no run. Attribution requires an exact match
+   between the caller and run id. The tenant and project must match. The
+   event time must be at or after `opened_at` and before the earlier of
+   `expires_at` and `closed_at`. Status `407` means the proxy refused
+   authentication and rules out attribution. Any other known status records
+   the run's attempt. A connection of the run with unknown status is
+   unknown. A connection without `407` names no run if its caller is
+   missing or malformed, its descriptor at import lacked either
+   declaration, or its caller names another run without a readable record,
+   unless a known time places it outside a whole window. It is counted and
+   puts the run in doubt: the proxy let it through and cannot show it came
+   from another run. An unknown window puts every admitted source in doubt.
+   An unreadable runs directory, record or roster gives unknown, as does a
+   pruned run record. Unknown puts the run in doubt and never reads as no
+   egress. A connection whose caller is the run id but whose time falls
+   outside the run's window is counted on a line of its own, since a proxy
+   may keep a credential cached after the run closes.
 5. **Stored records.** A connection stores no run and keeps the id and
    codec ADR-0069 set. Each read recomputes the join against the current
    runs directory.
@@ -83,8 +92,11 @@ certificate or a proxy user to a run.
    a finding based on an attributed connection is at most `suspected`
    because it compares the proxy's clock with the operator's.
 7. **Who reads it.** `coverage` counts attributed, unattributed and unknown
-   connections per run. `supervise --run` lists the run's attributed
-   connections in its report. No procedure rule reads them in this release.
+   connections per run. `supervise --run` reports, per admitted source, the
+   counts of attributed connections, those outside the window, those of
+   unknown run and those naming no run. It lists up to six attributed
+   connections. A run seen only by egress still gets its report. No
+   procedure rule reads them in this release.
 
 ## Security / compatibility impact
 

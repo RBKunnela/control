@@ -139,7 +139,8 @@ func TestCoverageRefusesSegmentsBesideTheSingleFile(t *testing.T) {
 
 // TestSuperviseSaysWhatRestsOnAPrunedSourceIsNotChecked: a source whose log
 // had a segment pruned is read for what is left, and the rules that read its
-// reports are not checked, naming the count; supervise exits 1, never 2.
+// reports are not checked, naming the count, which its own line on standard
+// output names too; supervise exits 1, never 2.
 func TestSuperviseSaysWhatRestsOnAPrunedSourceIsNotChecked(t *testing.T) {
 	end := supBase.Add(5 * time.Second)
 	tr := newSupTree(t)
@@ -157,6 +158,9 @@ func TestSuperviseSaysWhatRestsOnAPrunedSourceIsNotChecked(t *testing.T) {
 		t.Fatalf("supervise over a pruned source: exit %d, stderr %q, stdout\n%s\nwant 1", code, stderr, stdout)
 	}
 	const why = `source "agent-runtime" is in doubt: 1 segment(s) of its log were pruned, so what it holds is not its whole log`
+	if want := "\nsource agent-runtime: 1 segment(s) of its log were pruned\n"; !strings.Contains(stdout, want) {
+		t.Errorf("stdout does not hold %q:\n%s", want, stdout)
+	}
 	for _, rule := range []string{"STEP_OUTSIDE_PROCEDURE", "DENIED_ACTION_RETRIED_AROUND"} {
 		if want := "rule " + rule + " not checked: " + why; !strings.Contains(stdout, want) {
 			t.Errorf("stdout does not hold %q:\n%s", want, stdout)

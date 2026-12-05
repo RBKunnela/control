@@ -1248,8 +1248,9 @@ operator's word that the agent cannot write the log, under which <code>observe i
 directories on the path to be sticky, takes from them only entries of root,
 the directory's owner or the importing account and an input file with one
 name, and refuses symbolic links at input names, trailing separators and final
-<code>.</code> or <code>..</code> elements; no connection names a run,
-and <code>supervise</code> refuses such a source; <code>buf breaking</code> ignores that package and
+<code>.</code> or <code>..</code> elements; a connection stores no run, and <code>supervise</code> joins
+it to the run its authenticated caller names, refusing egress sources
+without <code>CALLER_BASIS_AUTHENTICATED</code>, <code>TRUST_INDEPENDENT</code> or a mapped status; <code>buf breaking</code> ignores that package and
 <code>scripts/proto-breaking-probe.sh</code> shows v1 still compared.</p>
 <p><code>observe import --log &lt;dir&gt;</code> writes a log of segments bound to the descriptor's
 tenant and project (another is refused, exit <code>2</code>), which <code>guardana-gateway prune --through &lt;n&gt; &lt;dir&gt;</code> prunes while no import holds it
@@ -1405,6 +1406,14 @@ two events' times no event ties to one plane
 names each source not read, never heard or silent. <code>notify</code> gives its program
 only <code>PATH</code>, <code>HOME</code>, <code>LANG</code>, <code>LC_ALL</code>, <code>TMPDIR</code>, <code>USER</code> and each variable
 <code>--env</code> names.</p>
+<p><code>supervise</code> reads up to four egress sources declaring
+<code>CALLER_BASIS_AUTHENTICATED</code> and <code>TRUST_INDEPENDENT</code> and mapping a status. It
+joins by caller, tenant, project, status and the run's window. It counts
+attributed connections, those outside the window, those of unknown run and
+those naming no run. It skips <code>407</code> and callers of other runs with readable
+records. Under <code>inherit</code> it joins to the root alone. No procedure rule reads a
+connection. Unknown never reads as no egress
+(<a href="/docs/adr/0094-an-egress-connection-names-its-run-through-the-proxys-authentication">ADR-0094</a>).</p>
 <p><code>supervise --findings &lt;dir&gt;</code> writes a log of segments bound to the supervised
 run's tenant and project (another is refused, exit <code>2</code>), which <code>guardana-gateway prune --through &lt;n&gt; &lt;dir&gt;</code> prunes while <code>supervise</code> does not hold it; a rerun
 writes a finding of a pruned segment again as new

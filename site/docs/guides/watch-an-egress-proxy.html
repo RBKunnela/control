@@ -271,9 +271,10 @@ egress path is never decided or enforced.</p>
 <p>Squid can require the <code>&lt;run id&gt;.&lt;secret&gt;</code> token from <code>runs open</code> as proxy
 credentials, split at the dot into user and password. <code>%ul</code> in the
 <code>logformat</code> above then records the run id, and <code>squid.descriptor.json</code> reads
-it as the caller under <code>CALLER_BASIS_AUTHENTICATED</code>. <code>coverage</code> and
-<code>supervise</code> do not read the run from the caller yet
-(<a href="/docs/status">status.md</a>).</p>
+it as the caller under <code>CALLER_BASIS_AUTHENTICATED</code>. <code>supervise</code> lists
+and counts the run's connections
+(<a href="/docs/reference/supervision#egress-connections">supervision</a>). <code>coverage</code>
+does not read the run from the caller yet.</p>
 <p><code>guardana-control runs check-token --dir &lt;runs&gt; --tenant &lt;t&gt; --project &lt;p&gt;</code> is
 a Squid basic authentication helper. It reads one request per line, with the
 user and password URL-escaped and separated by one space. It answers <code>OK</code> for

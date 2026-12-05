@@ -89,9 +89,9 @@ func TestObserveImportRefusesAnIndependentInputOthersCanWrite(t *testing.T) {
 	}
 }
 
-// TestSuperviseRefusesASourceWhoseObservationsNameNoRun: an egress source's
-// connections name no run, so supervise refuses it as an input, exit 2, and
-// writes no finding.
+// TestSuperviseRefusesASourceWhoseObservationsNameNoRun: an egress source
+// whose callers are addresses names no run by its connections, so supervise
+// refuses it as an input, exit 2, and writes no finding.
 func TestSuperviseRefusesASourceWhoseObservationsNameNoRun(t *testing.T) {
 	tr := newSupTree(t)
 	descriptor, log := tr.source(t)
@@ -104,7 +104,8 @@ func TestSuperviseRefusesASourceWhoseObservationsNameNoRun(t *testing.T) {
 	x := tr.export(t, tr.run, supBase, conformingCalls()...)
 	tr.closeRun(t, tr.run)
 	code, stdout, stderr := invoke(t, tr.args("--evidence", x, "--source", descriptor, "--log", log)...)
-	const want = `source "egress-envoy" is of kind "egress-access-log", whose observations name no run; supervise reads none`
+	const want = `source "egress-envoy" is of kind "egress-access-log" and does not declare CALLER_BASIS_AUTHENTICATED, ` +
+		`so its connections name no run; supervise reads none`
 	if code != exitUsage || stdout != "" || !strings.Contains(stderr, want) {
 		t.Fatalf("exit %d, stdout %q, stderr %q; want 2 saying %q", code, stdout, stderr, want)
 	}

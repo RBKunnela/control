@@ -146,7 +146,8 @@ verify one.</p>
 <h2 id="unreleased"><a href="https://github.com/guardana/control/compare/v0.20.0...HEAD">Unreleased</a></h2>
 <h3 id="added">Added</h3>
 <ul>
-<li><code>Event.prev_event_digest</code> (field 31) holds the SHA-256 of the previous
+<li>
+<p><code>Event.prev_event_digest</code> (field 31) holds the SHA-256 of the previous
 evidence line's exact bytes in the chain, excluding the newline. A filled
 link is <code>sha256:</code> followed by 64 lower-case hex digits. Each
 <code>ACTION_PROPOSED</code> starts a chain with an empty link, even when a request id
@@ -164,8 +165,10 @@ are <code>seal_failures</code>, <code>seal_failures_after_effect</code> and
 Closing records lost to seal failures after the effect or to the spool
 count as lost closings for <code>run</code>'s exit status. The trail
 is still not tamper-evident. Signed checkpoints and the verifier are planned
-under B29. (<a href="/docs/adr/0096-the-trail-is-hash-linked-and-sealed-by-signed-checkpoints">ADR-0096</a>)</li>
-<li><code>observe import</code> reads a log of processes started on the agent's host. A
+under B29. (<a href="/docs/adr/0096-the-trail-is-hash-linked-and-sealed-by-signed-checkpoints">ADR-0096</a>)</p>
+</li>
+<li>
+<p><code>observe import</code> reads a log of processes started on the agent's host. A
 <code>host-process-events</code> source maps top-level members of each JSON line to
 time, process id, parent process id, executable and user. Time and
 executable are required. <code>time_format</code> accepts RFC 3339, Unix seconds or
@@ -188,14 +191,18 @@ path elements cannot start with a mark, and may hold white space only
 inside an element and no other blank rune. Blank runes include <code>U+303F</code>,
 <code>U+16FE4</code> and <code>U+1D159</code>
 (<a href="/docs/reference/host-process-events">host process events</a>,
-<a href="/docs/adr/0095-process-events-from-the-agents-host-are-a-second-independent-sensor">ADR-0095</a>).</li>
-<li>Source descriptor schema <code>0.3</code> carries the process mapping. Descriptors
+<a href="/docs/adr/0095-process-events-from-the-agents-host-are-a-second-independent-sensor">ADR-0095</a>).</p>
+</li>
+<li>
+<p>Source descriptor schema <code>0.3</code> carries the process mapping. Descriptors
 <code>0.1</code> and <code>0.2</code> read as before. Observation record schema <code>0.4</code> carries a
 process observation or an import report of this kind. Version 0.20
 rejects logs containing a <code>0.4</code> line as damaged and <code>0.3</code> descriptors as
 unknown versions
-(<a href="/docs/adr/0095-process-events-from-the-agents-host-are-a-second-independent-sensor">ADR-0095</a>).</li>
-<li><code>coverage</code> counts a <code>process</code> path as observed when a live
+(<a href="/docs/adr/0095-process-events-from-the-agents-host-are-a-second-independent-sensor">ADR-0095</a>).</p>
+</li>
+<li>
+<p><code>coverage</code> counts a <code>process</code> path as observed when a live
 <code>host-process-events</code> source named by the path holds a process
 observation of its executable. Each process source whose import refused
 a line gets its own row, as does each executable a process source saw
@@ -204,8 +211,10 @@ executables in byte order and reports how many it omitted. Either kind
 of row makes <code>coverage</code> exit with status 1. <code>coverage</code> also prints an
 <code>unseen process by</code> row and exits 1 for a process source never heard, past
 its heartbeat or heard in the future, even when no path names it
-(<a href="/docs/adr/0095-process-events-from-the-agents-host-are-a-second-independent-sensor">ADR-0095</a>).</li>
-<li><code>guardana-control runs check-token</code> is a Squid basic authentication helper
+(<a href="/docs/adr/0095-process-events-from-the-agents-host-are-a-second-independent-sensor">ADR-0095</a>).</p>
+</li>
+<li>
+<p><code>guardana-control runs check-token</code> is a Squid basic authentication helper
 over a runs directory. It answers <code>OK</code> for an open, unexpired run matching
 the tenant, project and secret, and <code>ERR</code> for a refused token or a malformed
 or overlong line. It answers <code>BH</code> when it cannot judge because it cannot
@@ -217,9 +226,10 @@ unreadable or lacks a matching serial and digest for that id, or the serial
 is below the highest the helper process has taken. It writes nothing and prints no secret. Run
 it as the plane's account through a one-command wrapper; the
 <a href="/docs/guides/watch-an-egress-proxy">egress proxy guide</a> shows Squid's
-configuration. <code>coverage</code> and <code>supervise</code> do not read the run from the
-caller yet.</li>
-<li><code>export.authorization_file</code> (<code>GUARDANA_CONTROL_EXPORT_AUTHORIZATION_FILE</code>)
+configuration. <code>coverage</code> does not read the run from the caller yet.</p>
+</li>
+<li>
+<p><code>export.authorization_file</code> (<code>GUARDANA_CONTROL_EXPORT_AUTHORIZATION_FILE</code>)
 names a file holding the value of the <code>Authorization</code> header the plane sends
 its collector, which <code>run</code> and <code>doctor</code> read at start. The file must be
 regular, not a symbolic link, with one name, owned by root or the plane's
@@ -235,33 +245,57 @@ one. <code>doctor</code> warns when the file is unset and the header is absent o
 only spaces, with the same verdict and exit status. At start, <code>run</code> warns on
 standard error of each <code>export.headers</code> key set by a configuration file its
 group or others may read, even when the environment sets it again, naming
-the key, the file and its mode. No refusal or warning holds the value.</li>
+the key, the file and its mode. No refusal or warning holds the value.</p>
+</li>
+<li>
+<p><code>supervise</code> reads up to four <code>egress-access-log</code> sources declaring
+<code>CALLER_BASIS_AUTHENTICATED</code> and <code>TRUST_INDEPENDENT</code> and mapping a status.
+Refused input exits <code>2</code> without printing. It joins by caller, tenant,
+project, status and the run's window, skipping <code>407</code> and other runs with
+readable records. Each admitted source gets an <code>egress</code> entry in input order,
+even with zero counts. It gives exact counts of attributed connections, those
+outside the window, those of unknown run and those naming no run. It lists up
+to six attributed connections with host and port, ordered by event time then
+observation id. Unknown or unnamed connections put the run in doubt. An
+unknown window puts every egress source in doubt. Output shows counts and
+connections, with pruning counts in source id order. With only counted
+connections, it writes to the findings log under the record's project and
+exits <code>1</code>. <a href="/docs/reference/supervision#egress-connections">Supervision</a>,
+<a href="/docs/adr/0094-an-egress-connection-names-its-run-through-the-proxys-authentication">ADR-0094</a>.</p>
+</li>
 </ul>
 <h3 id="changed">Changed</h3>
 <ul>
-<li>The plane refuses calls under open request ids immediately, before
+<li>
+<p>The plane refuses calls under open request ids immediately, before
 writing, with <code>INDETERMINATE</code> and reason <code>INVALID_FIELD_VALUE</code>. Ids stay
 open from first event to closing record. Chains under one id never
 interleave. Calls that never held always release ids when the closing
 append returns. Unclosed held trails reserve ids until the plane stops,
 keep entries for the next start to report, and count in
-<code>held_trails_left_open</code>. Refused closing records also count as sink failures.</li>
-<li>The collector returns 400 for log records with argument or result previews
+<code>held_trails_left_open</code>. Refused closing records also count as sink failures.</p>
+</li>
+<li>
+<p>The collector returns 400 for log records with argument or result previews
 or redaction profiles. It used to clear those fields. Clearing would change
 the bytes the link covers. It also refuses JSON <code>null</code>, lines with a
 carriage return or a raw rune the encoder escapes, and lines whose bytes
 differ from the plane's encoding of the decoded event.
 <code>testdata/evidence/lines.jsonl</code> pins that spelling. Refusals quote no
 content. The plane retries the record, then quarantines and counts it. The
-next event links to the missing line. (<a href="/docs/adr/0096-the-trail-is-hash-linked-and-sealed-by-signed-checkpoints">ADR-0096</a>)</li>
-<li>Hold journal <code>1.1</code> stores the last line's digest beside its event id. After
+next event links to the missing line. (<a href="/docs/adr/0096-the-trail-is-hash-linked-and-sealed-by-signed-checkpoints">ADR-0096</a>)</p>
+</li>
+<li>
+<p>Hold journal <code>1.1</code> stores the last line's digest beside its event id. After
 a restart, the next event links to that line. A <code>1.0</code> entry holds no digest.
 The first event after resumption has an empty link, as do that request's
 earlier events. On rollback to 0.20, the plane refuses <code>1.1</code> entries. Their
 requests stay at <code>APPROVAL_REQUESTED</code>. The lost-hold close leaves them open,
 and they never run. Before rolling back, close every held request or let it
-expire. (<a href="/docs/adr/0096-the-trail-is-hash-linked-and-sealed-by-signed-checkpoints">ADR-0096</a>)</li>
-<li>Under <code>TRUST_INDEPENDENT</code>, <code>observe import</code> now walks egress and process
+expire. (<a href="/docs/adr/0096-the-trail-is-hash-linked-and-sealed-by-signed-checkpoints">ADR-0096</a>)</p>
+</li>
+<li>
+<p>Under <code>TRUST_INDEPENDENT</code>, <code>observe import</code> now walks egress and process
 input paths from <code>/</code>, following symbolic links and checking each directory.
 Group- or other-writable directories like a group-writable <code>/var/log</code> must
 be sticky. Standard error names the resolved directory and mode on failure.
@@ -272,18 +306,31 @@ name, not creating it first. Mode-bit and owner-id checks ignore access
 control lists. The importer refuses symbolic links at input names and
 rejects trailing separators and final <code>.</code> or <code>..</code> elements before opening
 anything
-(<a href="/docs/adr/0095-process-events-from-the-agents-host-are-a-second-independent-sensor">ADR-0095</a>).</li>
-<li><code>coverage</code> requires a <code>process</code> path's <code>name</code> to be an absolute, clean
+(<a href="/docs/adr/0095-process-events-from-the-agents-host-are-a-second-independent-sensor">ADR-0095</a>).</p>
+</li>
+<li>
+<p><code>coverage</code> requires a <code>process</code> path's <code>name</code> to be an absolute, clean
 path of an executable. Each of its sources must name that executable and
 omit <code>server_address</code>. <code>coverage</code> refuses inventories that fail these
 checks. Tool observations no longer count toward <code>process</code> path coverage.
 <code>coverage</code> refuses a log containing a process source's records unless
 that source's descriptor is supplied with the log
-(<a href="/docs/adr/0095-process-events-from-the-agents-host-are-a-second-independent-sensor">ADR-0095</a>).</li>
+(<a href="/docs/adr/0095-process-events-from-the-agents-host-are-a-second-independent-sensor">ADR-0095</a>).</p>
+</li>
+<li>
+<p>A <code>SuperviseReport</code> carrying <code>egress</code> is schema <code>0.3</code>. The findings log
+refuses invalid source ids, hosts or ports, excess entries or connections,
+missing required members, duplicates, misordered connections and list lengths
+other than the lesser of <code>attributed</code> and six. The <code>0.20</code> readers (<code>react</code>,
+<code>notify</code>, <code>findings export</code>) refuse logs carrying <code>0.3</code> as damaged. A shared
+doubt line names the least id and counts the others. A folded pruning line
+gives a count only for one source.</p>
+</li>
 </ul>
 <h3 id="fixed">Fixed</h3>
 <ul>
-<li><code>policy renew</code> runs sharing <code>--out</code> under different signer floor directories
+<li>
+<p><code>policy renew</code> runs sharing <code>--out</code> under different signer floor directories
 check <code>--out</code> again after a refused write for as long as the file there
 changes between checks. Before, a run gave up after three checks, and putting
 the old file back after a refused write could use them up with no newer
@@ -291,7 +338,15 @@ statement there. A second refusal of an unchanged file ends the run with that
 refusal. When the ten-second wait for the signer floor directory runs out,
 the run exits 1, saying it wrote nothing at <code>--out</code> and raised the signer
 floor to its statement, and naming its last refusal. It keeps a newer
-statement and replaces an older one.</li>
+statement and replaces an older one.</p>
+</li>
+<li>
+<p>Under <code>inherit</code>, a tree of 400 runs with every source in doubt could exceed
+the findings log's 64 KiB line bound, so the log refused the write. The limit
+is now 190 runs. The test fills every doubt line and count to its maximum.
+The report is 56480 bytes at 190 runs, within 7/8 of the line bound. At 200
+runs the largest report exceeds 7/8.</p>
+</li>
 </ul>
 <h3 id="security">Security</h3>
 <ul>

@@ -84,8 +84,7 @@ verify one.
   is below the highest the helper process has taken. It writes nothing and prints no secret. Run
   it as the plane's account through a one-command wrapper; the
   [egress proxy guide](docs/guides/watch-an-egress-proxy.md) shows Squid's
-  configuration. `coverage` and `supervise` do not read the run from the
-  caller yet.
+  configuration. `coverage` does not read the run from the caller yet.
 - `export.authorization_file` (`GUARDANA_CONTROL_EXPORT_AUTHORIZATION_FILE`)
   names a file holding the value of the `Authorization` header the plane sends
   its collector, which `run` and `doctor` read at start. The file must be
@@ -103,6 +102,21 @@ verify one.
   standard error of each `export.headers` key set by a configuration file its
   group or others may read, even when the environment sets it again, naming
   the key, the file and its mode. No refusal or warning holds the value.
+
+- `supervise` reads up to four `egress-access-log` sources declaring
+  `CALLER_BASIS_AUTHENTICATED` and `TRUST_INDEPENDENT` and mapping a status.
+  Refused input exits `2` without printing. It joins by caller, tenant,
+  project, status and the run's window, skipping `407` and other runs with
+  readable records. Each admitted source gets an `egress` entry in input order,
+  even with zero counts. It gives exact counts of attributed connections, those
+  outside the window, those of unknown run and those naming no run. It lists up
+  to six attributed connections with host and port, ordered by event time then
+  observation id. Unknown or unnamed connections put the run in doubt. An
+  unknown window puts every egress source in doubt. Output shows counts and
+  connections, with pruning counts in source id order. With only counted
+  connections, it writes to the findings log under the record's project and
+  exits `1`. [Supervision](docs/reference/supervision.md#egress-connections),
+  [ADR-0094](docs/adr/0094-an-egress-connection-names-its-run-through-the-proxys-authentication.md).
 
 ### Changed
 
@@ -148,6 +162,14 @@ verify one.
   that source's descriptor is supplied with the log
   ([ADR-0095](docs/adr/0095-process-events-from-the-agents-host-are-a-second-independent-sensor.md)).
 
+- A `SuperviseReport` carrying `egress` is schema `0.3`. The findings log
+  refuses invalid source ids, hosts or ports, excess entries or connections,
+  missing required members, duplicates, misordered connections and list lengths
+  other than the lesser of `attributed` and six. The `0.20` readers (`react`,
+  `notify`, `findings export`) refuse logs carrying `0.3` as damaged. A shared
+  doubt line names the least id and counts the others. A folded pruning line
+  gives a count only for one source.
+
 ### Fixed
 
 - `policy renew` runs sharing `--out` under different signer floor directories
@@ -159,6 +181,12 @@ verify one.
   the run exits 1, saying it wrote nothing at `--out` and raised the signer
   floor to its statement, and naming its last refusal. It keeps a newer
   statement and replaces an older one.
+
+- Under `inherit`, a tree of 400 runs with every source in doubt could exceed
+  the findings log's 64 KiB line bound, so the log refused the write. The limit
+  is now 190 runs. The test fills every doubt line and count to its maximum.
+  The report is 56480 bytes at 190 runs, within 7/8 of the line bound. At 200
+  runs the largest report exceeds 7/8.
 
 ### Security
 

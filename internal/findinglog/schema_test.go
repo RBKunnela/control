@@ -326,7 +326,7 @@ func TestAZeroNineReaderRefusesEveryLineOfSchema02ByName(t *testing.T) {
 // source. The build's own log reader then names no field: it refuses the log
 // as damaged at that line.
 func TestAStrictDecoderWithoutSourcesInDoubtRefusesThem(t *testing.T) {
-	report := protodesc.ToFileDescriptorProto(findingv1alpha1.File_guardana_control_finding_v1alpha1_report_proto)
+	report := report02File(t)
 	report.EnumType = dropEnum(report.EnumType, "SourceState")
 	report.MessageType = dropMessage(report.MessageType, "SourceInDoubt")
 	dropFields(t, report.MessageType, "SuperviseReport", "sources_in_doubt")
@@ -364,7 +364,7 @@ func zeroNineVersion(m protoreflect.Message) error {
 // every member 0.2 added.
 func zeroNineRecord(t *testing.T) protoreflect.MessageDescriptor {
 	t.Helper()
-	report := protodesc.ToFileDescriptorProto(findingv1alpha1.File_guardana_control_finding_v1alpha1_report_proto)
+	report := report02File(t)
 	record := protodesc.ToFileDescriptorProto(findingv1alpha1.File_guardana_control_finding_v1alpha1_record_proto)
 	report.EnumType = dropEnum(dropEnum(report.EnumType, "ChildrenMode"), "SourceState")
 	report.MessageType = dropMessage(dropMessage(report.MessageType, "RunTreeMember"), "SourceInDoubt")

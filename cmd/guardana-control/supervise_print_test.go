@@ -6,6 +6,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/guardana/control/internal/supervise"
 )
 
 var findingIDs = regexp.MustCompile(`fnd-[0-9a-f]{32}`)
@@ -169,5 +171,16 @@ func TestAClosedRunWhoseCallsEndIsUnreadIsNoPass(t *testing.T) {
 				t.Errorf("exit %d, stderr %q, stdout\n%s\nwant %d and %q", code, stderr, stdout, c.code, c.line)
 			}
 		})
+	}
+}
+
+// TestSuperviseNamesEachPrunedSourceInOrderOfID: each source whose log had
+// segments pruned gets its own line with its count, in order of id; a source
+// with none pruned gets none.
+func TestSuperviseNamesEachPrunedSourceInOrderOfID(t *testing.T) {
+	got := prunedLines([]supervise.Source{{SourceID: "s-c", Pruned: 3}, {SourceID: "s-b"}, {SourceID: "s-a", Pruned: 1}})
+	want := []string{"source s-a: 1 segment(s) of its log were pruned", "source s-c: 3 segment(s) of its log were pruned"}
+	if strings.Join(got, "\n") != strings.Join(want, "\n") {
+		t.Errorf("prunedLines = %q, want %q", got, want)
 	}
 }

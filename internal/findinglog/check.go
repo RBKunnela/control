@@ -1,18 +1,38 @@
 package findinglog
 
 import (
+	"cmp"
+	"strconv"
 	"strings"
 
 	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
+	"github.com/guardana/control/pkg/contract"
 )
 
-// The record schemas this build writes and reads. A record is SchemaVersion02
-// exactly when it carries a member SchemaVersion01 does not have, and a log
-// header always is.
+// The record schemas this build writes and reads. A record is of the latest
+// schema that added a member it carries, or SchemaVersion01; a log header
+// always is SchemaVersion02. Only a report carries a member of
+// SchemaVersion03.
 const (
 	SchemaVersion01 = "0.1"
 	SchemaVersion02 = "0.2"
+	SchemaVersion03 = "0.3"
+)
+
+// MaxEgressSources and MaxListedConnections bound a report's egress entries
+// and the connections each lists, as supervise bounds what it writes.
+const (
+	MaxEgressSources     = 4
+	MaxListedConnections = 6
+)
+
+// The bounds of a source id and a host the observation log holds them to:
+// this package reaches no observation code, so its tests pin them equal.
+const (
+	maxSourceIDBytes = 128
+	maxHostBytes     = 253
+	maxPort          = 65535
 )
 
 // fieldError is a refusal by checkRecord. It names a field and is never
@@ -45,16 +65,26 @@ func checkHeader(h *findingv1alpha1.LogHeader) error {
 	return nil
 }
 
-// checkOrigin holds a record to its schema, given added, the first member it
-// carries that SchemaVersion01 does not have, or "".
-func checkOrigin(version, added, tenant, project string) error {
+// schemaRanks orders the record schemas; a version it does not hold is not
+// one this build reads.
+var schemaRanks = map[string]int{SchemaVersion01: 1, SchemaVersion02: 2, SchemaVersion03: 3}
+
+// added is the first member a record carries of the latest schema that added
+// one, or the zero added for a record of SchemaVersion01.
+type added struct{ schema, member string }
+
+// checkOrigin holds a record to the schema its members call for, and to a
+// tenant and a project.
+func checkOrigin(version string, a added, tenant, project string) error {
+	rank, known := schemaRanks[version]
+	want := max(schemaRanks[a.schema], 1)
 	switch {
-	case version == SchemaVersion01 && added != "":
-		return fieldError(added + `: not a member of schema "0.1"`)
-	case version == SchemaVersion02 && added == "":
-		return fieldError(`schema_version: "0.2" on a record with no member of "0.2"`)
-	case version != SchemaVersion01 && version != SchemaVersion02:
-		return fieldError(`schema_version: neither "0.1" nor "0.2"`)
+	case !known:
+		return fieldError(`schema_version: neither "0.1", "0.2" nor "0.3"`)
+	case rank < want:
+		return fieldError(a.member + `: not a member of schema ` + quotedSchema[version])
+	case rank > want:
+		return fieldError(`schema_version: ` + quotedSchema[version] + ` on a record with no member of ` + quotedSchema[version])
 	case tenant == "":
 		return fieldError("tenant_id: required")
 	case project == "":
@@ -63,17 +93,12 @@ func checkOrigin(version, added, tenant, project string) error {
 	return nil
 }
 
+// quotedSchema spells each schema in a refusal from this build's constants,
+// never from a record's bytes.
+var quotedSchema = map[string]string{SchemaVersion01: `"0.1"`, SchemaVersion02: `"0.2"`, SchemaVersion03: `"0.3"`}
+
 func checkReport(r *findingv1alpha1.SuperviseReport) error {
-	added := ""
-	switch {
-	case r.GetChildren() != findingv1alpha1.ChildrenMode_CHILDREN_MODE_UNSPECIFIED:
-		added = "children"
-	case len(r.GetRunTree()) != 0:
-		added = "run_tree"
-	case len(r.GetSourcesInDoubt()) != 0:
-		added = "sources_in_doubt"
-	}
-	if err := checkOrigin(r.GetSchemaVersion(), added, r.GetTenantId(), r.GetProjectId()); err != nil {
+	if err := checkOrigin(r.GetSchemaVersion(), reportAdded(r), r.GetTenantId(), r.GetProjectId()); err != nil {
 		return err
 	}
 	if !prefixedHex(r.GetRunId(), "run-") {
@@ -84,10 +109,111 @@ func checkReport(r *findingv1alpha1.SuperviseReport) error {
 			return err
 		}
 	}
+	if err := checkEgressList(r.GetEgress()); err != nil {
+		return err
+	}
 	if r.GetChildren() == findingv1alpha1.ChildrenMode_CHILDREN_MODE_UNSPECIFIED && len(r.GetRunTree()) == 0 {
 		return nil
 	}
 	return checkTree(r)
+}
+
+// reportAdded is the first member of the latest schema a report carries.
+func reportAdded(r *findingv1alpha1.SuperviseReport) added {
+	switch {
+	case len(r.GetEgress()) != 0:
+		return added{SchemaVersion03, "egress"}
+	case r.GetChildren() != findingv1alpha1.ChildrenMode_CHILDREN_MODE_UNSPECIFIED:
+		return added{SchemaVersion02, "children"}
+	case len(r.GetRunTree()) != 0:
+		return added{SchemaVersion02, "run_tree"}
+	case len(r.GetSourcesInDoubt()) != 0:
+		return added{SchemaVersion02, "sources_in_doubt"}
+	}
+	return added{}
+}
+
+// checkEgressList holds a report's egress entries to their bound, each
+// source named once.
+func checkEgressList(es []*findingv1alpha1.EgressOfRun) error {
+	if len(es) > MaxEgressSources {
+		return fieldError("egress: more than " + strconv.Itoa(MaxEgressSources) + " entries")
+	}
+	seen := map[string]bool{}
+	for _, e := range es {
+		if err := checkEgress(e); err != nil {
+			return err
+		}
+		if seen[e.GetSourceId()] {
+			return fieldError("egress.source_id: named twice")
+		}
+		seen[e.GetSourceId()] = true
+	}
+	return nil
+}
+
+// checkEgress holds what a report says one egress source saw of its run as
+// supervise writes it: a source id the observation log takes, at most
+// MaxListedConnections connections, exactly as many as were attributed up to
+// that bound, each by its id, a host and port the observation log takes and
+// its time, in order of time, then id.
+func checkEgress(e *findingv1alpha1.EgressOfRun) error {
+	switch {
+	case e.GetSourceId() == "":
+		return fieldError("egress.source_id: required")
+	case !sourceID(e.GetSourceId()):
+		return fieldError("egress.source_id: not 1 to " + strconv.Itoa(maxSourceIDBytes) + " bytes of [A-Za-z0-9._:-]")
+	case len(e.GetConnections()) > MaxListedConnections:
+		return fieldError("egress.connections: more than " + strconv.Itoa(MaxListedConnections) + " listed")
+	case uint64(len(e.GetConnections())) != min(e.GetAttributed(), MaxListedConnections):
+		return fieldError("egress.connections: not as many listed as were attributed, up to " + strconv.Itoa(MaxListedConnections))
+	}
+	for i, c := range e.GetConnections() {
+		if err := checkConnection(c); err != nil {
+			return err
+		}
+		if i > 0 && connectionOrder(e.GetConnections()[i-1], c) >= 0 {
+			return fieldError("egress.connections: not in order of event time, then observation id, each once")
+		}
+	}
+	return nil
+}
+
+// checkConnection holds one listed connection: its id, a host and port the
+// observation log takes, and its time.
+func checkConnection(c *findingv1alpha1.AttributedConnection) error {
+	switch {
+	case !prefixedHex(c.GetObservationId(), "obs-"):
+		return fieldError(`egress.connections.observation_id: not "obs-" and 32 lowercase hex digits`)
+	case c.GetHost() == "":
+		return fieldError("egress.connections.host: required")
+	case len(c.GetHost()) > maxHostBytes || contract.CheckHost(c.GetHost()) != nil:
+		return fieldError("egress.connections.host: not a host of up to " + strconv.Itoa(maxHostBytes) + " bytes in its one spelling")
+	case c.GetPort() > maxPort:
+		return fieldError("egress.connections.port: past " + strconv.Itoa(maxPort))
+	case !c.GetEventTime().IsValid():
+		return fieldError("egress.connections.event_time: required")
+	}
+	return nil
+}
+
+// sourceID reports an id the observation log takes as a source's.
+func sourceID(s string) bool {
+	if len(s) > maxSourceIDBytes {
+		return false
+	}
+	for i := range len(s) {
+		switch c := s[i]; {
+		case c >= 'a' && c <= 'z', c >= 'A' && c <= 'Z', c >= '0' && c <= '9', c == '.', c == '_', c == ':', c == '-':
+		default:
+			return false
+		}
+	}
+	return true
+}
+
+func connectionOrder(a, b *findingv1alpha1.AttributedConnection) int {
+	return cmp.Or(a.GetEventTime().AsTime().Compare(b.GetEventTime().AsTime()), cmp.Compare(a.GetObservationId(), b.GetObservationId()))
 }
 
 // checkSourceInDoubt holds a source a report names: of a known state, and
@@ -163,14 +289,14 @@ func checkFirstParent(mode findingv1alpha1.ChildrenMode, parent string) error {
 // so the fields that would say it again stay empty.
 func checkFinding(r *findingv1alpha1.FindingRecord) error {
 	named, unnamed := eventRuns(r.GetRefs())
-	added := findingAdded(r, named)
-	if err := checkOrigin(r.GetSchemaVersion(), added, r.GetTenantId(), r.GetProjectId()); err != nil {
+	a := findingAdded(r, named)
+	if err := checkOrigin(r.GetSchemaVersion(), a, r.GetTenantId(), r.GetProjectId()); err != nil {
 		return err
 	}
 	if err := checkEventRuns(r.GetRefs(), unnamed); err != nil {
 		return err
 	}
-	if added != "" && unnamed > 0 {
+	if a.schema != "" && unnamed > 0 {
 		return fieldError(`refs.event.run_id: absent from an event of a "0.2" record`)
 	}
 	if !known(int32(r.GetEscalation()), findingv1alpha1.Escalation_name) {
@@ -205,15 +331,15 @@ func checkVerdictBasis(f *controlv1.Finding, refs []*findingv1alpha1.Reference) 
 }
 
 // findingAdded is the first member of a finding record that "0.1" does
-// not have, given how many of its events name their run, or "".
-func findingAdded(r *findingv1alpha1.FindingRecord, named int) string {
+// not have, given how many of its events name their run.
+func findingAdded(r *findingv1alpha1.FindingRecord, named int) added {
 	switch {
 	case r.GetRefsLeftOut() != 0:
-		return "refs_left_out"
+		return added{SchemaVersion02, "refs_left_out"}
 	case named > 0:
-		return "refs.event.run_id"
+		return added{SchemaVersion02, "refs.event.run_id"}
 	}
-	return ""
+	return added{}
 }
 
 func checkSaidOnce(f *controlv1.Finding) error {
