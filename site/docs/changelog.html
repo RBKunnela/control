@@ -147,7 +147,33 @@
 <a href="/docs/adr/0008-branching-and-release-policy">ADR-0008</a>. Each release is built,
 signed and attested from its tag; <a href="https://github.com/guardana/control/blob/main/RELEASING.md">RELEASING.md</a> shows how to
 verify one.</p>
-<h2 id="unreleased"><a href="https://github.com/guardana/control/compare/v0.20.0...HEAD">Unreleased</a></h2>
+<h2 id="unreleased"><a href="https://github.com/guardana/control/compare/v0.21.0...HEAD">Unreleased</a></h2>
+<h2 id="0210---2026-12-06"><a href="https://github.com/guardana/control/releases/tag/v0.21.0">0.21.0</a> - 2026-12-06</h2>
+<p>Upgrade every binary together, starting with the collector. A 0.20 collector
+refuses checkpoint records. If a request ID still has an open trail, the plane
+refuses the call before writing and returns <code>INDETERMINATE</code> and
+<code>INVALID_FIELD_VALUE</code>. The collector returns <code>400</code> for evidence records
+carrying previews, redaction profiles, or bytes other than the plane's
+encoding. The plane clears previews before writing evidence. Under
+<code>TRUST_INDEPENDENT</code>, <code>observe import</code> walks egress and process input paths
+from <code>/</code>. Directories writable by the group or others must be sticky, with
+entries owned by root, the directory owner, or the importing account. <code>observe import</code> refuses input files with a second name. <code>coverage</code> refuses a <code>process</code>
+path unless its <code>name</code> is an absolute, clean executable path. Its sources must
+repeat that path and leave <code>server_address</code> unset. <code>supervise</code> reads run trees
+of at most 190 runs. Before rolling back, close every held request or let it
+expire. 0.20 refuses hold journal <code>1.1</code>. 0.20 readers refuse observation logs
+with process records and findings logs with egress reports. See <a href="/docs/guides/upgrade-a-plane-from-0-20">upgrade a
+plane from 0.20</a>.</p>
+<p>Each evidence line links to the previous one with <code>prev_event_digest</code>. With a
+checkpoint key and floor, the plane signs checkpoints over its trail. <code>trail verify</code> and a Python verifier check exports against those checkpoints. The
+guarantee covers only events a checkpoint seals and excludes tampering by
+whoever controls the plane host and its key. See <a href="/docs/guides/sign-a-planes-trail">sign a plane's
+trail</a>. As a sensor independent of the
+agent, <code>observe import</code> reads process starts from the agent's host. When an
+egress proxy authenticates callers with <code>runs check-token</code>, <code>supervise</code> lists
+a run's connections and <code>coverage --runs</code> counts them per run.
+<code>export.authorization_file</code> reads the collector credential from a judged file.
+The hook profile, qualified on two runtime releases, was not requalified.</p>
 <h3 id="added">Added</h3>
 <ul>
 <li>

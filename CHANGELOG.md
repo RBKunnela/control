@@ -11,6 +11,37 @@ verify one.
 
 ## [Unreleased]
 
+## [0.21.0] - 2026-12-06
+
+Upgrade every binary together, starting with the collector. A 0.20 collector
+refuses checkpoint records. If a request ID still has an open trail, the plane
+refuses the call before writing and returns `INDETERMINATE` and
+`INVALID_FIELD_VALUE`. The collector returns `400` for evidence records
+carrying previews, redaction profiles, or bytes other than the plane's
+encoding. The plane clears previews before writing evidence. Under
+`TRUST_INDEPENDENT`, `observe import` walks egress and process input paths
+from `/`. Directories writable by the group or others must be sticky, with
+entries owned by root, the directory owner, or the importing account. `observe
+import` refuses input files with a second name. `coverage` refuses a `process`
+path unless its `name` is an absolute, clean executable path. Its sources must
+repeat that path and leave `server_address` unset. `supervise` reads run trees
+of at most 190 runs. Before rolling back, close every held request or let it
+expire. 0.20 refuses hold journal `1.1`. 0.20 readers refuse observation logs
+with process records and findings logs with egress reports. See [upgrade a
+plane from 0.20](docs/guides/upgrade-a-plane-from-0-20.md).
+
+Each evidence line links to the previous one with `prev_event_digest`. With a
+checkpoint key and floor, the plane signs checkpoints over its trail. `trail
+verify` and a Python verifier check exports against those checkpoints. The
+guarantee covers only events a checkpoint seals and excludes tampering by
+whoever controls the plane host and its key. See [sign a plane's
+trail](docs/guides/sign-a-planes-trail.md). As a sensor independent of the
+agent, `observe import` reads process starts from the agent's host. When an
+egress proxy authenticates callers with `runs check-token`, `supervise` lists
+a run's connections and `coverage --runs` counts them per run.
+`export.authorization_file` reads the collector credential from a judged file.
+The hook profile, qualified on two runtime releases, was not requalified.
+
 ### Added
 
 - `Event.prev_event_digest` (field 31) holds the SHA-256 of the previous
@@ -4118,7 +4149,8 @@ yet.
   independence of this project from Guardana
   ([ADR-0024](docs/adr/0024-control-and-guardana-are-independent.md)).
 
-[Unreleased]: https://github.com/guardana/control/compare/v0.20.0...HEAD
+[Unreleased]: https://github.com/guardana/control/compare/v0.21.0...HEAD
+[0.21.0]: https://github.com/guardana/control/releases/tag/v0.21.0
 [0.20.0]: https://github.com/guardana/control/releases/tag/v0.20.0
 [0.19.1]: https://github.com/guardana/control/releases/tag/v0.19.1
 [0.19.0]: https://github.com/guardana/control/releases/tag/v0.19.0
