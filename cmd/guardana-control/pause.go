@@ -136,6 +136,15 @@ func (n *rosterNote) judged(doc trust.Document) {
 	}
 }
 
+// unread writes that the record of run id is there but was not read, and
+// why, so a connection that names it and reads as of unknown run says why.
+func (n *rosterNote) unread(id string, err error) {
+	if n == nil {
+		return
+	}
+	writeLine(n.w, fmt.Sprintf("%s: %s: run %s: its record was not read: %s", brand.CLI, n.command, id, oneLine(err.Error())))
+}
+
 // readRoster reads the roster file at path and verifies it under the root
 // key at rootKey, usable now, and tells note which roster it took.
 func readRoster(path, rootKey string, note *rosterNote) (trust.Document, error) {

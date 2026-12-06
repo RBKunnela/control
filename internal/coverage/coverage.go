@@ -20,7 +20,9 @@ const (
 	// observed a host no egress path declares, a process source observed an
 	// executable no process path declares, an egress or process source's
 	// import refused a line, an egress or process source given is not live,
-	// or a source's log holds a write no import report closes.
+	// a source's log holds a write no import report closes, or, with a runs
+	// directory given, a joined egress source's connection is of unknown run
+	// or names no run, or a run row was cut.
 	ExitGaps = 1
 	// ExitRefused: an input was refused and no map was made.
 	ExitRefused = 2
@@ -105,6 +107,9 @@ type Input struct {
 	AbsentDescriptors []string
 	// Now is the clock read once by the caller; liveness is measured to it.
 	Now time.Time
+	// Runs is what the runs directory given gave the egress join; nil when
+	// none was given, and then no egress source is joined.
+	Runs *Runs
 }
 
 // Report is one map: a PathCoverage per declared path, in the inventory's
@@ -113,7 +118,8 @@ type Input struct {
 // declares, then the egress and process sources whose imports refused a
 // line, then the egress and process sources that are not live, then the
 // sources whose log holds an unclosed write, then those whose log is not
-// whole.
+// whole, then, with a runs directory given, what each egress source's
+// connections are of.
 type Report struct {
 	Paths []PathCoverage
 	// Undeclared are those hosts by their bytes, at most MaxUndeclared.
@@ -137,6 +143,15 @@ type Report struct {
 	// NotWhole are the sources given whose log had segments pruned, in the
 	// order the sources were given.
 	NotWhole []PrunedSource
+	// RunRows are, with a runs directory given, each run and joined egress
+	// source with a connection of the run, by run id then the order the
+	// sources were given, at most MaxRunRows.
+	RunRows []RunEgress
+	// RunRowsCut counts the run rows past MaxRunRows, which no row names.
+	RunRowsCut int
+	// EgressJoins are, with a runs directory given, each egress source given,
+	// joined or not, in the order the sources were given.
+	EgressJoins []EgressJoin
 }
 
 // PrunedSource is a source whose log is not whole, and how many of its
@@ -200,8 +215,8 @@ type JoinCheck struct {
 
 // Map states coverage for every declared path. It refuses, with ErrInput, an
 // absent inventory or one of no path or of a path twice, a zero Now, a plane
-// mode or override effect the contract does not declare, and a source
-// without a descriptor or one source twice.
+// mode or override effect the contract does not declare, a source without a
+// descriptor or one source twice, and a run's window filed under another id.
 func Map(in Input) (*Report, error) {
 	sources, err := in.check()
 	if err != nil {
@@ -224,6 +239,9 @@ func Map(in Input) (*Report, error) {
 			r.NotWhole = append(r.NotWhole, PrunedSource{SourceID: in.Sources[i].Descriptor.GetSourceId(), Pruned: n})
 		}
 	}
+	if in.Runs != nil {
+		r.RunRows, r.RunRowsCut, r.EgressJoins = in.joinRuns()
+	}
 	return r, nil
 }
 
@@ -236,6 +254,9 @@ func (in Input) check() (map[string]*Source, error) {
 	}
 	if err := unique(in.Inventory.Paths); err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrInput, err)
+	}
+	if err := in.Runs.check(); err != nil {
+		return nil, err
 	}
 	for _, p := range in.Planes {
 		if err := checkPlane(p); err != nil {
@@ -323,12 +344,13 @@ func joins(p Path, state State, sources map[string]*Source, planes []Plane, walk
 // every path is at least observed, none went around the plane, no walk was
 // cut, no host or executable is undeclared, printed or cut, no egress or
 // process import refused a line, every egress and process source given is
-// live and every source's log is closed, ExitGaps otherwise.
+// live, every source's log is closed, and no joined egress connection is of
+// unknown run or names no run and no run row was cut, ExitGaps otherwise.
 func ExitStatus(r *Report, err error) int {
 	if err != nil || r == nil || len(r.Paths) == 0 {
 		return ExitRefused
 	}
-	if r.gapRows() {
+	if r.gapRows() || r.runGaps() {
 		return ExitGaps
 	}
 	for _, p := range r.Paths {

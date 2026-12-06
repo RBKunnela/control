@@ -82,6 +82,7 @@
 <li><a href="/docs/reference/cli">Command line</a></li>
 <li><a href="/docs/reference/configuration">Configuration</a></li>
 <li><a href="/docs/reference/console">The approvals page</a></li>
+<li><a href="/docs/reference/coverage-runs">Coverage of runs&#39; egress</a></li>
 <li><a href="/docs/reference/coverage" aria-current="page">Coverage</a></li>
 <li><a href="/docs/reference/dev">Dev mode</a></li>
 <li><a href="/docs/reference/egress-access-log">Egress access log</a></li>
@@ -146,6 +147,7 @@ no plane reads what it prints
 It is <code>experimental</code>.</p>
 <pre><code>guardana-control coverage --inventory &lt;file&gt; [--plane &lt;config&gt; [--evidence &lt;export&gt;]]...
     [--source &lt;descriptor&gt; --log &lt;dir&gt;]...
+    [--runs &lt;dir&gt; [--roster &lt;file&gt; --root-key &lt;file&gt; --tenant &lt;t&gt; --project &lt;p&gt;]]
 </code></pre>
 <h2 id="inputs">Inputs</h2>
 <div class="tbl">
@@ -171,7 +173,11 @@ It is <code>experimental</code>.</p>
 </tr>
 <tr>
 <td><code>--evidence</code></td>
-<td>the evidence export of the <code>--plane</code> before it, as <code>guardana-gateway trail export</code> writes it (<a href="/docs/contracts#the-evidence-export">contracts</a>); at most one per plane, refused when another account or a group can write it</td>
+<td>at most one <code>guardana-gateway trail export</code> for the preceding <code>--plane</code> (<a href="/docs/contracts#the-evidence-export">contracts</a>), refused if group-writable or writable by another account</td>
+</tr>
+<tr>
+<td><code>--runs</code></td>
+<td>runs directory for counting each run's egress connections (<a href="/docs/reference/coverage-runs">coverage of runs</a>)</td>
 </tr>
 </tbody>
 </table>
@@ -341,9 +347,8 @@ not, and <code>coverage</code> exits 1; a path naming it stays unknown:</p>
 <pre><code>unseen egress by egress-envoy: past its heartbeat: last heard 2026-10-04T10:00:01Z, heartbeat 300 s; connections since its last import are unseen; no plane decides egress
 unseen process by h2: past its heartbeat: last heard 2026-10-05T11:50:00Z, heartbeat 300 s; processes since its last import are unseen
 </code></pre>
-<p>The <code>TRUST_INDEPENDENT</code> input check uses mode bits, checks owners in shared sticky directories and ignores access control lists.
-It ignores access control lists and ownership
-(<a href="/docs/reference/egress-access-log#trust">egress access log</a>).</p>
+<p>The <a href="/docs/reference/egress-access-log#trust"><code>TRUST_INDEPENDENT</code> check</a> reads mode bits
+and owner ids and ignores access control lists.</p>
 <div class="tbl">
 <table>
 <thead>
@@ -359,7 +364,7 @@ It ignores access control lists and ownership
 </tr>
 <tr>
 <td>1</td>
-<td>an <code>unknown</code> or <code>not covered</code> path, a call around the plane or a cut walk (the agent chooses its spans), an undeclared egress host or executable (printed or cut), an egress or process import refusal, a non-live egress source, a source log with an unclosed write or marked <code>not whole</code>, or a failure writing the map</td>
+<td>an <code>unknown</code> or <code>not covered</code> path, a call around the plane or a cut walk (the agent chooses its spans), an undeclared egress host or executable (printed or cut), an egress or process import refusal, a non-live egress source, a source log with an unclosed write or marked <code>not whole</code>, egress of unknown run or naming no run, a cut run row, or a failure writing the map</td>
 </tr>
 <tr>
 <td>2</td>
@@ -425,6 +430,7 @@ It ignores access control lists and ownership
 <li><a href="/docs/reference/cli">Command line</a></li>
 <li><a href="/docs/reference/configuration">Configuration</a></li>
 <li><a href="/docs/reference/console">The approvals page</a></li>
+<li><a href="/docs/reference/coverage-runs">Coverage of runs&#39; egress</a></li>
 <li><a href="/docs/reference/coverage" aria-current="page">Coverage</a></li>
 <li><a href="/docs/reference/dev">Dev mode</a></li>
 <li><a href="/docs/reference/egress-access-log">Egress access log</a></li>

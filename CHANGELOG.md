@@ -84,7 +84,7 @@ verify one.
   is below the highest the helper process has taken. It writes nothing and prints no secret. Run
   it as the plane's account through a one-command wrapper; the
   [egress proxy guide](docs/guides/watch-an-egress-proxy.md) shows Squid's
-  configuration. `coverage` does not read the run from the caller yet.
+  configuration.
 - `export.authorization_file` (`GUARDANA_CONTROL_EXPORT_AUTHORIZATION_FILE`)
   names a file holding the value of the `Authorization` header the plane sends
   its collector, which `run` and `doctor` read at start. The file must be
@@ -130,7 +130,19 @@ verify one.
   connections, it writes to the findings log under the record's project and
   exits `1`. [Supervision](docs/reference/supervision.md#egress-connections),
   [ADR-0094](docs/adr/0094-an-egress-connection-names-its-run-through-the-proxys-authentication.md).
-
+- `coverage --runs <dir>` counts egress connections per run and source.
+  For a signed runs directory, give `--roster`, `--root-key`, `--tenant` and
+  `--project`. Like `supervise`, it joins `egress-access-log` sources that
+  declare `CALLER_BASIS_AUTHENTICATED` and `TRUST_INDEPENDENT` and map a
+  status. Each run row counts attributed connections, those outside the
+  window and those of unknown run for one joined source. At most 256 run
+  rows print, followed by a count of any rows cut. Each joined source then
+  gets a row counting unattributed connections and those naming no run.
+  Each other egress source gets a reason. Coverage exits 1 on a connection
+  of unknown run, one naming no run, or a cut run row. Without `--runs`,
+  coverage prints and exits as before. See
+  [coverage of runs](docs/reference/coverage-runs.md) and
+  [ADR-0094](docs/adr/0094-an-egress-connection-names-its-run-through-the-proxys-authentication.md).
 - A second trail verifier, `guardana_control.trail` in `clients/python/`. Run
   `python -m guardana_control.trail verify --export <file>... --checkpoints <file> --plane <id>=<public-key-file>... --tenant <id> --project <id>`.
   It uses the standard library alone. Its output and exit statuses match

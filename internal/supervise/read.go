@@ -200,24 +200,16 @@ func admitKind(s Source) error {
 	case observe.RunsNamed:
 		return nil
 	case observe.RunsByAuthenticatedCaller:
-		basis := observe.CallerBasisOf(s.CallerBasis) == observev1.CallerBasis_CALLER_BASIS_AUTHENTICATED
-		trust := observe.TrustOf(s.Trust) == observev1.Trust_TRUST_INDEPENDENT
-		var lacks string
-		switch {
-		case basis && trust && !s.MapsStatus:
-			return ErrInput.with(fmt.Sprintf("source %s is of kind %s and maps no status, so a refused authentication "+
-				"cannot be told from an admitted one; supervise reads none", strconv.Quote(s.SourceID), strconv.Quote(s.Kind)))
-		case basis && trust:
+		switch a := observe.AdmitEgress(s.CallerBasis, s.Trust, s.MapsStatus); a {
+		case observe.EgressAdmitted:
 			return nil
-		case !basis && !trust:
-			lacks = "declares neither CALLER_BASIS_AUTHENTICATED nor TRUST_INDEPENDENT"
-		case !basis:
-			lacks = "does not declare CALLER_BASIS_AUTHENTICATED"
+		case observe.EgressMapsNoStatus:
+			return ErrInput.with(fmt.Sprintf("source %s is of kind %s and %s; supervise reads none",
+				strconv.Quote(s.SourceID), strconv.Quote(s.Kind), a))
 		default:
-			lacks = "does not declare TRUST_INDEPENDENT"
+			return ErrInput.with(fmt.Sprintf("source %s is of kind %s and %s, so its connections name no run; supervise reads none",
+				strconv.Quote(s.SourceID), strconv.Quote(s.Kind), a))
 		}
-		return ErrInput.with(fmt.Sprintf("source %s is of kind %s and %s, so its connections name no run; supervise reads none",
-			strconv.Quote(s.SourceID), strconv.Quote(s.Kind), lacks))
 	}
 	return ErrInput.with(fmt.Sprintf("source %s is of kind %s, whose observations name no run; supervise reads none",
 		strconv.Quote(s.SourceID), strconv.Quote(s.Kind)))

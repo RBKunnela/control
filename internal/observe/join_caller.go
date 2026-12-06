@@ -80,7 +80,7 @@ func JoinCaller(desc *observev1.SourceDescriptor, o *observev1.Observation, run 
 	if refused(desc, o, run) {
 		return Unattributed
 	}
-	named := namedRun(o)
+	named := NamedRun(o)
 	own := named != "" && named == run.ID
 	ofProject := desc.GetProjectId() == run.Project && o.GetProjectId() == run.Project
 	switch {
@@ -105,9 +105,10 @@ func refused(desc *observev1.SourceDescriptor, o *observev1.Observation, run Run
 		desc.GetTenantId() != run.Tenant || o.GetTenantId() != run.Tenant
 }
 
-// namedRun is the well-formed run id a trusted line names as its caller, or
-// "" when it names none.
-func namedRun(o *observev1.Observation) string {
+// NamedRun is the well-formed run id a connection's line names as its caller
+// when it was imported under a descriptor that authenticates its callers and
+// that the agent cannot write, or "" when it names none.
+func NamedRun(o *observev1.Observation) string {
 	if c := o.GetConnection().GetCaller(); lineTrusted(o) && ValidRunID(c) {
 		return c
 	}
@@ -147,10 +148,11 @@ func egressConnection(desc *observev1.SourceDescriptor, o *observev1.Observation
 }
 
 // admitted reports a descriptor that rests its callers on the proxy's
-// authentication and a source the agent cannot write.
+// authentication and a source the agent cannot write, whether or not it maps
+// the proxy's status: a connection with none is judged unknown by place.
 func admitted(desc *observev1.SourceDescriptor) bool {
-	return CallerBasisOf(desc.GetEgressAccessLog().GetCallerBasis()) == observev1.CallerBasis_CALLER_BASIS_AUTHENTICATED &&
-		TrustOf(desc.GetTrust()) == observev1.Trust_TRUST_INDEPENDENT
+	a := AdmitEgressDescriptor(desc)
+	return a == EgressAdmitted || a == EgressMapsNoStatus
 }
 
 // lineTrusted reports a line imported under such a descriptor: a line

@@ -91,12 +91,13 @@ certificate or a proxy user to a run.
    write a line naming another run. Until the planned descriptor signing,
    a finding based on an attributed connection is at most `suspected`
    because it compares the proxy's clock with the operator's.
-7. **Who reads it.** `coverage` counts attributed, unattributed and unknown
-   connections per run. `supervise --run` reports, per admitted source, the
-   counts of attributed connections, those outside the window, those of
-   unknown run and those naming no run. It lists up to six attributed
-   connections. A run seen only by egress still gets its report. No
-   procedure rule reads them in this release.
+7. **Who reads it.** Per run and admitted source, `coverage --runs` counts
+   attributed connections, those outside the window and those of unknown run,
+   and per source it counts unattributed connections and those naming no run.
+   `supervise --run` reports, per admitted source, the counts of attributed
+   connections, those outside the window, those of unknown run and those naming
+   no run. It lists up to six attributed connections. A run seen only by egress
+   still gets its report. No procedure rule reads them in this release.
 
 ## Security / compatibility impact
 

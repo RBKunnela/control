@@ -27,9 +27,11 @@ import (
 const (
 	coverageName = "coverage"
 	coverageForm = "--inventory <file> [--plane <config> [--evidence <export>]]...\n" +
-		"      [--source <descriptor> --log <dir>]..."
+		"      [--source <descriptor> --log <dir>]...\n" +
+		"      [--runs <dir> [" + runsReadHint + "]]"
 	coverageUsage = "takes --inventory once, any --plane each followed by at most one --evidence, " +
-		"and each --source with its --log, in order"
+		"each --source with its --log, in order, --runs at most once, and for a signed --runs " +
+		"--roster, --root-key, --tenant and --project once each"
 )
 
 const (
@@ -50,7 +52,8 @@ func (l *valueList) Set(v string) error {
 }
 
 type coverageArgs struct {
-	inventory, planes, sources, logs valueList
+	inventory, planes, sources, logs, runs valueList
+	read                                   runsReadFlags
 	// evidence is the export given for each plane, by its index in planes.
 	evidence map[int]string
 }
@@ -83,6 +86,9 @@ func coverageFlags(command string, out io.Writer) (*flag.FlagSet, *coverageArgs)
 	flags.Var(&a.logs, "log", "the observation log `dir` of the --source in the same place; one with no log yet was never heard; repeatable")
 	flags.Var(&planeEvidence{a}, "evidence", "the evidence `export` of the --plane before it, as the gateway's trail export wrote it, "+
 		"to join observations with; at most one per plane")
+	flags.Var(&a.runs, "runs", "the runs `dir` to join each connection of an egress source to the run its caller names, "+
+		"when the source authenticates its callers, the agent cannot write it and it maps the proxy's status; given once")
+	a.read.declare(flags)
 	return flags, a
 }
 
@@ -102,16 +108,20 @@ func coverageFlagSet(command string, out io.Writer) *flag.FlagSet {
 // call did, a walk down a trace was cut at its bound, a host or executable is
 // undeclared, printed or cut from the rows, an egress or process line was
 // refused, an egress or process source is not live or the map could not be
-// written; and 2 when an input was refused, with no map printed.
+// written; and 2 when an input was refused, with no map printed. With
+// --runs it then prints a row for each run and egress source it joins, a row
+// counting those cut, and a row for each egress source, and exits 1 also when
+// a joined connection is of unknown run or names no run, or a run row was cut.
 func coverageCommand(args []string, stdout, stderr io.Writer) int {
 	flags, a := coverageFlags(coverageName, io.Discard)
 	err := flags.Parse(args)
 	switch {
 	case err != nil:
 		return refuseCoverage(stderr, err.Error()+"; "+coverageUsage)
-	case flags.NArg() != 0 || len(a.inventory) != 1 || len(a.sources) != len(a.logs):
+	case flags.NArg() != 0 || !a.shaped():
 		return refuseCoverage(stderr, coverageUsage)
 	}
+	a.read.note = &rosterNote{w: stderr, command: coverageName}
 	in, err := readCoverageInput(a)
 	if err != nil {
 		return refuseCoverage(stderr, err.Error())
@@ -127,6 +137,12 @@ func coverageCommand(args []string, stdout, stderr io.Writer) int {
 		return fail(stderr, coverageName, fmt.Errorf("writing to standard output: %w", err))
 	}
 	return coverage.ExitStatus(report, nil)
+}
+
+// shaped reports --inventory given once, each --source with its --log, and
+// --runs at most once, with the flags that judge a signed one only beside it.
+func (a *coverageArgs) shaped() bool {
+	return len(a.inventory) == 1 && len(a.sources) == len(a.logs) && len(a.runs) <= 1 && (len(a.runs) == 1 || !a.read.any())
 }
 
 func refuseCoverage(stderr io.Writer, message string) int {
@@ -166,7 +182,31 @@ func readCoverageInput(a *coverageArgs) (coverage.Input, error) {
 		in.Sources = append(in.Sources, l.source)
 		given = append(given, l)
 	}
-	return in, sensorClaimed(given)
+	if err := sensorClaimed(given); err != nil || len(a.runs) == 0 {
+		return in, err
+	}
+	in.Runs, err = coverageRuns(a.runs[0], a.read, in.Sources)
+	return in, err
+}
+
+// coverageRuns looks up in the runs directory dir the run each connection a
+// joined egress source holds names as its caller, as supervise looks up its
+// callers; a caller its line was not imported to authenticate is not looked
+// up, so it takes no place under the bound.
+func coverageRuns(dir string, read runsReadFlags, sources []coverage.Source) (*coverage.Runs, error) {
+	var obs []*observev1.Observation
+	for _, s := range sources {
+		for _, o := range coverage.JoinedConnections(s) {
+			if observe.NamedRun(o) != "" {
+				obs = append(obs, o)
+			}
+		}
+	}
+	w, err := callerWindows(dir, read, connectionCallers(obs, nil))
+	if err != nil {
+		return nil, err
+	}
+	return &coverage.Runs{Windows: w}, nil
 }
 
 // givenLog is a present --source and the --log directory read with it, as

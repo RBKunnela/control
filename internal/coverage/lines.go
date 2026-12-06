@@ -10,8 +10,9 @@ import (
 // counting those cut, then the same for undeclared executables, then a row
 // per egress or process source whose import refused a line, then a row per
 // egress or process source that is not live, then a row per source whose log
-// holds an unclosed write or is not whole, and last the standing row for
-// undeclared paths.
+// holds an unclosed write or is not whole, then with a runs directory given
+// the run rows, a line counting those cut and a row per egress source, and
+// last the standing row for undeclared paths.
 func (r *Report) Lines() []string {
 	var out []string
 	for _, p := range r.Paths {
@@ -43,6 +44,7 @@ func (r *Report) Lines() []string {
 		out = append(out, fmt.Sprintf("log of %s not whole: %d segment(s) of it were pruned, "+
 			"so what it holds is not the source's whole log", printable(s.SourceID), s.Pruned))
 	}
+	out = append(out, runLines(r.RunRows, r.RunRowsCut, r.EgressJoins)...)
 	return append(out, UndeclaredRow)
 }
 

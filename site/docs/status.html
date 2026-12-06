@@ -82,6 +82,7 @@
 <li><a href="/docs/reference/cli">Command line</a></li>
 <li><a href="/docs/reference/configuration">Configuration</a></li>
 <li><a href="/docs/reference/console">The approvals page</a></li>
+<li><a href="/docs/reference/coverage-runs">Coverage of runs&#39; egress</a></li>
 <li><a href="/docs/reference/coverage">Coverage</a></li>
 <li><a href="/docs/reference/dev">Dev mode</a></li>
 <li><a href="/docs/reference/egress-access-log">Egress access log</a></li>
@@ -1421,7 +1422,10 @@ attributed connections, those outside the window, those of unknown run and
 those naming no run. It skips <code>407</code> and callers of other runs with readable
 records. Under <code>inherit</code> it joins to the root alone. No procedure rule reads a
 connection. Unknown never reads as no egress
-(<a href="/docs/adr/0094-an-egress-connection-names-its-run-through-the-proxys-authentication">ADR-0094</a>).</p>
+(<a href="/docs/adr/0094-an-egress-connection-names-its-run-through-the-proxys-authentication">ADR-0094</a>).
+<code>coverage --runs &lt;dir&gt;</code> counts the same join per run and admitted source.
+It exits 1 on a connection of unknown run, one naming no run, or a cut run
+row.</p>
 <p><code>supervise --findings &lt;dir&gt;</code> writes a log of segments bound to the supervised
 run's tenant and project (another is refused, exit <code>2</code>), which <code>guardana-gateway prune --through &lt;n&gt; &lt;dir&gt;</code> prunes while <code>supervise</code> does not hold it; a rerun
 writes a finding of a pruned segment again as new
@@ -1885,6 +1889,7 @@ never withheld from the open build, whatever its status above.</p>
 <li><a href="/docs/reference/cli">Command line</a></li>
 <li><a href="/docs/reference/configuration">Configuration</a></li>
 <li><a href="/docs/reference/console">The approvals page</a></li>
+<li><a href="/docs/reference/coverage-runs">Coverage of runs&#39; egress</a></li>
 <li><a href="/docs/reference/coverage">Coverage</a></li>
 <li><a href="/docs/reference/dev">Dev mode</a></li>
 <li><a href="/docs/reference/egress-access-log">Egress access log</a></li>

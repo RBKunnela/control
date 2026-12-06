@@ -102,7 +102,7 @@ func readSupervisedSource(descriptor, logDir string) (supervise.Source, bool, er
 		Kind:             src.Descriptor.GetKind(),
 		Trust:            src.Descriptor.GetTrust(),
 		CallerBasis:      src.Descriptor.GetEgressAccessLog().GetCallerBasis(),
-		MapsStatus:       src.Descriptor.GetEgressAccessLog().GetFields().GetStatus() != "",
+		MapsStatus:       observe.MapsStatus(src.Descriptor),
 		Tenant:           src.Descriptor.GetTenantId(),
 		Project:          src.Descriptor.GetProjectId(),
 		HeartbeatSeconds: src.Descriptor.GetHeartbeatSeconds(),

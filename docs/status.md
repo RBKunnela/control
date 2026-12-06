@@ -1036,6 +1036,9 @@ those naming no run. It skips `407` and callers of other runs with readable
 records. Under `inherit` it joins to the root alone. No procedure rule reads a
 connection. Unknown never reads as no egress
 ([ADR-0094](adr/0094-an-egress-connection-names-its-run-through-the-proxys-authentication.md)).
+`coverage --runs <dir>` counts the same join per run and admitted source.
+It exits 1 on a connection of unknown run, one naming no run, or a cut run
+row.
 
 `supervise --findings <dir>` writes a log of segments bound to the supervised
 run's tenant and project (another is refused, exit `2`), which `guardana-gateway

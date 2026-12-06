@@ -188,6 +188,7 @@ usage:
   guardana-control observe export [--after] [--limit] [--max-bytes] <log>
   guardana-control coverage --inventory <file> [--plane <config> [--evidence <export>]]...
       [--source <descriptor> --log <dir>]...
+      [--runs <dir> [--roster <file> --root-key <file> --tenant <t> --project <p>]]
   guardana-control procedure lint <file>
   guardana-control procedure test <cases>
   guardana-control supervise --procedure <file> --runs <dir> --run <run-id> --findings <dir>

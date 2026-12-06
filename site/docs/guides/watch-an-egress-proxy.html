@@ -82,6 +82,7 @@
 <li><a href="/docs/reference/cli">Command line</a></li>
 <li><a href="/docs/reference/configuration">Configuration</a></li>
 <li><a href="/docs/reference/console">The approvals page</a></li>
+<li><a href="/docs/reference/coverage-runs">Coverage of runs&#39; egress</a></li>
 <li><a href="/docs/reference/coverage">Coverage</a></li>
 <li><a href="/docs/reference/dev">Dev mode</a></li>
 <li><a href="/docs/reference/egress-access-log">Egress access log</a></li>
@@ -270,12 +271,13 @@ the command exit 1. No plane decides a connection, so an
 egress path is never decided or enforced.</p>
 <h2 id="name-each-connections-run">Name each connection's run</h2>
 <p>Squid can require the <code>&lt;run id&gt;.&lt;secret&gt;</code> token from <code>runs open</code> as proxy
-credentials, split at the dot into user and password. <code>%ul</code> in the
-<code>logformat</code> above then records the run id, and <code>squid.descriptor.json</code> reads
-it as the caller under <code>CALLER_BASIS_AUTHENTICATED</code>. <code>supervise</code> lists
-and counts the run's connections
-(<a href="/docs/reference/supervision#egress-connections">supervision</a>). <code>coverage</code>
-does not read the run from the caller yet.</p>
+credentials, split at the dot into user and password. <code>%ul</code> in the <code>logformat</code>
+above then records the run id, and <code>squid.descriptor.json</code> reads it as the
+caller under <code>CALLER_BASIS_AUTHENTICATED</code>. <code>supervise</code> lists and counts the
+run's connections
+(<a href="/docs/reference/supervision#egress-connections">supervision</a>).
+<code>coverage --runs &lt;dir&gt;</code> counts connections per run using proxy-authenticated
+callers (<a href="/docs/reference/coverage-runs">Coverage of runs' egress</a>).</p>
 <p><code>guardana-control runs check-token --dir &lt;runs&gt; --tenant &lt;t&gt; --project &lt;p&gt;</code> is
 a Squid basic authentication helper. It reads one request per line, with the
 user and password URL-escaped and separated by one space. It answers <code>OK</code> for
@@ -402,6 +404,7 @@ containing connections. <code>0.19</code> cannot read segmented logs.</p>
 <li><a href="/docs/reference/cli">Command line</a></li>
 <li><a href="/docs/reference/configuration">Configuration</a></li>
 <li><a href="/docs/reference/console">The approvals page</a></li>
+<li><a href="/docs/reference/coverage-runs">Coverage of runs&#39; egress</a></li>
 <li><a href="/docs/reference/coverage">Coverage</a></li>
 <li><a href="/docs/reference/dev">Dev mode</a></li>
 <li><a href="/docs/reference/egress-access-log">Egress access log</a></li>

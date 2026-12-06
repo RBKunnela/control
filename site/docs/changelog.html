@@ -82,6 +82,7 @@
 <li><a href="/docs/reference/cli">Command line</a></li>
 <li><a href="/docs/reference/configuration">Configuration</a></li>
 <li><a href="/docs/reference/console">The approvals page</a></li>
+<li><a href="/docs/reference/coverage-runs">Coverage of runs&#39; egress</a></li>
 <li><a href="/docs/reference/coverage">Coverage</a></li>
 <li><a href="/docs/reference/dev">Dev mode</a></li>
 <li><a href="/docs/reference/egress-access-log">Egress access log</a></li>
@@ -227,7 +228,7 @@ unreadable or lacks a matching serial and digest for that id, or the serial
 is below the highest the helper process has taken. It writes nothing and prints no secret. Run
 it as the plane's account through a one-command wrapper; the
 <a href="/docs/guides/watch-an-egress-proxy">egress proxy guide</a> shows Squid's
-configuration. <code>coverage</code> does not read the run from the caller yet.</p>
+configuration.</p>
 </li>
 <li>
 <p><code>export.authorization_file</code> (<code>GUARDANA_CONTROL_EXPORT_AUTHORIZATION_FILE</code>)
@@ -276,6 +277,21 @@ unknown window puts every egress source in doubt. Output shows counts and
 connections, with pruning counts in source id order. With only counted
 connections, it writes to the findings log under the record's project and
 exits <code>1</code>. <a href="/docs/reference/supervision#egress-connections">Supervision</a>,
+<a href="/docs/adr/0094-an-egress-connection-names-its-run-through-the-proxys-authentication">ADR-0094</a>.</p>
+</li>
+<li>
+<p><code>coverage --runs &lt;dir&gt;</code> counts egress connections per run and source.
+For a signed runs directory, give <code>--roster</code>, <code>--root-key</code>, <code>--tenant</code> and
+<code>--project</code>. Like <code>supervise</code>, it joins <code>egress-access-log</code> sources that
+declare <code>CALLER_BASIS_AUTHENTICATED</code> and <code>TRUST_INDEPENDENT</code> and map a
+status. Each run row counts attributed connections, those outside the
+window and those of unknown run for one joined source. At most 256 run
+rows print, followed by a count of any rows cut. Each joined source then
+gets a row counting unattributed connections and those naming no run.
+Each other egress source gets a reason. Coverage exits 1 on a connection
+of unknown run, one naming no run, or a cut run row. Without <code>--runs</code>,
+coverage prints and exits as before. See
+<a href="/docs/reference/coverage-runs">coverage of runs</a> and
 <a href="/docs/adr/0094-an-egress-connection-names-its-run-through-the-proxys-authentication">ADR-0094</a>.</p>
 </li>
 <li>
@@ -4551,6 +4567,7 @@ independence of this project from Guardana
 <li><a href="/docs/reference/cli">Command line</a></li>
 <li><a href="/docs/reference/configuration">Configuration</a></li>
 <li><a href="/docs/reference/console">The approvals page</a></li>
+<li><a href="/docs/reference/coverage-runs">Coverage of runs&#39; egress</a></li>
 <li><a href="/docs/reference/coverage">Coverage</a></li>
 <li><a href="/docs/reference/dev">Dev mode</a></li>
 <li><a href="/docs/reference/egress-access-log">Egress access log</a></li>

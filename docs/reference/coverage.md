@@ -18,6 +18,7 @@ It is `experimental`.
 ```
 guardana-control coverage --inventory <file> [--plane <config> [--evidence <export>]]...
     [--source <descriptor> --log <dir>]...
+    [--runs <dir> [--roster <file> --root-key <file> --tenant <t> --project <p>]]
 ```
 
 ## Inputs
@@ -27,7 +28,8 @@ guardana-control coverage --inventory <file> [--plane <config> [--evidence <expo
 | `--inventory` | the operator's inventory below, once; a file another account or a group can write is refused |
 | `--plane` | a plane's configuration, refused unless this account or root owns it and its directory and others cannot write them, a sticky directory or root's on a read-only mount excepted; read without this shell's environment |
 | `--source`, `--log` | a source descriptor and its log directory, paired in order. The log is `observations.jsonl` or segments ([observations](observations.md)) |
-| `--evidence` | the evidence export of the `--plane` before it, as `guardana-gateway trail export` writes it ([contracts](../contracts.md#the-evidence-export)); at most one per plane, refused when another account or a group can write it |
+| `--evidence` | at most one `guardana-gateway trail export` for the preceding `--plane` ([contracts](../contracts.md#the-evidence-export)), refused if group-writable or writable by another account |
+| `--runs` | runs directory for counting each run's egress connections ([coverage of runs](coverage-runs.md)) |
 
 An absent descriptor gives its source's paths no coverage. Coverage refuses
 a log holding an egress or process source's records unless that source's
@@ -178,12 +180,11 @@ unseen egress by egress-envoy: past its heartbeat: last heard 2026-10-04T10:00:0
 unseen process by h2: past its heartbeat: last heard 2026-10-05T11:50:00Z, heartbeat 300 s; processes since its last import are unseen
 ```
 
-The `TRUST_INDEPENDENT` input check uses mode bits, checks owners in shared sticky directories and ignores access control lists.
-It ignores access control lists and ownership
-([egress access log](egress-access-log.md#trust)).
+The [`TRUST_INDEPENDENT` check](egress-access-log.md#trust) reads mode bits
+and owner ids and ignores access control lists.
 
 | Exit | When |
 | --- | --- |
 | 0 | every declared path is at least observed, and no call around the plane or cut walk was found; a join not checked for another reason, such as no export, is the operator's to close |
-| 1 | an `unknown` or `not covered` path, a call around the plane or a cut walk (the agent chooses its spans), an undeclared egress host or executable (printed or cut), an egress or process import refusal, a non-live egress source, a source log with an unclosed write or marked `not whole`, or a failure writing the map |
+| 1 | an `unknown` or `not covered` path, a call around the plane or a cut walk (the agent chooses its spans), an undeclared egress host or executable (printed or cut), an egress or process import refusal, a non-live egress source, a source log with an unclosed write or marked `not whole`, egress of unknown run or naming no run, a cut run row, or a failure writing the map |
 | 2 | an input was refused; nothing is printed on standard output |

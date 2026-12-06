@@ -82,6 +82,7 @@
 <li><a href="/docs/reference/cli">Command line</a></li>
 <li><a href="/docs/reference/configuration">Configuration</a></li>
 <li><a href="/docs/reference/console">The approvals page</a></li>
+<li><a href="/docs/reference/coverage-runs">Coverage of runs&#39; egress</a></li>
 <li><a href="/docs/reference/coverage">Coverage</a></li>
 <li><a href="/docs/reference/dev">Dev mode</a></li>
 <li><a href="/docs/reference/egress-access-log">Egress access log</a></li>
@@ -233,12 +234,13 @@ a finding based on an attributed connection is at most <code>suspected</code>
 because it compares the proxy's clock with the operator's.</p>
 </li>
 <li>
-<p><strong>Who reads it.</strong> <code>coverage</code> counts attributed, unattributed and unknown
-connections per run. <code>supervise --run</code> reports, per admitted source, the
-counts of attributed connections, those outside the window, those of
-unknown run and those naming no run. It lists up to six attributed
-connections. A run seen only by egress still gets its report. No
-procedure rule reads them in this release.</p>
+<p><strong>Who reads it.</strong> Per run and admitted source, <code>coverage --runs</code> counts
+attributed connections, those outside the window and those of unknown run,
+and per source it counts unattributed connections and those naming no run.
+<code>supervise --run</code> reports, per admitted source, the counts of attributed
+connections, those outside the window, those of unknown run and those naming
+no run. It lists up to six attributed connections. A run seen only by egress
+still gets its report. No procedure rule reads them in this release.</p>
 </li>
 </ol>
 <h2 id="security--compatibility-impact">Security / compatibility impact</h2>
@@ -366,6 +368,7 @@ source without <code>TRUST_INDEPENDENT</code>.</li>
 <li><a href="/docs/reference/cli">Command line</a></li>
 <li><a href="/docs/reference/configuration">Configuration</a></li>
 <li><a href="/docs/reference/console">The approvals page</a></li>
+<li><a href="/docs/reference/coverage-runs">Coverage of runs&#39; egress</a></li>
 <li><a href="/docs/reference/coverage">Coverage</a></li>
 <li><a href="/docs/reference/dev">Dev mode</a></li>
 <li><a href="/docs/reference/egress-access-log">Egress access log</a></li>
