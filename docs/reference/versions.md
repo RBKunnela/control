@@ -96,38 +96,36 @@ format 0.18 writes under `signed`
 - Lift: `reaction-lift/v1alpha3`, naming `plane_id`, scope and subject, under
   `signed`; `reaction-lift/v1alpha4` elsewhere. A `v1alpha2` lift is read only
   by a carry.
-- The health answer uses schema `3` under every authority, with a new
-  `checkpoints` member. Under `stops`, `health.socket` names
-  `unheld_entries` and `unread_entries` where 0.17's schema `2` named
-  `unheld_runs` and `unread_runs`.
+- Health answer: schema `3` under every authority. Under `stops`,
+  `health.socket` names `unheld_entries` and `unread_entries` where 0.17's
+  schema `2` named `unheld_runs` and `unread_runs`.
 
 A `1.0` list is not carried into `3.0`: start a new list, and `react` stops
 again the findings that still may stop a run.
 
-## What 0.20 changed
+## What 0.21 changed
 
-0.20 changes these formats
-([upgrade a plane](../guides/upgrade-a-plane-from-0-19.md)):
+0.21 changes these formats. See [Upgrade a plane from 0.20](../guides/upgrade-a-plane-from-0-20.md).
 
-- Segment manifest `guardana.control.segments`: `0.2` names `log_id` and
-  `kind` (`observations` or `findings`); a trail stays `0.1`. 0.19 reads
-  `0.1` only.
-- Observation and findings logs: segments only; a single-file directory is
-  read and exported, never written. 0.19 reads only the single file.
-- Both exports: `0.2`, with `pruned_before`; a pruned segment's cursor is
-  expired; a single-file `0.1` findings cursor resumes.
-- Pause file: `5` outside `signed`; a plane does not start on `1` or `2`.
-  0.19 does not start on `5`.
-- Route: `reaction-route/v1alpha4` outside `signed`; on `v1alpha1` a plane
-  starts and blocks every call; `route sign` refuses it. 0.19 does not start
-  on `v1alpha4`.
-- Stop list and lift: `4.0` lines and `reaction-lift/v1alpha4` outside
-  `signed`; `1.0` is not carried and refuses start under `v1alpha4`. 0.19
-  does not start on `4.0`.
-- Notify state: bound to the findings `log_id` with `log-read-through`;
-  another log's state is refused.
-- Unchanged: approval records, hold journal, spent ledger, floors, state
-  backup manifest and health schema `3` (gains `listener`).
+- Hold journal `1.1` stores the last line's digest beside its event id.
+  When 0.21 resumes from a `1.0` entry, the first new event has an empty
+  link. 0.20 refuses `1.1` entries.
+- Observation records at `0.4` carry a process observation or an import
+  report of kind `host-process-events`. Source descriptor `0.3` carries the
+  process mapping. 0.20 refuses a log with a `0.4` line as damaged and a
+  `0.3` descriptor as an unknown version.
+- A `SuperviseReport` carrying `egress` is finding schema `0.3`. The 0.20
+  `react`, `notify` and `findings export` commands refuse a log with a
+  `0.3` record as damaged.
+- Checkpoint export `guardana.control.checkpoint-export` `0.1` is new. The
+  new checkpoint message `guardana.control.evidence.v1alpha1` is outside
+  the v1 promise. A 0.20 collector refuses checkpoint records.
+- Wire messages stay `1.0`. `Event.prev_event_digest` (field 31) holds the link.
+- The health answer stays at schema `3` and gains the seal failure counts
+  and `checkpoints`.
+- Unchanged formats include evidence export `1.1`, segment manifest, pause
+  file, route, stop list, lift, approvals directory, spent ledger, floor
+  directories and state backup manifest.
 
 ## Reading files an older release wrote
 

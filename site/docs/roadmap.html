@@ -55,6 +55,7 @@
 <li><a href="/docs/guides/upgrade-a-plane-from-0-17">Upgrade a plane from 0.17</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-18">Upgrade a plane from 0.18</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-19">Upgrade a plane from 0.19</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-20">Upgrade a plane from 0.20</a></li>
 <li><a href="/docs/guides/watch-a-plane-without-a-collector">Watch a plane without a collector</a></li>
 <li><a href="/docs/guides/watch-an-egress-proxy">Watch an egress proxy</a></li>
 <li><a href="/docs/guides/write-and-test-a-policy">Write and test a policy</a></li>
@@ -166,7 +167,7 @@ the product model and today's limits.</p>
 <tr>
 <td>Observe</td>
 <td>Join tool and API evidence with runtime, proxy and process observations; show coverage, sampling and silence.</td>
-<td>B21, B35, B12</td>
+<td>Existing sensors, B12</td>
 </tr>
 <tr>
 <td>Supervise</td>
@@ -189,8 +190,10 @@ the product model and today's limits.</p>
 <p>Signatures exist today on the policy and its freshness, the operator roster,
 the answers, pauses, runs, routes and stops a signed plane takes, and the
 release archives (<a href="/docs/concepts/signed-operations">what each signature proves</a>).
-The evidence record is not signed yet (B29); B36's signer and
-signature-algorithm ports are where another key store would plug in.</p>
+When configured, the plane signs checkpoints over its evidence trail with a
+key apart from the policy's (<a href="/docs/guides/sign-a-planes-trail">sign a plane's trail</a>).
+B36's signer and signature-algorithm ports are where another key store would
+plug in.</p>
 <h2 id="1-first-value-in-one-project">1. First value in one project</h2>
 <p>A new user sees an allow, a block with its reason and an exact-action
 approval within ten minutes of downloading the release demo: a target to measure.
@@ -198,11 +201,9 @@ Connecting an existing MCP setup ends in a local report with coverage and
 identity assumptions stated. Preview, apply and undo are B23; setup never
 silently widens authority.</p>
 <h2 id="2-integrations-without-a-fork">2. Integrations without a fork</h2>
-<p>Attributing egress connections to runs (B21) and a process sensor
-independent of the agent (B35) come first. Then the port contracts and a
-TypeScript client (B12); continuous supervision (B28) builds on both. A
-framework integration (B11) follows, the maintainer's choice. B25, B36, B37
-and B44 go alongside.</p>
+<p>The port contracts and a TypeScript client (B12) come first. Continuous
+supervision (B28) builds on them. A framework integration (B11) follows,
+chosen by the maintainer. B25, B36, B37 and B44 go alongside.</p>
 <h2 id="3-a-small-team">3. A small team</h2>
 <p>Authenticated operators hold scoped read, approve, pause and stop rights.
 Finding review and incident packages (B26) do not change verdicts or lift
@@ -259,6 +260,7 @@ Its items are B06, B11, B23, B29 to B34, B38 and B43; the
 <li><a href="/docs/guides/upgrade-a-plane-from-0-17">Upgrade a plane from 0.17</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-18">Upgrade a plane from 0.18</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-19">Upgrade a plane from 0.19</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-20">Upgrade a plane from 0.20</a></li>
 <li><a href="/docs/guides/watch-a-plane-without-a-collector">Watch a plane without a collector</a></li>
 <li><a href="/docs/guides/watch-an-egress-proxy">Watch an egress proxy</a></li>
 <li><a href="/docs/guides/write-and-test-a-policy">Write and test a policy</a></li>

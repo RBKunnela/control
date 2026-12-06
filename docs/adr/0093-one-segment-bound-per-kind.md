@@ -1,6 +1,6 @@
 # ADR-0093: One segment bound per kind
 
-Status: proposed
+Status: accepted
 Date: 2026-12-03
 
 Amends

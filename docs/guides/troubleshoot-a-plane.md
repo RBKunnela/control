@@ -2,7 +2,7 @@
 title: Troubleshoot a plane
 summary: Why a call was refused in OBSERVE, why an approval did not let a call run, why health says degraded with HTTP 200, and why a signed plane will not start.
 type: how-to
-covers: [cmd/guardana-gateway/health.go, cmd/guardana-gateway/health_stops.go, cmd/guardana-gateway/authority.go, cmd/guardana-gateway/doctor_authority.go, internal/gateway/admit.go, internal/gateway/mode.go, internal/gateway/resume.go, internal/gateway/approve.go, adapters/mcp/answer.go]
+covers: [cmd/guardana-gateway/health.go, cmd/guardana-gateway/health_stops.go, cmd/guardana-gateway/authority.go, cmd/guardana-gateway/doctor_authority.go, internal/gateway/admit.go, internal/gateway/mode.go, internal/gateway/resume.go, internal/gateway/approve.go, adapters/mcp/answer.go, internal/coverage/inventory.go, internal/files/unswappable.go, internal/gatewayconfig/authorization.go]
 ---
 
 # Troubleshoot a plane
@@ -105,31 +105,36 @@ policy is not confirmed, rerun `policy renew` and copy the statement
 if the stop list is degraded, start a new one with `stops init --carry` and
 restart ([reaction](../reference/reaction.md)).
 
-## A plane will not start, or blocks every call, after 0.20
+## Calls or imports are refused after 0.21
 
-**Symptom.** Outside `approvals.authority: signed`, after upgrading from
-0.19, `run` exits 1, or the plane starts and blocks every call
-`STOP_STATE_UNAVAILABLE`, logging
-`the reaction route is not served; every call is blocked`.
+**Symptom.** After upgrading from 0.20, calls may be refused with `INDETERMINATE`
+and reason `INVALID_FIELD_VALUE`. Under `TRUST_INDEPENDENT`, `observe import`
+may exit `2`. `coverage` may refuse its inventory, or `run` and `doctor` may
+refuse `export.authorization_file`.
 
-**Cause.** A version `1` or `2` pause file makes `run` exit 1 printing
-`pause.file: ` and `unknown version`. A `reaction-route/v1alpha4` route over
-a `1.0` stop list refuses the start, naming `stops init`.
-`listener.principal.tenant_id` other than `tenant_id` also refuses the start.
-On a `reaction-route/v1alpha1` route the plane starts with every call
-blocked.
+**Cause.** A call reused a request id whose trail is still open. An id stays
+open from its first event to its closing record.
+
+On an egress or process input path, a directory writable by its group or by
+others may lack the sticky bit or contain an entry owned by someone other
+than root, the directory owner or the importing account. In a directory writable by the group or others, the input file may have a second name.
+
+A `process` path's `name` must be an absolute, clean path to an executable.
+Each source must repeat that name and omit `server_address`.
+
+The authorization file may be a symbolic link, have more than one name,
+or have group or other permission bits or an access control list. Setting
+an `Authorization` header alongside the file also causes refusal.
 
 **Show it.**
 
-```
+```sh
 guardana-gateway doctor --config gateway.yaml
 ```
 
-`doctor` fails its `configuration`, `pause` or `reaction` check and names the
-fix; for `v1alpha1` its line ends `run starts on it with every call blocked`.
-`guardana-control pause init --tenant <t> --project <p> <file>` rewrites the
-pause file as `5` and keeps its entries;
-[upgrade a plane from 0.19](upgrade-a-plane-from-0-19.md) lists every step.
+The importer's standard error names the resolved directory and its mode, or
+both owner ids. See [upgrade a plane from 0.20](upgrade-a-plane-from-0-20.md)
+for every step.
 
 ## A signed plane will not start
 

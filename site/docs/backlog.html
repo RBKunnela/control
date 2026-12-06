@@ -55,6 +55,7 @@
 <li><a href="/docs/guides/upgrade-a-plane-from-0-17">Upgrade a plane from 0.17</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-18">Upgrade a plane from 0.18</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-19">Upgrade a plane from 0.19</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-20">Upgrade a plane from 0.20</a></li>
 <li><a href="/docs/guides/watch-a-plane-without-a-collector">Watch a plane without a collector</a></li>
 <li><a href="/docs/guides/watch-an-egress-proxy">Watch an egress proxy</a></li>
 <li><a href="/docs/guides/write-and-test-a-policy">Write and test a policy</a></li>
@@ -213,18 +214,6 @@ input is incomplete, never complete.</p>
 </thead>
 <tbody>
 <tr>
-<td>B21</td>
-<td>Attribute an egress proxy's connections to runs</td>
-<td>none</td>
-<td>A connection the egress access-log importer reads (<a href="/docs/adr/0069-an-egress-proxys-access-log-is-an-independent-sensor-on-a-kind-neutral-descriptor">ADR-0069</a>) names a run only as well as the proxy identifies its caller, and an unattributed one stays unknown; <code>supervise</code> reads such a source for the runs its connections name</td>
-</tr>
-<tr>
-<td>B35</td>
-<td>Add a process sensor independent of the agent</td>
-<td>none</td>
-<td>A second importer reads process events from the agent's host, under a source descriptor marked independent</td>
-</tr>
-<tr>
 <td>B12</td>
 <td>Publish the port contracts and add TypeScript</td>
 <td>none</td>
@@ -251,8 +240,8 @@ input is incomplete, never complete.</p>
 <tr>
 <td>B44</td>
 <td>Refuse calls outside a declared scope, and flag egress outside it</td>
-<td>B21 for the egress half</td>
-<td>This is an authorization path: a record of its own first. A scope fixed and signed before a run starts names the hosts, networks, environments and effect classes the run may reach, and a configuration may require one for every run. The gateway reads the target destination and resource from the argument the tool's classification names. If the target cannot be read, the gateway refuses the call. It reads no other argument. A call outside the scope is blocked with its reason and recorded. If the egress sensor attributes a connection outside the scope to a run (B21), that is a confirmed finding, and a signed route can stop later calls in that run; the connection itself is not refused. An unattributed connection stays unknown. B37 adds an attempt that leaves the scope, checked at the victim with positive and negative controls. A run, a child run, a reconnect or a restart cannot widen or reset its scope. No model, and no reading of an argument's meaning beyond the named target, takes part in these decisions</td>
+<td>none</td>
+<td>This is an authorization path: a record of its own first. A scope fixed and signed before a run starts names the hosts, networks, environments and effect classes the run may reach, and a configuration may require one for every run. The gateway reads the target destination and resource from the argument the tool's classification names. If the target cannot be read, the gateway refuses the call. It reads no other argument. A call outside the scope is blocked with its reason and recorded. If the egress sensor attributes a connection outside the scope to a run, that is a confirmed finding, and a signed route can stop later calls in that run; the connection itself is not refused. An unattributed connection stays unknown. B37 adds an attempt that leaves the scope, checked at the victim with positive and negative controls. A run, a child run, a reconnect or a restart cannot widen or reset its scope. No model, and no reading of an argument's meaning beyond the named target, takes part in these decisions</td>
 </tr>
 <tr>
 <td>B11</td>
@@ -263,12 +252,11 @@ input is incomplete, never complete.</p>
 </tbody>
 </table>
 </div>
-<p>The order is the table's (<a href="/docs/adr/0064-milestone-two-starts-with-an-independent-sensor">ADR-0064</a>):
-the sensor contract B12 publishes needs a second kind of sensor, and B28
-needs both. The process sensor is B35. The egress sensor itself is built
-(<a href="/docs/status">status</a>); B21 adds attribution, so each connection stays
-unknown until then. B35 comes later. B25, B36, B37 and B44 block nothing
-and go beside them. No task here, or later, adds a model that
+<p>The order is the table's (<a href="/docs/adr/0064-milestone-two-starts-with-an-independent-sensor">ADR-0064</a>).
+Egress connections gain run attribution when the proxy authenticates callers.
+With the process sensor built (<a href="/docs/status">status</a>), B12 is to publish a contract
+for both sensor kinds, and B28 builds on it. B25, B36, B37 and B44 block
+nothing and go alongside. No task here, or later, adds a model that
 approves, takes justification text as authority, decides by pattern
 heuristics, or keeps a security control out of the open build
 (<a href="/docs/adr/0009-open-core-boundary">ADR-0009</a>).
@@ -328,7 +316,7 @@ mappings.</p>
 <tr>
 <td>B28</td>
 <td>Run continuous supervision and authorized reaction</td>
-<td>B12, B13, B21, B35</td>
+<td>B12, B13</td>
 <td>An operator-configured service follows versioned evidence and observation exports with durable cursors, checks procedures and delivers findings through bounded queues. Source silence, export gaps, sampling, lag and unreadable inputs remain visible and never look like completed work. Restart and replay do not duplicate an authority-bearing reaction. Every stop uses the existing confirmed-finding bar and a signed, scoped, expiring route; unknown or observation-only findings cannot stop a run. Tests exercise concurrent runs, source outage, partial exports, expired authority, replay and notifier failure. A notifier failure cannot grant authority or change a verdict; no reaction cancels an effect already running</td>
 </tr>
 <tr>
@@ -366,9 +354,9 @@ measured voids it, and each release candidate reruns the programme.</p>
 <tbody>
 <tr>
 <td>B29</td>
-<td>Make the evidence trail tamper-evident</td>
+<td>Anchor the evidence trail's newest checkpoint outside the plane</td>
 <td>none</td>
-<td>Each event carries a hash link to the one before it in its trail and the plane signs checkpoints over the trails under a key apart from the policy's; a verifier any language can run reports a removed, reordered, altered or appended record and a checkpoint that is missing, stale or signed by another key, with adversarial cases for each and a page stating what the claim covers and what it does not. 1.0 bar: <code>own evidence</code></td>
+<td>Hash links, plane-signed checkpoints and two verifiers are built (<a href="/docs/status#trail-checkpoints">status</a>). Anchor the newest checkpoint outside the plane's host. A verifier runnable from any language must detect removal of the newest checkpoints together with the events after them. It must also detect an older checkpoint presented as the newest. Include adversarial cases for both. State the anchor's coverage and limits on the claim page. 1.0 bar: <code>own evidence</code></td>
 </tr>
 <tr>
 <td>B30</td>
@@ -379,7 +367,7 @@ measured voids it, and each release candidate reruns the programme.</p>
 <tr>
 <td>B31</td>
 <td>Decide the v1 contracts and their migration</td>
-<td>B12, B21, B35</td>
+<td>B12</td>
 <td>The observation and finding contracts are promoted to v1 by their own records or excluded from 1.0 in one; every versioned format of <a href="/docs/reference/versions">versions.md</a> states its compatibility and migration rule, and fixtures show an upgrade read and an unsupported major refused for each. 1.0 bar: <code>own evidence</code></td>
 </tr>
 <tr>
@@ -479,6 +467,7 @@ sessions and feedback, consistent with the no-phone-home decision.</p>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-17">Upgrade a plane from 0.17</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-18">Upgrade a plane from 0.18</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-19">Upgrade a plane from 0.19</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-20">Upgrade a plane from 0.20</a></li>
 <li><a href="/docs/guides/watch-a-plane-without-a-collector">Watch a plane without a collector</a></li>
 <li><a href="/docs/guides/watch-an-egress-proxy">Watch an egress proxy</a></li>
 <li><a href="/docs/guides/write-and-test-a-policy">Write and test a policy</a></li>

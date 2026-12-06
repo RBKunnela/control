@@ -186,5 +186,5 @@ and owner ids and ignores access control lists.
 | Exit | When |
 | --- | --- |
 | 0 | every declared path is at least observed, and no call around the plane or cut walk was found; a join not checked for another reason, such as no export, is the operator's to close |
-| 1 | an `unknown` or `not covered` path, a call around the plane or a cut walk (the agent chooses its spans), an undeclared egress host or executable (printed or cut), an egress or process import refusal, a non-live egress source, a source log with an unclosed write or marked `not whole`, egress of unknown run or naming no run, a cut run row, or a failure writing the map |
+| 1 | an `unknown` or `not covered` path, a call around the plane or a cut walk (the agent chooses its spans), an undeclared egress host or executable (printed or cut), an egress or process import refusal, a non-live egress or process source, a source log with an unclosed write or marked `not whole`, egress of unknown run or naming no run, a cut run row, or a failure writing the map |
 | 2 | an input was refused; nothing is printed on standard output |

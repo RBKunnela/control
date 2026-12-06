@@ -55,6 +55,7 @@
 <li><a href="/docs/guides/upgrade-a-plane-from-0-17">Upgrade a plane from 0.17</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-18">Upgrade a plane from 0.18</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-19">Upgrade a plane from 0.19</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-20">Upgrade a plane from 0.20</a></li>
 <li><a href="/docs/guides/watch-a-plane-without-a-collector">Watch a plane without a collector</a></li>
 <li><a href="/docs/guides/watch-an-egress-proxy">Watch an egress proxy</a></li>
 <li><a href="/docs/guides/write-and-test-a-policy">Write and test a policy</a></li>
@@ -219,25 +220,27 @@ policy is not confirmed, rerun <code>policy renew</code> and copy the statement
 (<a href="/docs/reference/failure-modes#a-policy-that-is-not-confirmed">a policy that is not confirmed</a>);
 if the stop list is degraded, start a new one with <code>stops init --carry</code> and
 restart (<a href="/docs/reference/reaction">reaction</a>).</p>
-<h2 id="a-plane-will-not-start-or-blocks-every-call-after-020">A plane will not start, or blocks every call, after 0.20</h2>
-<p><strong>Symptom.</strong> Outside <code>approvals.authority: signed</code>, after upgrading from
-0.19, <code>run</code> exits 1, or the plane starts and blocks every call
-<code>STOP_STATE_UNAVAILABLE</code>, logging
-<code>the reaction route is not served; every call is blocked</code>.</p>
-<p><strong>Cause.</strong> A version <code>1</code> or <code>2</code> pause file makes <code>run</code> exit 1 printing
-<code>pause.file: </code> and <code>unknown version</code>. A <code>reaction-route/v1alpha4</code> route over
-a <code>1.0</code> stop list refuses the start, naming <code>stops init</code>.
-<code>listener.principal.tenant_id</code> other than <code>tenant_id</code> also refuses the start.
-On a <code>reaction-route/v1alpha1</code> route the plane starts with every call
-blocked.</p>
+<h2 id="calls-or-imports-are-refused-after-021">Calls or imports are refused after 0.21</h2>
+<p><strong>Symptom.</strong> After upgrading from 0.20, calls may be refused with <code>INDETERMINATE</code>
+and reason <code>INVALID_FIELD_VALUE</code>. Under <code>TRUST_INDEPENDENT</code>, <code>observe import</code>
+may exit <code>2</code>. <code>coverage</code> may refuse its inventory, or <code>run</code> and <code>doctor</code> may
+refuse <code>export.authorization_file</code>.</p>
+<p><strong>Cause.</strong> A call reused a request id whose trail is still open. An id stays
+open from its first event to its closing record.</p>
+<p>On an egress or process input path, a directory writable by its group or by
+others may lack the sticky bit or contain an entry owned by someone other
+than root, the directory owner or the importing account. In a directory writable by the group or others, the input file may have a second name.</p>
+<p>A <code>process</code> path's <code>name</code> must be an absolute, clean path to an executable.
+Each source must repeat that name and omit <code>server_address</code>.</p>
+<p>The authorization file may be a symbolic link, have more than one name,
+or have group or other permission bits or an access control list. Setting
+an <code>Authorization</code> header alongside the file also causes refusal.</p>
 <p><strong>Show it.</strong></p>
-<pre><code>guardana-gateway doctor --config gateway.yaml
+<pre><code class="language-sh">guardana-gateway doctor --config gateway.yaml
 </code></pre>
-<p><code>doctor</code> fails its <code>configuration</code>, <code>pause</code> or <code>reaction</code> check and names the
-fix; for <code>v1alpha1</code> its line ends <code>run starts on it with every call blocked</code>.
-<code>guardana-control pause init --tenant &lt;t&gt; --project &lt;p&gt; &lt;file&gt;</code> rewrites the
-pause file as <code>5</code> and keeps its entries;
-<a href="/docs/guides/upgrade-a-plane-from-0-19">upgrade a plane from 0.19</a> lists every step.</p>
+<p>The importer's standard error names the resolved directory and its mode, or
+both owner ids. See <a href="/docs/guides/upgrade-a-plane-from-0-20">upgrade a plane from 0.20</a>
+for every step.</p>
 <h2 id="a-signed-plane-will-not-start">A signed plane will not start</h2>
 <p><strong>Symptom.</strong> Under <code>approvals.authority: signed</code>, <code>run</code> exits naming a key and
 <code>under the signed authority the plane's own account may not be able to change it</code>, or naming the environment, <code>approvals.inbox_dir</code> or <code>records/</code>.</p>
@@ -291,6 +294,7 @@ lists the layout that passes.</p>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-17">Upgrade a plane from 0.17</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-18">Upgrade a plane from 0.18</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-19">Upgrade a plane from 0.19</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-20">Upgrade a plane from 0.20</a></li>
 <li><a href="/docs/guides/watch-a-plane-without-a-collector">Watch a plane without a collector</a></li>
 <li><a href="/docs/guides/watch-an-egress-proxy">Watch an egress proxy</a></li>
 <li><a href="/docs/guides/write-and-test-a-policy">Write and test a policy</a></li>

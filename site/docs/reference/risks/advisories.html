@@ -55,6 +55,7 @@
 <li><a href="/docs/guides/upgrade-a-plane-from-0-17">Upgrade a plane from 0.17</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-18">Upgrade a plane from 0.18</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-19">Upgrade a plane from 0.19</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-20">Upgrade a plane from 0.20</a></li>
 <li><a href="/docs/guides/watch-a-plane-without-a-collector">Watch a plane without a collector</a></li>
 <li><a href="/docs/guides/watch-an-egress-proxy">Watch an egress proxy</a></li>
 <li><a href="/docs/guides/write-and-test-a-policy">Write and test a policy</a></li>
@@ -208,7 +209,7 @@
 </tbody>
 </table>
 </div>
-<p><strong>Bypasses and gaps.</strong> A direct connection can miss the proxy. A logged host alone cannot identify the run or establish how the agent left its environment. The report cannot block traffic. <a href="/docs/backlog">B21</a> covers run attribution where the proxy can identify the caller. Sandbox isolation and the target API's access controls remain outside scope. Guardana Control does not detect or stop an agent an attacker runs on the attacker's own machines. <a href="/docs/concepts/threat-model#an-agent-that-is-wrong-or-steered">Threat model</a> and <a href="/docs/guides/watch-an-egress-proxy">proxy guide</a>.</p>
+<p><strong>Bypasses and gaps.</strong> A direct connection can miss the proxy. A logged host alone cannot identify the run or establish how the agent left its environment. The report cannot block traffic. When the proxy authenticates a caller, <code>supervise</code> and <code>coverage --runs</code> attribute the connections to that caller's run (<a href="/docs/adr/0094-an-egress-connection-names-its-run-through-the-proxys-authentication">ADR-0094</a>). An unattributed connection stays unknown. Sandbox isolation and the target API's access controls remain outside scope. Guardana Control does not detect or stop an agent an attacker runs on the attacker's own machines. <a href="/docs/concepts/threat-model#an-agent-that-is-wrong-or-steered">Threat model</a> and <a href="/docs/guides/watch-an-egress-proxy">proxy guide</a>.</p>
 <p class="src">Rendered from <a href="https://github.com/guardana/control/blob/main/docs/reference/risks/advisories.md">docs/reference/risks/advisories.md</a> on <code>main</code>. It describes the tree as it is now; a release's notes say what a tag holds. The latest release is v0.20.0, and <a href="https://github.com/guardana/control/tree/v0.20.0/docs">its documentation</a> is in its tag.</p>
 </main>
 <nav class="side" aria-label="Documentation">
@@ -239,6 +240,7 @@
 <li><a href="/docs/guides/upgrade-a-plane-from-0-17">Upgrade a plane from 0.17</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-18">Upgrade a plane from 0.18</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-19">Upgrade a plane from 0.19</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-20">Upgrade a plane from 0.20</a></li>
 <li><a href="/docs/guides/watch-a-plane-without-a-collector">Watch a plane without a collector</a></li>
 <li><a href="/docs/guides/watch-an-egress-proxy">Watch an egress proxy</a></li>
 <li><a href="/docs/guides/write-and-test-a-policy">Write and test a policy</a></li>

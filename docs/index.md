@@ -76,6 +76,7 @@ Have a tool ask before it acts or a sensor report what happened, hold a client t
 - [Upgrade a plane from 0.17](guides/upgrade-a-plane-from-0-17.md): What every plane meets in 0.18, and how a signed plane signs its pause file, route and stop list again for its plane_id and carries its stops.
 - [Upgrade a plane from 0.18](guides/upgrade-a-plane-from-0-18.md): What a plane meets in 0.19, the route's deadline and retry rules first, and the steps a signed plane adds for its records, inbox and stop list.
 - [Upgrade a plane from 0.19](guides/upgrade-a-plane-from-0-19.md): Upgrade a plane's configuration, pause file, reaction route, stop list and observation and findings logs from 0.19 to 0.20.
+- [Upgrade a plane from 0.20](guides/upgrade-a-plane-from-0-20.md): Upgrade a plane, its collector and its operator commands from 0.20 to 0.21.
 - [Watch a plane without a collector](guides/watch-a-plane-without-a-collector.md): Run the collector the gateway binary ships, point a plane at it with its credential, read each request's trail in the segments it writes, and prune them.
 - [Watch an egress proxy](guides/watch-an-egress-proxy.md): Have Envoy or Squid write their access log as JSON lines, import it as observations, and see in the coverage map the destinations the proxy logged.
 - [Write and test a policy](guides/write-and-test-a-policy.md): Write an agent-policy/v1alpha1 document, lint it, prove what it decides with cases, sign it into the bundle a plane loads, and vouch that the bundle is current.
@@ -252,7 +253,7 @@ Have a tool ask before it acts or a sensor report what happened, hold a client t
 - [ADR-0090: A listener authenticator names the principal a stop and a pause match](adr/0090-a-listener-authenticator-names-the-principal-a-stop-and-a-pause-match.md): accepted
 - [ADR-0091: The record log port moves to its consumers, with a read interface](adr/0091-the-record-log-port-moves-to-its-consumers-with-a-read-interface.md): accepted
 - [ADR-0092: The observation and finding logs are segment logs of one project](adr/0092-the-observation-and-finding-logs-are-segment-logs-of-one-project.md): accepted
-- [ADR-0093: One segment bound per kind](adr/0093-one-segment-bound-per-kind.md): proposed
+- [ADR-0093: One segment bound per kind](adr/0093-one-segment-bound-per-kind.md): accepted
 - [ADR-0094: An egress connection names its run through the proxy's authentication](adr/0094-an-egress-connection-names-its-run-through-the-proxys-authentication.md): accepted
 - [ADR-0095: Process events from the agent's host are a second independent sensor](adr/0095-process-events-from-the-agents-host-are-a-second-independent-sensor.md): accepted
 - [ADR-0096: The trail is hash-linked and sealed by signed checkpoints](adr/0096-the-trail-is-hash-linked-and-sealed-by-signed-checkpoints.md): accepted

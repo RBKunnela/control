@@ -55,6 +55,7 @@
 <li><a href="/docs/guides/upgrade-a-plane-from-0-17">Upgrade a plane from 0.17</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-18">Upgrade a plane from 0.18</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-19">Upgrade a plane from 0.19</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-20">Upgrade a plane from 0.20</a></li>
 <li><a href="/docs/guides/watch-a-plane-without-a-collector">Watch a plane without a collector</a></li>
 <li><a href="/docs/guides/watch-an-egress-proxy">Watch an egress proxy</a></li>
 <li><a href="/docs/guides/write-and-test-a-policy">Write and test a policy</a></li>
@@ -158,10 +159,13 @@ holding it for one approval of that exact call. Each decision is recorded with
 the policy version that made it. An external AuthZEN decision point can veto
 configured calls without granting authority. A tool outside MCP can ask a
 plane serving the enforcement API before it acts and enforce the answer
-itself. You can import runtime traces and an egress proxy's access log as
-observations, inspect coverage, and check one opened run against its
-procedure, draw it as a page, hand its findings to a program, and stop that
-run, or its agent or principal, where a signed route allows it. You can
+itself. You can import runtime traces, process starts from the agent's host, and an
+egress proxy's access log as observations, with each egress connection
+counted under its run when the proxy authenticates the caller. You can
+inspect coverage and check one opened run against its procedure, draw it as
+a page, hand its findings to a program, and stop that run, its agent, or its
+principal where a signed route allows it. A plane can sign checkpoints over
+its evidence trail, and <code>trail verify</code> checks them. You can
 compare a candidate policy with the current one over test cases and a plane's
 recorded requests, every result simulated, and run scripted attempts against
 the demo's victims, counted at the victims.</li>
@@ -386,7 +390,7 @@ already holds a package doc and a test holds nothing that decides.</li>
 <td>more-channels</td>
 <td>More notifiers and channels</td>
 <td><code>planned</code></td>
-<td>Notifiers beyond the local program, and channels beyond MCP, the enforcement API, its hook bridge and the trace and egress access-log sensors. <a href="#more-channels">details</a></td>
+<td>Notifiers beyond the local program, and channels beyond MCP, the enforcement API, its hook bridge and the trace, egress access-log and host process sensors. <a href="#more-channels">details</a></td>
 </tr>
 </tbody>
 </table>
@@ -443,7 +447,7 @@ already holds a package doc and a test holds nothing that decides.</li>
 <td>observations</td>
 <td>Observations from sensors</td>
 <td><code>experimental</code></td>
-<td>Imports OpenTelemetry GenAI traces and an egress proxy's access log as observation records in a bounded log of segments, each source described by a descriptor, keeping no content. <a href="#observations">details</a></td>
+<td>Imports OpenTelemetry GenAI traces, egress proxy access logs and process starts from the agent's host as observation records in a bounded log of segments, keeping no content. <a href="#observations">details</a></td>
 </tr>
 <tr>
 <td>coverage-map</td>
@@ -1885,6 +1889,7 @@ never withheld from the open build, whatever its status above.</p>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-17">Upgrade a plane from 0.17</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-18">Upgrade a plane from 0.18</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-19">Upgrade a plane from 0.19</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-20">Upgrade a plane from 0.20</a></li>
 <li><a href="/docs/guides/watch-a-plane-without-a-collector">Watch a plane without a collector</a></li>
 <li><a href="/docs/guides/watch-an-egress-proxy">Watch an egress proxy</a></li>
 <li><a href="/docs/guides/write-and-test-a-policy">Write and test a policy</a></li>

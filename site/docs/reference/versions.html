@@ -55,6 +55,7 @@
 <li><a href="/docs/guides/upgrade-a-plane-from-0-17">Upgrade a plane from 0.17</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-18">Upgrade a plane from 0.18</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-19">Upgrade a plane from 0.19</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-20">Upgrade a plane from 0.20</a></li>
 <li><a href="/docs/guides/watch-a-plane-without-a-collector">Watch a plane without a collector</a></li>
 <li><a href="/docs/guides/watch-an-egress-proxy">Watch an egress proxy</a></li>
 <li><a href="/docs/guides/write-and-test-a-policy">Write and test a policy</a></li>
@@ -468,36 +469,34 @@ names <code>plane_id</code>; <code>4.0</code> elsewhere. A <code>2.0</code> list
 <li>Lift: <code>reaction-lift/v1alpha3</code>, naming <code>plane_id</code>, scope and subject, under
 <code>signed</code>; <code>reaction-lift/v1alpha4</code> elsewhere. A <code>v1alpha2</code> lift is read only
 by a carry.</li>
-<li>The health answer uses schema <code>3</code> under every authority, with a new
-<code>checkpoints</code> member. Under <code>stops</code>, <code>health.socket</code> names
-<code>unheld_entries</code> and <code>unread_entries</code> where 0.17's schema <code>2</code> named
-<code>unheld_runs</code> and <code>unread_runs</code>.</li>
+<li>Health answer: schema <code>3</code> under every authority. Under <code>stops</code>,
+<code>health.socket</code> names <code>unheld_entries</code> and <code>unread_entries</code> where 0.17's
+schema <code>2</code> named <code>unheld_runs</code> and <code>unread_runs</code>.</li>
 </ul>
 <p>A <code>1.0</code> list is not carried into <code>3.0</code>: start a new list, and <code>react</code> stops
 again the findings that still may stop a run.</p>
-<h2 id="what-020-changed">What 0.20 changed</h2>
-<p>0.20 changes these formats
-(<a href="/docs/guides/upgrade-a-plane-from-0-19">upgrade a plane</a>):</p>
+<h2 id="what-021-changed">What 0.21 changed</h2>
+<p>0.21 changes these formats. See <a href="/docs/guides/upgrade-a-plane-from-0-20">Upgrade a plane from 0.20</a>.</p>
 <ul>
-<li>Segment manifest <code>guardana.control.segments</code>: <code>0.2</code> names <code>log_id</code> and
-<code>kind</code> (<code>observations</code> or <code>findings</code>); a trail stays <code>0.1</code>. 0.19 reads
-<code>0.1</code> only.</li>
-<li>Observation and findings logs: segments only; a single-file directory is
-read and exported, never written. 0.19 reads only the single file.</li>
-<li>Both exports: <code>0.2</code>, with <code>pruned_before</code>; a pruned segment's cursor is
-expired; a single-file <code>0.1</code> findings cursor resumes.</li>
-<li>Pause file: <code>5</code> outside <code>signed</code>; a plane does not start on <code>1</code> or <code>2</code>.
-0.19 does not start on <code>5</code>.</li>
-<li>Route: <code>reaction-route/v1alpha4</code> outside <code>signed</code>; on <code>v1alpha1</code> a plane
-starts and blocks every call; <code>route sign</code> refuses it. 0.19 does not start
-on <code>v1alpha4</code>.</li>
-<li>Stop list and lift: <code>4.0</code> lines and <code>reaction-lift/v1alpha4</code> outside
-<code>signed</code>; <code>1.0</code> is not carried and refuses start under <code>v1alpha4</code>. 0.19
-does not start on <code>4.0</code>.</li>
-<li>Notify state: bound to the findings <code>log_id</code> with <code>log-read-through</code>;
-another log's state is refused.</li>
-<li>Unchanged: approval records, hold journal, spent ledger, floors, state
-backup manifest and health schema <code>3</code> (gains <code>listener</code>).</li>
+<li>Hold journal <code>1.1</code> stores the last line's digest beside its event id.
+When 0.21 resumes from a <code>1.0</code> entry, the first new event has an empty
+link. 0.20 refuses <code>1.1</code> entries.</li>
+<li>Observation records at <code>0.4</code> carry a process observation or an import
+report of kind <code>host-process-events</code>. Source descriptor <code>0.3</code> carries the
+process mapping. 0.20 refuses a log with a <code>0.4</code> line as damaged and a
+<code>0.3</code> descriptor as an unknown version.</li>
+<li>A <code>SuperviseReport</code> carrying <code>egress</code> is finding schema <code>0.3</code>. The 0.20
+<code>react</code>, <code>notify</code> and <code>findings export</code> commands refuse a log with a
+<code>0.3</code> record as damaged.</li>
+<li>Checkpoint export <code>guardana.control.checkpoint-export</code> <code>0.1</code> is new. The
+new checkpoint message <code>guardana.control.evidence.v1alpha1</code> is outside
+the v1 promise. A 0.20 collector refuses checkpoint records.</li>
+<li>Wire messages stay <code>1.0</code>. <code>Event.prev_event_digest</code> (field 31) holds the link.</li>
+<li>The health answer stays at schema <code>3</code> and gains the seal failure counts
+and <code>checkpoints</code>.</li>
+<li>Unchanged formats include evidence export <code>1.1</code>, segment manifest, pause
+file, route, stop list, lift, approvals directory, spent ledger, floor
+directories and state backup manifest.</li>
 </ul>
 <h2 id="reading-files-an-older-release-wrote">Reading files an older release wrote</h2>
 <ul>
@@ -581,6 +580,7 @@ accepts a version the page does not name.</p>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-17">Upgrade a plane from 0.17</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-18">Upgrade a plane from 0.18</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-19">Upgrade a plane from 0.19</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-20">Upgrade a plane from 0.20</a></li>
 <li><a href="/docs/guides/watch-a-plane-without-a-collector">Watch a plane without a collector</a></li>
 <li><a href="/docs/guides/watch-an-egress-proxy">Watch an egress proxy</a></li>
 <li><a href="/docs/guides/write-and-test-a-policy">Write and test a policy</a></li>

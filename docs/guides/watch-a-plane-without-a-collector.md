@@ -172,8 +172,9 @@ are refused. Live segments are never pruned.
   any process of that account can take it.
 - At 10,000 sealed segments a request that needs a seal is answered 503 until
   a prune; past that, each seal drops the oldest tombstone.
-- `trail` checks each chain's shape: its links, its order and its identifiers.
-  There is no hash chain, so a record changed to keep that shape passes.
+- `trail` checks each chain's shape (its links, order and identifiers), not
+  its hashes. `trail verify` detects a changed sealed event
+  ([sign a plane's trail](sign-a-planes-trail.md)).
 - The collector reads what this repository's exporter sends and nothing more:
   a member OTLP defines that the exporter never writes is refused.
 
