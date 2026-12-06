@@ -48,6 +48,7 @@
 <li><a href="/docs/guides/run-in-a-container">Run the gateway in a container</a></li>
 <li><a href="/docs/guides/run-the-gateway">Run the gateway</a></li>
 <li><a href="/docs/guides/set-up-signed-operators">Set up signed operators</a></li>
+<li><a href="/docs/guides/sign-a-planes-trail">Sign a plane&#39;s trail</a></li>
 <li><a href="/docs/guides/supervise-and-stop-a-run">Supervise and stop a run</a></li>
 <li><a href="/docs/guides/test-a-procedure">Test a procedure</a></li>
 <li><a href="/docs/guides/troubleshoot-a-plane">Troubleshoot a plane</a></li>
@@ -901,7 +902,8 @@ been enforced: the chain validator reads such a trail as broken
 unknown.</li>
 <li>An empty <code>Event.prev_event_digest</code> makes no integrity claim. Each
 <code>ACTION_PROPOSED</code> starts a chain with an empty link. Hash links are
-<code>implemented</code>. Signed checkpoints and the verifier are <code>planned</code> under B29.</li>
+<code>implemented</code>. Signed checkpoints and both verifiers are <code>experimental</code>
+(<a href="/docs/guides/sign-a-planes-trail">sign a plane's trail</a>).</li>
 <li>An absent or malformed <code>schema_version</code> is refused, never read as the
 current version. <code>implemented</code>.</li>
 </ul>
@@ -1357,8 +1359,10 @@ of the previous evidence line's exact bytes in the chain, excluding the
 newline. Each <code>ACTION_PROPOSED</code> starts a chain with an empty link, including
 when the plane admits a request id again after its trail closes. An empty link
 makes no integrity claim. Hash links are <code>implemented</code>. Signed checkpoints and
-the verifier are <code>planned</code> under B29. The trail is still not tamper-evident
-(<a href="/docs/adr/0096-the-trail-is-hash-linked-and-sealed-by-signed-checkpoints">ADR-0096</a>).
+the verifiers are <code>experimental</code> (<a href="/docs/guides/sign-a-planes-trail">Sign a plane's
+trail</a>). With the plane's public key and a
+signed checkpoint, a reader can detect alteration, deletion or reordering of
+an event it seals, within the limits of <a href="/docs/adr/0096-the-trail-is-hash-linked-and-sealed-by-signed-checkpoints">ADR-0096</a>.
 <a href="/docs/adr/0004-evidence-and-privacy-defaults">ADR-0004</a> states this and it is the
 one claim on this page most likely to be read as stronger than it is.</p>
 <p>Chain validation, the event builder and a JSONL codec are <code>implemented</code> in
@@ -2290,6 +2294,7 @@ closing records.</p>
 <li><a href="/docs/guides/run-in-a-container">Run the gateway in a container</a></li>
 <li><a href="/docs/guides/run-the-gateway">Run the gateway</a></li>
 <li><a href="/docs/guides/set-up-signed-operators">Set up signed operators</a></li>
+<li><a href="/docs/guides/sign-a-planes-trail">Sign a plane&#39;s trail</a></li>
 <li><a href="/docs/guides/supervise-and-stop-a-run">Supervise and stop a run</a></li>
 <li><a href="/docs/guides/test-a-procedure">Test a procedure</a></li>
 <li><a href="/docs/guides/troubleshoot-a-plane">Troubleshoot a plane</a></li>

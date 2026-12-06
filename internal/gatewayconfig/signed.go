@@ -2,23 +2,35 @@ package gatewayconfig
 
 import "fmt"
 
-// signedKeys is every key only the signed authority reads.
+// signedKeys is every key only the signed authority reads, but plane_id,
+// which checkpoints read too.
 var signedKeys = []string{
 	"plane_id", "approvals.inbox_dir", "trust.root_public_key", "trust.roster", "trust.roster_id", "trust.floor_dir",
 	"operators.authenticator.kind", "operators.authorizer.kind",
 }
 
+// checkSignedKey requires key under the signed authority and refuses it
+// under any other, but plane_id where checkpoints are on.
+func (c *Config) checkSignedKey(key string) error {
+	set := c.show(key) != ""
+	switch {
+	case c.Approvals.Authority == AuthoritySigned && !set:
+		return fmt.Errorf("%s: the %s authority needs it, and it has no default (ADR-0073)", key, AuthoritySigned)
+	case key == "plane_id" && c.CheckpointsOn():
+	case c.Approvals.Authority != AuthoritySigned && set:
+		return fmt.Errorf("%s: only the %s authority reads it, and the authority is %s", key, AuthoritySigned, c.Approvals.Authority)
+	}
+	return nil
+}
+
 // checkSignedKeys requires under the signed authority every key it reads,
 // and refuses each of them under any other: a key that applies to nothing is
-// a setting the operator believes is in force.
+// a setting the operator believes is in force. plane_id is read by
+// checkpoints under any authority (ADR-0096).
 func (c *Config) checkSignedKeys() error {
 	for _, key := range signedKeys {
-		set := c.show(key) != ""
-		switch {
-		case c.Approvals.Authority == AuthoritySigned && !set:
-			return fmt.Errorf("%s: the %s authority needs it, and it has no default (ADR-0073)", key, AuthoritySigned)
-		case c.Approvals.Authority != AuthoritySigned && set:
-			return fmt.Errorf("%s: only the %s authority reads it, and the authority is %s", key, AuthoritySigned, c.Approvals.Authority)
+		if err := c.checkSignedKey(key); err != nil {
+			return err
 		}
 	}
 	if err := c.checkSignedPause(); err != nil {

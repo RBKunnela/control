@@ -379,6 +379,22 @@ class CheckpointExports(unittest.TestCase):
             (1, good[0], "does not have"),
             (1, good[1].replace(b'"type":"checkpoint"', b'"type":"header"'), "record type"),
             (1, b"", "not a JSON object"),
+            (0, good[0].replace(b',"after":0', b""), "after: required"),
+            (0, good[0].replace(b'"after":0', b'"after":"0"'), "after: not a count"),
+            (0, good[0].replace(b'"after":0', b'"after":null'), "after: null"),
+            (1, good[1][:-1] + b',"next":1}', "not the members its type has"),
+            (2, good[1], "cut short before its trailer"),
+            (2, good[2].replace(b',"next":1', b""), "not the members its type has"),
+            (2, good[2].replace(b'"end_reached":true,', b""), "not the members its type has"),
+            (2, good[2][:-1] + b',"envelope":{}}', "not the members its type has"),
+            (2, good[2][:-1] + b',"log":"x"}', "does not have"),
+            (2, good[2].replace(b"true", b"null"), "end_reached: null"),
+            (2, good[2].replace(b"true", b'"true"'), "end_reached: not true or false"),
+            (2, good[2].replace(b'"next":1', b'"next":null'), "next: null"),
+            (2, good[2].replace(b'"next":1', b'"next":-1'), "next: not a count"),
+            (2, good[2].replace(b'"next":1', b'"next":1.0'), "next: not a count"),
+            (3, good[2] + b"\n", "line 4: a record after the trailer"),
+            (3, good[1] + b"\n", "line 4: a record after the trailer"),
         ):
             raw = b"\n".join([*good[:line], value, *good[line + 1 :]])
             with self.subTest(why=why, line=line):
@@ -391,6 +407,17 @@ class CheckpointExports(unittest.TestCase):
             "no line end",
         )
         self.assertEqual(read_checkpoint_export(tb.checkpoint_export([], 3), 10).pruned_before, 3)
+
+    def test_the_header_and_trailer_say_where_it_starts_and_ends(self) -> None:
+        raw = tb.checkpoint_export(tb.checkpoints([[]]), after=4, end_reached=False, next_seq=7)
+        lines = raw.split(b"\n")
+        self.assertTrue(lines[0].endswith(b'"pruned_before":0,"after":4}'), lines[0])
+        self.assertEqual(lines[2], b'{"type":"trailer","end_reached":false,"next":7}')
+        read = read_checkpoint_export(raw, 1)
+        self.assertEqual((read.after, read.end_reached, read.next), (4, False, 7))
+        self.assertEqual(len(read.envelopes), 1)
+        empty = read_checkpoint_export(tb.checkpoint_export([]), 0)
+        self.assertEqual((empty.envelopes, empty.after, empty.end_reached), ((), 0, True))
 
 
 class Json(unittest.TestCase):

@@ -176,9 +176,12 @@ curl -s http://127.0.0.1:8081/healthz | jq     # schema 3: counts, no run or sto
 curl -s --unix-socket /run/guardana/health.sock http://plane/healthz | jq   # with health.socket: the runs and stops too, to this account alone
 ```
 
-`policy.freshness` is `confirmed`, `unconfirmed` or `expired`, beside its
-expiry and poll counts. A plane with an unconfirmed policy answers `"status":"degraded"` with `200`; one halted, or whose
-pause or stop state is unknown, `503`; a pause or `LOCKDOWN` alone, `200`.
+`policy.freshness` is `confirmed`, `unconfirmed` or `expired`, beside expiry
+and poll counts. Unconfirmed policy or unknown checkpoint integrity yields
+`"status":"degraded"` (`200`)
+([sign a plane's trail](sign-a-planes-trail.md#what-the-health-causes-mean)).
+A halt or unknown pause or stop state yields `503`. Pause or `LOCKDOWN`
+alone yields `200`.
 
 ### 7. Move to ENFORCE
 

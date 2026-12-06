@@ -100,8 +100,13 @@ class EvidenceExport:
 
 @dataclass(frozen=True)
 class CheckpointExport:
+    """A checkpoint export: where it starts, its envelopes, and what its trailer says follows."""
+
     pruned_before: int
     envelopes: tuple[Envelope, ...]
+    after: int
+    end_reached: bool
+    next: int
 
 
 def of_major(version: str, major: str) -> bool:
@@ -246,8 +251,8 @@ def read_evidence_export(data: bytes, limit: int) -> EvidenceExport:
     return reader.export
 
 
-def _checkpoint_header(raw: bytes) -> int:
-    names = ("type", "format", "version", "log", "pruned_before")
+def _checkpoint_header(raw: bytes) -> tuple[int, int]:
+    names = ("type", "format", "version", "log", "pruned_before", "after")
     m = _members.members(_members.text_of(raw), names, names)
     if _members.as_string(m["type"], "type") != "header":
         raise InputError("the first record is not the header")
@@ -257,15 +262,40 @@ def _checkpoint_header(raw: bytes) -> int:
         raise InputError(f"version: not of major {CHECKPOINT_MAJOR}")
     if _members.decoded_length(_members.as_string(m["log"], "log")) > MAX_LOG_BYTES:
         raise InputError(f"log: over {MAX_LOG_BYTES} bytes")
-    return _members.count(m["pruned_before"], "pruned_before")
+    return _members.count(m["pruned_before"], "pruned_before"), _members.count(m["after"], "after")
 
 
-def _checkpoint_record(raw: bytes) -> Envelope:
-    names = ("type", "envelope")
-    m = _members.members(_members.text_of(raw), names, names)
-    if _members.as_string(m["type"], "type") != "checkpoint":
-        raise InputError("type: not a record type this reader knows")
-    return parse_envelope(_members.bytes_of(m["envelope"]))
+def _only(m: dict[str, str], *names: str) -> None:
+    if set(m) != set(names):
+        raise InputError("not the members its type has")
+
+
+class _CheckpointReader:
+    def __init__(self, limit: int) -> None:
+        self.limit = limit
+        self.envelopes: list[Envelope] = []
+        self.trailer: tuple[bool, int] | None = None
+
+    def record(self, raw: bytes) -> None:
+        m = _members.members(
+            _members.text_of(raw), ("type", "envelope", "end_reached", "next"), ("type",)
+        )
+        if self.trailer is not None:
+            raise InputError("a record after the trailer")
+        kind = _members.as_string(m["type"], "type")
+        if kind == "checkpoint":
+            if len(self.envelopes) >= self.limit:
+                raise BoundError(f"more than {self.limit} checkpoints")
+            _only(m, "type", "envelope")
+            self.envelopes.append(parse_envelope(_members.bytes_of(m["envelope"])))
+        elif kind == "trailer":
+            _only(m, "type", "end_reached", "next")
+            self.trailer = (
+                _members.flag(m["end_reached"], "end_reached"),
+                _members.count(m["next"], "next"),
+            )
+        else:
+            raise InputError("type: not a record type this reader knows")
 
 
 def read_checkpoint_export(data: bytes, limit: int) -> CheckpointExport:
@@ -273,16 +303,16 @@ def read_checkpoint_export(data: bytes, limit: int) -> CheckpointExport:
     lines = _lines(data, MAX_EXPORT_LINE_BYTES)
     if not lines:
         raise InputError("no header")
-    envelopes: list[Envelope] = []
-    pruned_before = 0
+    reader = _CheckpointReader(limit)
     for number, raw in enumerate(lines, start=1):
         try:
             if number == 1:
-                pruned_before = _checkpoint_header(raw)
-            elif len(envelopes) >= limit:
-                raise BoundError(f"more than {limit} checkpoints")
+                pruned_before, after = _checkpoint_header(raw)
             else:
-                envelopes.append(_checkpoint_record(raw))
+                reader.record(raw)
         except InputError as exc:
             raise InputError(f"line {number}: {exc}") from None
-    return CheckpointExport(pruned_before, tuple(envelopes))
+    if reader.trailer is None:
+        raise InputError("cut short before its trailer")
+    end_reached, next_seq = reader.trailer
+    return CheckpointExport(pruned_before, tuple(reader.envelopes), after, end_reached, next_seq)

@@ -40,12 +40,13 @@ run, see the [comparison of Guardana Control and other tool call controls](agent
 - It cancels nothing already running: a pause or a stop applies to
   later calls
   ([run-stop](../status.md#run-stop)).
-- Its evidence trail has hash links and is still not tamper-evident. Whoever
-  can write the trail can rewrite it ([signed
+- Its evidence trail has hash links. Only events a signed checkpoint seals
+  are tamper-evident, within the limits of [ADR-0096](
+  ../adr/0096-the-trail-is-hash-linked-and-sealed-by-signed-checkpoints.md).
+  Whoever can write the trail can rewrite it ([signed
   operations](signed-operations.md#what-is-not-signed)).
   `guardana-gateway trail verify` is available ([trail
-  verification](../spec/trail-verification.md)). The plane's checkpoint signing
-  is planned under [backlog B29](../backlog.md).
+  verification](../spec/trail-verification.md)).
 - It records a call's arguments and result as hashes, keeps no model prompt or
   output, and never stores hidden reasoning ([privacy](privacy.md)).
 - It does not isolate processes, route model calls or count their cost.

@@ -17,7 +17,7 @@ func (c *Config) checkIdentifiers() error {
 	type key struct{ path, value string }
 	l := c.Listener
 	keys := []key{
-		{"project_id", c.ProjectID}, {"tenant_id", c.TenantID}, {"environment", c.Environment}, {"plane_id", c.PlaneID},
+		{"project_id", c.ProjectID}, {"tenant_id", c.TenantID}, {"environment", c.Environment},
 		{"listener.principal.id", l.PrincipalID}, {"listener.principal.type", l.PrincipalType},
 		{"listener.principal.tenant_id", l.PrincipalTenant},
 		{"listener.agent.id", l.AgentID}, {"listener.agent.framework", l.AgentFramework}, {"listener.agent.version", l.AgentVersion},
@@ -33,6 +33,19 @@ func (c *Config) checkIdentifiers() error {
 		if err := contract.CheckID(k.value); err != nil {
 			return fmt.Errorf("%s: %w", k.path, err)
 		}
+	}
+	if c.PlaneID != "" {
+		return CheckPlaneID(c.PlaneID)
+	}
+	return nil
+}
+
+// CheckPlaneID refuses a plane_id a configuration refuses, naming the key,
+// so what is made for a plane, such as its checkpoint floor, names one a
+// plane can carry.
+func CheckPlaneID(id string) error {
+	if err := contract.CheckID(id); err != nil {
+		return fmt.Errorf("plane_id: %w", err)
 	}
 	return nil
 }

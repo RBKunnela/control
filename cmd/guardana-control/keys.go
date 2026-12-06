@@ -14,6 +14,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/guardana/control/internal/checkpointkey"
 	ondisk "github.com/guardana/control/internal/files"
 	"github.com/guardana/control/internal/policy/match"
 	"github.com/guardana/control/internal/policy/rules"
@@ -26,14 +27,23 @@ import (
 const (
 	keygenName = "policy keygen"
 	signName   = "policy sign"
-	keygenForm = "--out <dir>"
+	keygenForm = "[--checkpoint] --out <dir>"
 	signForm   = "--key <file> --out <file> <document>"
 )
 
-func keygenFlags(command string, out io.Writer) (*flag.FlagSet, *string) {
+// keygenValues is what keygen is told.
+type keygenValues struct {
+	dir        string
+	checkpoint bool
+}
+
+func keygenFlags(command string, out io.Writer) (*flag.FlagSet, *keygenValues) {
 	flags := commandFlags(command, out)
-	dir := flags.String("out", "", "the directory to create, which must not exist")
-	return flags, dir
+	var v keygenValues
+	flags.StringVar(&v.dir, "out", "", "the directory to create, which must not exist")
+	flags.BoolVar(&v.checkpoint, "checkpoint", false, "write a plane's checkpoint key, "+
+		checkpointkey.PrivateFile+" for evidence.checkpoint_key and "+checkpointkey.PublicFile+" for trail verify --plane, not a policy key")
+	return flags, &v
 }
 
 func keygenFlagSet(command string, out io.Writer) *flag.FlagSet {
@@ -63,17 +73,26 @@ func keygenCommand(args []string, stdout, stderr io.Writer) int {
 	if err := policykey.CheckArguments(args); err != nil {
 		return usageError(stderr, keygenName, err.Error())
 	}
-	flags, dir := keygenFlags(keygenName, io.Discard)
-	if err := flags.Parse(args); err != nil || flags.NArg() != 0 || *dir == "" {
+	flags, v := keygenFlags(keygenName, io.Discard)
+	if err := flags.Parse(args); err != nil || flags.NArg() != 0 || v.dir == "" {
 		return usageError(stderr, keygenName, "takes --out naming the directory to create, and no argument")
 	}
-	return keygen(*dir, rand.Reader, stdout, stderr)
+	if v.checkpoint {
+		return writeKey(v.dir, rand.Reader, policykey.WriteCheckpointKeyPair, stdout, stderr)
+	}
+	return keygen(v.dir, rand.Reader, stdout, stderr)
 }
 
 // keygen draws a key from random, writes both halves into the directory it
 // creates, and prints the two lines the configuration's policy group takes.
 // The private key reaches no output: it goes to the file and nowhere else.
 func keygen(dir string, random io.Reader, stdout, stderr io.Writer) int {
+	return writeKey(dir, random, policykey.WriteKeyPair, stdout, stderr)
+}
+
+// writeKey draws a key from random, has write put its halves in dir, and
+// prints its id and public line.
+func writeKey(dir string, random io.Reader, write func(string, ed25519.PrivateKey) error, stdout, stderr io.Writer) int {
 	if err := policykey.CheckPlatform(); err != nil {
 		return fail(stderr, keygenName, err)
 	}
@@ -84,7 +103,7 @@ func keygen(dir string, random io.Reader, stdout, stderr io.Writer) int {
 	key := ed25519.NewKeyFromSeed(seed)
 	clear(seed)
 	defer clear(key)
-	if err := policykey.WriteKeyPair(dir, key); err != nil {
+	if err := write(dir, key); err != nil {
 		return fail(stderr, keygenName, err)
 	}
 	pub, _ := key.Public().(ed25519.PublicKey)

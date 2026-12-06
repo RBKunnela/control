@@ -7,12 +7,11 @@ covers: [cmd/guardana-gateway/serve.go, cmd/guardana-gateway/serve_listen.go, cm
 
 # Failure modes
 
-Each row says whether the plane blocks the call, its code, what the agent
-gets, whether the plane recovers alone, and the test that causes
-it; the sections say what the trail holds. The `chaos_` tests
-of `cmd/guardana-gateway/` run the built binary in `ENFORCE` against
-listeners, files and a child process that really fail. Nothing here is a
-security boundary ([status](../status.md)).
+Rows give call outcomes, reason codes, agent responses, automatic recovery
+and the tests that reproduce failures. Sections describe the trail.
+The `chaos_` tests in `cmd/guardana-gateway/` run the built binary in
+`ENFORCE` against real listener, file and child process failures. Nothing
+here is a security boundary ([status](../status.md)).
 
 | Failure | The call | Reason code | The agent gets | Recovers by itself | Test |
 | --- | --- | --- | --- | --- | --- |
@@ -28,6 +27,7 @@ security boundary ([status](../status.md)).
 | Bundle file torn, unsigned, older or another id's | runs on the last good bundle until its statement expires, then blocked | none, then `POLICY_STALE` | the upstream's answer, then `isError` and the code | yes, once the file holds the served bundle or a newer one with its statement | `TestEveryRefusedReplacementMovesNothing` |
 | Clock outside 1970 to 9999, or behind the verified time | blocked outside `OBSERVE`, a read too, whatever `policy.fail_open_read` says; in `OBSERVE` under an opened run | `POLICY_STALE`; in `OBSERVE`, `EVIDENCE_UNAVAILABLE` | `isError` and the code | yes, once the clock passes the verified time and, after a step back, a newer statement arrives, or a restart follows `policy state reset`; outside 1970 to 9999, no | `TestAClockOutsideTheUsableRangeIsACauseInTheRequest`, `TestAClockBehindAVerifiedTimeIsACauseInTheRequest`, `TestAClockBehindTheFloorStopsAnUnconfirmedSnapshotsRead`, `TestARunUnderObserveBehindTheVerifiedTimeStartsNothing` |
 | Floor directory or file missing or unreadable at start | none: the plane does not start | none | no listener | no: restore it, or make it again with `policy state init` or `reset` | `TestAStartWithNoFloorIsRefused`, `TestAStartIsRefusedForWhatItCannotRead` |
+| Checkpoint signing or export fails (key, trust, floor, log or collector) | runs | none | the upstream's answer | yes, once the cause clears. The operator makes a missing floor. After a prune-mark refusal, `state restore` or a new `plane_id` | `TestWhatCannotBeReadLeavesThePlaneServingWithTheIntegrityUnknown` |
 | Plane killed with calls held | never runs | `APPROVAL_NOT_RESUMED`, `APPROVAL_REJECTED`, `APPROVAL_EXPIRED` or `APPROVAL_STATE_UNKNOWN` on the closing record | `APPROVAL_PENDING`, before the kill | at the next start, with a hold journal | `TestAnApproverOutsideThePlaneAnswersAndALostHoldIsClosed`, `TestTheLostHoldCodesTellTheFourAnswersApart` |
 
 `APPROVAL_NOT_RESUMED`, `APPROVAL_REJECTED` and `APPROVAL_EXPIRED` are
@@ -39,29 +39,32 @@ the adapter's code.
 
 ## Collector gone, then back
 
-The exporter resends with a backoff growing to `export.max_backoff`; every record stays in the spool (`/healthz`: `spool.unacknowledged`), and no
-call is blocked until it is full. Once a collector answers again, every record it accepts
-arrives, at least once, so it tells copies apart by `event_id`; one refused
-with `400`, `413` or `422` three times running goes to `quarantine.log`.
+The exporter retries with backoff growing to `export.max_backoff`. Records
+stay in the spool (`/healthz`: `spool.unacknowledged`). The backlog blocks
+calls only when the spool fills. When the collector answers again, accepted
+records arrive at least once. The collector identifies copies by `event_id`.
+Three consecutive refusals with `400`, `413` or `422` send a record to
+`quarantine.log`.
 
 ## Spool full
 
-A record that would take the bytes on disk and the reservations past
-`evidence.max_bytes` blocks the call before anything runs, a read too unless
-`evidence.on_unwritable` is `allow_reads`. The block is not recorded: its
-record is the one that failed. A running call writes its closing record into
-the room its `ACTION_STARTED` reserved; bytes past it are checked like any
-record's (`TestAClosingRecordWritesOnAFullSpool`).
+A record that would push disk bytes plus reservations past
+`evidence.max_bytes` blocks the call before it runs, including reads unless
+`evidence.on_unwritable` is `allow_reads`. The block goes unrecorded because
+its record failed. A running call's closing record uses its `ACTION_STARTED`
+reservation. Bytes beyond it get the same check as any record
+(`TestAClosingRecordWritesOnAFullSpool`).
 
 ## Decision point silent, wrong or gone
 
-The plane asks only when the answer would change a call's decision, so a
-failure blocks only calls a veto rule covers, and their trail ends
-`ACTION_BLOCKED` with the code. An ask past `pdp.timeout` is
-`PDP_TIMEOUT`. An answer that is no plain allow or deny, such as two `decision` members or a
-string for a boolean, is `PDP_ANSWER_REFUSED`. Nothing listening, a `500`, or an ask past `pdp.max_in_flight`
-is `PDP_UNAVAILABLE`. A well-formed `false` is `PDP_DENY`; a forged `true` is
-read as an allow ([threat model](../concepts/threat-model.md)).
+The plane asks only if the answer would change the decision. A failure
+blocks only calls under a veto rule, whose trail ends at `ACTION_BLOCKED`
+with the code. Exceeding `pdp.timeout` gives `PDP_TIMEOUT`. An answer other
+than plain allow or deny (such as two `decision` members or a string for a
+boolean) gives `PDP_ANSWER_REFUSED`. No listener, a `500` or exceeding
+`pdp.max_in_flight` gives `PDP_UNAVAILABLE`. A well-formed `false` gives
+`PDP_DENY`. A forged `true` is read as allow
+([threat model](../concepts/threat-model.md)).
 
 ## An upstream that dies mid-call
 

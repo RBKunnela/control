@@ -119,7 +119,8 @@ func (p *Pipeline) closeLostHold(ctx context.Context, entry HoldEntry, now time.
 	}
 	trail, err := evidence.Resume(
 		entry.IDs, p.cfg.Mode, func() time.Time { return now }, p.cfg.NewID,
-		evidence.Position{LastEventID: entry.LastEventID, LastLineDigest: entry.LastLineDigest},
+		evidence.Position{LastEventID: entry.LastEventID, LastLineDigest: entry.LastLineDigest,
+			ChainStartDigest: entry.ChainStartDigest, EventCount: entry.EventCount},
 	)
 	if err != nil {
 		return false

@@ -9,9 +9,12 @@ const (
 	ClassAuthorityFloor = "floor/authority"
 	ClassPauseFloor     = "floor/pause"
 	ClassStopsFloor     = "floor/stops"
-	ClassRuns           = "runs"
-	ClassPause          = "pause"
-	ClassStops          = "stops"
+	// ClassCheckpointFloor is the last checkpoint sequence the plane kept,
+	// which a restored checkpoint log may be behind and never lowers.
+	ClassCheckpointFloor = "floor/checkpoint"
+	ClassRuns            = "runs"
+	ClassPause           = "pause"
+	ClassStops           = "stops"
 )
 
 // class is one kind of state a backup copies: the configuration key that
@@ -33,6 +36,7 @@ var classes = []class{
 	{ClassAuthorityFloor, "trust.floor_dir", func(c *gatewayconfig.Config) string { return c.Trust.FloorDir }, true, true},
 	{ClassPauseFloor, "pause.floor_dir", func(c *gatewayconfig.Config) string { return c.Pause.FloorDir }, true, true},
 	{ClassStopsFloor, "reaction.stops_floor_dir", func(c *gatewayconfig.Config) string { return c.Reaction.StopsFloorDir }, true, true},
+	{ClassCheckpointFloor, "evidence.checkpoint_floor_dir", func(c *gatewayconfig.Config) string { return c.Evidence.CheckpointFloorDir }, true, false},
 	{ClassRuns, "runs.dir", func(c *gatewayconfig.Config) string { return c.Runs.Dir }, true, false},
 	{ClassPause, "pause.file", func(c *gatewayconfig.Config) string { return c.Pause.File }, false, false},
 	{ClassStops, "reaction.stops", func(c *gatewayconfig.Config) string { return c.Reaction.Stops }, true, false},
@@ -54,7 +58,8 @@ var neverBackedUp = map[string]string{
 	"reaction.public_key":               "a key",
 	"listener.authenticator.token_file": "the digests of the callers' tokens, a credential the operator keeps",
 	"export.authorization_file":         "the collector's credential, which the operator keeps",
-	"evidence.dir":                      "the spool of trail records not yet exported",
+	"evidence.dir":                      "the spool of trail records not yet exported, and the checkpoint log beside it",
+	"evidence.checkpoint_key":           "a key",
 	"upstreams.N.command":               "a program",
 }
 
@@ -62,7 +67,7 @@ var neverBackedUp = map[string]string{
 // under policystate.StagingPath where it is missing.
 func (c class) floor() bool {
 	switch c.name {
-	case ClassPlaneFloor, ClassRouteFloor, ClassAuthorityFloor, ClassPauseFloor, ClassStopsFloor:
+	case ClassPlaneFloor, ClassRouteFloor, ClassAuthorityFloor, ClassPauseFloor, ClassStopsFloor, ClassCheckpointFloor:
 		return true
 	}
 	return false

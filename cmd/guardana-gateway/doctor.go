@@ -82,7 +82,7 @@ func examine(ctx context.Context, path string, stdout, stderr io.Writer) int {
 
 func (d *examination) check(ctx context.Context, stderr io.Writer) int {
 	checks := []func(context.Context) (string, string, string){
-		d.mode, d.listenerAuthenticator, d.policy, d.evidence, d.approvals, d.authority, d.trust, d.authenticator, d.authorizer, d.pauseFile, d.runs, d.reaction, d.export,
+		d.mode, d.listenerAuthenticator, d.policy, d.evidence, d.checkpoints, d.approvals, d.authority, d.trust, d.authenticator, d.authorizer, d.pauseFile, d.runs, d.reaction, d.export,
 	}
 	if d.cfg.Health.Socket != "" {
 		checks = append(checks, d.healthSocket)

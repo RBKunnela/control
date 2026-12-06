@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/guardana/control/internal/checkpointlog"
 	"github.com/guardana/control/internal/evidence"
 	"github.com/guardana/control/internal/recordlog"
 	"github.com/guardana/control/internal/segmentlog"
@@ -110,9 +111,11 @@ func logName(dir string) string {
 // its lines, bytes and the digests of its first and last line, is written
 // before its file is unlinked. A trail is held as a collector holds it, every
 // line read; a log a log id names, an observation or a findings log, as its
-// writer holds it, each sealed segment checked against its manifest. A writer
-// holding the log is refused, so it is stopped first. dir is inspected,
-// held and named as segmentlog.DirOf names it.
+// writer holds it, each sealed segment checked against its manifest; a
+// checkpoint log's prune record is raised first, so a checkpoint of a pruned
+// segment sent again is not written again. A writer holding the log is
+// refused, so it is stopped first. dir is inspected, held and named as
+// segmentlog.DirOf names it.
 func prune(dir string, through int, stdout, stderr io.Writer) int {
 	dir, err := segmentlog.DirOf(dir)
 	if err != nil {
@@ -124,7 +127,10 @@ func prune(dir string, through int, stdout, stderr io.Writer) int {
 	}
 	m := v.Manifest()
 	by := pruneTrail
-	if m.LogID != "" {
+	switch {
+	case m.LogKind == checkpointlog.LogKind:
+		by = pruneCheckpoints
+	case m.LogID != "":
 		by = pruneNamed
 	}
 	before, after, err := by(dir, through, m)
@@ -164,6 +170,20 @@ func pruneNamed(dir string, through int, _ recordlog.Manifest) (int64, int64, er
 	p, err := segmentlog.Prune(dir, through, namedLineBound, time.Now)
 	if errors.Is(err, segmentlog.ErrLiveTorn) {
 		return 0, 0, fmt.Errorf("%s: %w; open the log with its writer once, an import or supervise, then prune", strconv.Quote(dir), err)
+	}
+	if err != nil {
+		return 0, 0, fmt.Errorf("%s: %w", strconv.Quote(dir), err)
+	}
+	return p.Before.Retained, p.After.Retained, nil
+}
+
+// pruneCheckpoints prunes a checkpoint log as pruneNamed prunes a log, once
+// its prune record holds the highest sequence of each plane the segments
+// through hold.
+func pruneCheckpoints(dir string, through int, _ recordlog.Manifest) (int64, int64, error) {
+	p, err := checkpointlog.PruneDir(dir, through, time.Now)
+	if errors.Is(err, segmentlog.ErrLiveTorn) {
+		return 0, 0, fmt.Errorf("%s: %w; start the plane or the collector that writes the log once, then prune", strconv.Quote(dir), err)
 	}
 	if err != nil {
 		return 0, 0, fmt.Errorf("%s: %w", strconv.Quote(dir), err)

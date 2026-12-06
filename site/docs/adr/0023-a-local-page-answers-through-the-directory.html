@@ -48,6 +48,7 @@
 <li><a href="/docs/guides/run-in-a-container">Run the gateway in a container</a></li>
 <li><a href="/docs/guides/run-the-gateway">Run the gateway</a></li>
 <li><a href="/docs/guides/set-up-signed-operators">Set up signed operators</a></li>
+<li><a href="/docs/guides/sign-a-planes-trail">Sign a plane&#39;s trail</a></li>
 <li><a href="/docs/guides/supervise-and-stop-a-run">Supervise and stop a run</a></li>
 <li><a href="/docs/guides/test-a-procedure">Test a procedure</a></li>
 <li><a href="/docs/guides/troubleshoot-a-plane">Troubleshoot a plane</a></li>
@@ -171,8 +172,11 @@ shows comes partly from the agent: a resource id is the agent's text.</p>
 the approver's binary, through <code>internal/approvals</code> and <code>internal/pause</code>, as the
 <code>approvals</code> and <code>pause</code> commands write. It adds no authority. The plane's binary
 gains no path that answers an approval, writes a pause or reads a private key,
-and a check on the built binary says so. The page's package links no key reader,
-no pipeline, no evidence, no spool, no journal, no trail and no process
+and a check on the built binary says so. The one exception is the checkpoint
+key of <a href="/docs/adr/0096-the-trail-is-hash-linked-and-sealed-by-signed-checkpoints">ADR-0096</a>, which the
+plane reads only as a seed line through <code>internal/checkpointkey</code>.
+The page's package links no key reader, no pipeline, no evidence, no spool,
+no journal, no trail and no process
 launcher, and serves only files embedded in the binary.</p>
 <p><strong>A printed token good for one trade.</strong> The page binds an ephemeral port on
 <code>127.0.0.1</code> and prints one line: its address with a 256-bit token in the URL's
@@ -270,8 +274,9 @@ are checked in a browser, not by the gate.</li>
 <ul>
 <li>The page's package reaches the approvals and pause packages and none of the
 refused ones; it opens no file by path and serves no directory.</li>
-<li>The gateway's built binary holds none of the approver's answer, the pause
-writers or a private-key reader, and holds the in-memory signer.</li>
+<li>The gateway's built binary holds the in-memory signer and the checkpoint
+seed reader. The check excludes any other private-key reader and the code
+that answers approvals, writes pauses or makes a checkpoint key or floor.</li>
 <li>Each refusal with the input at which it bites: a foreign <code>Host</code>, a write
 without the token, a cross-origin <code>Origin</code>, a same-site fetch, a body that is
 not JSON, a read without the token, a path outside the embedded files; every
@@ -319,6 +324,7 @@ scope, the retry is blocked and the approval is not spent.</li>
 <li><a href="/docs/guides/run-in-a-container">Run the gateway in a container</a></li>
 <li><a href="/docs/guides/run-the-gateway">Run the gateway</a></li>
 <li><a href="/docs/guides/set-up-signed-operators">Set up signed operators</a></li>
+<li><a href="/docs/guides/sign-a-planes-trail">Sign a plane&#39;s trail</a></li>
 <li><a href="/docs/guides/supervise-and-stop-a-run">Supervise and stop a run</a></li>
 <li><a href="/docs/guides/test-a-procedure">Test a procedure</a></li>
 <li><a href="/docs/guides/troubleshoot-a-plane">Troubleshoot a plane</a></li>

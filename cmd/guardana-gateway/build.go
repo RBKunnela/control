@@ -22,6 +22,7 @@ import (
 	"github.com/guardana/control/internal/policy"
 	"github.com/guardana/control/internal/runs"
 	"github.com/guardana/control/internal/spool"
+	"github.com/guardana/control/internal/trust"
 )
 
 // plane is one gateway: the seams, built and wired, with nothing serving yet.
@@ -104,6 +105,9 @@ type plane struct {
 	// sweeps counts what the sweeps of the approval stores forgot and how
 	// often one failed.
 	sweeps sweepCounts
+	// checkpoints is the checkpoint signer of a serving plane with a
+	// checkpoint key, and nil otherwise.
+	checkpoints *planeCheckpoints
 }
 
 // role says what the plane being built is for. It is a parameter and not a
@@ -212,12 +216,29 @@ func (p *plane) open(r role, tokenPath string) error {
 	if err := p.openRunsDir(tokenPath); err != nil {
 		return err
 	}
+	if err := p.openJournalAndCheckpoints(); err != nil {
+		return err
+	}
+	return p.wire()
+}
+
+// openJournalAndCheckpoints opens the hold journal and the checkpoint signer.
+func (p *plane) openJournalAndCheckpoints() error {
 	holds, journal, err := openJournal(p.cfg)
 	if err != nil {
 		return err
 	}
 	p.holds, p.journal = holds, journal
-	return p.wire()
+	p.checkpoints, err = openCheckpoints(context.Background(), p.cfg, p.logger, p.roster())
+	return err
+}
+
+// roster is the trust roster of the signed authority, nil under any other.
+func (p *plane) roster() trust.Roster {
+	if p.signed == nil {
+		return nil
+	}
+	return p.signed.roster
 }
 
 // openSignedReaders opens the readers of the pause file and the stop list
@@ -301,6 +322,7 @@ func (p *plane) wire() error {
 		return err
 	}
 	p.adapter, p.enforce, p.pipeline, p.reader, p.exporter, p.pdp = mcp, enforcer, pipeline, reader, exporter, pdp
+	p.checkpoints.attach(exporter, p.cfg.Resolve(p.cfg.Evidence.Dir))
 	return nil
 }
 
@@ -340,6 +362,7 @@ func (p *plane) close() error {
 	if p.reader != nil {
 		errs = append(errs, p.reader.Close())
 	}
+	errs = append(errs, p.checkpoints.close())
 	if p.role == roleServe && p.spool != nil {
 		errs = append(errs, p.spool.Close())
 	}

@@ -83,12 +83,14 @@ event.
 
 **Symptom.** `/healthz` answers `200` with `"status":"degraded"`.
 
-**Cause.** The plane serves, but either its policy is not confirmed
-(`policy.freshness` is `unconfirmed` or `expired`), so material calls are
-blocked `POLICY_STALE` outside `OBSERVE`, or its stop list has passed nine
-tenths of a bound (`stops.degraded`), past which no more stops can be
-written. A halt, a spool that cannot answer, or a pause or stop state that
-is unknown answers `503` instead.
+**Cause.** When `checkpoints` reads `unknown`, health reports degraded and
+the plane still serves calls ([what the health causes
+mean](sign-a-planes-trail.md#what-the-health-causes-mean)). Health also
+reports degraded when `policy.freshness` is `unconfirmed` or `expired`,
+blocking material calls with `POLICY_STALE` outside `OBSERVE`, or when the
+stop list has passed nine tenths of a bound (`stops.degraded`). At that
+bound, no more stops can be written. A halt, a spool that cannot answer, or
+an unknown pause or stop state answers `503` instead.
 
 **Show it.**
 

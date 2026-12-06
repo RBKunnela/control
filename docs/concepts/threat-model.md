@@ -420,20 +420,19 @@ What it does not do:
 
 ## Evidence: what a trail proves
 
-The events before an effect are written to a spool first, and a call whose
-event cannot be written is blocked, unless `evidence.on_unwritable: allow_reads`
-lets a read run unrecorded ([evidence](evidence-and-the-spool.md)). The
-closing event is written after the effect: when the spool refuses it, the
-result still reaches the agent, the trail stays open, and every material call
-is blocked until an append succeeds again.
-The evidence exists before the effect
-([ADR-0004](../adr/0004-evidence-and-privacy-defaults.md)). Events are
-hash-linked within each chain, but the trail is still not tamper-evident: no
-checkpoint is signed yet
-([ADR-0096](../adr/0096-the-trail-is-hash-linked-and-sealed-by-signed-checkpoints.md)).
-`trail verify` checks the links against signed checkpoints ([trail
-verification](../spec/trail-verification.md)). `trail` checks that each chain
-has a shape a run could produce. It does not prove nobody changed it: the
-plane's account can rewrite the file, bytes rewritten in place at the same size
-are not detected, and whoever holds the collector's credential can post events
-to `collect`. What a record holds is on the [privacy](privacy.md) page.
+Events enter the spool before their effect
+([ADR-0004](../adr/0004-evidence-and-privacy-defaults.md)).
+Failed initial writes block calls unless `evidence.on_unwritable: allow_reads`
+permits unrecorded reads ([evidence](evidence-and-the-spool.md)). Closing
+events are written after effects. Spool rejection leaves the trail open and
+blocks material calls until an append succeeds. The agent still gets the
+result. `trail verify` checks each chain's hash links against signed
+checkpoints ([trail verification](../spec/trail-verification.md)). The
+plane's public key and a signed checkpoint let readers detect alteration,
+deletion or reordering of events it seals. Whoever controls the plane host
+and its key can sign false checkpoints ([ADR-0096](
+../adr/0096-the-trail-is-hash-linked-and-sealed-by-signed-checkpoints.md)).
+`trail` checks whether runs could produce each chain's shape. It cannot
+prove the file unchanged. The plane's account can rewrite it. Same-size
+in-place rewrites go undetected. Anyone with the collector's credential can
+post events to `collect`. [Privacy](privacy.md) describes record contents.

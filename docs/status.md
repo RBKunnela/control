@@ -37,14 +37,16 @@ In short:
   recorded requests, every result simulated, and run scripted attempts against
   the demo's victims, counted at the victims.
 - The limits: the gateway sees only the calls routed through it, the caller's
-  principal comes from configuration or an MCP HTTP listener's token file rather
-  than a login, and the evidence trail is not tamper-evident. It is not a
-  security boundary.
+  principal comes from configuration or an MCP HTTP listener's token file
+  rather than a login, and the evidence trail is tamper-evident only for events
+  a signed checkpoint seals, with no claim against whoever controls the plane
+  host and its key. It is not a security boundary.
 - What to download: the
   [latest release](https://github.com/guardana/control/releases)'s demo
   archive runs the demo with no Go and no model key, its platform archive holds
-  `guardana-gateway` and `guardana-control`, and the image `ghcr.io/guardana/control-gateway` holds the
-  gateway. [The tutorial](get-started/try-the-demo.md) starts there.
+  `guardana-gateway` and `guardana-control`, and the image
+  `ghcr.io/guardana/control-gateway` holds the gateway. [The
+  tutorial](get-started/try-the-demo.md) starts there.
 
 What the labels mean:
 
@@ -102,6 +104,7 @@ Nothing here is a security boundary. Do not deploy it as one.
 | ID | Component | Status | What it does |
 | --- | --- | --- | --- |
 | evidence-chain | Evidence event chain, in memory | `implemented` | Builds each call's evidence events into a chain, validates its order and reads and writes it as JSON Lines, reading no clock and touching no file. [details](#evidence-chain) |
+| trail-checkpoints | Signed checkpoints and trail verification | `experimental` | The plane signs checkpoints over its evidence trail with its own key, and `guardana-gateway trail verify` and a Python verifier check exports against them. [details](#trail-checkpoints) |
 | evidence-spool | Evidence spool | `experimental` | The plane's evidence log on disk, checked per record, synced by policy and recovered after a crash, from which records are exported. [details](#evidence-spool) |
 | otel-export | OpenTelemetry export | `experimental` | Sends evidence as OpenTelemetry logs over HTTPS or a Unix socket, counting a batch delivered only on the collector's own answer and quarantining what it refuses. [details](#otel-export) |
 | trail-collector | Collector and trail segments | `experimental` | A collector of the project's own that takes exported evidence behind a credential and keeps it as bounded segments of one tenant and project, read back as trails. [details](#trail-collector) |
@@ -715,10 +718,27 @@ seam and a memory sink for tests; the package itself reads no clock and touches
 no file, and the spool that writes disk implements the seam from
 `internal/spool/`.
 The plane links events within each chain by hashing the previous evidence
-line (`prev_event_digest`). `guardana-gateway trail verify` judges exports against signed checkpoints
-([trail verification](spec/trail-verification.md)). The plane does not sign
-checkpoints yet, so the trail is still not tamper-evident
-([ADR-0096](adr/0096-the-trail-is-hash-linked-and-sealed-by-signed-checkpoints.md)).
+line (`prev_event_digest`). When configured, the plane signs checkpoints
+([Sign a plane's trail](guides/sign-a-planes-trail.md)).
+`guardana-gateway trail verify` checks evidence exports against signed
+checkpoints ([trail verification](spec/trail-verification.md)). Anyone with
+the plane's public key can detect alteration, deletion or reordering of an
+event a signed checkpoint seals. The claim excludes events the plane never
+wrote or wrote falsely, events after the newest checkpoint, tampering by
+whoever controls the plane host and its key, and, in the absence of an outside
+anchor, removal of the newest checkpoints together with the events after them
+([ADR-0096](
+adr/0096-the-trail-is-hash-linked-and-sealed-by-signed-checkpoints.md)).
+
+### trail-checkpoints
+
+`internal/checkpointer/`, `internal/checkpointfile/`, `internal/checkpointlog/`,
+`internal/evidence/checkpoint/` and `clients/python/src/guardana_control/trail/`.
+Both verifiers run the adversarial cases in `testdata/trail-verify/`. The
+[evidence-chain](#evidence-chain) section gives the claim and its limits.
+See [sign a plane's trail](guides/sign-a-planes-trail.md),
+[trail verification](spec/trail-verification.md) and
+[ADR-0096](adr/0096-the-trail-is-hash-linked-and-sealed-by-signed-checkpoints.md).
 
 ### evidence-spool
 
@@ -780,8 +800,8 @@ quarantines what a collector refuses, and drains one run at a time;
   copy a stopped trail, observation or findings segment log into a new
   directory and back, checking the copy byte for byte against what was read.
   Restore seals the live segment so a cursor taken after the backup is
-  refused, and renames without replacing; tamper at rest is not detected
-  (B29).
+  refused, and renames without replacing; only `trail verify` detects trail tampering at rest, and only for events a
+  signed checkpoint seals.
 - [guides/watch-a-plane-without-a-collector.md](guides/watch-a-plane-without-a-collector.md)
 - [ADR-0020](adr/0020-a-trail-and-counters-without-a-collector.md)
 - [ADR-0072](adr/0072-the-collector-keeps-bounded-segments-of-one-project-behind-a-credential.md)

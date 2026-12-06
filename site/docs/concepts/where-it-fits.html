@@ -48,6 +48,7 @@
 <li><a href="/docs/guides/run-in-a-container">Run the gateway in a container</a></li>
 <li><a href="/docs/guides/run-the-gateway">Run the gateway</a></li>
 <li><a href="/docs/guides/set-up-signed-operators">Set up signed operators</a></li>
+<li><a href="/docs/guides/sign-a-planes-trail">Sign a plane&#39;s trail</a></li>
 <li><a href="/docs/guides/supervise-and-stop-a-run">Supervise and stop a run</a></li>
 <li><a href="/docs/guides/test-a-procedure">Test a procedure</a></li>
 <li><a href="/docs/guides/troubleshoot-a-plane">Troubleshoot a plane</a></li>
@@ -198,12 +199,12 @@ directly is decided by nothing here (<a href="/docs/reference/channels">channels
 <li>It cancels nothing already running: a pause or a stop applies to
 later calls
 (<a href="/docs/status#run-stop">run-stop</a>).</li>
-<li>Its evidence trail has hash links and is still not tamper-evident. Whoever
-can write the trail can rewrite it (<a href="/docs/concepts/signed-operations#what-is-not-signed">signed
+<li>Its evidence trail has hash links. Only events a signed checkpoint seals
+are tamper-evident, within the limits of <a href="/docs/adr/0096-the-trail-is-hash-linked-and-sealed-by-signed-checkpoints">ADR-0096</a>.
+Whoever can write the trail can rewrite it (<a href="/docs/concepts/signed-operations#what-is-not-signed">signed
 operations</a>).
 <code>guardana-gateway trail verify</code> is available (<a href="/docs/spec/trail-verification">trail
-verification</a>). The plane's checkpoint signing
-is planned under <a href="/docs/backlog">backlog B29</a>.</li>
+verification</a>).</li>
 <li>It records a call's arguments and result as hashes, keeps no model prompt or
 output, and never stores hidden reasoning (<a href="/docs/concepts/privacy">privacy</a>).</li>
 <li>It does not isolate processes, route model calls or count their cost.</li>
@@ -288,6 +289,7 @@ enforcement API; <code>adapters/authzen/</code> asks a decision point;
 <li><a href="/docs/guides/run-in-a-container">Run the gateway in a container</a></li>
 <li><a href="/docs/guides/run-the-gateway">Run the gateway</a></li>
 <li><a href="/docs/guides/set-up-signed-operators">Set up signed operators</a></li>
+<li><a href="/docs/guides/sign-a-planes-trail">Sign a plane&#39;s trail</a></li>
 <li><a href="/docs/guides/supervise-and-stop-a-run">Supervise and stop a run</a></li>
 <li><a href="/docs/guides/test-a-procedure">Test a procedure</a></li>
 <li><a href="/docs/guides/troubleshoot-a-plane">Troubleshoot a plane</a></li>

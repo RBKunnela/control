@@ -192,6 +192,10 @@ func (l *segments) survey() (found, error) {
 			have.manifest = true
 		case name == LiveName:
 			have.live = true
+		case name == NestedDir || name == SideFile:
+			if err := besideEntry(l.root, name); err != nil {
+				return found{}, err
+			}
 		case sealed:
 			have.sealed[seq] = true
 		case files.IsTemp(name):

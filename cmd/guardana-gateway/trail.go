@@ -21,7 +21,7 @@ const maxShownID = 64
 const shapeNote = "the check proves each chain's shape and not its integrity: a record altered to keep that shape passes it"
 
 const trailForm = "{[segments] [export [--after <cursor>] [--limit <n>] [--max-bytes <n>] [--request <id>]... [--run <id>]... " +
-	"[--tenant <id>]... [--project <id>]... [--kind <kind>]...] <file or dir>|verify " + trailVerifyForm + "}"
+	"[--tenant <id>]... [--project <id>]... [--kind <kind>]...] <file or dir>|verify " + trailVerifyForm + "|" + trailCheckpointsForm + "}"
 
 // declareTrail declares the flags of trail export and trail verify on the
 // trail command's set, so the help lists them; plain trail takes none of
@@ -29,8 +29,10 @@ const trailForm = "{[segments] [export [--after <cursor>] [--limit <n>] [--max-b
 func declareTrail(flags *flag.FlagSet) commandFunc {
 	q := trailfile.Query{}
 	v := declareTrailVerify(flags)
-	flags.StringVar(&q.After, "after", "", "trail export: start after the line this `cursor`, from an earlier export, names")
-	flags.IntVar(&q.Limit, "limit", trailfile.DefaultExportLimit, "trail export: the most records to write, every type counted; at most 100000")
+	flags.StringVar(&q.After, "after", "", "trail export: start after the line this `cursor`, from an earlier export, names. "+
+		"trail checkpoints: start after this many checkpoints, pruned ones counted")
+	flags.IntVar(&q.Limit, "limit", trailfile.DefaultExportLimit, "trail export: the most records to write, every type counted; at most 100000. "+
+		"trail checkpoints: the most checkpoints to write, 100000 when not given and at most that")
 	flags.Int64Var(&q.MaxBytes, "max-bytes", 0, "trail export: the most bytes of whole lines to read; 0 is no bound")
 	var requests, runs, tenants, projects, kinds valueList
 	flags.Var(&requests, "request", "trail export: write the events of this request `id`; repeatable")
@@ -39,24 +41,21 @@ func declareTrail(flags *flag.FlagSet) commandFunc {
 	flags.Var(&projects, "project", "trail export: write the events of this project `id`; repeatable. trail verify: the one project the trail is of")
 	flags.Var(&kinds, "kind", "trail export: write the events of this `kind`, as the contract spells it; repeatable")
 	return func(_ context.Context, args []string, stdout, stderr io.Writer) int {
-		if len(args) > 0 && args[0] == "verify" {
+		sub := ""
+		if len(args) > 0 {
+			sub = args[0]
+		}
+		switch sub {
+		case "checkpoints":
+			return trailCheckpointsCommand(flags, args[1:], &q.After, &q.Limit, stdout, stderr)
+		case "verify":
 			if err := flags.Parse(args[1:]); err != nil {
 				return exitUsage
 			}
 			return trailVerify(flags, v, tenants, projects, stdout, stderr)
-		}
-		if len(args) == 0 || args[0] != "export" {
-			switch {
-			case flags.NFlag() > 0:
-				writeLine(stderr, flags.Name()+": its flags are trail export's and trail verify's: "+flags.Name()+" "+trailForm)
-				return exitUsage
-			case len(args) == 2 && args[0] == "segments":
-				return trailSegments(args[1], stdout, stderr)
-			case len(args) != 1:
-				writeLine(stderr, flags.Name()+": name one trail file or directory of segments to read")
-				return exitUsage
-			}
-			return trail(args[0], stdout, stderr)
+		case "export":
+		default:
+			return plainTrail(flags, args, stdout, stderr)
 		}
 		path, ok := exportPath(flags, args[1:], stderr)
 		if !ok {
@@ -69,6 +68,22 @@ func declareTrail(flags *flag.FlagSet) commandFunc {
 		q.Requests, q.Runs, q.Tenants, q.Projects, q.Kinds = requests, runs, tenants, projects, kinds
 		return trailExport(path, q, stdout, stderr)
 	}
+}
+
+// plainTrail is trail with no subcommand, or trail segments: it takes no
+// flag and one file or directory.
+func plainTrail(flags *flag.FlagSet, args []string, stdout, stderr io.Writer) int {
+	switch {
+	case flags.NFlag() > 0:
+		writeLine(stderr, flags.Name()+": its flags are trail export's and trail verify's: "+flags.Name()+" "+trailForm)
+		return exitUsage
+	case len(args) == 2 && args[0] == "segments":
+		return trailSegments(args[1], stdout, stderr)
+	case len(args) != 1:
+		writeLine(stderr, flags.Name()+": name one trail file or directory of segments to read")
+		return exitUsage
+	}
+	return trail(args[0], stdout, stderr)
 }
 
 // exportPath parses trail export's flags on either side of its one file.

@@ -48,6 +48,7 @@
 <li><a href="/docs/guides/run-in-a-container">Run the gateway in a container</a></li>
 <li><a href="/docs/guides/run-the-gateway">Run the gateway</a></li>
 <li><a href="/docs/guides/set-up-signed-operators">Set up signed operators</a></li>
+<li><a href="/docs/guides/sign-a-planes-trail">Sign a plane&#39;s trail</a></li>
 <li><a href="/docs/guides/supervise-and-stop-a-run">Supervise and stop a run</a></li>
 <li><a href="/docs/guides/test-a-procedure">Test a procedure</a></li>
 <li><a href="/docs/guides/troubleshoot-a-plane">Troubleshoot a plane</a></li>
@@ -284,11 +285,11 @@ profile's statuses, <a href="/docs/extending/runtime-profiles">extending/runtime
   guardana-control policy explain &lt;case&gt;
   guardana-control policy compare --current &lt;document&gt; --candidate &lt;document&gt; [--cases &lt;dir&gt;]
       [--evidence &lt;export&gt;] [--labels &lt;file&gt;] --report &lt;file&gt;
-  guardana-control policy keygen --out &lt;dir&gt;
+  guardana-control policy keygen [--checkpoint] --out &lt;dir&gt;
   guardana-control policy sign --key &lt;file&gt; --out &lt;file&gt; &lt;document&gt;
   guardana-control policy renew --key --bundle --bundle-public-key --floor --out
-  guardana-control policy state init --kind plane|signer|route
-      (--bundle-id &lt;id&gt; | --route-id &lt;id&gt;) &lt;dir&gt;
+  guardana-control policy state init --kind plane|signer|route|checkpoint
+      (--bundle-id &lt;id&gt; | --route-id &lt;id&gt; | --plane-id &lt;id&gt; --tenant &lt;id&gt; --project &lt;id&gt;) &lt;dir&gt;
   guardana-control policy state reset --kind plane|signer --bundle-id &lt;id&gt; --reason &lt;text&gt;
       (--empty | --serial &lt;n&gt; --digest &lt;d&gt; --issued-at &lt;t&gt;) &lt;dir&gt;
   guardana-control state backup &lt;config&gt; &lt;dir&gt;
@@ -400,7 +401,7 @@ directory and back:
 (<a href="/docs/reference/scenario-format">scenario-format.md</a>); it exits 1 when one differed, and
 2, a failure too, when one could not run.</p>
 <p><code>dev</code>: <a href="/docs/reference/dev">dev.md</a>.</p>
-<pre><code>usage: guardana-gateway [run --config &lt;file&gt; [--run-token-file &lt;file&gt;] | doctor --config &lt;file&gt; | collect --listen unix:///&lt;path&gt; --dir &lt;dir&gt; --tenant &lt;id&gt; --project &lt;id&gt; --credential-file &lt;file&gt; [--segment-bytes &lt;n&gt;] [--max-bytes &lt;n&gt;] | trail {[segments] [export [--after &lt;cursor&gt;] [--limit &lt;n&gt;] [--max-bytes &lt;n&gt;] [--request &lt;id&gt;]... [--run &lt;id&gt;]... [--tenant &lt;id&gt;]... [--project &lt;id&gt;]... [--kind &lt;kind&gt;]...] &lt;file or dir&gt;|verify --export &lt;file&gt;... --checkpoints &lt;file&gt; --plane &lt;id&gt;=&lt;public-key-file&gt;... --tenant &lt;id&gt; --project &lt;id&gt;} | prune --through &lt;segment&gt; &lt;dir&gt; | log {backup &lt;dir&gt; &lt;dest&gt;|restore &lt;src&gt; &lt;dir&gt;} | spool drain &lt;dir&gt; &lt;out&gt; | scenario run --config &lt;file&gt; --trail &lt;file&gt; [--control &lt;file&gt;] [--timeout &lt;d&gt;] &lt;path&gt;... | dev --config &lt;file&gt; --policy &lt;file&gt; [--decision-point=silent] [--state &lt;dir&gt;] [--scenario &lt;file&gt;]... | attempts run --manifest &lt;file&gt; --report &lt;file&gt; [--state &lt;dir&gt;]]
+<pre><code>usage: guardana-gateway [run --config &lt;file&gt; [--run-token-file &lt;file&gt;] | doctor --config &lt;file&gt; | collect --listen unix:///&lt;path&gt; --dir &lt;dir&gt; --tenant &lt;id&gt; --project &lt;id&gt; --credential-file &lt;file&gt; [--segment-bytes &lt;n&gt;] [--max-bytes &lt;n&gt;] | trail {[segments] [export [--after &lt;cursor&gt;] [--limit &lt;n&gt;] [--max-bytes &lt;n&gt;] [--request &lt;id&gt;]... [--run &lt;id&gt;]... [--tenant &lt;id&gt;]... [--project &lt;id&gt;]... [--kind &lt;kind&gt;]...] &lt;file or dir&gt;|verify --export &lt;file&gt;... --checkpoints &lt;file&gt; --plane &lt;id&gt;=&lt;public-key-file&gt;... --tenant &lt;id&gt; --project &lt;id&gt;|checkpoints [--after &lt;cursor&gt;] [--limit &lt;n&gt;] &lt;dir&gt;} | prune --through &lt;segment&gt; &lt;dir&gt; | log {backup &lt;dir&gt; &lt;dest&gt;|restore &lt;src&gt; &lt;dir&gt;} | spool drain &lt;dir&gt; &lt;out&gt; | scenario run --config &lt;file&gt; --trail &lt;file&gt; [--control &lt;file&gt;] [--timeout &lt;d&gt;] &lt;path&gt;... | dev --config &lt;file&gt; --policy &lt;file&gt; [--decision-point=silent] [--state &lt;dir&gt;] [--scenario &lt;file&gt;]... | attempts run --manifest &lt;file&gt; --report &lt;file&gt; [--state &lt;dir&gt;]]
 
 run
   -config string
@@ -430,7 +431,7 @@ collect
 
 trail
   -after cursor
-    	trail export: start after the line this cursor, from an earlier export, names
+    	trail export: start after the line this cursor, from an earlier export, names. trail checkpoints: start after this many checkpoints, pruned ones counted
   -checkpoints file
     	trail verify: the checkpoint export file; given once
   -export file
@@ -438,7 +439,7 @@ trail
   -kind kind
     	trail export: write the events of this kind, as the contract spells it; repeatable
   -limit int
-    	trail export: the most records to write, every type counted; at most 100000 (default 1000)
+    	trail export: the most records to write, every type counted; at most 100000. trail checkpoints: the most checkpoints to write, 100000 when not given and at most that (default 1000)
   -max-bytes int
     	trail export: the most bytes of whole lines to read; 0 is no bound
   -plane id=file
@@ -513,6 +514,7 @@ attempts
 <li><a href="/docs/guides/run-in-a-container">Run the gateway in a container</a></li>
 <li><a href="/docs/guides/run-the-gateway">Run the gateway</a></li>
 <li><a href="/docs/guides/set-up-signed-operators">Set up signed operators</a></li>
+<li><a href="/docs/guides/sign-a-planes-trail">Sign a plane&#39;s trail</a></li>
 <li><a href="/docs/guides/supervise-and-stop-a-run">Supervise and stop a run</a></li>
 <li><a href="/docs/guides/test-a-procedure">Test a procedure</a></li>
 <li><a href="/docs/guides/troubleshoot-a-plane">Troubleshoot a plane</a></li>

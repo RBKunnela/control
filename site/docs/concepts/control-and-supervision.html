@@ -48,6 +48,7 @@
 <li><a href="/docs/guides/run-in-a-container">Run the gateway in a container</a></li>
 <li><a href="/docs/guides/run-the-gateway">Run the gateway</a></li>
 <li><a href="/docs/guides/set-up-signed-operators">Set up signed operators</a></li>
+<li><a href="/docs/guides/sign-a-planes-trail">Sign a plane&#39;s trail</a></li>
 <li><a href="/docs/guides/supervise-and-stop-a-run">Supervise and stop a run</a></li>
 <li><a href="/docs/guides/test-a-procedure">Test a procedure</a></li>
 <li><a href="/docs/guides/troubleshoot-a-plane">Troubleshoot a plane</a></li>
@@ -297,7 +298,8 @@ for custom tools, imported runtime traces, coverage, procedure checks and
 reactions that stop a run or its agent or principal, with the limits above. It
 uses configured principals, or the principals an operator's token file names on
 an MCP listener, and operator-issued run capabilities. Its append-only evidence
-trail is not tamper-evident.
+trail is tamper-evident only for events a signed checkpoint seals, within the
+limits of <a href="/docs/adr/0096-the-trail-is-hash-linked-and-sealed-by-signed-checkpoints">ADR-0096</a>.
 These limits stay visible until their controls are built and verified.</p>
 <p>1.0 needs supported contracts and integrations, declared coverage per channel,
 authenticated scopes, exercised recovery and adversarial tests for reactions.
@@ -334,6 +336,7 @@ demand-led work, rather than prerequisites hidden in the word &quot;observation&
 <li><a href="/docs/guides/run-in-a-container">Run the gateway in a container</a></li>
 <li><a href="/docs/guides/run-the-gateway">Run the gateway</a></li>
 <li><a href="/docs/guides/set-up-signed-operators">Set up signed operators</a></li>
+<li><a href="/docs/guides/sign-a-planes-trail">Sign a plane&#39;s trail</a></li>
 <li><a href="/docs/guides/supervise-and-stop-a-run">Supervise and stop a run</a></li>
 <li><a href="/docs/guides/test-a-procedure">Test a procedure</a></li>
 <li><a href="/docs/guides/troubleshoot-a-plane">Troubleshoot a plane</a></li>

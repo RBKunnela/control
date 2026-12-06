@@ -69,6 +69,8 @@ type Reading struct {
 	PolicySecondsSincePoll int64
 	// Policy is what the policy's refresher counted.
 	Policy PolicyRefresh
+	// Checkpoints is what the checkpoint signer and its exporter counted.
+	Checkpoints CheckpointReading
 }
 
 // Metric is one row of the table.

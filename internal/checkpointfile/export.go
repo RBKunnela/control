@@ -36,6 +36,7 @@ var ErrExport = errors.New("checkpointfile: not a checkpoint export")
 const (
 	typeHeader     = "header"
 	typeCheckpoint = "checkpoint"
+	typeTrailer    = "trailer"
 )
 
 // ExportHeader is what the checkpoint export's header says besides its
@@ -44,6 +45,16 @@ const (
 type ExportHeader struct {
 	Log          string
 	PrunedBefore uint64
+	// After is the position the export was written after.
+	After uint64
+}
+
+// ExportTrailer is what the checkpoint export's last line says: whether no
+// checkpoint followed in the log when it was written, and the position the
+// next export starts after.
+type ExportTrailer struct {
+	EndReached bool
+	Next       uint64
 }
 
 type headerJSON struct {
@@ -52,21 +63,26 @@ type headerJSON struct {
 	Version      string `json:"version"`
 	Log          string `json:"log"`
 	PrunedBefore uint64 `json:"pruned_before"`
+	After        uint64 `json:"after"`
 }
 
-// WriteExport writes the checkpoint export: the header, then one record per
-// envelope line, in the order given. It refuses a line ParseEnvelope refuses,
-// and a log name past MaxLogBytes.
-func WriteExport(w io.Writer, h ExportHeader, envelopes [][]byte) error {
+type trailerJSON struct {
+	Type       string `json:"type"`
+	EndReached bool   `json:"end_reached"`
+	Next       uint64 `json:"next"`
+}
+
+// WriteExport writes the checkpoint export: the header, one record per
+// envelope line, in the order given, then the trailer t. It refuses a line
+// ParseEnvelope refuses, and a log name past MaxLogBytes.
+func WriteExport(w io.Writer, h ExportHeader, envelopes [][]byte, t ExportTrailer) error {
 	if len(h.Log) > MaxLogBytes {
 		return fmt.Errorf("%w: the log's name is past %d bytes", ErrExport, MaxLogBytes)
 	}
 	var buf bytes.Buffer
-	enc := json.NewEncoder(&buf)
-	enc.SetEscapeHTML(false)
-	if err := enc.Encode(headerJSON{Type: typeHeader, Format: ExportFormat, Version: ExportVersion, Log: h.Log,
-		PrunedBefore: h.PrunedBefore}); err != nil {
-		return fmt.Errorf("%w: %w", ErrExport, err)
+	if err := encodeRecord(&buf, headerJSON{Type: typeHeader, Format: ExportFormat, Version: ExportVersion, Log: h.Log,
+		PrunedBefore: h.PrunedBefore, After: h.After}); err != nil {
+		return err
 	}
 	if _, err := w.Write(buf.Bytes()); err != nil {
 		return err
@@ -83,40 +99,88 @@ func WriteExport(w io.Writer, h ExportHeader, envelopes [][]byte) error {
 			return err
 		}
 	}
+	buf.Reset()
+	if err := encodeRecord(&buf, trailerJSON{Type: typeTrailer, EndReached: t.EndReached, Next: t.Next}); err != nil {
+		return err
+	}
+	_, err := w.Write(buf.Bytes())
+	return err
+}
+
+func encodeRecord(buf *bytes.Buffer, v any) error {
+	enc := json.NewEncoder(buf)
+	enc.SetEscapeHTML(false)
+	if err := enc.Encode(v); err != nil {
+		return fmt.Errorf("%w: %w", ErrExport, err)
+	}
 	return nil
 }
 
 // ReadExport reads a checkpoint export of at most limit checkpoints: its
-// header, of this format and major, then checkpoint records whose envelopes
-// ParseEnvelope reads. It refuses a line past MaxExportLineBytes, a blank
-// line, a record of another type, a second header, and a last line cut short;
-// the order and the content of the checkpoints are the verifier's to judge.
-func ReadExport(r io.Reader, limit int) (ExportHeader, []checkpoint.Envelope, error) {
+// header, of this format and major, checkpoint records whose envelopes
+// ParseEnvelope reads, then its trailer. It refuses a line past
+// MaxExportLineBytes, a blank line, a record of another type, a second
+// header, an export its trailer does not end, and a last line cut short; the
+// order and the content of the checkpoints are the verifier's to judge.
+func ReadExport(r io.Reader, limit int) (ExportHeader, []checkpoint.Envelope, ExportTrailer, error) {
 	in := bufio.NewReaderSize(struct{ io.Reader }{r}, MaxExportLineBytes+1)
-	var h ExportHeader
-	var out []checkpoint.Envelope
+	x := exportReader{limit: limit}
 	for number := 1; ; number++ {
 		raw, err := readLine(in)
 		switch {
 		case errors.Is(err, io.EOF) && number == 1:
-			return ExportHeader{}, nil, fmt.Errorf("%w: no header", ErrExport)
+			return ExportHeader{}, nil, ExportTrailer{}, fmt.Errorf("%w: no header", ErrExport)
+		case errors.Is(err, io.EOF) && !x.ended:
+			return ExportHeader{}, nil, ExportTrailer{}, fmt.Errorf("%w: cut short before its trailer", ErrExport)
 		case errors.Is(err, io.EOF):
-			return h, out, nil
+			return x.header, x.envelopes, x.trailer, nil
 		case err != nil:
-			return ExportHeader{}, nil, fmt.Errorf("%w: line %d: %w", ErrExport, number, err)
 		case number == 1:
-			h, err = readExportHeader(raw)
-		case len(out) >= limit:
-			err = fmt.Errorf("more than %d checkpoints", limit)
+			x.header, err = readExportHeader(raw)
 		default:
-			var env checkpoint.Envelope
-			env, err = readCheckpointRecord(raw)
-			out = append(out, env)
+			err = x.record(raw)
 		}
 		if err != nil {
-			return ExportHeader{}, nil, fmt.Errorf("%w: line %d: %w", ErrExport, number, err)
+			return ExportHeader{}, nil, ExportTrailer{}, fmt.Errorf("%w: line %d: %w", ErrExport, number, err)
 		}
 	}
+}
+
+// exportReader is what ReadExport has read past the header.
+type exportReader struct {
+	limit     int
+	header    ExportHeader
+	envelopes []checkpoint.Envelope
+	trailer   ExportTrailer
+	ended     bool
+}
+
+// record reads one record after the header: a checkpoint, or the trailer,
+// after which nothing may follow.
+func (x *exportReader) record(raw []byte) error {
+	m, err := object(raw, []string{"type", "envelope", "end_reached", "next"}, []string{"type"})
+	if err != nil {
+		return err
+	}
+	t, err := m.str("type")
+	switch {
+	case err != nil:
+		return err
+	case x.ended:
+		return errors.New("a record after the trailer")
+	case t == typeCheckpoint:
+		if len(x.envelopes) >= x.limit {
+			return fmt.Errorf("more than %d checkpoints", x.limit)
+		}
+		env, err := readCheckpointRecord(m)
+		x.envelopes = append(x.envelopes, env)
+		return err
+	case t == typeTrailer:
+		x.trailer, err = readTrailer(m)
+		x.ended = err == nil
+		return err
+	}
+	return errors.New("type: not a record type this reader knows")
 }
 
 // readLine is one line without its line end. A line past the bound, and a
@@ -137,7 +201,7 @@ func readLine(in *bufio.Reader) ([]byte, error) {
 }
 
 func readExportHeader(raw []byte) (ExportHeader, error) {
-	all := []string{"type", "format", "version", "log", "pruned_before"}
+	all := []string{"type", "format", "version", "log", "pruned_before", "after"}
 	m, err := object(raw, all, all)
 	if err != nil {
 		return ExportHeader{}, err
@@ -158,19 +222,45 @@ func readExportHeader(raw []byte) (ExportHeader, error) {
 	if h.PrunedBefore, err = m.count("pruned_before"); err != nil {
 		return ExportHeader{}, err
 	}
+	if h.After, err = m.count("after"); err != nil {
+		return ExportHeader{}, err
+	}
 	return h, nil
 }
 
-func readCheckpointRecord(raw []byte) (checkpoint.Envelope, error) {
-	all := []string{"type", "envelope"}
-	m, err := object(raw, all, all)
-	if err != nil {
+func readCheckpointRecord(m members) (checkpoint.Envelope, error) {
+	if err := only(m, "type", "envelope"); err != nil {
 		return checkpoint.Envelope{}, err
 	}
-	if t, err := m.str("type"); err != nil || t != typeCheckpoint {
-		return checkpoint.Envelope{}, errors.New("type: not a record type this reader knows")
-	}
 	return ParseEnvelope(m["envelope"])
+}
+
+func readTrailer(m members) (ExportTrailer, error) {
+	if err := only(m, "type", "end_reached", "next"); err != nil {
+		return ExportTrailer{}, err
+	}
+	var t ExportTrailer
+	var err error
+	if t.EndReached, err = m.flag("end_reached"); err != nil {
+		return ExportTrailer{}, err
+	}
+	if t.Next, err = m.count("next"); err != nil {
+		return ExportTrailer{}, err
+	}
+	return t, nil
+}
+
+// only refuses m unless it holds every member named and no other.
+func only(m members, names ...string) error {
+	for _, name := range names {
+		if _, ok := m[name]; !ok {
+			return fmt.Errorf("%s: required", name)
+		}
+	}
+	if len(m) != len(names) {
+		return errors.New("a member this record does not have")
+	}
+	return nil
 }
 
 // ofMajor reports whether v is MAJOR.MINOR in decimal with this major.

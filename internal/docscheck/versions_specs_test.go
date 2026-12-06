@@ -388,7 +388,7 @@ const versionsExportGolden = "testdata/export/records.jsonl"
 // header names version v, the only member changed.
 func checkpointExportRefuses(v string) (bool, error) {
 	var buf bytes.Buffer
-	if err := checkpointfile.WriteExport(&buf, checkpointfile.ExportHeader{}, nil); err != nil {
+	if err := checkpointfile.WriteExport(&buf, checkpointfile.ExportHeader{}, nil, checkpointfile.ExportTrailer{EndReached: true}); err != nil {
 		return false, err
 	}
 	const written = `"version":"` + checkpointfile.ExportVersion + `"`
@@ -396,7 +396,7 @@ func checkpointExportRefuses(v string) (bool, error) {
 		return false, errors.New("the checkpoint export's header does not name the written version once")
 	}
 	header := bytes.Replace(buf.Bytes(), []byte(written), []byte(`"version":`+strconv.Quote(v)), 1)
-	_, _, err := checkpointfile.ReadExport(bytes.NewReader(header), 1)
+	_, _, _, err := checkpointfile.ReadExport(bytes.NewReader(header), 1)
 	return err != nil, nil
 }
 

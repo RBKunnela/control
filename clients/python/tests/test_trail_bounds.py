@@ -184,18 +184,14 @@ class Sizes(unittest.TestCase):
 
     def test_an_export_line_at_the_bound_is_read_and_one_byte_more_is_not(self) -> None:
         bound = _exports.MAX_EXPORT_LINE_BYTES
-        record = b'{"type":"checkpoint","envelope":%s}' % tb.checkpoints([[]])[0]
-        header = tb.checkpoint_export([]).rstrip(b"\n")
-        self.assertEqual(
-            len(
-                read_checkpoint_export(
-                    header + b"\n" + _pad_json(record, bound) + b"\n", 1
-                ).envelopes
-            ),
-            1,
-        )
+        header, record, trailer, _ = tb.checkpoint_export(tb.checkpoints([[]])).split(b"\n")
+
+        def padded(size: int) -> bytes:
+            return b"\n".join([header, _pad_json(record, size), trailer, b""])
+
+        self.assertEqual(len(read_checkpoint_export(padded(bound), 1).envelopes), 1)
         with self.assertRaisesRegex(InputError, "line 2: past 790528 bytes"):
-            read_checkpoint_export(header + b"\n" + _pad_json(record, bound + 1) + b"\n", 1)
+            read_checkpoint_export(padded(bound + 1), 1)
 
     def test_an_evidence_line_at_the_bound_is_read_and_one_byte_more_is_not(self) -> None:
         bound = _exports.MAX_EVIDENCE_LINE_BYTES

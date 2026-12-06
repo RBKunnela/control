@@ -174,14 +174,25 @@ def checkpoints(
     return out
 
 
-def checkpoint_export(envelopes: Iterable[bytes], pruned_before: int = 0) -> bytes:
+def checkpoint_export(
+    envelopes: Iterable[bytes],
+    pruned_before: int = 0,
+    *,
+    after: int = 0,
+    end_reached: bool = True,
+    next_seq: int | None = None,
+) -> bytes:
     header = {
         "type": "header",
         "format": CHECKPOINT_FORMAT,
         "version": "0.1",
         "log": "checkpoints",
         "pruned_before": pruned_before,
+        "after": after,
     }
-    out = [compact(header)]
-    out += [b'{"type":"checkpoint","envelope":%s}' % e for e in envelopes]
+    records = [b'{"type":"checkpoint","envelope":%s}' % e for e in envelopes]
+    if next_seq is None:
+        next_seq = max(pruned_before, after) + len(records)
+    trailer = {"type": "trailer", "end_reached": end_reached, "next": next_seq}
+    out = [compact(header), *records, compact(trailer)]
     return b"\n".join(out) + b"\n"

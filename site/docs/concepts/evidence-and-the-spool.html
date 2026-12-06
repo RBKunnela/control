@@ -48,6 +48,7 @@
 <li><a href="/docs/guides/run-in-a-container">Run the gateway in a container</a></li>
 <li><a href="/docs/guides/run-the-gateway">Run the gateway</a></li>
 <li><a href="/docs/guides/set-up-signed-operators">Set up signed operators</a></li>
+<li><a href="/docs/guides/sign-a-planes-trail">Sign a plane&#39;s trail</a></li>
 <li><a href="/docs/guides/supervise-and-stop-a-run">Supervise and stop a run</a></li>
 <li><a href="/docs/guides/test-a-procedure">Test a procedure</a></li>
 <li><a href="/docs/guides/troubleshoot-a-plane">Troubleshoot a plane</a></li>
@@ -280,6 +281,18 @@ is, so the exporter stops rather than skip the segment.</p>
 reserved and quarantined, what was truncated and the oldest unacknowledged
 cursor; a spool nobody opened answers <code>ErrClosed</code> rather than the zero value,
 so an empty answer never reads as a healthy, empty spool.</p>
+<p>The plane keeps its checkpoint log beside the spool, in <code>checkpoints</code>
+under <code>evidence.dir</code>. The exporter keeps its position in
+<code>checkpoints.cursor</code> in the spool directory. It writes the whole cursor
+to <code>checkpoints.cursor.tmp</code>, then renames it. It refuses a hard-linked
+cursor. The collector keeps its own log in <code>checkpoints</code> under <code>--dir</code>.
+It accepts duplicate resends without writing them. It compares decoded
+envelopes and keeps the first line, even if a resend uses different JSON
+spacing or member order. It keeps a different payload or signature for
+the same plane and sequence as a fork. If a sequence at or below that
+plane's prune mark is gone from the log, the collector accepts the resend
+without a write, even for a fork. See
+<a href="/docs/guides/sign-a-planes-trail">sign a plane's trail</a>.</p>
 <h2 id="why">Why</h2>
 <ul>
 <li>An event that cannot be written before an effect blocks the call it was
@@ -332,6 +345,7 @@ them (<code>exporter.go</code>, <code>send.go</code>, <code>answer.go</code>).</
 <li><a href="/docs/guides/run-in-a-container">Run the gateway in a container</a></li>
 <li><a href="/docs/guides/run-the-gateway">Run the gateway</a></li>
 <li><a href="/docs/guides/set-up-signed-operators">Set up signed operators</a></li>
+<li><a href="/docs/guides/sign-a-planes-trail">Sign a plane&#39;s trail</a></li>
 <li><a href="/docs/guides/supervise-and-stop-a-run">Supervise and stop a run</a></li>
 <li><a href="/docs/guides/test-a-procedure">Test a procedure</a></li>
 <li><a href="/docs/guides/troubleshoot-a-plane">Troubleshoot a plane</a></li>

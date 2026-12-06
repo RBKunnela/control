@@ -35,8 +35,8 @@ var (
 
 // Backup copies the log in dir, of any kind, into dest, a directory it makes
 // mode 0700 that must not exist: an empty lock file, each sealed segment as
-// its manifest names it, the live segment to its last whole line, and the
-// manifest. dir is judged as a writer judges it, and the copy refused while
+// its manifest names it, the live segment to its last whole line, the
+// SideFile of a log of CheckpointKind when it holds one, and the manifest. dir is judged as a writer judges it, and the copy refused while
 // a writer holds the log or whether one does is unknown, as Holding asks it
 // without making a file; nothing is written in dir. The copy is opened to
 // read, as the log it copied, and refused and removed unless every file in
@@ -141,18 +141,21 @@ func inspectFree(dir string, maxLine int) (*view, error) {
 	return v, nil
 }
 
-// image is what a copy holds: the segments its manifest names, and the
-// live segment's whole lines.
+// image is what a copy holds: the segments its manifest names, the live
+// segment's whole lines, and whether it carries the log's SideFile.
 type image struct {
 	dropped int
 	segs    []Segment
 	live    stats
+	side    bool
 }
 
-// imageOf is the log v read, its live segment cut to its last whole line.
+// imageOf is the log v read, its live segment cut to its last whole line,
+// carrying the SideFile of a checkpoint log, whose prune record is part of
+// what the log says.
 func imageOf(v *view) image {
 	return image{dropped: v.dropped, segs: v.segs, live: stats{lines: v.live.lines, bytes: v.live.bytes,
-		first: v.live.first, last: v.live.last}}
+		first: v.live.first, last: v.live.last}, side: v.logKind == CheckpointKind}
 }
 
 // sealedImageOf is the log v read with its live segment, when it holds a
@@ -172,7 +175,7 @@ func sealedImageOf(v *view, at time.Time) (image, error) {
 		}
 		dropped, kept = dropped+1, kept[1:]
 	}
-	return image{dropped: dropped, segs: append(slices.Clone(kept), s)}, nil
+	return image{dropped: dropped, segs: append(slices.Clone(kept), s), side: img.side}, nil
 }
 
 // target is the directory a copy goes to: its parent, judged and open, the
@@ -314,8 +317,9 @@ func (t *target) copyAndCheck(v *view, name string, made fs.FileInfo, img image)
 
 // copyLog writes img of the log v read into the empty directory root holds:
 // an empty lock file, each sealed segment, the live segment's whole lines
-// under the name img gives them, and img's manifest. It returns the digest of
-// each file it wrote a segment into, by name.
+// under the name img gives them, the SideFile when img carries it, and img's
+// manifest. It returns the digest of each file it wrote a segment or the
+// SideFile into, by name.
 func copyLog(v *view, root *os.Root, img image) (map[string]Digest, error) {
 	if err := writeNew(root, LockName, bytes.NewReader(nil)); err != nil {
 		return nil, err
@@ -328,17 +332,11 @@ func copyLog(v *view, root *os.Root, img image) (map[string]Digest, error) {
 			}
 		}
 	}
-	live := LiveName
-	if len(img.segs) > 0 && img.segs[len(img.segs)-1].Seq == v.liveSegment().Seq {
-		live = img.segs[len(img.segs)-1].File
-	}
-	if err := copySegment(v, root, v.liveSegment(), v.live.bytes, live, sums); err != nil {
+	if err := copyLive(v, root, img, sums); err != nil {
 		return nil, err
 	}
-	if live != LiveName {
-		if err := copySegment(v, root, Segment{}, 0, LiveName, sums); err != nil {
-			return nil, err
-		}
+	if err := copySide(v, root, img, sums); err != nil {
+		return nil, err
 	}
 	body, err := encodeManifest(v.tenant, v.project, v.logID, v.logKind, img.dropped, img.segs)
 	if err != nil {
@@ -348,6 +346,23 @@ func copyLog(v *view, root *os.Root, img image) (map[string]Digest, error) {
 		return nil, err
 	}
 	return sums, syncRoot(root)
+}
+
+// copyLive copies the live segment's whole lines of the log v read under the
+// name img gives them, and an empty live segment beside them when img seals
+// them.
+func copyLive(v *view, root *os.Root, img image, sums map[string]Digest) error {
+	live := LiveName
+	if len(img.segs) > 0 && img.segs[len(img.segs)-1].Seq == v.liveSegment().Seq {
+		live = img.segs[len(img.segs)-1].File
+	}
+	if err := copySegment(v, root, v.liveSegment(), v.live.bytes, live, sums); err != nil {
+		return err
+	}
+	if live == LiveName {
+		return nil
+	}
+	return copySegment(v, root, Segment{}, 0, LiveName, sums)
 }
 
 // copySegment copies the first n bytes of segment s, as v opens it, to the
@@ -391,8 +406,9 @@ func writeNew(root *os.Root, name string, r io.Reader) error {
 // checkCopy opens the copy at path to read, as bound to the tenant, project,
 // log id and kind of the log v read, and refuses it unless it is the
 // directory made, names the segments img names with the live segment img
-// holds, and every segment file in it holds bytes of the digest sums keeps
-// under its name. It returns the copy's manifest.
+// holds, every segment file in it holds bytes of the digest sums keeps under
+// its name, and, when img carries the SideFile, it holds the one copied or,
+// none copied, none. It returns the copy's manifest.
 func checkCopy(v *view, path string, made fs.FileInfo, img image, sums map[string]Digest) (Manifest, error) {
 	c, err := inspect(settings{Kind: recordlog.KindSegments, Dir: path, Tenant: v.tenant, Project: v.project,
 		LogID: v.logID, LogKind: v.logKind, MaxLineBytes: v.cfg.MaxLineBytes})
@@ -419,6 +435,9 @@ func checkCopy(v *view, path string, made fs.FileInfo, img image, sums map[strin
 				return Manifest{}, err
 			}
 		}
+	}
+	if err := checkSide(c, img, sums); err != nil {
+		return Manifest{}, err
 	}
 	return c.Manifest(), nil
 }

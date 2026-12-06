@@ -58,6 +58,12 @@ type HoldEntry struct {
 	// event's link carries. An entry of version 1.0 has none, and the trail
 	// it closes goes on with an empty link.
 	LastLineDigest string
+	// ChainStartDigest and EventCount name the chain that trail stands in,
+	// which a checkpoint seals: the digest of its ACTION_PROPOSED line and
+	// its events so far. An entry of version 1.0 has neither, and the trail
+	// it closes is sealed by no checkpoint.
+	ChainStartDigest string
+	EventCount       uint64
 	// Binding is what the approval was held under, and all the plane needs to
 	// ask a store about it.
 	Binding approval.Binding
@@ -143,14 +149,16 @@ func (p *Pipeline) journalRecord(ctx context.Context, own *heldRequest) recordOu
 		return entryFiled
 	}
 	entry := HoldEntry{
-		SchemaVersion:  holdEntrySchemaVersion,
-		State:          HoldHeld,
-		IDs:            own.ids,
-		LastEventID:    own.at.LastEventID,
-		LastLineDigest: own.at.LastLineDigest,
-		Binding:        own.binding,
-		Approval:       proto.CloneOf(own.approval),
-		Expires:        own.expires,
+		SchemaVersion:    holdEntrySchemaVersion,
+		State:            HoldHeld,
+		IDs:              own.ids,
+		LastEventID:      own.at.LastEventID,
+		LastLineDigest:   own.at.LastLineDigest,
+		ChainStartDigest: own.at.ChainStartDigest,
+		EventCount:       own.at.EventCount,
+		Binding:          own.binding,
+		Approval:         proto.CloneOf(own.approval),
+		Expires:          own.expires,
 	}
 	err := p.cfg.Journal.Record(ctx, entry)
 	if err == nil {

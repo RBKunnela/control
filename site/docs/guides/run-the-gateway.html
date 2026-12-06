@@ -48,6 +48,7 @@
 <li><a href="/docs/guides/run-in-a-container">Run the gateway in a container</a></li>
 <li><a href="/docs/guides/run-the-gateway" aria-current="page">Run the gateway</a></li>
 <li><a href="/docs/guides/set-up-signed-operators">Set up signed operators</a></li>
+<li><a href="/docs/guides/sign-a-planes-trail">Sign a plane&#39;s trail</a></li>
 <li><a href="/docs/guides/supervise-and-stop-a-run">Supervise and stop a run</a></li>
 <li><a href="/docs/guides/test-a-procedure">Test a procedure</a></li>
 <li><a href="/docs/guides/troubleshoot-a-plane">Troubleshoot a plane</a></li>
@@ -273,9 +274,12 @@ schema changes is unclassified again until reviewed.</p>
 <pre><code>curl -s http://127.0.0.1:8081/healthz | jq     # schema 3: counts, no run or stop ids
 curl -s --unix-socket /run/guardana/health.sock http://plane/healthz | jq   # with health.socket: the runs and stops too, to this account alone
 </code></pre>
-<p><code>policy.freshness</code> is <code>confirmed</code>, <code>unconfirmed</code> or <code>expired</code>, beside its
-expiry and poll counts. A plane with an unconfirmed policy answers <code>&quot;status&quot;:&quot;degraded&quot;</code> with <code>200</code>; one halted, or whose
-pause or stop state is unknown, <code>503</code>; a pause or <code>LOCKDOWN</code> alone, <code>200</code>.</p>
+<p><code>policy.freshness</code> is <code>confirmed</code>, <code>unconfirmed</code> or <code>expired</code>, beside expiry
+and poll counts. Unconfirmed policy or unknown checkpoint integrity yields
+<code>&quot;status&quot;:&quot;degraded&quot;</code> (<code>200</code>)
+(<a href="/docs/guides/sign-a-planes-trail#what-the-health-causes-mean">sign a plane's trail</a>).
+A halt or unknown pause or stop state yields <code>503</code>. Pause or <code>LOCKDOWN</code>
+alone yields <code>200</code>.</p>
 <h3 id="7-move-to-enforce">7. Move to ENFORCE</h3>
 <p>Run <code>doctor</code> again with <code>GUARDANA_CONTROL_MODE=ENFORCE</code>: outside <code>OBSERVE</code> an
 unclassified tool is not a pass, which shows whether the overrides are
@@ -420,6 +424,7 @@ the next run from the collector's last acknowledgement.</p>
 <li><a href="/docs/guides/run-in-a-container">Run the gateway in a container</a></li>
 <li><a href="/docs/guides/run-the-gateway" aria-current="page">Run the gateway</a></li>
 <li><a href="/docs/guides/set-up-signed-operators">Set up signed operators</a></li>
+<li><a href="/docs/guides/sign-a-planes-trail">Sign a plane&#39;s trail</a></li>
 <li><a href="/docs/guides/supervise-and-stop-a-run">Supervise and stop a run</a></li>
 <li><a href="/docs/guides/test-a-procedure">Test a procedure</a></li>
 <li><a href="/docs/guides/troubleshoot-a-plane">Troubleshoot a plane</a></li>

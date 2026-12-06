@@ -1,6 +1,7 @@
 package policykey_test
 
 import (
+	"bytes"
 	"crypto/ed25519"
 	"errors"
 	"strings"
@@ -92,5 +93,25 @@ func TestSameKeyIgnoresOnlyTheSignOfX(t *testing.T) {
 		if got := policykey.SameKey(c.a, c.b); got != c.want {
 			t.Errorf("%s: SameKey = %v, want %v", c.name, got, c.want)
 		}
+	}
+}
+
+// TestTwinIsTheOtherKeySameKeyTakes: a key's twin differs from it in bit
+// 255 alone, is the same key to SameKey under another id, and its twin is the
+// key again; the key it was given is left as it was. A value not 32 bytes
+// has no twin.
+func TestTwinIsTheOtherKeySameKeyTakes(t *testing.T) {
+	pub := ed25519.PublicKey(mustHex(t, rfcPublicHex))
+	twin := policykey.Twin(pub)
+	want := ed25519.PublicKey(mustHex(t, rfcPublicHex))
+	want[31] ^= 0x80
+	if !bytes.Equal(twin, want) || !policykey.SameKey(pub, twin) || policykey.KeyID(twin) == policykey.KeyID(pub) {
+		t.Errorf("Twin = %x, want %x, one key to SameKey under another id", twin, want)
+	}
+	if !bytes.Equal(policykey.Twin(twin), pub) || !bytes.Equal(pub, mustHex(t, rfcPublicHex)) {
+		t.Error("the twin's twin is not the key, or Twin changed its argument")
+	}
+	if got := policykey.Twin(pub[:31]); got != nil {
+		t.Errorf("Twin of 31 bytes = %x, want none", got)
 	}
 }

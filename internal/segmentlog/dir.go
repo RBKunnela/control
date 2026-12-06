@@ -148,6 +148,41 @@ func judge(info fs.FileInfo, dir bool) error {
 	return nil
 }
 
+// nestedDir refuses a NestedDir in root that is not a directory of this
+// account the group and others cannot reach, a link to one included.
+func nestedDir(root *os.Root) error {
+	info, err := root.Lstat(NestedDir)
+	if err != nil {
+		return err
+	}
+	if err := judge(info, true); err != nil {
+		return fmt.Errorf("%s: %w", NestedDir, err)
+	}
+	return nil
+}
+
+// besideEntry judges name, NestedDir or SideFile, an entry the log's owner
+// keeps beside the log's own.
+func besideEntry(root *os.Root, name string) error {
+	if name == NestedDir {
+		return nestedDir(root)
+	}
+	return sideFile(root)
+}
+
+// sideFile refuses a SideFile in root that judgeSide refuses, a link to one
+// included.
+func sideFile(root *os.Root) error {
+	info, err := root.Lstat(SideFile)
+	if err != nil {
+		return err
+	}
+	if err := judgeSide(info); err != nil {
+		return fmt.Errorf("%s: %w", SideFile, err)
+	}
+	return nil
+}
+
 // openJudged opens name in root with flag, and refuses a file judge refuses,
 // judged by its descriptor. A root follows a link that stays inside the
 // directory whatever the flags say, so a link is refused by its directory

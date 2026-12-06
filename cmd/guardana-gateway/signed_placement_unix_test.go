@@ -19,14 +19,16 @@ import (
 // planeWritableKeys are the file keys of the signed authority whose entries
 // the plane's own account writes by design, each with the reason.
 var planeWritableKeys = map[string]string{
-	"trust.floor_dir":            "the plane raises the roster's floor itself",
-	"pause.floor_dir":            "the plane raises the pause file's floor itself",
-	"reaction.floor_dir":         "the plane raises the route's floor itself",
-	"reaction.stops_floor_dir":   "the plane raises the stop list's floor itself",
-	"approvals.dir":              "the plane writes its records of held calls; an answer counts only from the inbox",
-	"approvals.hold_journal_dir": "the plane writes its own hold journal",
-	"approvals.inbox_dir":        "operators file answers there and the plane prunes them; an answer counts only as the roster vouches for its signer",
-	"export.authorization_file":  "the plane's own credential to its collector, which only the plane's account reads; it decides nothing an operator signs",
+	"trust.floor_dir":               "the plane raises the roster's floor itself",
+	"pause.floor_dir":               "the plane raises the pause file's floor itself",
+	"reaction.floor_dir":            "the plane raises the route's floor itself",
+	"reaction.stops_floor_dir":      "the plane raises the stop list's floor itself",
+	"approvals.dir":                 "the plane writes its records of held calls; an answer counts only from the inbox",
+	"approvals.hold_journal_dir":    "the plane writes its own hold journal",
+	"approvals.inbox_dir":           "operators file answers there and the plane prunes them; an answer counts only as the roster vouches for its signer",
+	"export.authorization_file":     "the plane's own credential to its collector, which only the plane's account reads; it decides nothing an operator signs",
+	"evidence.checkpoint_key":       "the plane's own signing key, which only the plane's account reads; it signs what the plane saw and grants no authority",
+	"evidence.checkpoint_floor_dir": "the plane raises its checkpoint floor itself",
 }
 
 // outsideSignedKeys are the file keys the signed authority does not read,
@@ -70,6 +72,26 @@ func fullSignedTree(t *testing.T) tree {
 	return tr
 }
 
+// signCheckpointsInFile has a signed tree's plane sign checkpoints under
+// key, set in its configuration file, its floor made.
+func signCheckpointsInFile(t *testing.T, tr tree, key ed25519.PrivateKey) {
+	t.Helper()
+	writePrivateKey(t, filepath.Join(tr.dir, "checkpoint.key"), key)
+	if err := policystate.InitCheckpoint(t.Context(), filepath.Join(tr.dir, "cpfloor"), treeScope); err != nil {
+		t.Fatal(err)
+	}
+	raw, err := os.ReadFile(tr.config)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const block = "evidence:\n  dir: spool\n"
+	if !strings.Contains(string(raw), block) {
+		t.Fatalf("the tree's configuration holds no %q", block)
+	}
+	writeTestFile(t, tr.config, []byte(strings.Replace(string(raw), block,
+		block+"  checkpoint_key: checkpoint.key\n  checkpoint_floor_dir: cpfloor\n", 1)))
+}
+
 // inEntry reports whether path is entry or lies under it.
 func inEntry(path, entry string) bool {
 	return path == entry || strings.HasPrefix(path, entry+string(filepath.Separator))
@@ -99,7 +121,9 @@ func startRefusedNaming(err error, key string) bool {
 // with the reason the plane may write it or never reads it under signed. A
 // key in neither fails, so a file key added later cannot go unjudged.
 func TestEveryFileKeyIsCheckedAtASignedStartOrNamedWithItsReason(t *testing.T) {
-	cfg := fullSignedTree(t).load(t)
+	tr := fullSignedTree(t)
+	signCheckpointsInFile(t, tr, testCheckpointKey)
+	cfg := tr.load(t)
 	values := settingsOf(cfg)
 	files := map[string]bool{}
 	for _, f := range gatewayconfig.Fields() {

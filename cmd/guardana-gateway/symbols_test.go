@@ -38,6 +38,11 @@ var (
 		// WriteKeyPair is inlined where it is called; the body it wraps is
 		// what a binary holds.
 		brand.ModulePath + "/internal/policykey.writeKeyPair",
+		// Writing a checkpoint key is the operator's; the plane only reads
+		// one. writePair is the body both key writers share.
+		brand.ModulePath + "/internal/policykey.WriteCheckpointKeyPair",
+		brand.ModulePath + "/internal/policykey.writePair",
+		brand.ModulePath + "/internal/checkpointkey.FormatSeed",
 		// Making a floor directory, giving a bundle id its floor file and
 		// lowering a floor are the operator's (ADR-0038). Init and Reset are
 		// the bodies that do it; writeMarker and onlyLeftovers are called by
@@ -51,6 +56,9 @@ var (
 		brand.ModulePath + "/internal/policystate.InitRoute",
 		brand.ModulePath + "/internal/policystate.(*dir).claimRoute",
 		brand.ModulePath + "/internal/policystate.(*dir).writeRouteMarker",
+		// Making a checkpoint floor is the operator's (ADR-0096); a plane
+		// only reads and raises one.
+		brand.ModulePath + "/internal/policystate.InitCheckpoint",
 		// A route at a superseded rule version is read only as the source of
 		// an operator's carry; a plane never accepts one.
 		brand.ModulePath + "/internal/reaction.CheckCarrySource",
@@ -64,6 +72,8 @@ var (
 		brand.ModulePath + "/internal/holdjournal.(*Ledger)",
 		brand.ModulePath + "/internal/runs.(*Plane)",
 		brand.ModulePath + "/internal/policykey.SignBundle",
+		// The checkpoint key is read in a format no approver key file has.
+		brand.ModulePath + "/internal/checkpointkey.ParseSeed",
 		brand.ModulePath + "/internal/reaction.VerifyRoute",
 		// RaiseRoute is inlined where it is called; the raise it wraps writes
 		// through this method.

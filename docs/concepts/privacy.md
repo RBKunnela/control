@@ -33,10 +33,13 @@ refused its first event. The MCP adapter and the pipeline fill them as below
 Every event carries `event_id`, `kind`, `request_id`, `project_id`,
 `tenant_id`, `occurred_at`, `schema_version`, the plane's `enforcement_mode`,
 `prev_event_id` and, where the call belongs to a run, `run_id`, an id the
-plane mints or, under `runs.dir`, the id of the run the operator opened. `execution_id` is on the events of a call handed to execution.
+plane mints or, under `runs.dir`, the id of the run the operator opened.
+`execution_id` is on the events of a call handed to execution.
 The plane fills `prev_event_digest` with the SHA-256 of the previous line in
 the chain, excluding the newline. Each `ACTION_PROPOSED` starts a chain with
-an empty link. The trail is still not tamper-evident.
+an empty link. Only events a signed checkpoint seals are tamper-evident,
+within the limits of [ADR-0096](
+../adr/0096-the-trail-is-hash-linked-and-sealed-by-signed-checkpoints.md).
 
 `ACTION_PROPOSED` carries the envelope:
 

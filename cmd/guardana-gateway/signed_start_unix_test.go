@@ -91,6 +91,12 @@ func writeTestFile(t *testing.T, path string, raw []byte) {
 
 func writeSignedRoster(t *testing.T, path, id string, operatorKeys []ed25519.PublicKey) {
 	t.Helper()
+	writeSignedRosterAt(t, path, id, 1, operatorKeys)
+}
+
+// writeSignedRosterAt is writeSignedRoster of serial.
+func writeSignedRosterAt(t *testing.T, path, id string, serial int, operatorKeys []ed25519.PublicKey) {
+	t.Helper()
 	keys := make([]any, 0, len(operatorKeys))
 	for i, k := range operatorKeys {
 		keys = append(keys, map[string]any{
@@ -100,7 +106,7 @@ func writeSignedRoster(t *testing.T, path, id string, operatorKeys []ed25519.Pub
 	}
 	now := time.Now().UTC().Truncate(time.Second)
 	body, err := canon.Canonicalize(map[string]any{
-		"kind": trust.DocumentKind, "rosterId": id, "serial": 1,
+		"kind": trust.DocumentKind, "rosterId": id, "serial": serial,
 		"issuedAt": now.Add(-time.Hour).Format(time.RFC3339), "expiresAt": now.Add(time.Hour).Format(time.RFC3339), "keys": keys,
 	})
 	if err != nil {

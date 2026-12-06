@@ -48,6 +48,7 @@
 <li><a href="/docs/guides/run-in-a-container">Run the gateway in a container</a></li>
 <li><a href="/docs/guides/run-the-gateway">Run the gateway</a></li>
 <li><a href="/docs/guides/set-up-signed-operators">Set up signed operators</a></li>
+<li><a href="/docs/guides/sign-a-planes-trail">Sign a plane&#39;s trail</a></li>
 <li><a href="/docs/guides/supervise-and-stop-a-run">Supervise and stop a run</a></li>
 <li><a href="/docs/guides/test-a-procedure">Test a procedure</a></li>
 <li><a href="/docs/guides/troubleshoot-a-plane">Troubleshoot a plane</a></li>
@@ -155,19 +156,18 @@ link is <code>sha256:</code> followed by 64 lower-case hex digits. Each
 <code>ACTION_PROPOSED</code> starts a chain with an empty link, even when a request id
 is reused after its trail closes. <code>prev_event_id</code> keeps its meaning. The
 exporter sends the spooled line as the log record's body. The collector
-stores those bytes. Trail export copies them. If the plane cannot seal an event, it takes the refused append path and
-halts material calls. <code>Pipeline.SealFailures</code>,
-<code>Pipeline.SealFailuresAfterEffect</code> and <code>Pipeline.SealFailuresAbandoned</code>
-count total, after-effect and abandoned seal failures, respectively. The
-corresponding metrics are <code>guardana_control_pipeline_seal_failures_total</code>,
+stores those bytes. Trail export copies them. If the plane cannot seal an
+event, it takes the refused append path and halts material calls.
+<code>Pipeline.SealFailures</code>, <code>Pipeline.SealFailuresAfterEffect</code> and
+<code>Pipeline.SealFailuresAbandoned</code> count total, after-effect and abandoned
+seal failures, respectively. The corresponding metrics are
+<code>guardana_control_pipeline_seal_failures_total</code>,
 <code>guardana_control_pipeline_seal_failures_after_effect_total</code> and
 <code>guardana_control_pipeline_seal_failures_abandoned_total</code>. The health keys
 are <code>seal_failures</code>, <code>seal_failures_after_effect</code> and
 <code>seal_failures_abandoned</code>. Sink failure counts exclude seal failures.
 Closing records lost to seal failures after the effect or to the spool
-count as lost closings for <code>run</code>'s exit status. The trail
-is still not tamper-evident. Signed checkpoints and the verifier are planned
-under B29. (<a href="/docs/adr/0096-the-trail-is-hash-linked-and-sealed-by-signed-checkpoints">ADR-0096</a>)</p>
+count as lost closings for <code>run</code>'s exit status. (<a href="/docs/adr/0096-the-trail-is-hash-linked-and-sealed-by-signed-checkpoints">ADR-0096</a>)</p>
 </li>
 <li>
 <p><code>observe import</code> reads a log of processes started on the agent's host. A
@@ -252,16 +252,15 @@ the key, the file and its mode. No refusal or warning holds the value.</p>
 <li>
 <p>The <code>guardana.control.evidence.v1alpha1</code> checkpoint message, outside the v1
 promise, its signed envelope and checkpoint export <code>0.1</code>.
-<code>guardana-gateway trail verify</code> reads chained evidence exports, a checkpoint
-export, each expected plane's public key, and the tenant and project. It
-reports <code>altered</code>, <code>truncated</code>, <code>unsealed</code>, <code>filtered</code>, <code>pruned</code> or
-<code>verified</code> per request and lists chain faults. It exits 0 with <code>verified</code>,
-<code>pruned</code> or <code>filtered</code> verdicts and no chain fault, 1 on <code>altered</code>,
-<code>truncated</code>, a chain fault or an output error, 3 when only <code>unsealed</code>
-remains, and 2 on a usage or input error. Adversarial fixtures are in
-<code>testdata/trail-verify/</code>. The plane does not sign checkpoints yet. See <a href="/docs/spec/trail-verification">trail
-verification</a> and
-<a href="/docs/adr/0096-the-trail-is-hash-linked-and-sealed-by-signed-checkpoints">ADR-0096</a>.</p>
+<code>guardana-gateway trail verify</code> reads chained evidence exports, a whole
+checkpoint export, each expected plane's public key, and the tenant and
+project. It reports <code>altered</code>, <code>truncated</code>, <code>unsealed</code>, <code>filtered</code>, <code>pruned</code>
+or <code>verified</code> per request and lists chain faults. It exits 0 with
+<code>verified</code>, <code>pruned</code> or <code>filtered</code> verdicts and no chain fault, 1 on
+<code>altered</code>, <code>truncated</code>, a chain fault or an output error, 3 when only
+<code>unsealed</code> remains, and 2 on a usage or input error. Adversarial fixtures are
+in <code>testdata/trail-verify/</code>. See <a href="/docs/spec/trail-verification">trail
+verification</a> and <a href="/docs/adr/0096-the-trail-is-hash-linked-and-sealed-by-signed-checkpoints">ADR-0096</a>.</p>
 </li>
 <li>
 <p><code>supervise</code> reads up to four <code>egress-access-log</code> sources declaring
@@ -301,6 +300,77 @@ It uses the standard library alone. Its output and exit statuses match
 <code>guardana-gateway trail verify</code> on every shared case. It checks only part
 of the event schema and accepts unknown event members that the Go verifier
 rejects. See <a href="/docs/spec/trail-verification">trail verification</a>.</p>
+</li>
+<li>
+<p>The plane signs checkpoints when <code>evidence.checkpoint_key</code>, <code>plane_id</code> and
+<code>evidence.checkpoint_floor_dir</code> are set. Signing runs off the decision path
+after an event is written and <code>evidence.checkpoint_interval</code> has elapsed,
+and at a clean stop. The interval defaults to <code>1m</code> and ranges from <code>1s</code>
+to <code>1h</code>. A checkpoint covers up to 255 seals. The plane appends it durably
+to its <code>checkpoints</code> log under the evidence directory, then raises its
+floor. If the log already holds a different checkpoint for that sequence,
+the plane refuses the append and reports <code>append_failed</code>. After a restart
+the plane resumes from the highest sequence the log holds. The health
+member <code>checkpoints</code> reports <code>off</code>, <code>known</code> or <code>unknown</code>, with causes
+<code>key_unreadable</code>, <code>key_trust_failed</code>, <code>floor_unreadable</code>, <code>sign_failed</code>,
+<code>append_failed</code>, <code>collector_refused</code> and <code>export_stalled</code>. The plane keeps
+serving calls with status <code>degraded</code> while integrity is unknown.
+<code>guardana_control_checkpoint_signing</code> reads 1 when the plane has read the
+key and floor, the trust check passes and no integrity cause is set.
+<code>guardana_control_checkpoint_integrity_unknown</code> reads 0 while integrity is
+known and 1 for each active <code>cause</code> while it is unknown. See
+<a href="/docs/guides/sign-a-planes-trail">Sign a plane's trail</a> and <a href="/docs/adr/0096-the-trail-is-hash-linked-and-sealed-by-signed-checkpoints">ADR-0096</a>.</p>
+</li>
+<li>
+<p><code>guardana-control policy keygen --checkpoint --out &lt;dir&gt;</code> writes
+<code>checkpoint.key</code> (mode 0600) for <code>evidence.checkpoint_key</code> and
+<code>checkpoint.pub</code> for <code>trail verify --plane</code>. It refuses an existing path
+and prints the key id. <code>guardana-control policy state init --kind checkpoint --plane-id &lt;id&gt; --tenant &lt;id&gt; --project &lt;id&gt; &lt;dir&gt;</code> makes the floor. It
+refuses a plane id the configuration's <code>plane_id</code> rule refuses. The plane
+never makes its own floor.</p>
+</li>
+<li>
+<p>The exporter sends checkpoints at least once as a separate record type.
+It writes its position to a complete <code>checkpoints.cursor.tmp</code> file in the
+spool directory, then renames it to <code>checkpoints.cursor</code>. It refuses a
+cursor file with more than one name. After three refusals it quarantines a
+checkpoint and reports <code>collector_refused</code> until a later checkpoint is
+accepted. Consecutive checkpoint log read failures, network failures,
+timeouts or 5xx responses set <code>export_stalled</code>. The cause clears on the
+next accepted send or when nothing is left to send. A 0.20 collector
+refuses checkpoint records. A clean stop keeps its checkpoint in the
+plane's log. The checkpoint reaches the collector before exit if its send
+finishes in time. Otherwise the exporter retries it at the next start.</p>
+<p>The collector keeps checkpoint bytes in a separate log beside the trail.
+A resend with the same decoded payload type, payload, key id and signature
+is accepted without another write. The collector keeps the first line
+byte for byte and logs <code>checkpoint_duplicates=N</code>. It keeps a fork when the
+payload or signature differs for a plane and sequence it already holds and
+warns with <code>checkpoint_forks=N</code>. Both counts restart at zero when the
+collector restarts. Before pruning, <code>guardana-gateway prune</code> records the
+highest sequence it will remove per plane in <code>side.json</code> beside
+<code>segments.json</code>. The collector accepts resends at or below that mark that
+the log no longer holds, including forks, without writing them and warns
+with <code>checkpoint_pruned_resends=N</code>. <code>log backup</code> and <code>log restore</code> copy a
+checkpoint log's <code>side.json</code>. A plane's own checkpoint log refuses to write
+its own sequences at or below the prune mark, and the plane reports
+<code>append_failed</code>.</p>
+<p><code>guardana-gateway trail checkpoints [--after &lt;n&gt;] [--limit &lt;n&gt;] &lt;dir&gt;</code>
+writes checkpoint export <code>0.1</code> from either log. If the plane never starts
+again, <code>trail checkpoints</code> can export the final checkpoint from the plane's
+own log. The export header records <code>after</code> (0 by default), and the trailer
+records <code>end_reached</code> and <code>next</code>. Readers refuse a missing trailer or data
+after it. <code>trail checkpoints</code> exits 1 when more follow. <code>trail verify</code> and
+the Python verifier exit 2 unless <code>after</code> is 0 and <code>end_reached</code> is true.
+Logs with more than 100000 checkpoints cannot be verified whole.</p>
+</li>
+<li>
+<p>Anyone with the plane's public key can detect alteration, deletion or
+reordering of an event a signed checkpoint seals, within a claim that
+excludes events the plane never wrote or wrote falsely, events after the
+newest checkpoint (<code>unsealed</code>), tampering by whoever controls the plane
+host and its key, and, in the absence of an outside anchor, removal of the
+newest checkpoints together with the events after them.</p>
 </li>
 </ul>
 <h3 id="changed">Changed</h3>
@@ -4533,6 +4603,7 @@ independence of this project from Guardana
 <li><a href="/docs/guides/run-in-a-container">Run the gateway in a container</a></li>
 <li><a href="/docs/guides/run-the-gateway">Run the gateway</a></li>
 <li><a href="/docs/guides/set-up-signed-operators">Set up signed operators</a></li>
+<li><a href="/docs/guides/sign-a-planes-trail">Sign a plane&#39;s trail</a></li>
 <li><a href="/docs/guides/supervise-and-stop-a-run">Supervise and stop a run</a></li>
 <li><a href="/docs/guides/test-a-procedure">Test a procedure</a></li>
 <li><a href="/docs/guides/troubleshoot-a-plane">Troubleshoot a plane</a></li>

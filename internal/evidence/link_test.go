@@ -237,7 +237,7 @@ func TestAResumeGoesOnFromTheDigestItWasHanded(t *testing.T) {
 	}
 
 	before := at
-	before.LastLineDigest = ""
+	before.LastLineDigest, before.ChainStartDigest, before.EventCount = "", "", 0
 	unlinked, err := evidence.Resume(testIDs(), modeEnforce, stubClock(), stubIDs("c"), before)
 	if err != nil {
 		t.Fatal(err)

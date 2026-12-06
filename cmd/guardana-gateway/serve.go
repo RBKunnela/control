@@ -218,6 +218,7 @@ func (p *plane) run(ctx context.Context, stdout io.Writer, listen listenFunc, dr
 	}
 	cancel()
 	cut := p.stopServing(bound)
+	p.checkpoints.stop()
 	p.drainSpool(drain)
 	stopExport()
 	wg.Wait()
@@ -264,6 +265,7 @@ func (p *plane) startReaders(ctx, exportCtx context.Context, wg *sync.WaitGroup)
 		defer wg.Done()
 		p.export(exportCtx)
 	}()
+	p.checkpoints.start(ctx, exportCtx, wg)
 	if p.poller != nil {
 		// A poller that stopped leaves its last read standing for three
 		// intervals and then blocks every call, so it runs as long as the

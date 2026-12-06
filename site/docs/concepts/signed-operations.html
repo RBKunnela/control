@@ -48,6 +48,7 @@
 <li><a href="/docs/guides/run-in-a-container">Run the gateway in a container</a></li>
 <li><a href="/docs/guides/run-the-gateway">Run the gateway</a></li>
 <li><a href="/docs/guides/set-up-signed-operators">Set up signed operators</a></li>
+<li><a href="/docs/guides/sign-a-planes-trail">Sign a plane&#39;s trail</a></li>
 <li><a href="/docs/guides/supervise-and-stop-a-run">Supervise and stop a run</a></li>
 <li><a href="/docs/guides/test-a-procedure">Test a procedure</a></li>
 <li><a href="/docs/guides/troubleshoot-a-plane">Troubleshoot a plane</a></li>
@@ -160,6 +161,7 @@ Nothing in this repository is a security boundary yet.</p>
 <li><p class="rt">Approval answers, pause files, run records, routes, stop list headers and lifts</p><dl><dt>By whom</dt><dd>roster operators, each with <code>--key</code> on its own command</dd><dt>What the plane checks</dt><dd>under <code>approvals.authority: signed</code> only: the signer is a roster operator whose grant covers the act, the tenant and the project; a pause file, a route, a stop list header and a lift also name the plane's <code>plane_id</code> and the file the plane reads, an answer the held call, and a lift the list it was made against</dd><dt>Status</dt><dd><code>experimental</code></dd><dt>Where</dt><dd><code>internal/<wbr/>gateway/<wbr/>authority.go</code>, <code>internal/<wbr/>pause/<wbr/>signedpause/</code>, <code>internal/<wbr/>runs/<wbr/>signedruns/</code>, <code>internal/<wbr/>reaction/</code></dd></dl></li>
 <li><p class="rt">A <code>v1alpha4</code> route and its lifts</p><dl><dt>By whom</dt><dd>outside <code>signed</code>: the holder of the route key, with <code>route sign</code>, and the holder of the lift key the route names, with <code>stops lift</code></dd><dt>What the plane checks</dt><dd>the route verifies under <code>reaction.public_key</code> and names the listener's tenant, the plane's project and a scope per rule; a lift verifies under the route's lift key; the route, lift, policy and freshness keys are four different keys</dd><dt>Status</dt><dd><code>experimental</code></dd><dt>Where</dt><dd><code>internal/<wbr/>gatewayconfig/<wbr/>reaction.go</code>, <code>internal/<wbr/>reaction/<wbr/>route.go</code>, <code>internal/<wbr/>reaction/<wbr/>judge.go</code></dd></dl></li>
 <li><p class="rt">Releases</p><dl><dt>By whom</dt><dd>the release workflow, from a tag on <code>main</code></dd><dt>What the plane checks</dt><dd>not a plane's check: <code>checksums.txt</code> is signed without a stored key, and each archive and the image carry a build provenance attestation, which a user verifies with the commands in <a href="https://github.com/guardana/control/blob/main/RELEASING.md">RELEASING.md</a></dd><dt>Status</dt><dd><code>experimental</code></dd><dt>Where</dt><dd><code>.goreleaser.yaml</code>, <code>.github/<wbr/>workflows/<wbr/>release.yml</code></dd></dl></li>
+<li><p class="rt">Checkpoints over the plane's evidence trail</p><dl><dt>By whom</dt><dd>The plane, with its checkpoint key from <code>policy keygen --checkpoint</code>, separate from the policy's</dd><dt>What the plane checks</dt><dd>not a plane's check: <code>trail verify</code> checks each checkpoint's Ed25519 signature over its DSSE encoding with the supplied public key for that plane, and each sealed request's hash links from first to last line.</dd><dt>Status</dt><dd><code>experimental</code></dd><dt>Where</dt><dd><code>internal/<wbr/>checkpointer/</code>, <code>internal/<wbr/>checkpointfile/</code>, <code>internal/<wbr/>evidence/<wbr/>checkpoint/</code></dd></dl></li>
 </ul>
 <h2 id="what-a-signature-proves-here">What a signature proves here</h2>
 <p>A bundle's signature proves that the holder of the pinned policy key signed
@@ -184,11 +186,13 @@ workflow and the tag; each attestation names the workflow and the source an
 archive was built from.</p>
 <h2 id="what-is-not-signed">What is not signed</h2>
 <ul>
-<li><strong>The evidence trail.</strong> Events carry hash links within each chain. No
-checkpoint is signed. Whoever can write the trail can rewrite an event and
-every link after it. <code>guardana-gateway trail verify</code> checks exports against
-signed checkpoints (<a href="/docs/spec/trail-verification">trail verification</a>). The
-plane's checkpoint signing is <code>planned</code> under B29 (<a href="/docs/concepts/threat-model#evidence-what-a-trail-proves">threat
+<li><strong>Events no checkpoint seals.</strong> Events carry hash links within each chain.
+A plane without a checkpoint key signs no checkpoint. Events after the
+newest checkpoint are <code>unsealed</code>. Whoever can write unsealed events can
+rewrite one and every link after it. Whoever controls the plane host and
+its key can sign a false history. With no outside anchor, removing the
+newest checkpoints and later events goes undetected
+(<a href="/docs/spec/trail-verification">trail verification</a>, <a href="/docs/concepts/threat-model#evidence-what-a-trail-proves">threat
 model</a>).</li>
 <li><strong>The floors.</strong> The policy serial floor, the roster's floor and the pause,
 route and stop list floors are state the plane's account writes itself, as
@@ -220,7 +224,7 @@ only the enforcement paths that read the list
 <li><strong>That a release's commit was reviewed.</strong> The attestation names the
 workflow and the source, not who looked at it.</li>
 </ul>
-<p>The record of what happened is the part not built yet, and the
+<p>The newest checkpoint still needs an anchor outside the plane. The
 <a href="/docs/backlog">backlog</a> holds it as B29.</p>
 <h2 id="why">Why</h2>
 <ul>
@@ -274,6 +278,7 @@ and <code>internal/gatewayconfig/reaction.go</code> checks a route at start.
 <li><a href="/docs/guides/run-in-a-container">Run the gateway in a container</a></li>
 <li><a href="/docs/guides/run-the-gateway">Run the gateway</a></li>
 <li><a href="/docs/guides/set-up-signed-operators">Set up signed operators</a></li>
+<li><a href="/docs/guides/sign-a-planes-trail">Sign a plane&#39;s trail</a></li>
 <li><a href="/docs/guides/supervise-and-stop-a-run">Supervise and stop a run</a></li>
 <li><a href="/docs/guides/test-a-procedure">Test a procedure</a></li>
 <li><a href="/docs/guides/troubleshoot-a-plane">Troubleshoot a plane</a></li>

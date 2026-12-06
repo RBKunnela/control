@@ -4,7 +4,7 @@
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
 <title>ADR-0096: The trail is hash-linked and sealed by signed checkpoints · Guardana Control</title>
-<meta name="description" content="Decision record, proposed."/>
+<meta name="description" content="Decision record, accepted."/>
 <link rel="canonical" href="https://control.guardana.dev/docs/adr/0096-the-trail-is-hash-linked-and-sealed-by-signed-checkpoints"/>
 <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)"/>
 <meta name="theme-color" content="#0A0A0A" media="(prefers-color-scheme: dark)"/>
@@ -48,6 +48,7 @@
 <li><a href="/docs/guides/run-in-a-container">Run the gateway in a container</a></li>
 <li><a href="/docs/guides/run-the-gateway">Run the gateway</a></li>
 <li><a href="/docs/guides/set-up-signed-operators">Set up signed operators</a></li>
+<li><a href="/docs/guides/sign-a-planes-trail">Sign a plane&#39;s trail</a></li>
 <li><a href="/docs/guides/supervise-and-stop-a-run">Supervise and stop a run</a></li>
 <li><a href="/docs/guides/test-a-procedure">Test a procedure</a></li>
 <li><a href="/docs/guides/troubleshoot-a-plane">Troubleshoot a plane</a></li>
@@ -138,7 +139,7 @@
 </details>
 <main id="main" class="prose">
 <h1 id="adr-0096-the-trail-is-hash-linked-and-sealed-by-signed-checkpoints">ADR-0096: The trail is hash-linked and sealed by signed checkpoints</h1>
-<p>Status: proposed
+<p>Status: accepted
 Date: 2026-12-03</p>
 <h2 id="context">Context</h2>
 <p>ADR-0004 planned a hash chain and signed checkpoints and forbade calling the
@@ -210,26 +211,81 @@ default). Each checkpoint is signed with Ed25519 over DSSE.</p>
 </li>
 <li>
 <p><strong>The key.</strong> <code>evidence.checkpoint_key</code> names an Ed25519 private key file.
-The plane applies the same checks as for its other key files and refuses
-a key whose id is named by its policy trust. The public key reaches
-verifiers out of band. The roster's <code>checkpoint</code> role (ADR-0066) is left
-for later.</p>
+It holds one line with the 32-byte seed in standard padded base64, 44
+characters with an optional final newline. The seed must re-encode to the
+same line. The plane applies the same checks as for its other key files.
+It checks owner, mode and size, requires a regular file with one name and
+refuses an access control list. <code>internal/checkpointkey</code> reads the seed
+with <code>encoding/base64</code> and <code>ed25519.NewKeyFromSeed</code> only. The seed reader
+refuses a PEM key from <code>policy keygen</code>, and the policy key reader refuses
+a seed line. The check on the gateway's built binary requires
+<code>checkpointkey.ParseSeed</code> and refuses <code>policykey.ParsePrivate</code> and the
+standard library's private-key parsers.</p>
+<p>The operator runs <code>guardana-control policy keygen --checkpoint --out &lt;dir&gt;</code>
+to write <code>checkpoint.key</code> (mode 0600) and <code>checkpoint.pub</code>. The command
+refuses an existing path and prints the key id. <code>trail verify --plane</code>
+reads the public key line. The public key reaches verifiers out of band.
+The operator runs <code>guardana-control policy state init --kind checkpoint --plane-id &lt;id&gt; --tenant &lt;id&gt; --project &lt;id&gt; &lt;dir&gt;</code> to make the floor.</p>
+<p>At start and before every checkpoint, including at a clean stop, the plane
+checks <code>policy.key_id</code>, <code>policy.freshness_key_id</code>, the pinned keys, the
+trust root and the roster. It refuses a match for the checkpoint key id or
+the id of its negated twin, the other key encoding the same seed can sign
+for. A match at start prevents startup. After startup, a match or an
+unavailable roster stops signing, leaves the seals pending and reports
+integrity unknown with cause <code>key_trust_failed</code>. The plane signs the held
+seals once the check passes. <code>guardana-gateway doctor</code> checks the trust
+root as <code>run</code> does. A match in the trust root fails doctor's <code>checkpoints</code>
+check. The roster's <code>checkpoint</code> role (ADR-0066) is left for later.</p>
 </li>
 <li>
 <p><strong>The carrier.</strong> Checkpoints travel to the collector over the export
-channel as a separate record type. The collector keeps them in a separate
-log beside the trail. The checkpoint export uses
-<code>guardana.control.checkpoint-export</code> <code>0.1</code>. See <a href="/docs/spec/trail-verification">trail
-verification</a>. An older collector refuses
-them. The plane quarantines refused checkpoints and reports integrity
-unknown.</p>
+channel as a separate record type. Delivery is at least once. The exporter
+writes its position to a complete <code>checkpoints.cursor.tmp</code> file in the
+spool directory, then renames it to <code>checkpoints.cursor</code>. It refuses a
+cursor file with more than one name.</p>
+<p>The collector keeps checkpoints in a separate log beside the trail. It
+accepts a resend without writing it again if the decoded payload type,
+payload, key id and signature match. It keeps the first line byte for byte
+and counts the resend in a <code>checkpoint_duplicates=N</code> log line. If the
+payload or signature differs for a plane and sequence it already holds,
+it keeps the new line and warns with <code>checkpoint_forks=N</code>. <code>trail verify</code>
+reports the fork. The duplicate and fork counts restart at zero when the
+collector restarts.</p>
+<p>Before pruning, <code>guardana-gateway prune</code> records the highest sequence it
+will remove for each plane in <code>side.json</code> beside the checkpoint log's
+<code>segments.json</code>. The collector accepts a resend at or below that mark
+that the log no longer holds without writing it, including a fork of a
+pruned sequence. It warns with <code>checkpoint_pruned_resends=N</code>. <code>log backup</code> and <code>log restore</code> copy a checkpoint log's <code>side.json</code>. A plane's own checkpoint
+log refuses to write its own sequences at or below the prune mark, and
+the plane reports <code>append_failed</code>.</p>
+<p>The checkpoint export uses <code>guardana.control.checkpoint-export</code> <code>0.1</code>.
+The header's <code>after</code> records the position set by <code>--after</code> and defaults to
+0. The export ends with
+<code>{&quot;type&quot;:&quot;trailer&quot;,&quot;end_reached&quot;:&lt;bool&gt;,&quot;next&quot;:&lt;uint&gt;}</code>. A reader refuses
+an export without its trailer or with anything after it. Both verifiers
+require <code>after</code> to be 0 and <code>end_reached</code> to be true. They exit 2 on an
+input error. <code>trail checkpoints</code> exits 1 when more follow. Paging lets an
+operator read a large log. A log with more than 100000 checkpoints cannot
+be verified whole. See <a href="/docs/spec/trail-verification">trail verification</a>.</p>
+<p>A 0.20 collector refuses checkpoint records. After three refusals, the
+plane quarantines the checkpoint and reports integrity unknown with
+<code>collector_refused</code> until a later checkpoint is accepted. Consecutive
+checkpoint log read failures, network failures, timeouts or 5xx responses
+set <code>export_stalled</code>. The cause clears on the next accepted send or when
+nothing is left to send.</p>
+<p>The clean stop's checkpoint stays in the plane's log. It reaches the
+collector before exit if the send finishes in time. Otherwise the exporter
+retries it at the next start. If the plane never starts again,
+<code>trail checkpoints</code> can export it from the plane's log.</p>
 </li>
 <li>
 <p><strong>A floor.</strong> The plane keeps the last sequence and checkpoint digest as
-a raise-only floor with its recovery state. A restore never lowers the
-floor. A plane that cannot read its floor signs nothing and reports
-integrity unknown. While the signer is unavailable, the plane serves
-calls and reports integrity unknown (ADR-0066).</p>
+a raise-only floor with its recovery state. The operator makes the floor
+with <code>policy state init --kind checkpoint</code>, which applies the
+configuration's <code>plane_id</code> rule. The plane never makes its own floor.
+A restore never lowers the floor. A plane that cannot read its floor signs
+nothing and reports integrity unknown. While the signer is unavailable,
+the plane serves calls and reports integrity unknown (ADR-0066).</p>
 </li>
 <li>
 <p><strong>The verifier.</strong> <code>guardana-gateway trail verify</code> is in the plane's binary
@@ -270,8 +326,7 @@ The claim excludes events the plane never wrote or wrote falsely and
 events after the newest checkpoint. With no outside anchor, it also
 excludes removal of the newest checkpoints together with the events
 after them. It excludes tampering by anyone who controls the plane host
-and its key. ADR-0004's limit and the status line change only when the
-verifier ships.</p>
+and its key. The status page and ADR-0004 now state this claim.</p>
 </li>
 </ol>
 <h2 id="security--compatibility-impact">Security / compatibility impact</h2>
@@ -338,6 +393,7 @@ signed with another key and a checkpoint from an unexpected plane.</li>
 <li><a href="/docs/guides/run-in-a-container">Run the gateway in a container</a></li>
 <li><a href="/docs/guides/run-the-gateway">Run the gateway</a></li>
 <li><a href="/docs/guides/set-up-signed-operators">Set up signed operators</a></li>
+<li><a href="/docs/guides/sign-a-planes-trail">Sign a plane&#39;s trail</a></li>
 <li><a href="/docs/guides/supervise-and-stop-a-run">Supervise and stop a run</a></li>
 <li><a href="/docs/guides/test-a-procedure">Test a procedure</a></li>
 <li><a href="/docs/guides/troubleshoot-a-plane">Troubleshoot a plane</a></li>

@@ -48,6 +48,7 @@
 <li><a href="/docs/guides/run-in-a-container">Run the gateway in a container</a></li>
 <li><a href="/docs/guides/run-the-gateway">Run the gateway</a></li>
 <li><a href="/docs/guides/set-up-signed-operators">Set up signed operators</a></li>
+<li><a href="/docs/guides/sign-a-planes-trail">Sign a plane&#39;s trail</a></li>
 <li><a href="/docs/guides/supervise-and-stop-a-run">Supervise and stop a run</a></li>
 <li><a href="/docs/guides/test-a-procedure">Test a procedure</a></li>
 <li><a href="/docs/guides/troubleshoot-a-plane" aria-current="page">Troubleshoot a plane</a></li>
@@ -201,12 +202,14 @@ codes; <code>guardana-gateway trail &lt;dir&gt;</code> prints the kind of each r
 event.</p>
 <h2 id="health-says-degraded-with-http-200">Health says degraded with HTTP 200</h2>
 <p><strong>Symptom.</strong> <code>/healthz</code> answers <code>200</code> with <code>&quot;status&quot;:&quot;degraded&quot;</code>.</p>
-<p><strong>Cause.</strong> The plane serves, but either its policy is not confirmed
-(<code>policy.freshness</code> is <code>unconfirmed</code> or <code>expired</code>), so material calls are
-blocked <code>POLICY_STALE</code> outside <code>OBSERVE</code>, or its stop list has passed nine
-tenths of a bound (<code>stops.degraded</code>), past which no more stops can be
-written. A halt, a spool that cannot answer, or a pause or stop state that
-is unknown answers <code>503</code> instead.</p>
+<p><strong>Cause.</strong> When <code>checkpoints</code> reads <code>unknown</code>, health reports degraded and
+the plane still serves calls (<a href="/docs/guides/sign-a-planes-trail#what-the-health-causes-mean">what the health causes
+mean</a>). Health also
+reports degraded when <code>policy.freshness</code> is <code>unconfirmed</code> or <code>expired</code>,
+blocking material calls with <code>POLICY_STALE</code> outside <code>OBSERVE</code>, or when the
+stop list has passed nine tenths of a bound (<code>stops.degraded</code>). At that
+bound, no more stops can be written. A halt, a spool that cannot answer, or
+an unknown pause or stop state answers <code>503</code> instead.</p>
 <p><strong>Show it.</strong></p>
 <pre><code>curl -s http://127.0.0.1:8081/healthz | jq &#39;{status, freshness: .policy.freshness, stops_degraded: .stops.degraded}&#39;
 curl -s http://127.0.0.1:8081/metrics | grep policy_refresh_refused_total
@@ -281,6 +284,7 @@ lists the layout that passes.</p>
 <li><a href="/docs/guides/run-in-a-container">Run the gateway in a container</a></li>
 <li><a href="/docs/guides/run-the-gateway">Run the gateway</a></li>
 <li><a href="/docs/guides/set-up-signed-operators">Set up signed operators</a></li>
+<li><a href="/docs/guides/sign-a-planes-trail">Sign a plane&#39;s trail</a></li>
 <li><a href="/docs/guides/supervise-and-stop-a-run">Supervise and stop a run</a></li>
 <li><a href="/docs/guides/test-a-procedure">Test a procedure</a></li>
 <li><a href="/docs/guides/troubleshoot-a-plane" aria-current="page">Troubleshoot a plane</a></li>

@@ -174,3 +174,38 @@ func TestAnEntryBeforeTheLinkGoesOnWithAnEmptyLink(t *testing.T) {
 	}
 	expectLinked(t, lines, before)
 }
+
+// TestAHoldLostToARestartCountsOnInItsChain: the journal keeps the digest of
+// the held trail's ACTION_PROPOSED line and its three events, and the lines
+// that close the trail after a restart stand at 4 and 5 of that chain; an
+// entry from before the count leaves those lines in no chain.
+func TestAHoldLostToARestartCountsOnInItsChain(t *testing.T) {
+	j := &journalDouble{}
+	first, _, next := holdLost(t, snapshot(t, approveRefunds), j)
+	proposal := stored(t, first)[0]
+	entry := j.Entries()["req-1"]
+	if entry.ChainStartDigest != linkTo(proposal.raw) || entry.EventCount != 3 {
+		t.Fatalf("the journal keeps chain %q at %d events; want the proposal's line at 3", entry.ChainStartDigest, entry.EventCount)
+	}
+	if r := next.p.Reconcile(context.Background()); r.Closed != 1 {
+		t.Fatalf("Reconcile = %+v", r)
+	}
+	kept := first.sink.kept.Kept()
+	for i, line := range kept[len(kept)-2:] {
+		if line.ChainStart() != linkTo(proposal.raw) || line.Position() != uint64(4+i) {
+			t.Errorf("closing line %d stands in chain %q at %d, want the proposal's at %d", i, line.ChainStart(), line.Position(), 4+i)
+		}
+	}
+
+	old := &journalDouble{beforeTheLink: true}
+	h, _, after := holdLost(t, snapshot(t, approveRefunds), old)
+	if r := after.p.Reconcile(context.Background()); r.Closed != 1 {
+		t.Fatalf("Reconcile = %+v", r)
+	}
+	kept = h.sink.kept.Kept()
+	for i, line := range kept[len(kept)-2:] {
+		if line.ChainStart() != "" || line.Position() != 0 {
+			t.Errorf("closing line %d after a 1.0 entry stands in chain %q at %d", i, line.ChainStart(), line.Position())
+		}
+	}
+}

@@ -48,6 +48,8 @@ type wireEntry struct {
 	TenantID       string          `json:"tenant_id"`
 	LastEventID    string          `json:"last_event_id"`
 	LastLineDigest *string         `json:"last_line_digest,omitempty"`
+	ChainStart     *string         `json:"chain_start_digest,omitempty"`
+	EventCount     *uint64         `json:"event_count,omitempty"`
 	Binding        string          `json:"binding"`
 	Approval       json.RawMessage `json:"approval"`
 	Expires        string          `json:"expires"`
@@ -55,8 +57,12 @@ type wireEntry struct {
 
 var wireKeys = []string{
 	"schema_version", "state", "request_id", "run_id", "project_id", "tenant_id",
-	"last_event_id", "last_line_digest", "binding", "approval", "expires",
+	"last_event_id", "last_line_digest", "chain_start_digest", "event_count", "binding", "approval", "expires",
 }
+
+// nullable are the members a null would read as absent, which says the entry
+// carries no chain rather than that it is malformed.
+var nullable = []string{"chain_start_digest", "event_count"}
 
 // parseState reads what an entry spells. "unknown" is refused on the way in:
 // an entry that says the plane cannot say is an entry that says nothing.
@@ -105,6 +111,9 @@ func (e Entry) check() error {
 	if err := e.checkLink(); err != nil {
 		return err
 	}
+	if err := e.checkChain(); err != nil {
+		return err
+	}
 	if err := checkSchemaVersion(e.Approval.GetSchemaVersion()); err != nil {
 		return fmt.Errorf("the approval: %w", err)
 	}
@@ -130,6 +139,36 @@ func (e Entry) checkLink() error {
 	return nil
 }
 
+// checkChain holds the entry's chain to its version: none at
+// SchemaVersionNoLink, and at every other a start spelled as a link with a
+// count from 1, or neither.
+func (e Entry) checkChain() error {
+	switch {
+	case e.ChainStartDigest == "" && e.EventCount == 0:
+		return nil
+	case e.SchemaVersion == SchemaVersionNoLink:
+		return fmt.Errorf("%w: a chain in an entry of version %s", ErrEntry, SchemaVersionNoLink)
+	case e.ChainStartDigest == "" || e.EventCount == 0:
+		return fmt.Errorf("%w: a chain start and an event count, not both", ErrEntry)
+	}
+	if err := evidence.CheckLink(e.ChainStartDigest); err != nil {
+		return fmt.Errorf("%w: the chain start: %w", ErrEntry, err)
+	}
+	return nil
+}
+
+// eventCount reads an entry's event count: none where it carries no chain,
+// and never 0.
+func eventCount(n *uint64) (uint64, error) {
+	switch {
+	case n == nil:
+		return 0, nil
+	case *n == 0:
+		return 0, fmt.Errorf("%w: an event count of 0", ErrEntry)
+	}
+	return *n, nil
+}
+
 // encodeEntry frames e. It refuses an entry that does not check and a body
 // over maxBody, so nothing is written that decodeEntry would refuse to read.
 func encodeEntry(e Entry, maxBody int) ([]byte, error) {
@@ -146,12 +185,18 @@ func encodeEntry(e Entry, maxBody int) ([]byte, error) {
 	if err := json.Compact(&compact, raw); err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrMalformed, err)
 	}
-	var link *string
+	var link, start *string
+	var count *uint64
 	if e.SchemaVersion != SchemaVersionNoLink {
 		link = &e.LastLineDigest
 	}
+	if e.EventCount > 0 {
+		start, count = &e.ChainStartDigest, &e.EventCount
+	}
 	body, err := json.Marshal(wireEntry{
 		LastLineDigest: link,
+		ChainStart:     start,
+		EventCount:     count,
 		SchemaVersion:  e.SchemaVersion,
 		State:          e.State.String(),
 		RequestID:      e.IDs.RequestID,
@@ -226,11 +271,15 @@ func decodeEntry(data []byte, maxBody int) (Entry, error) {
 			RequestID: w.RequestID, RunID: w.RunID,
 			ProjectID: w.ProjectID, TenantID: w.TenantID,
 		},
-		LastEventID:    w.LastEventID,
-		LastLineDigest: deref(w.LastLineDigest),
-		Binding:        approval.Binding(w.Binding),
-		Approval:       a,
-		Expires:        expires,
+		LastEventID:      w.LastEventID,
+		LastLineDigest:   deref(w.LastLineDigest),
+		ChainStartDigest: deref(w.ChainStart),
+		Binding:          approval.Binding(w.Binding),
+		Approval:         a,
+		Expires:          expires,
+	}
+	if e.EventCount, err = eventCount(w.EventCount); err != nil {
+		return Entry{}, err
 	}
 	if err := e.check(); err != nil {
 		return Entry{}, err
@@ -276,6 +325,11 @@ func checkMembers(body []byte, known ...string) error {
 	}
 	if err := members.Only(known...); err != nil {
 		return fmt.Errorf("%w: a member this build cannot name", ErrUnknownField)
+	}
+	for _, name := range nullable {
+		if raw, ok := members[name]; ok && bytes.Equal(bytes.TrimSpace(raw), []byte("null")) {
+			return fmt.Errorf("%w: %s is null", ErrMalformed, name)
+		}
 	}
 	return nil
 }

@@ -11,8 +11,9 @@ import (
 
 // SchemaVersion is the entry shape this build writes. An entry whose major
 // differs is refused: a reader that skipped what it could not name would speak
-// for a hold it did not understand. Version 1.1 adds last_line_digest, which a
-// 1.0 reader refuses as a member it cannot name.
+// for a hold it did not understand. Version 1.1 adds last_line_digest, and
+// may add chain_start_digest with event_count, which a 1.0 reader refuses as
+// members it cannot name.
 const SchemaVersion = "1.1"
 
 // SchemaVersionNoLink is the entry shape of a plane before the link: it has
@@ -72,6 +73,12 @@ type Entry struct {
 	// event's link carries. Every entry but one of SchemaVersionNoLink has
 	// one.
 	LastLineDigest string
+	// ChainStartDigest and EventCount name the chain the trail stands in:
+	// the digest of its ACTION_PROPOSED line and its events so far. An entry
+	// of version 1.1 may carry both and never one alone; one of
+	// SchemaVersionNoLink carries neither.
+	ChainStartDigest string
+	EventCount       uint64
 	// Binding is what the approval was held under, and all the plane needs to
 	// ask a store about it.
 	Binding approval.Binding

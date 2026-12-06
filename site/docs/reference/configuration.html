@@ -48,6 +48,7 @@
 <li><a href="/docs/guides/run-in-a-container">Run the gateway in a container</a></li>
 <li><a href="/docs/guides/run-the-gateway">Run the gateway</a></li>
 <li><a href="/docs/guides/set-up-signed-operators">Set up signed operators</a></li>
+<li><a href="/docs/guides/sign-a-planes-trail">Sign a plane&#39;s trail</a></li>
 <li><a href="/docs/guides/supervise-and-stop-a-run">Supervise and stop a run</a></li>
 <li><a href="/docs/guides/test-a-procedure">Test a procedure</a></li>
 <li><a href="/docs/guides/troubleshoot-a-plane">Troubleshoot a plane</a></li>
@@ -208,7 +209,11 @@ platform that cannot name a socket peer's account refuses both sockets.
 Every <code>pdp.</code> key is refused while <code>pdp.identifier</code> is empty,
 since it would apply to no decision point, and the identifier is written into every
 decision that consulted the decision point, so a credential goes in <code>pdp.headers</code>,
-never in it. Other directories are compared as paths and not as what they
+never in it. Without <code>evidence.checkpoint_key</code>, the gateway refuses
+<code>evidence.checkpoint_interval</code> (one second to one hour) and
+<code>evidence.checkpoint_floor_dir</code>, and setting the key requires <code>plane_id</code> and a floor
+directory that shares no path with <code>evidence.dir</code> or <code>approvals.hold_journal_dir</code>.
+Other directories are compared as paths and not as what they
 reach: two paths that are one directory through a symbolic link are not refused, and
 a pair this build cannot compare, such as one across volumes, is refused rather than
 allowed.</p>
@@ -852,6 +857,30 @@ allowed.</p>
 <td><code>block</code>, <code>allow_reads</code></td>
 </tr>
 <tr>
+<td><code>evidence.checkpoint_key</code></td>
+<td><code>GUARDANA_CONTROL_EVIDENCE_CHECKPOINT_KEY</code></td>
+<td>string</td>
+<td></td>
+<td>no</td>
+<td></td>
+</tr>
+<tr>
+<td><code>evidence.checkpoint_interval</code></td>
+<td><code>GUARDANA_CONTROL_EVIDENCE_CHECKPOINT_INTERVAL</code></td>
+<td>duration</td>
+<td><code>1m</code></td>
+<td>no</td>
+<td></td>
+</tr>
+<tr>
+<td><code>evidence.checkpoint_floor_dir</code></td>
+<td><code>GUARDANA_CONTROL_EVIDENCE_CHECKPOINT_FLOOR_DIR</code></td>
+<td>string</td>
+<td></td>
+<td>no</td>
+<td></td>
+</tr>
+<tr>
 <td><code>export.endpoint</code></td>
 <td><code>GUARDANA_CONTROL_EXPORT_ENDPOINT</code></td>
 <td>string</td>
@@ -1219,6 +1248,7 @@ header's name among them, is refused, and so is a block written twice.</p>
 <li><a href="/docs/guides/run-in-a-container">Run the gateway in a container</a></li>
 <li><a href="/docs/guides/run-the-gateway">Run the gateway</a></li>
 <li><a href="/docs/guides/set-up-signed-operators">Set up signed operators</a></li>
+<li><a href="/docs/guides/sign-a-planes-trail">Sign a plane&#39;s trail</a></li>
 <li><a href="/docs/guides/supervise-and-stop-a-run">Supervise and stop a run</a></li>
 <li><a href="/docs/guides/test-a-procedure">Test a procedure</a></li>
 <li><a href="/docs/guides/troubleshoot-a-plane">Troubleshoot a plane</a></li>

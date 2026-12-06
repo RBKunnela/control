@@ -12,6 +12,7 @@ import (
 
 	adaptermcp "github.com/guardana/control/adapters/mcp"
 	"github.com/guardana/control/internal/brand"
+	"github.com/guardana/control/internal/checkpointer"
 	"github.com/guardana/control/internal/gateway"
 	"github.com/guardana/control/internal/metrics/metricstest"
 	"github.com/guardana/control/internal/pause"
@@ -170,6 +171,8 @@ func readingWith(t *testing.T, l leaf, v uint64, code string) (r Reading, key, r
 			key = gateway.AnswerUnauthenticated
 		case "Policy.Refused":
 			key = string(policywatch.CauseStatementFuture)
+		case "Checkpoints.Unknown":
+			key = string(checkpointer.CauseCollector)
 		}
 		m := reflect.MakeMap(field.Type())
 		m.SetMapIndex(reflect.ValueOf(key).Convert(field.Type().Key()), reflect.ValueOf(v))
@@ -383,7 +386,7 @@ func TestNamesFollowTheConventions(t *testing.T) {
 			"Pipeline.Blocks": "code", "Pipeline.Answers": "cause", "Pause.Failed": "cause", "PauseState": "state",
 			"Adapter.RunsRefusedAtRequest": "cause", "Adapter.RunsRefusedAtMessage": "cause",
 			"Policy.Refused": "cause", "PolicyFreshness": "state", "Stops.Failed": "cause",
-			"Enforce.Refused": "code", "Enforce.RunsRefused": "cause",
+			"Enforce.Refused": "code", "Enforce.RunsRefused": "cause", "Checkpoints.Unknown": "cause",
 		}[m.Reads]
 		if m.Label != wantLabel {
 			t.Errorf("%s reads %s and has label %q, want %q", m.Name, m.Reads, m.Label, wantLabel)

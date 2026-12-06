@@ -42,6 +42,17 @@ func SameKey(a, b ed25519.PublicKey) bool {
 	return bytes.Equal(a[:last], b[:last]) && a[last]&0x7f == b[last]&0x7f
 }
 
+// Twin is the key SameKey takes for pub under another id: pub with bit 255
+// flipped. A value not 32 bytes has none.
+func Twin(pub ed25519.PublicKey) ed25519.PublicKey {
+	if len(pub) != ed25519.PublicKeySize {
+		return nil
+	}
+	twin := bytes.Clone(pub)
+	twin[ed25519.PublicKeySize-1] ^= 0x80
+	return twin
+}
+
 // FormatPublic is the public key line: standard base64 of the 32 raw bytes.
 func FormatPublic(pub ed25519.PublicKey) string {
 	return base64.StdEncoding.EncodeToString(pub)

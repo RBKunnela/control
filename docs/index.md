@@ -69,6 +69,7 @@ Have a tool ask before it acts or a sensor report what happened, hold a client t
 - [Run the gateway in a container](guides/run-in-a-container.md): Run the release image of the gateway with Docker, with its evidence on a volume and its port reachable from the host alone.
 - [Run the gateway](guides/run-the-gateway.md): Set up a plane's policy files, start the MCP gateway in OBSERVE, keep its policy confirmed, read its health, classify the tools it sees, and move it to ENFORCE.
 - [Set up signed operators](guides/set-up-signed-operators.md): Lay out the accounts and directories of a signed plane, sign and renew its operator roster, revoke a key, and approve or pause as a named operator.
+- [Sign a plane's trail](guides/sign-a-planes-trail.md): Make a plane's checkpoint key and floor, turn signing on, watch its integrity, and verify the trail from the collector.
 - [Supervise and stop a run](guides/supervise-and-stop-a-run.md): Run the refund example by hand on a live plane, supervise the run against its procedure, read its page, and stop it on a confirmed finding.
 - [Test a procedure](guides/test-a-procedure.md): Lint a procedure document, then prove what supervise finds with cases that state a run, its evidence and every expected finding.
 - [Troubleshoot a plane](guides/troubleshoot-a-plane.md): Why a call was refused in OBSERVE, why an approval did not let a call run, why health says degraded with HTTP 200, and why a signed plane will not start.
@@ -254,4 +255,4 @@ Have a tool ask before it acts or a sensor report what happened, hold a client t
 - [ADR-0093: One segment bound per kind](adr/0093-one-segment-bound-per-kind.md): proposed
 - [ADR-0094: An egress connection names its run through the proxy's authentication](adr/0094-an-egress-connection-names-its-run-through-the-proxys-authentication.md): accepted
 - [ADR-0095: Process events from the agent's host are a second independent sensor](adr/0095-process-events-from-the-agents-host-are-a-second-independent-sensor.md): accepted
-- [ADR-0096: The trail is hash-linked and sealed by signed checkpoints](adr/0096-the-trail-is-hash-linked-and-sealed-by-signed-checkpoints.md): proposed
+- [ADR-0096: The trail is hash-linked and sealed by signed checkpoints](adr/0096-the-trail-is-hash-linked-and-sealed-by-signed-checkpoints.md): accepted

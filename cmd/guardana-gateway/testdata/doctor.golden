@@ -77,6 +77,9 @@ ok      configuration <tree>/doctor.yaml parses, 24 key(s) set, the rest at thei
        evidence.fsync               every_record             (default)
        evidence.fsync_interval      0s                       (default)
        evidence.on_unwritable       block                    (default)
+       evidence.checkpoint_key                               (default)
+       evidence.checkpoint_interval 1m0s                     (default)
+       evidence.checkpoint_floor_dir                          (default)
        export.endpoint              https://127.0.0.1:4318/v1/logs (<tree>/doctor.yaml:37)
        export.allow_plaintext       false                    (default)
        export.collector_uid                                  (default)
@@ -97,6 +100,7 @@ ok      mode          OBSERVE needs observe_request, observe_result from the ada
 ok      listener.authenticator none: every call is listener.principal.id's, agent-runner
 ok      policy        bundle gateway-fixture version 2026-09-20.1 serial 1 verifies under key k1, digest sha256:0766ec8e242e7e98c0b9a2513c830762cbae6b3dbd1bffba33f2cf59b74d9e1e, staleness budget 10m0s; a statement under key f1 issued <time> confirms it until <time>; the floor holds no serial yet; policy.fail_open_read false, so a read fails closed while the policy is unavailable
 ok      evidence      access(2), which reads mode bits, a read-only mount and the ACLs the kernel applies, lets this account create a file in <tree>/spool; 0 segment(s), 0 byte(s) unacknowledged, 0 quarantined; a start would cut a torn tail of 0 byte(s), which this check left in place; on_unwritable block
+ok      checkpoints   off: evidence.checkpoint_key is not set, so no checkpoint seals the trail and trail verify finds each request unsealed
 ok      approvals     held requests are kept in process memory under the memory authority: nothing outside this process answers one, and a hold lost to a restart is never closed
 ok      approvals.authority memory: answers are claims made in this process; the approver is an unauthenticated claim, and nothing outside this process answers
 ok      trust         not read: approvals.authority is memory, which authenticates no operator

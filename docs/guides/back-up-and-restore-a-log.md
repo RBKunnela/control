@@ -63,6 +63,9 @@ guardana-gateway log: back a log of segments up or restore it: guardana-gateway 
    Backup copies sealed segments, the live segment through its last whole
    line, then `segments.json`. File mode is `0600`, directory mode `0700`.
 
+   A `log backup` of a trail skips its checkpoint log. Keep a checkpoint
+   export as shown in [sign a plane's trail](sign-a-planes-trail.md).
+
 2. Restore to a new directory.
 
    ```sh
@@ -134,8 +137,8 @@ restoring to its name
 
 ## Limits
 
-- Tamper at rest goes undetected; tamper evidence is planned
-  ([B29](../backlog.md)). The check compares the copy with the source it read.
+- Only `trail verify` detects trail tampering at rest, and only for events a
+  signed checkpoint seals ([sign a plane's trail](sign-a-planes-trail.md)). The check compares the copy with the source it read.
   The manifest records each sealed segment's line and byte counts and first
   and last line digests, so a byte changed inside a sealed segment's middle
   line restores, and a line forged into a backup's live segment restores and

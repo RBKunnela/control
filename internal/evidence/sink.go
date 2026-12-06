@@ -42,7 +42,7 @@ func (s *MemorySink) Append(ctx context.Context, line Line) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	kept := Line{event: proto.CloneOf(line.event), raw: bytes.Clone(line.raw)}
+	kept := Line{event: proto.CloneOf(line.event), raw: bytes.Clone(line.raw), chainStart: line.chainStart, position: line.position}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.lines = append(s.lines, kept)
@@ -56,6 +56,18 @@ func (s *MemorySink) Events() []*controlv1.Event {
 	out := make([]*controlv1.Event, len(s.lines))
 	for i, l := range s.lines {
 		out[i] = proto.CloneOf(l.event)
+	}
+	return out
+}
+
+// Kept returns copies of every line appended so far, in order, each with the
+// chain and position it was sealed at.
+func (s *MemorySink) Kept() []Line {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	out := make([]Line, len(s.lines))
+	for i, l := range s.lines {
+		out[i] = Line{event: proto.CloneOf(l.event), raw: bytes.Clone(l.raw), chainStart: l.chainStart, position: l.position}
 	}
 	return out
 }

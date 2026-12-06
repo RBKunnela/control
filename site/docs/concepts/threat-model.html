@@ -48,6 +48,7 @@
 <li><a href="/docs/guides/run-in-a-container">Run the gateway in a container</a></li>
 <li><a href="/docs/guides/run-the-gateway">Run the gateway</a></li>
 <li><a href="/docs/guides/set-up-signed-operators">Set up signed operators</a></li>
+<li><a href="/docs/guides/sign-a-planes-trail">Sign a plane&#39;s trail</a></li>
 <li><a href="/docs/guides/supervise-and-stop-a-run">Supervise and stop a run</a></li>
 <li><a href="/docs/guides/test-a-procedure">Test a procedure</a></li>
 <li><a href="/docs/guides/troubleshoot-a-plane">Troubleshoot a plane</a></li>
@@ -559,23 +560,21 @@ unreviewed (<a href="/docs/adr/0052-a-change-is-gated-on-its-pull-request">ADR-0
 <li>A binary built from source with <code>go install</code> carries no signature.</li>
 </ul>
 <h2 id="evidence-what-a-trail-proves">Evidence: what a trail proves</h2>
-<p>The events before an effect are written to a spool first, and a call whose
-event cannot be written is blocked, unless <code>evidence.on_unwritable: allow_reads</code>
-lets a read run unrecorded (<a href="/docs/concepts/evidence-and-the-spool">evidence</a>). The
-closing event is written after the effect: when the spool refuses it, the
-result still reaches the agent, the trail stays open, and every material call
-is blocked until an append succeeds again.
-The evidence exists before the effect
-(<a href="/docs/adr/0004-evidence-and-privacy-defaults">ADR-0004</a>). Events are
-hash-linked within each chain, but the trail is still not tamper-evident: no
-checkpoint is signed yet
-(<a href="/docs/adr/0096-the-trail-is-hash-linked-and-sealed-by-signed-checkpoints">ADR-0096</a>).
-<code>trail verify</code> checks the links against signed checkpoints (<a href="/docs/spec/trail-verification">trail
-verification</a>). <code>trail</code> checks that each chain
-has a shape a run could produce. It does not prove nobody changed it: the
-plane's account can rewrite the file, bytes rewritten in place at the same size
-are not detected, and whoever holds the collector's credential can post events
-to <code>collect</code>. What a record holds is on the <a href="/docs/concepts/privacy">privacy</a> page.</p>
+<p>Events enter the spool before their effect
+(<a href="/docs/adr/0004-evidence-and-privacy-defaults">ADR-0004</a>).
+Failed initial writes block calls unless <code>evidence.on_unwritable: allow_reads</code>
+permits unrecorded reads (<a href="/docs/concepts/evidence-and-the-spool">evidence</a>). Closing
+events are written after effects. Spool rejection leaves the trail open and
+blocks material calls until an append succeeds. The agent still gets the
+result. <code>trail verify</code> checks each chain's hash links against signed
+checkpoints (<a href="/docs/spec/trail-verification">trail verification</a>). The
+plane's public key and a signed checkpoint let readers detect alteration,
+deletion or reordering of events it seals. Whoever controls the plane host
+and its key can sign false checkpoints (<a href="/docs/adr/0096-the-trail-is-hash-linked-and-sealed-by-signed-checkpoints">ADR-0096</a>).
+<code>trail</code> checks whether runs could produce each chain's shape. It cannot
+prove the file unchanged. The plane's account can rewrite it. Same-size
+in-place rewrites go undetected. Anyone with the collector's credential can
+post events to <code>collect</code>. <a href="/docs/concepts/privacy">Privacy</a> describes record contents.</p>
 <p class="src">Rendered from <a href="https://github.com/guardana/control/blob/main/docs/concepts/threat-model.md">docs/concepts/threat-model.md</a> on <code>main</code>. It describes the tree as it is now; a release's notes say what a tag holds. The latest release is v0.20.0, and <a href="https://github.com/guardana/control/tree/v0.20.0/docs">its documentation</a> is in its tag.</p>
 </main>
 <nav class="side" aria-label="Documentation">
@@ -599,6 +598,7 @@ to <code>collect</code>. What a record holds is on the <a href="/docs/concepts/p
 <li><a href="/docs/guides/run-in-a-container">Run the gateway in a container</a></li>
 <li><a href="/docs/guides/run-the-gateway">Run the gateway</a></li>
 <li><a href="/docs/guides/set-up-signed-operators">Set up signed operators</a></li>
+<li><a href="/docs/guides/sign-a-planes-trail">Sign a plane&#39;s trail</a></li>
 <li><a href="/docs/guides/supervise-and-stop-a-run">Supervise and stop a run</a></li>
 <li><a href="/docs/guides/test-a-procedure">Test a procedure</a></li>
 <li><a href="/docs/guides/troubleshoot-a-plane">Troubleshoot a plane</a></li>

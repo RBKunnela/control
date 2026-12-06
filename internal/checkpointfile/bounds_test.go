@@ -47,7 +47,7 @@ func TestTheEvidenceReaderHoldsItsEventLimit(t *testing.T) {
 func checkpointExport(t *testing.T) string {
 	t.Helper()
 	var b strings.Builder
-	if err := checkpointfile.WriteExport(&b, checkpointfile.ExportHeader{Log: "log"}, signedLines(t, 2)); err != nil {
+	if err := checkpointfile.WriteExport(&b, checkpointfile.ExportHeader{Log: "log"}, signedLines(t, 2), whole(2)); err != nil {
 		t.Fatal(err)
 	}
 	return b.String()
@@ -57,10 +57,10 @@ func checkpointExport(t *testing.T) string {
 // MaxExportLineBytes reads; one byte more is refused for its length.
 func TestTheCheckpointExportReaderHoldsItsLineBound(t *testing.T) {
 	g := checkpointExport(t)
-	if _, _, err := checkpointfile.ReadExport(strings.NewReader(padFirst(g, checkpointfile.MaxExportLineBytes)), 2); err != nil {
+	if _, _, _, err := checkpointfile.ReadExport(strings.NewReader(padFirst(g, checkpointfile.MaxExportLineBytes)), 2); err != nil {
 		t.Errorf("a line of %d bytes: %v", checkpointfile.MaxExportLineBytes, err)
 	}
-	_, _, err := checkpointfile.ReadExport(strings.NewReader(padFirst(g, checkpointfile.MaxExportLineBytes+1)), 2)
+	_, _, _, err := checkpointfile.ReadExport(strings.NewReader(padFirst(g, checkpointfile.MaxExportLineBytes+1)), 2)
 	if !errors.Is(err, checkpointfile.ErrExport) || !strings.Contains(err.Error(), "past") {
 		t.Errorf("a line of %d bytes: %v, want refused for its length", checkpointfile.MaxExportLineBytes+1, err)
 	}
@@ -72,7 +72,7 @@ func TestTheCheckpointExportReaderHoldsTheLogBound(t *testing.T) {
 	g := checkpointExport(t)
 	for n, ok := range map[int]bool{checkpointfile.MaxLogBytes: true, checkpointfile.MaxLogBytes + 1: false} {
 		in := strings.Replace(g, `"log":"log"`, `"log":"`+strings.Repeat("l", n)+`"`, 1)
-		h, _, err := checkpointfile.ReadExport(strings.NewReader(in), 2)
+		h, _, _, err := checkpointfile.ReadExport(strings.NewReader(in), 2)
 		switch {
 		case ok && (err != nil || len(h.Log) != n):
 			t.Errorf("a log of %d bytes: %v", n, err)

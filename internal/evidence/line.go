@@ -63,6 +63,11 @@ func CheckLink(link string) error {
 type Line struct {
 	event *controlv1.Event
 	raw   []byte
+	// chainStart and position place a sealed line in its chain: the digest
+	// of the chain's ACTION_PROPOSED line and the line's place from 1. A
+	// line no Builder sealed into a chain has neither.
+	chainStart string
+	position   uint64
 }
 
 // Event is the event the line holds. It is shared: a caller reads it and
@@ -75,6 +80,14 @@ func (l Line) Bytes() []byte { return l.raw[:len(l.raw):len(l.raw)] }
 
 // Digest is the link the next event of the same request carries to this line.
 func (l Line) Digest() string { return LineDigest(l.raw) }
+
+// ChainStart is the digest of the ACTION_PROPOSED line that starts the chain
+// this line was sealed in, empty for a line of no chain its Builder knows.
+func (l Line) ChainStart() string { return l.chainStart }
+
+// Position is the line's place in its chain from 1, its ACTION_PROPOSED's
+// being 1, and 0 for a line of no chain its Builder knows.
+func (l Line) Position() uint64 { return l.position }
 
 // ParseLine reads raw, one evidence line without its line end, as a Line that
 // keeps those bytes. It refuses what DecodeJSONL refuses, and also a line
@@ -175,6 +188,23 @@ func (b *Builder) Seal(event *controlv1.Event) (Line, error) {
 	}
 	raw := bytes.Clone(bytes.TrimSuffix(buf.Bytes(), []byte{'\n'}))
 	event.PrevEventDigest = b.link
-	b.pending, b.link = false, LineDigest(raw)
-	return Line{event: sealed, raw: raw}, nil
+	digest := LineDigest(raw)
+	b.advanceChain(sealed, digest)
+	b.pending, b.link = false, digest
+	return Line{event: sealed, raw: raw, chainStart: b.chainStart, position: b.count}, nil
+}
+
+// advanceChain counts the line of sealed, whose digest is digest, in its
+// chain: an ACTION_PROPOSED linking to nothing starts one at 1, and any
+// other line of a known chain takes the next place. A proposal that links to
+// a line starts none, so the Builder knows no chain after it.
+func (b *Builder) advanceChain(sealed *controlv1.Event, digest string) {
+	switch {
+	case sealed.GetKind() == controlv1.EventKind_EVENT_KIND_ACTION_PROPOSED && b.link == "":
+		b.chainStart, b.count = digest, 1
+	case sealed.GetKind() == controlv1.EventKind_EVENT_KIND_ACTION_PROPOSED:
+		b.chainStart, b.count = "", 0
+	case b.chainStart != "":
+		b.count++
+	}
 }

@@ -14,6 +14,7 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
+	"github.com/guardana/control/internal/checkpointkey"
 	"github.com/guardana/control/internal/files"
 	"github.com/guardana/control/internal/policy"
 	"github.com/guardana/control/internal/policy/bundle"
@@ -55,6 +56,31 @@ func writeKeyPair(dir string, key ed25519.PrivateKey, steps keyPairSteps) error 
 	}
 	defer clear(private)
 	pub, _ := key.Public().(ed25519.PublicKey)
+	return writePair(dir, []half{{PrivateFile, private, 0o600}, {PublicFile, []byte(FormatPublic(pub) + "\n"), 0o644}}, steps)
+}
+
+// WriteCheckpointKeyPair is WriteKeyPair for a checkpoint key: the seed line
+// checkpointkey reads as checkpointkey.PrivateFile (0600), and the public
+// line as checkpointkey.PublicFile (0644).
+func WriteCheckpointKeyPair(dir string, key ed25519.PrivateKey) error {
+	if err := CheckPlatform(); err != nil {
+		return err
+	}
+	seed := checkpointkey.FormatSeed(key)
+	defer clear(seed)
+	pub, _ := key.Public().(ed25519.PublicKey)
+	return writePair(dir, []half{{checkpointkey.PrivateFile, seed, 0o600},
+		{checkpointkey.PublicFile, []byte(FormatPublic(pub) + "\n"), 0o644}}, osSteps)
+}
+
+// half is one file of a key pair.
+type half struct {
+	name string
+	body []byte
+	perm fs.FileMode
+}
+
+func writePair(dir string, halves []half, steps keyPairSteps) error {
 	dir = filepath.Clean(dir)
 	if err := steps.mkdir(dir, 0o700); err != nil {
 		if errors.Is(err, fs.ErrExist) {
@@ -70,7 +96,7 @@ func writeKeyPair(dir string, key ed25519.PrivateKey, steps keyPairSteps) error 
 	if err != nil {
 		return errors.Join(err, unmake(nil, dir, made, nil))
 	}
-	written, err := writeHalves(root, dir, made, steps, private, pub)
+	written, err := writeHalves(root, dir, made, steps, halves)
 	if err == nil {
 		err = files.SyncDir(filepath.Dir(dir))
 	}
@@ -80,21 +106,14 @@ func writeKeyPair(dir string, key ed25519.PrivateKey, steps keyPairSteps) error 
 	return errors.Join(err, root.Close())
 }
 
-// writeHalves writes the two files through root, between two checks that dir
+// writeHalves writes the files through root, between two checks that dir
 // still names the directory made, and returns the names it wrote.
-func writeHalves(root *os.Root, dir string, made fs.FileInfo, steps keyPairSteps, private []byte, pub ed25519.PublicKey) ([]string, error) {
+func writeHalves(root *os.Root, dir string, made fs.FileInfo, steps keyPairSteps, halves []half) ([]string, error) {
 	if err := stillMade(root, dir, made); err != nil {
 		return nil, err
 	}
 	var written []string
-	for _, f := range []struct {
-		name string
-		body []byte
-		perm fs.FileMode
-	}{
-		{PrivateFile, private, 0o600},
-		{PublicFile, []byte(FormatPublic(pub) + "\n"), 0o644},
-	} {
+	for _, f := range halves {
 		if err := steps.create(root, f.name, f.body, f.perm); err != nil {
 			return written, err
 		}

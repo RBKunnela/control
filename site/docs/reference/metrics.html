@@ -48,6 +48,7 @@
 <li><a href="/docs/guides/run-in-a-container">Run the gateway in a container</a></li>
 <li><a href="/docs/guides/run-the-gateway">Run the gateway</a></li>
 <li><a href="/docs/guides/set-up-signed-operators">Set up signed operators</a></li>
+<li><a href="/docs/guides/sign-a-planes-trail">Sign a plane&#39;s trail</a></li>
 <li><a href="/docs/guides/supervise-and-stop-a-run">Supervise and stop a run</a></li>
 <li><a href="/docs/guides/test-a-procedure">Test a procedure</a></li>
 <li><a href="/docs/guides/troubleshoot-a-plane">Troubleshoot a plane</a></li>
@@ -713,6 +714,76 @@ edit made here does not survive the next run.</p>
 <td>Confirmations withdrawn because the wall clock stood more than a second below the highest it had read.</td>
 </tr>
 <tr>
+<td><code>guardana_control_checkpoint_signing</code></td>
+<td>gauge</td>
+<td></td>
+<td><code>Checkpoints.Signing</code></td>
+<td>1 when the plane signs checkpoints over its trail: its checkpoint key and floor were read, the key's trust holds and no cause leaves the integrity unknown. 0 when no checkpoint key is configured.</td>
+</tr>
+<tr>
+<td><code>guardana_control_checkpoint_integrity_unknown</code></td>
+<td>gauge</td>
+<td><code>cause</code></td>
+<td><code>Checkpoints.Unknown</code></td>
+<td>While a checkpoint key is configured, 1 under each cause the integrity of the plane's checkpoints is unknown for and 0 under every other, so a known integrity reads 0 under every cause; no sample while no key is. A cause outside the signer's list is counted under other.</td>
+</tr>
+<tr>
+<td><code>guardana_control_checkpoints_kept_total</code></td>
+<td>counter</td>
+<td></td>
+<td><code>Checkpoints.Signer.Kept</code></td>
+<td>Checkpoints signed and kept in the checkpoint log.</td>
+</tr>
+<tr>
+<td><code>guardana_control_checkpoint_sign_failures_total</code></td>
+<td>counter</td>
+<td></td>
+<td><code>Checkpoints.Signer.SignFailures</code></td>
+<td>Checkpoints that could not be signed; their seals go into the next.</td>
+</tr>
+<tr>
+<td><code>guardana_control_checkpoint_append_failures_total</code></td>
+<td>counter</td>
+<td></td>
+<td><code>Checkpoints.Signer.AppendFailures</code></td>
+<td>Signed checkpoints the checkpoint log did not keep; their seals go into the next.</td>
+</tr>
+<tr>
+<td><code>guardana_control_checkpoint_floor_failures_total</code></td>
+<td>counter</td>
+<td></td>
+<td><code>Checkpoints.Signer.FloorFailures</code></td>
+<td>Kept checkpoints the checkpoint floor could not be raised to.</td>
+</tr>
+<tr>
+<td><code>guardana_control_checkpoint_sequence</code></td>
+<td>gauge</td>
+<td></td>
+<td><code>Checkpoints.Signer.Sequence</code></td>
+<td>Sequence of the last checkpoint kept, or of the floor the signer went on from.</td>
+</tr>
+<tr>
+<td><code>guardana_control_checkpoint_exporter_accepted_total</code></td>
+<td>counter</td>
+<td></td>
+<td><code>Checkpoints.Export.Accepted</code></td>
+<td>Checkpoints a collector accepted.</td>
+</tr>
+<tr>
+<td><code>guardana_control_checkpoint_exporter_quarantined_total</code></td>
+<td>counter</td>
+<td></td>
+<td><code>Checkpoints.Export.Quarantined</code></td>
+<td>Checkpoints the exporter passed over after a collector refused them three times running or dropped them; they stay in the plane's checkpoint log.</td>
+</tr>
+<tr>
+<td><code>guardana_control_checkpoint_exporter_refused_total</code></td>
+<td>counter</td>
+<td></td>
+<td><code>Checkpoints.Export.Refused</code></td>
+<td>Answers 400, 413 and 422 to requests of checkpoints.</td>
+</tr>
+<tr>
 <td><code>guardana_control_spool_broken</code></td>
 <td>gauge</td>
 <td></td>
@@ -920,6 +991,7 @@ edit made here does not survive the next run.</p>
 <li><a href="/docs/guides/run-in-a-container">Run the gateway in a container</a></li>
 <li><a href="/docs/guides/run-the-gateway">Run the gateway</a></li>
 <li><a href="/docs/guides/set-up-signed-operators">Set up signed operators</a></li>
+<li><a href="/docs/guides/sign-a-planes-trail">Sign a plane&#39;s trail</a></li>
 <li><a href="/docs/guides/supervise-and-stop-a-run">Supervise and stop a run</a></li>
 <li><a href="/docs/guides/test-a-procedure">Test a procedure</a></li>
 <li><a href="/docs/guides/troubleshoot-a-plane">Troubleshoot a plane</a></li>

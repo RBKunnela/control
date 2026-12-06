@@ -48,6 +48,7 @@
 <li><a href="/docs/guides/run-in-a-container">Run the gateway in a container</a></li>
 <li><a href="/docs/guides/run-the-gateway">Run the gateway</a></li>
 <li><a href="/docs/guides/set-up-signed-operators">Set up signed operators</a></li>
+<li><a href="/docs/guides/sign-a-planes-trail">Sign a plane&#39;s trail</a></li>
 <li><a href="/docs/guides/supervise-and-stop-a-run">Supervise and stop a run</a></li>
 <li><a href="/docs/guides/test-a-procedure">Test a procedure</a></li>
 <li><a href="/docs/guides/troubleshoot-a-plane">Troubleshoot a plane</a></li>
@@ -161,10 +162,12 @@ refused its first event. The MCP adapter and the pipeline fill them as below
 <p>Every event carries <code>event_id</code>, <code>kind</code>, <code>request_id</code>, <code>project_id</code>,
 <code>tenant_id</code>, <code>occurred_at</code>, <code>schema_version</code>, the plane's <code>enforcement_mode</code>,
 <code>prev_event_id</code> and, where the call belongs to a run, <code>run_id</code>, an id the
-plane mints or, under <code>runs.dir</code>, the id of the run the operator opened. <code>execution_id</code> is on the events of a call handed to execution.
+plane mints or, under <code>runs.dir</code>, the id of the run the operator opened.
+<code>execution_id</code> is on the events of a call handed to execution.
 The plane fills <code>prev_event_digest</code> with the SHA-256 of the previous line in
 the chain, excluding the newline. Each <code>ACTION_PROPOSED</code> starts a chain with
-an empty link. The trail is still not tamper-evident.</p>
+an empty link. Only events a signed checkpoint seals are tamper-evident,
+within the limits of <a href="/docs/adr/0096-the-trail-is-hash-linked-and-sealed-by-signed-checkpoints">ADR-0096</a>.</p>
 <p><code>ACTION_PROPOSED</code> carries the envelope:</p>
 <div class="tbl">
 <table>
@@ -333,6 +336,7 @@ and they send no usage data, crash report or update check.</p>
 <li><a href="/docs/guides/run-in-a-container">Run the gateway in a container</a></li>
 <li><a href="/docs/guides/run-the-gateway">Run the gateway</a></li>
 <li><a href="/docs/guides/set-up-signed-operators">Set up signed operators</a></li>
+<li><a href="/docs/guides/sign-a-planes-trail">Sign a plane&#39;s trail</a></li>
 <li><a href="/docs/guides/supervise-and-stop-a-run">Supervise and stop a run</a></li>
 <li><a href="/docs/guides/test-a-procedure">Test a procedure</a></li>
 <li><a href="/docs/guides/troubleshoot-a-plane">Troubleshoot a plane</a></li>

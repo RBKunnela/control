@@ -83,9 +83,11 @@ func ReadRequest(body []byte) ([]evidence.Line, error) {
 	return r.evidenceLines()
 }
 
-// requestReader gathers every log record's body, one line each.
+// requestReader gathers every log record's body, one line each, and the
+// record type each names, empty for an evidence line.
 type requestReader struct {
 	bodies []string
+	marks  []string
 }
 
 func refuse(format string, args ...any) error {
@@ -148,7 +150,8 @@ func (r *requestReader) logRecord(raw json.RawMessage) error {
 	if _, _, err := text(m["severityText"], "a severity text"); err != nil {
 		return err
 	}
-	if err := each(m["attributes"], "attributes", readAttribute); err != nil {
+	mark, err := recordType(m["attributes"])
+	if err != nil {
 		return err
 	}
 	// An absent body, like an absent attribute value, reaches stringValue as
@@ -158,7 +161,32 @@ func (r *requestReader) logRecord(raw json.RawMessage) error {
 		return err
 	}
 	r.bodies = append(r.bodies, line)
+	r.marks = append(r.marks, mark)
 	return nil
+}
+
+// recordType reads a log record's attributes and returns the value of its
+// RecordTypeKey, empty when it carries none; a record naming it twice is
+// refused.
+func recordType(raw json.RawMessage) (string, error) {
+	mark, marked := "", false
+	err := each(raw, "attributes", func(raw json.RawMessage) error {
+		key, value, err := attributeOf(raw)
+		switch {
+		case err != nil:
+			return err
+		case key != RecordTypeKey:
+		case marked:
+			return refuse("a log record names its record type twice")
+		default:
+			mark, marked = value, true
+			if mark == "" {
+				return refuse("a log record names an empty record type")
+			}
+		}
+		return nil
+	})
+	return mark, err
 }
 
 // evidenceLines reads each body as the one line it has to be, of a version
@@ -197,15 +225,22 @@ func captured(ev *controlv1.Event) bool {
 }
 
 func readAttribute(raw json.RawMessage) error {
+	_, _, err := attributeOf(raw)
+	return err
+}
+
+// attributeOf reads one attribute, whose value has to be a string.
+func attributeOf(raw json.RawMessage) (string, string, error) {
 	m, err := object(raw, "attribute", "key", "value")
 	if err != nil {
-		return err
+		return "", "", err
 	}
-	if _, _, err := text(m["key"], "an attribute's key"); err != nil {
-		return err
+	key, _, err := text(m["key"], "an attribute's key")
+	if err != nil {
+		return "", "", err
 	}
-	_, err = stringValue(m["value"], "an attribute's value")
-	return err
+	value, err := stringValue(m["value"], "an attribute's value")
+	return key, value, err
 }
 
 // stringValue reads an AnyValue that has to hold a string, and nothing else.

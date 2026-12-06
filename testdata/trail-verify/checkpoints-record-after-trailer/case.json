@@ -1,0 +1,15 @@
+{
+  "note": "a copy of checkpoint 1's record after the trailer",
+  "tenant": "acme",
+  "project": "orders",
+  "exports": [
+    "export-1.jsonl"
+  ],
+  "checkpoints": "checkpoints.jsonl",
+  "planes": {
+    "plane-a": "../keys/plane-a.pub"
+  },
+  "exit": 2,
+  "requests": {},
+  "faults": []
+}

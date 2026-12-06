@@ -133,7 +133,9 @@ for custom tools, imported runtime traces, coverage, procedure checks and
 reactions that stop a run or its agent or principal, with the limits above. It
 uses configured principals, or the principals an operator's token file names on
 an MCP listener, and operator-issued run capabilities. Its append-only evidence
-trail is not tamper-evident.
+trail is tamper-evident only for events a signed checkpoint seals, within the
+limits of [ADR-0096](
+../adr/0096-the-trail-is-hash-linked-and-sealed-by-signed-checkpoints.md).
 These limits stay visible until their controls are built and verified.
 
 1.0 needs supported contracts and integrations, declared coverage per channel,

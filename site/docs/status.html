@@ -48,6 +48,7 @@
 <li><a href="/docs/guides/run-in-a-container">Run the gateway in a container</a></li>
 <li><a href="/docs/guides/run-the-gateway">Run the gateway</a></li>
 <li><a href="/docs/guides/set-up-signed-operators">Set up signed operators</a></li>
+<li><a href="/docs/guides/sign-a-planes-trail">Sign a plane&#39;s trail</a></li>
 <li><a href="/docs/guides/supervise-and-stop-a-run">Supervise and stop a run</a></li>
 <li><a href="/docs/guides/test-a-procedure">Test a procedure</a></li>
 <li><a href="/docs/guides/troubleshoot-a-plane">Troubleshoot a plane</a></li>
@@ -165,14 +166,16 @@ compare a candidate policy with the current one over test cases and a plane's
 recorded requests, every result simulated, and run scripted attempts against
 the demo's victims, counted at the victims.</li>
 <li>The limits: the gateway sees only the calls routed through it, the caller's
-principal comes from configuration or an MCP HTTP listener's token file rather
-than a login, and the evidence trail is not tamper-evident. It is not a
-security boundary.</li>
+principal comes from configuration or an MCP HTTP listener's token file
+rather than a login, and the evidence trail is tamper-evident only for events
+a signed checkpoint seals, with no claim against whoever controls the plane
+host and its key. It is not a security boundary.</li>
 <li>What to download: the
 <a href="https://github.com/guardana/control/releases">latest release</a>'s demo
 archive runs the demo with no Go and no model key, its platform archive holds
-<code>guardana-gateway</code> and <code>guardana-control</code>, and the image <code>ghcr.io/guardana/control-gateway</code> holds the
-gateway. <a href="/docs/get-started/try-the-demo">The tutorial</a> starts there.</li>
+<code>guardana-gateway</code> and <code>guardana-control</code>, and the image
+<code>ghcr.io/guardana/control-gateway</code> holds the gateway. <a href="/docs/get-started/try-the-demo">The
+tutorial</a> starts there.</li>
 </ul>
 <p>What the labels mean:</p>
 <ul>
@@ -405,6 +408,12 @@ already holds a package doc and a test holds nothing that decides.</li>
 <td>Evidence event chain, in memory</td>
 <td><code>implemented</code></td>
 <td>Builds each call's evidence events into a chain, validates its order and reads and writes it as JSON Lines, reading no clock and touching no file. <a href="#evidence-chain">details</a></td>
+</tr>
+<tr>
+<td>trail-checkpoints</td>
+<td>Signed checkpoints and trail verification</td>
+<td><code>experimental</code></td>
+<td>The plane signs checkpoints over its evidence trail with its own key, and <code>guardana-gateway trail verify</code> and a Python verifier check exports against them. <a href="#trail-checkpoints">details</a></td>
 </tr>
 <tr>
 <td>evidence-spool</td>
@@ -1129,10 +1138,24 @@ seam and a memory sink for tests; the package itself reads no clock and touches
 no file, and the spool that writes disk implements the seam from
 <code>internal/spool/</code>.
 The plane links events within each chain by hashing the previous evidence
-line (<code>prev_event_digest</code>). <code>guardana-gateway trail verify</code> judges exports against signed checkpoints
-(<a href="/docs/spec/trail-verification">trail verification</a>). The plane does not sign
-checkpoints yet, so the trail is still not tamper-evident
+line (<code>prev_event_digest</code>). When configured, the plane signs checkpoints
+(<a href="/docs/guides/sign-a-planes-trail">Sign a plane's trail</a>).
+<code>guardana-gateway trail verify</code> checks evidence exports against signed
+checkpoints (<a href="/docs/spec/trail-verification">trail verification</a>). Anyone with
+the plane's public key can detect alteration, deletion or reordering of an
+event a signed checkpoint seals. The claim excludes events the plane never
+wrote or wrote falsely, events after the newest checkpoint, tampering by
+whoever controls the plane host and its key, and, in the absence of an outside
+anchor, removal of the newest checkpoints together with the events after them
 (<a href="/docs/adr/0096-the-trail-is-hash-linked-and-sealed-by-signed-checkpoints">ADR-0096</a>).</p>
+<h3 id="trail-checkpoints">trail-checkpoints</h3>
+<p><code>internal/checkpointer/</code>, <code>internal/checkpointfile/</code>, <code>internal/checkpointlog/</code>,
+<code>internal/evidence/checkpoint/</code> and <code>clients/python/src/guardana_control/trail/</code>.
+Both verifiers run the adversarial cases in <code>testdata/trail-verify/</code>. The
+<a href="#evidence-chain">evidence-chain</a> section gives the claim and its limits.
+See <a href="/docs/guides/sign-a-planes-trail">sign a plane's trail</a>,
+<a href="/docs/spec/trail-verification">trail verification</a> and
+<a href="/docs/adr/0096-the-trail-is-hash-linked-and-sealed-by-signed-checkpoints">ADR-0096</a>.</p>
 <h3 id="evidence-spool">evidence-spool</h3>
 <p><code>internal/spool/</code> (segmented log with CRC32C per record, fsync policy, a budget
 with a reservation per open trail, a quarantine for what a collector refuses, an
@@ -1187,8 +1210,8 @@ prints the log's statistics; <code>guardana-gateway collect</code> (a unix socke
 copy a stopped trail, observation or findings segment log into a new
 directory and back, checking the copy byte for byte against what was read.
 Restore seals the live segment so a cursor taken after the backup is
-refused, and renames without replacing; tamper at rest is not detected
-(B29).</li>
+refused, and renames without replacing; only <code>trail verify</code> detects trail tampering at rest, and only for events a
+signed checkpoint seals.</li>
 <li><a href="/docs/guides/watch-a-plane-without-a-collector">guides/watch-a-plane-without-a-collector.md</a></li>
 <li><a href="/docs/adr/0020-a-trail-and-counters-without-a-collector">ADR-0020</a></li>
 <li><a href="/docs/adr/0072-the-collector-keeps-bounded-segments-of-one-project-behind-a-credential">ADR-0072</a></li>
@@ -1855,6 +1878,7 @@ never withheld from the open build, whatever its status above.</p>
 <li><a href="/docs/guides/run-in-a-container">Run the gateway in a container</a></li>
 <li><a href="/docs/guides/run-the-gateway">Run the gateway</a></li>
 <li><a href="/docs/guides/set-up-signed-operators">Set up signed operators</a></li>
+<li><a href="/docs/guides/sign-a-planes-trail">Sign a plane&#39;s trail</a></li>
 <li><a href="/docs/guides/supervise-and-stop-a-run">Supervise and stop a run</a></li>
 <li><a href="/docs/guides/test-a-procedure">Test a procedure</a></li>
 <li><a href="/docs/guides/troubleshoot-a-plane">Troubleshoot a plane</a></li>

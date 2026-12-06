@@ -13,9 +13,11 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/guardana/control/adapters/otel"
+	"github.com/guardana/control/internal/checkpointlog"
 	"github.com/guardana/control/internal/files"
 	"github.com/guardana/control/internal/trailfile"
 )
@@ -151,7 +153,7 @@ func collect(ctx context.Context, listen string, cfg collectorConfig, stdout, st
 }
 
 // collector is a collect serving on a listener it was handed: the server,
-// the trail file it appends to, the URL a plane sends to, its path escaped as
+// the trail and the checkpoint log it appends to, the URL a plane sends to, its path escaped as
 // a plane's export.endpoint reads it, and what Serve returned once it stops.
 type collector struct {
 	srv   *http.Server
@@ -175,10 +177,15 @@ func startCollector(ln net.Listener, cfg collectorConfig, stderr io.Writer) (*co
 	if err != nil {
 		return nil, errors.Join(fmt.Errorf("%s: %w", strconv.Quote(logName(cfg.dir)), err), ln.Close())
 	}
-	log := slog.New(printableLog(slog.NewTextHandler(stderr, nil)))
-	receiver, err := otel.NewReceiver(w, log, cfg.cred)
+	cps, err := checkpointlog.Open(checkpointlog.Config{Dir: logName(cfg.dir),
+		Binding: checkpointlog.Binding{Tenant: cfg.tenant, Project: cfg.project}})
 	if err != nil {
-		return nil, errors.Join(err, w.Close(), ln.Close())
+		return nil, errors.Join(fmt.Errorf("%s: %w", strconv.Quote(checkpointlog.DirOf(logName(cfg.dir))), err), w.Close(), ln.Close())
+	}
+	log := slog.New(printableLog(slog.NewTextHandler(stderr, nil)))
+	receiver, err := otel.NewReceiver(w, log, cfg.cred, otel.WithCheckpoints(newCollectedCheckpoints(cps, log)))
+	if err != nil {
+		return nil, errors.Join(err, cps.Close(), w.Close(), ln.Close())
 	}
 	mux := http.NewServeMux()
 	mux.Handle(logsPath, receiver)
@@ -190,7 +197,7 @@ func startCollector(ln net.Listener, cfg collectorConfig, stderr io.Writer) (*co
 			IdleTimeout:       collectIdleTimeout,
 			ErrorLog:          slog.NewLogLogger(log.Handler(), slog.LevelWarn),
 		},
-		trail:        w,
+		trail:        closers{w, cps},
 		url:          (&url.URL{Scheme: "unix", Path: ln.Addr().String()}).String(),
 		planeSetting: "export.collector_uid: " + strconv.Itoa(os.Geteuid()),
 		served:       make(chan error, 1),
@@ -235,5 +242,68 @@ func (c *collector) closeTrail(ctx context.Context, wait time.Duration) error {
 		return err
 	case <-ctx.Done():
 		return fmt.Errorf("stopping: the trail was not closed within %s, as an append still waits on the disk", wait)
+	}
+}
+
+// closers closes each in turn and joins what they return.
+type closers []io.Closer
+
+func (cs closers) Close() error {
+	var errs []error
+	for _, c := range cs {
+		errs = append(errs, c.Close())
+	}
+	return errors.Join(errs...)
+}
+
+// collectedCheckpoints is the collector's checkpoint log as its receiver
+// appends to it: each line kept byte for byte, or refused for good when it
+// is no checkpoint of the collector's tenant and project. A plane sends at
+// least once, so a line whose envelope is held already, in any spelling, is
+// skipped and counted; a line of a sequence held with another envelope is a
+// fork, kept so a verifier reads it, and counted. A line at or below what a prune removed of its plane is skipped
+// and counted too: the log no longer holds what it would be told against.
+type collectedCheckpoints struct {
+	log                       *checkpointlog.Log
+	logger                    *slog.Logger
+	duplicates, forks, pruned *atomic.Uint64
+}
+
+func newCollectedCheckpoints(log *checkpointlog.Log, logger *slog.Logger) collectedCheckpoints {
+	return collectedCheckpoints{log: log, logger: logger, duplicates: new(atomic.Uint64), forks: new(atomic.Uint64),
+		pruned: new(atomic.Uint64)}
+}
+
+func (c collectedCheckpoints) AppendCheckpoints(ctx context.Context, lines [][]byte) error {
+	for _, line := range lines {
+		kept, err := c.log.Keep(ctx, line)
+		switch {
+		case errors.Is(err, checkpointlog.ErrLine) || errors.Is(err, checkpointlog.ErrBinding):
+			return fmt.Errorf("%w: %w", otel.ErrSinkRefused, err)
+		case err != nil:
+			return err
+		}
+		c.note(kept, line)
+	}
+	return nil
+}
+
+// note logs and counts a line skipped as one held or pruned, or kept as a
+// fork.
+func (c collectedCheckpoints) note(kept checkpointlog.Kept, line []byte) {
+	if kept == checkpointlog.KeptNew {
+		return
+	}
+	e, _ := checkpointlog.Parse(line)
+	switch kept {
+	case checkpointlog.KeptDuplicate:
+		c.logger.Info("collect: a checkpoint held already was sent again and skipped",
+			"plane", e.Plane, "sequence", e.Sequence, "checkpoint_duplicates", c.duplicates.Add(1))
+	case checkpointlog.KeptPruned:
+		c.logger.Warn("collect: a checkpoint at or below what a prune removed of its plane was skipped; a fork of it is not kept",
+			"plane", e.Plane, "sequence", e.Sequence, "checkpoint_pruned_resends", c.pruned.Add(1))
+	case checkpointlog.KeptFork:
+		c.logger.Warn("collect: a checkpoint forks one held with the same sequence; both are kept, so a verifier reads the fork",
+			"plane", e.Plane, "sequence", e.Sequence, "checkpoint_forks", c.forks.Add(1))
 	}
 }

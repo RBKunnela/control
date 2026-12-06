@@ -1,1 +1,2 @@
-{"type":"header","format":"guardana.control.checkpoint-export","version":"0.1","log":"/srv/collector/checkpoints","pruned_before":0}
+{"type":"header","format":"guardana.control.checkpoint-export","version":"0.1","log":"/srv/collector/checkpoints","pruned_before":0,"after":0}
+{"type":"trailer","end_reached":true,"next":0}

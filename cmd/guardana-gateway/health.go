@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/guardana/control/internal/brand"
+	"github.com/guardana/control/internal/checkpointer"
 	"github.com/guardana/control/internal/gateway"
 	"github.com/guardana/control/internal/metrics"
 	"github.com/guardana/control/internal/pause"
@@ -50,6 +51,10 @@ type healthAnswer struct {
 	Enforce  map[string]any `json:"enforce,omitempty"`
 	Spool    map[string]any `json:"spool"`
 	Exporter map[string]any `json:"exporter"`
+	// Checkpoints is whether the integrity of the trail's checkpoints is
+	// known, each cause of an unknown one, and what the signer and its
+	// exporter counted; off where no checkpoint key is configured.
+	Checkpoints map[string]any `json:"checkpoints"`
 	// Pause is the operator's pause state as a call admitted now would be
 	// decided under it.
 	Pause pauseAnswer `json:"pause"`
@@ -168,6 +173,7 @@ func (p *plane) metrics(src gateway.PauseSource, clock func() time.Time) ([]byte
 		PauseState: snap.State(), PauseEntries: len(snap.Entries()),
 		Spool: spoolStats, SpoolBroken: err != nil,
 		Exporter: p.exporter.Stats(), ExporterStopped: p.stopped.Load() != nil,
+		Checkpoints: p.checkpoints.reading(),
 	}
 	if p.adapter != nil {
 		r.Adapter = p.adapter.Stats()
@@ -205,7 +211,7 @@ func (p *plane) serveHealth(w http.ResponseWriter, _ *http.Request) {
 // operator's pause and a stop are not problems; a policy that is not
 // confirmed is degraded, since every mode but OBSERVE blocks material calls
 // under it and a restart does not fix it, and so is a stop list past nine
-// tenths of a bound.
+// tenths of a bound and a trail whose checkpoint integrity is unknown.
 func (p *plane) health(src gateway.PauseSource, clock func() time.Time) (healthAnswer, bool) {
 	snap := src.Current()
 	stops := p.stopSource().Current()
@@ -216,18 +222,19 @@ func (p *plane) health(src gateway.PauseSource, clock func() time.Time) (healthA
 	// its records uncounted.
 	spoolStats, spoolErr := p.spool.Stats()
 	answer := healthAnswer{
-		Schema:    healthSchema,
-		Status:    "ok",
-		Mode:      p.cfg.ModeName,
-		Adapter:   p.seam().Name(),
-		UptimeS:   now.Sub(p.started).Seconds(),
-		Halted:    stats.Halted,
-		Halt:      haltOf(stats),
-		Approvals: approvalCounters(p.authorityHealth(context.Background(), stats.Answers), stats),
-		Trust:     p.trustHealth(context.Background()),
-		Operators: p.operatorsHealth(context.Background()),
-		Exporter:  exporterCounters(p.exporter.Stats()),
-		Listener:  listenerHealth(p.listenerStatus(), principalSource(p.cfg)),
+		Schema:      healthSchema,
+		Status:      "ok",
+		Mode:        p.cfg.ModeName,
+		Adapter:     p.seam().Name(),
+		UptimeS:     now.Sub(p.started).Seconds(),
+		Halted:      stats.Halted,
+		Halt:        haltOf(stats),
+		Approvals:   approvalCounters(p.authorityHealth(context.Background(), stats.Answers), stats),
+		Trust:       p.trustHealth(context.Background()),
+		Operators:   p.operatorsHealth(context.Background()),
+		Exporter:    exporterCounters(p.exporter.Stats()),
+		Checkpoints: p.checkpoints.health(),
+		Listener:    listenerHealth(p.listenerStatus(), principalSource(p.cfg)),
 	}
 	answer.Approvals["sweep"] = p.sweeps.counters()
 	if p.enforce != nil {
@@ -281,12 +288,19 @@ func (p *plane) health(src gateway.PauseSource, clock func() time.Time) (healthA
 	case answer.Halted || len(answer.Problems) > 0:
 		answer.Status = "halted"
 		return answer, false
-	case answer.Policy.Freshness != policywatch.Confirmed.String() || answer.Stops.Degraded:
+	case answer.degraded():
 		// Not a problem that halts: a restart cannot confirm a policy or
 		// empty a list, and the plane still answers what it blocks and why.
 		answer.Status = "degraded"
 	}
 	return answer, true
+}
+
+// degraded reports a policy not confirmed, a stop list near its bound, or
+// a trail whose checkpoint integrity is unknown.
+func (a healthAnswer) degraded() bool {
+	return a.Policy.Freshness != policywatch.Confirmed.String() || a.Stops.Degraded ||
+		a.Checkpoints["integrity"] == checkpointer.StateUnknown
 }
 
 // pauseAnswer is snap, the pause state a call admitted at now would take.

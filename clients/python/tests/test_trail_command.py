@@ -118,6 +118,21 @@ class Usage(unittest.TestCase):
         self.assertEqual((code, out), (2, ""))
         self.assertIn("tenant filter", err)
 
+    def test_only_a_whole_checkpoint_export_is_verified(self) -> None:
+        chain = tb.chain("req-1", "e", 2)
+        envelopes = tb.checkpoints([[tb.seal(chain, 2, "req-1")]])
+        for why, raw in (
+            ("after 1", tb.checkpoint_export(envelopes, after=1)),
+            ("end_reached false", tb.checkpoint_export(envelopes, end_reached=False)),
+            ("trailer", tb.checkpoint_export(envelopes).rsplit(b"\n", 2)[0] + b"\n"),
+        ):
+            (self.dir / "c.jsonl").write_bytes(raw)
+            with self.subTest(why=why):
+                code, out, err = self._run(self.args)
+                self.assertEqual((code, out), (2, ""))
+                self.assertIn(why, err)
+                self.assertEqual(err.count("\n"), 1)
+
     def test_main_takes_the_word_verify(self) -> None:
         err = io.StringIO()
         with contextlib.redirect_stderr(err):

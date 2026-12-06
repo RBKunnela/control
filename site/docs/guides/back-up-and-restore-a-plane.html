@@ -48,6 +48,7 @@
 <li><a href="/docs/guides/run-in-a-container">Run the gateway in a container</a></li>
 <li><a href="/docs/guides/run-the-gateway">Run the gateway</a></li>
 <li><a href="/docs/guides/set-up-signed-operators">Set up signed operators</a></li>
+<li><a href="/docs/guides/sign-a-planes-trail">Sign a plane&#39;s trail</a></li>
 <li><a href="/docs/guides/supervise-and-stop-a-run">Supervise and stop a run</a></li>
 <li><a href="/docs/guides/test-a-procedure">Test a procedure</a></li>
 <li><a href="/docs/guides/troubleshoot-a-plane">Troubleshoot a plane</a></li>
@@ -191,12 +192,14 @@ backup of another tenant, project, authority or plane, a source not where
 the configuration puts it today, a size or hash that differs, an unlisted
 file, and a major other than <code>0</code>.
 A <code>0.1</code> manifest names no plane, so a signed restore says <code>plane not checked</code>.</p>
-<p>Copied, each under its class: <code>policy.state_dir</code>, <code>reaction.floor_dir</code>,
-<code>runs.dir</code>, <code>pause.file</code> and <code>reaction.stops</code>, and under <code>signed</code> also
-<code>trust.floor_dir</code>, <code>pause.floor_dir</code> and <code>reaction.stops_floor_dir</code>. Never copied: the spool, hold
-journal, ledger, approvals store, inbox, signer's floors, bundle, statement,
-roster, route, listener's token file, keys, and the trail, observation and
-findings logs, which <a href="/docs/guides/back-up-and-restore-a-log"><code>log backup</code></a> copies.</p>
+<p>Copied by class: <code>policy.state_dir</code>, <code>reaction.floor_dir</code>, <code>runs.dir</code>,
+<code>pause.file</code>, <code>reaction.stops</code>, <code>evidence.checkpoint_floor_dir</code> as
+<code>floor/checkpoint</code>, plus <code>trust.floor_dir</code>, <code>pause.floor_dir</code> and
+<code>reaction.stops_floor_dir</code> under <code>signed</code>. Excluded: spool, hold journal,
+ledger, approvals store, inbox, signer's floors, bundle, statement, roster,
+route, listener's token file, keys and logs, including checkpoints.
+<a href="/docs/guides/back-up-and-restore-a-log"><code>log backup</code></a> copies trail, observation and
+findings logs.</p>
 <p>The manifest is unsigned: its hashes catch corruption, not a backup
 rewritten with it, so keep the backup where only the plane's account and
 the operator write. A restore reads only its own copy of the
@@ -308,6 +311,7 @@ plane floor, recording why; a new run is opened with <code>runs open</code>.</p>
 <li><a href="/docs/guides/run-in-a-container">Run the gateway in a container</a></li>
 <li><a href="/docs/guides/run-the-gateway">Run the gateway</a></li>
 <li><a href="/docs/guides/set-up-signed-operators">Set up signed operators</a></li>
+<li><a href="/docs/guides/sign-a-planes-trail">Sign a plane&#39;s trail</a></li>
 <li><a href="/docs/guides/supervise-and-stop-a-run">Supervise and stop a run</a></li>
 <li><a href="/docs/guides/test-a-procedure">Test a procedure</a></li>
 <li><a href="/docs/guides/troubleshoot-a-plane">Troubleshoot a plane</a></li>

@@ -203,15 +203,20 @@ type PauseConfig struct {
 	FloorDir     string
 }
 
-// EvidenceConfig is the spool and the one risk setting over it.
+// EvidenceConfig is the spool, the one risk setting over it, and the
+// checkpoints the plane signs over its trail (ADR-0096): off while
+// CheckpointKey names no key.
 type EvidenceConfig struct {
-	Dir            string
-	MaxBytes       int64
-	SegmentBytes   int64
-	ClosingReserve int64
-	Fsync          string
-	FsyncInterval  time.Duration
-	OnUnwritable   string
+	Dir                string
+	MaxBytes           int64
+	SegmentBytes       int64
+	ClosingReserve     int64
+	Fsync              string
+	FsyncInterval      time.Duration
+	OnUnwritable       string
+	CheckpointKey      string
+	CheckpointInterval time.Duration
+	CheckpointFloorDir string
 }
 
 // ExportConfig is the collector the spool drains to.

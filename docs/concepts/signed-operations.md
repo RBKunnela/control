@@ -51,6 +51,7 @@ Sources: `internal/trust/file.go`, `internal/policy/bundle/bundle.go`,
 | Approval answers, pause files, run records, routes, stop list headers and lifts | roster operators, each with `--key` on its own command | under `approvals.authority: signed` only: the signer is a roster operator whose grant covers the act, the tenant and the project; a pause file, a route, a stop list header and a lift also name the plane's `plane_id` and the file the plane reads, an answer the held call, and a lift the list it was made against | `experimental` | `internal/gateway/authority.go`, `internal/pause/signedpause/`, `internal/runs/signedruns/`, `internal/reaction/` |
 | A `v1alpha4` route and its lifts | outside `signed`: the holder of the route key, with `route sign`, and the holder of the lift key the route names, with `stops lift` | the route verifies under `reaction.public_key` and names the listener's tenant, the plane's project and a scope per rule; a lift verifies under the route's lift key; the route, lift, policy and freshness keys are four different keys | `experimental` | `internal/gatewayconfig/reaction.go`, `internal/reaction/route.go`, `internal/reaction/judge.go` |
 | Releases | the release workflow, from a tag on `main` | not a plane's check: `checksums.txt` is signed without a stored key, and each archive and the image carry a build provenance attestation, which a user verifies with the commands in [RELEASING.md](../../RELEASING.md) | `experimental` | `.goreleaser.yaml`, `.github/workflows/release.yml` |
+| Checkpoints over the plane's evidence trail | The plane, with its checkpoint key from `policy keygen --checkpoint`, separate from the policy's | not a plane's check: `trail verify` checks each checkpoint's Ed25519 signature over its DSSE encoding with the supplied public key for that plane, and each sealed request's hash links from first to last line. | `experimental` | `internal/checkpointer/`, `internal/checkpointfile/`, `internal/evidence/checkpoint/` |
 
 ## What a signature proves here
 
@@ -79,11 +80,13 @@ archive was built from.
 
 ## What is not signed
 
-- **The evidence trail.** Events carry hash links within each chain. No
-  checkpoint is signed. Whoever can write the trail can rewrite an event and
-  every link after it. `guardana-gateway trail verify` checks exports against
-  signed checkpoints ([trail verification](../spec/trail-verification.md)). The
-  plane's checkpoint signing is `planned` under B29 ([threat
+- **Events no checkpoint seals.** Events carry hash links within each chain.
+  A plane without a checkpoint key signs no checkpoint. Events after the
+  newest checkpoint are `unsealed`. Whoever can write unsealed events can
+  rewrite one and every link after it. Whoever controls the plane host and
+  its key can sign a false history. With no outside anchor, removing the
+  newest checkpoints and later events goes undetected
+  ([trail verification](../spec/trail-verification.md), [threat
   model](threat-model.md#evidence-what-a-trail-proves)).
 - **The floors.** The policy serial floor, the roster's floor and the pause,
   route and stop list floors are state the plane's account writes itself, as
@@ -115,7 +118,7 @@ archive was built from.
 - **That a release's commit was reviewed.** The attestation names the
   workflow and the source, not who looked at it.
 
-The record of what happened is the part not built yet, and the
+The newest checkpoint still needs an anchor outside the plane. The
 [backlog](../backlog.md) holds it as B29.
 
 ## Why

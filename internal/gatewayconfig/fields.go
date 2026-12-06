@@ -156,6 +156,9 @@ var configFields = []field[Config]{
 	enumField("evidence.fsync", FsyncEveryRecord, fsyncPolicies, true, func(c *Config) *string { return &c.Evidence.Fsync }),
 	durationField("evidence.fsync_interval", "0s", func(c *Config) *time.Duration { return &c.Evidence.FsyncInterval }),
 	enumField("evidence.on_unwritable", UnwritableBlock, unwritablePolicy, true, func(c *Config) *string { return &c.Evidence.OnUnwritable }),
+	filePath(stringField("evidence.checkpoint_key", "", false, func(c *Config) *string { return &c.Evidence.CheckpointKey })),
+	durationField("evidence.checkpoint_interval", "1m", func(c *Config) *time.Duration { return &c.Evidence.CheckpointInterval }),
+	filePath(stringField("evidence.checkpoint_floor_dir", "", false, func(c *Config) *string { return &c.Evidence.CheckpointFloorDir })),
 
 	address(stringField("export.endpoint", "", true, func(c *Config) *string { return &c.Export.Endpoint })),
 	boolField("export.allow_plaintext", "false", func(c *Config) *bool { return &c.Export.AllowPlaintext }),

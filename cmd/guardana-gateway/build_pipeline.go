@@ -29,7 +29,7 @@ func (p *plane) pipelineConfig(adapter gateway.Adapter, mode controlv1.Enforceme
 		Policy:               p.holder,
 		Pause:                p.pauseSource(),
 		Stops:                p.stopSource(),
-		Sink:                 p.spool,
+		Sink:                 p.evidenceSink(),
 		Approvals:            p.store,
 		Authority:            p.authority,
 		AuthorityKind:        p.authorityKind,

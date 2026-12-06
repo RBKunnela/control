@@ -15,9 +15,9 @@ checkpoint export and the expected planes' public keys
 ../adr/0096-the-trail-is-hash-linked-and-sealed-by-signed-checkpoints.md)).
 A plane key holder can sign anything, both `pruned_before` markers and
 the evidence query are unsigned, and events after the newest checkpoint
-are unsealed. The plane does not sign checkpoints yet, and detecting
-removal of the newest checkpoints and the events after them requires an
-outside anchor.
+are unsealed. The plane signs checkpoints when configured. Without an outside
+anchor, the verifiers cannot detect removal of the newest checkpoints
+together with the events after them.
 
 ## The checkpoint message
 
@@ -173,30 +173,45 @@ The first line is the header. Join the two fragments below without
 adding bytes, then add `\n`. `log` is an informational string of at most
 4096 bytes. `pruned_before` is an unsigned integer in plain decimal. A
 value above 0 says checkpoints before the first exported one are gone.
+`after` is a required unsigned integer in plain decimal. The export
+starts after that checkpoint position, counting pruned checkpoints. The
+writer uses 0 by default.
 
 ```text
 {"type":"header","format":"guardana.control.checkpoint-export",
-"version":"0.1","log":"<string>","pruned_before":<uint>}
+"version":"0.1","log":"<string>","pruned_before":<uint>,"after":<uint>}
 ```
 
-Each subsequent line wraps the envelope verbatim and ends with `\n`.
-The export has no trailer.
+Each checkpoint line wraps the envelope verbatim and ends with `\n`.
 
 ```text
 {"type":"checkpoint","envelope":<envelope>}
 ```
 
+The last line is the trailer and ends with `\n`. `end_reached` is true
+when no checkpoint followed in the log at the time of writing. `next`
+is the position the next export starts after.
+
+```text
+{"type":"trailer","end_reached":<bool>,"next":<uint>}
+```
+
 The reader refuses a line over `MaxExportLineBytes`, a last line without
 `\n`, a missing header or a first record of another type. A header must
-have exactly the five members shown, with no null member. The reader
+have exactly the six members shown, with no null member. The reader
 refuses another format, a version outside `0.<decimal>`, a `log` over
-4096 bytes or a `pruned_before` outside plain decimal.
+4096 bytes or a `pruned_before` or `after` outside plain decimal.
 
-Each later record must have exactly `type` and `envelope`, with type
-`checkpoint`. The reader refuses any other record type, including a
-second header. It also refuses an envelope that fails envelope parsing
-or a checkpoint beyond the reader's limit. The export reader leaves
-checkpoint order and payload checks to the verifier.
+Each checkpoint record must have exactly `type` and `envelope`, with
+type `checkpoint`. After the header, the reader accepts only checkpoint
+records and the trailer. It also refuses an envelope that fails envelope
+parsing or a checkpoint beyond the reader's limit. The export reader
+leaves checkpoint order and payload checks to the verifier.
+
+The reader refuses an export without a trailer or with any record after
+the trailer, including a second trailer. The trailer must have exactly
+the three members shown, with no null member. `end_reached` must be a
+JSON boolean and `next` must be an unsigned integer in plain decimal.
 
 ## The evidence export
 
@@ -275,6 +290,12 @@ remaining total file allowance. More planes or exports than the limits
 allow cause `ErrBound` and exit 2 before any file is read. Event records
 count across all evidence exports. Envelopes count against the
 checkpoint limit. The verifier input carries the same default limits.
+The verifier accepts only a whole checkpoint export (`after` is 0 and
+`end_reached` is true) and otherwise exits 2 without a report, naming
+the failed condition. Logs above the 100000-checkpoint export bound
+cannot be verified whole and can be read in pages with
+`guardana-gateway trail checkpoints`, which exits 1 when more
+checkpoints follow.
 
 The checkpoint export's `pruned_before` sets `HeadPruned` when above 0.
 The verifier honours it only when the first evidence export's
@@ -637,7 +658,9 @@ differs.
   marker set, deleting a request's head lines from the first segment
   can read `pruned`. This occurs when the deleted events were sealed
   only below `c_min`, or only at `c_min` together with a later present
-  event of the chain. `deletion-disguised` exits 0.
+  event of the chain. `deletion-disguised` exits 0. The checkpoint
+  export's `after`, trailer and `end_reached` are also unsigned and
+  say only whether the operator's export is whole.
 - Events before the export's first line can read `pruned` whether they
   were pruned or deleted. This holds when they share a checkpoint
   interval with a later present event of the same chain and were

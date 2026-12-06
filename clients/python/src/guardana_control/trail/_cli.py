@@ -11,7 +11,7 @@ from typing import Final, TextIO
 
 from ._checkpoint import key_id, parse_public
 from ._errors import BoundError, InputError, Refused
-from ._exports import read_checkpoint_export, read_evidence_export
+from ._exports import CheckpointExport, read_checkpoint_export, read_evidence_export
 from ._report import Input, Key, Limits, Report, Verdict
 from ._text import quote_ascii
 from ._verify import verify
@@ -178,6 +178,7 @@ def read_input(values: dict[str, list[str]], bounds: Bounds) -> Input:
         checkpoints = read_checkpoint_export(
             read_regular(path, min(bounds.file, budget)), limits.checkpoints
         )
+        _whole(checkpoints)
     except Refused as exc:
         raise _refused("checkpoints", path, exc) from None
     return Input(
@@ -189,6 +190,20 @@ def read_input(values: dict[str, list[str]], bounds: Bounds) -> Input:
         head_pruned=checkpoints.pruned_before > 0,
         limits=limits,
     )
+
+
+def _whole(checkpoints: CheckpointExport) -> None:
+    """Refuse an export that is not the whole log: a fork in the rest of the log is not in it."""
+    if checkpoints.after != 0:
+        raise InputError(
+            f"written with after {checkpoints.after}, not from the log's start;"
+            " trail verify takes a whole export"
+        )
+    if not checkpoints.end_reached:
+        raise InputError(
+            "its trailer says end_reached false: checkpoints follow it in the log;"
+            " trail verify takes a whole export"
+        )
 
 
 def _plane(plane: str) -> str:

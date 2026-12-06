@@ -19,6 +19,12 @@ type Position struct {
 	LastEventID    string
 	ExecutionID    string
 	LastLineDigest string
+	// ChainStartDigest and EventCount name the chain the trail stands in: the
+	// digest of its ACTION_PROPOSED line and its events so far, that one
+	// included. Both are empty for a trail whose chain this Builder never
+	// knew, as a position kept before the count left it.
+	ChainStartDigest string
+	EventCount       uint64
 }
 
 // Position returns where this Builder's trail stands, so a request held for an
@@ -29,6 +35,7 @@ func (b *Builder) Position() Position {
 	at := Position{LastEventID: b.prev, ExecutionID: b.started}
 	if !b.pending && !b.skipped {
 		at.LastLineDigest = b.link
+		at.ChainStartDigest, at.EventCount = b.chainStart, b.count
 	}
 	return at
 }
@@ -66,10 +73,31 @@ func Resume(
 	if err := CheckLink(at.LastLineDigest); err != nil {
 		problems = append(problems, "Position.LastLineDigest: "+strings.TrimPrefix(err.Error(), ErrLink.Error()+": "))
 	}
+	problems = append(problems, chainProblems(at)...)
 	if len(problems) > 0 {
 		return nil, fmt.Errorf("%w: %s", ErrInvalidInput, strings.Join(problems, ", "))
 	}
 	b.prev, b.started = at.LastEventID, at.ExecutionID
 	b.link = at.LastLineDigest
+	b.chainStart, b.count = at.ChainStartDigest, at.EventCount
 	return b, nil
+}
+
+// chainProblems is what is wrong with at's chain: a start and a count come
+// together, the start spelled as a link, after a last line, and a chain of one
+// event starts at that event.
+func chainProblems(at Position) []string {
+	switch {
+	case at.ChainStartDigest == "" && at.EventCount == 0:
+		return nil
+	case at.ChainStartDigest == "" || at.EventCount == 0:
+		return []string{"Position.ChainStartDigest and Position.EventCount are not both set"}
+	case CheckLink(at.ChainStartDigest) != nil:
+		return []string{"Position.ChainStartDigest is not a link"}
+	case at.LastLineDigest == "":
+		return []string{"Position.EventCount is set and Position.LastLineDigest is empty"}
+	case at.EventCount == 1 && at.ChainStartDigest != at.LastLineDigest:
+		return []string{"Position.EventCount is 1 and Position.ChainStartDigest is not the last line"}
+	}
+	return nil
 }

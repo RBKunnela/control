@@ -48,6 +48,7 @@
 <li><a href="/docs/guides/run-in-a-container">Run the gateway in a container</a></li>
 <li><a href="/docs/guides/run-the-gateway">Run the gateway</a></li>
 <li><a href="/docs/guides/set-up-signed-operators">Set up signed operators</a></li>
+<li><a href="/docs/guides/sign-a-planes-trail">Sign a plane&#39;s trail</a></li>
 <li><a href="/docs/guides/supervise-and-stop-a-run">Supervise and stop a run</a></li>
 <li><a href="/docs/guides/test-a-procedure">Test a procedure</a></li>
 <li><a href="/docs/guides/troubleshoot-a-plane">Troubleshoot a plane</a></li>
@@ -194,6 +195,7 @@ not survive the next run.</p>
 <li><a href="/docs/guides/run-in-a-container">Run the gateway in a container</a>: Run the release image of the gateway with Docker, with its evidence on a volume and its port reachable from the host alone.</li>
 <li><a href="/docs/guides/run-the-gateway">Run the gateway</a>: Set up a plane's policy files, start the MCP gateway in OBSERVE, keep its policy confirmed, read its health, classify the tools it sees, and move it to ENFORCE.</li>
 <li><a href="/docs/guides/set-up-signed-operators">Set up signed operators</a>: Lay out the accounts and directories of a signed plane, sign and renew its operator roster, revoke a key, and approve or pause as a named operator.</li>
+<li><a href="/docs/guides/sign-a-planes-trail">Sign a plane's trail</a>: Make a plane's checkpoint key and floor, turn signing on, watch its integrity, and verify the trail from the collector.</li>
 <li><a href="/docs/guides/supervise-and-stop-a-run">Supervise and stop a run</a>: Run the refund example by hand on a live plane, supervise the run against its procedure, read its page, and stop it on a confirmed finding.</li>
 <li><a href="/docs/guides/test-a-procedure">Test a procedure</a>: Lint a procedure document, then prove what supervise finds with cases that state a run, its evidence and every expected finding.</li>
 <li><a href="/docs/guides/troubleshoot-a-plane">Troubleshoot a plane</a>: Why a call was refused in OBSERVE, why an approval did not let a call run, why health says degraded with HTTP 200, and why a signed plane will not start.</li>
@@ -379,7 +381,7 @@ not survive the next run.</p>
 <li><a href="/docs/adr/0093-one-segment-bound-per-kind">ADR-0093: One segment bound per kind</a>: proposed</li>
 <li><a href="/docs/adr/0094-an-egress-connection-names-its-run-through-the-proxys-authentication">ADR-0094: An egress connection names its run through the proxy's authentication</a>: accepted</li>
 <li><a href="/docs/adr/0095-process-events-from-the-agents-host-are-a-second-independent-sensor">ADR-0095: Process events from the agent's host are a second independent sensor</a>: accepted</li>
-<li><a href="/docs/adr/0096-the-trail-is-hash-linked-and-sealed-by-signed-checkpoints">ADR-0096: The trail is hash-linked and sealed by signed checkpoints</a>: proposed</li>
+<li><a href="/docs/adr/0096-the-trail-is-hash-linked-and-sealed-by-signed-checkpoints">ADR-0096: The trail is hash-linked and sealed by signed checkpoints</a>: accepted</li>
 </ul>
 <p class="src">Rendered from <a href="https://github.com/guardana/control/blob/main/docs/index.md">docs/index.md</a> on <code>main</code>. It describes the tree as it is now; a release's notes say what a tag holds. The latest release is v0.20.0, and <a href="https://github.com/guardana/control/tree/v0.20.0/docs">its documentation</a> is in its tag.</p>
 </main>
@@ -404,6 +406,7 @@ not survive the next run.</p>
 <li><a href="/docs/guides/run-in-a-container">Run the gateway in a container</a></li>
 <li><a href="/docs/guides/run-the-gateway">Run the gateway</a></li>
 <li><a href="/docs/guides/set-up-signed-operators">Set up signed operators</a></li>
+<li><a href="/docs/guides/sign-a-planes-trail">Sign a plane&#39;s trail</a></li>
 <li><a href="/docs/guides/supervise-and-stop-a-run">Supervise and stop a run</a></li>
 <li><a href="/docs/guides/test-a-procedure">Test a procedure</a></li>
 <li><a href="/docs/guides/troubleshoot-a-plane">Troubleshoot a plane</a></li>

@@ -48,6 +48,7 @@
 <li><a href="/docs/guides/run-in-a-container">Run the gateway in a container</a></li>
 <li><a href="/docs/guides/run-the-gateway">Run the gateway</a></li>
 <li><a href="/docs/guides/set-up-signed-operators">Set up signed operators</a></li>
+<li><a href="/docs/guides/sign-a-planes-trail">Sign a plane&#39;s trail</a></li>
 <li><a href="/docs/guides/supervise-and-stop-a-run">Supervise and stop a run</a></li>
 <li><a href="/docs/guides/test-a-procedure">Test a procedure</a></li>
 <li><a href="/docs/guides/troubleshoot-a-plane">Troubleshoot a plane</a></li>
@@ -467,9 +468,10 @@ names <code>plane_id</code>; <code>4.0</code> elsewhere. A <code>2.0</code> list
 <li>Lift: <code>reaction-lift/v1alpha3</code>, naming <code>plane_id</code>, scope and subject, under
 <code>signed</code>; <code>reaction-lift/v1alpha4</code> elsewhere. A <code>v1alpha2</code> lift is read only
 by a carry.</li>
-<li>Health answer: schema <code>3</code> under every authority. Under <code>stops</code>,
-<code>health.socket</code> names <code>unheld_entries</code> and <code>unread_entries</code> where 0.17's
-schema <code>2</code> named <code>unheld_runs</code> and <code>unread_runs</code>.</li>
+<li>The health answer uses schema <code>3</code> under every authority, with a new
+<code>checkpoints</code> member. Under <code>stops</code>, <code>health.socket</code> names
+<code>unheld_entries</code> and <code>unread_entries</code> where 0.17's schema <code>2</code> named
+<code>unheld_runs</code> and <code>unread_runs</code>.</li>
 </ul>
 <p>A <code>1.0</code> list is not carried into <code>3.0</code>: start a new list, and <code>react</code> stops
 again the findings that still may stop a run.</p>
@@ -572,6 +574,7 @@ accepts a version the page does not name.</p>
 <li><a href="/docs/guides/run-in-a-container">Run the gateway in a container</a></li>
 <li><a href="/docs/guides/run-the-gateway">Run the gateway</a></li>
 <li><a href="/docs/guides/set-up-signed-operators">Set up signed operators</a></li>
+<li><a href="/docs/guides/sign-a-planes-trail">Sign a plane&#39;s trail</a></li>
 <li><a href="/docs/guides/supervise-and-stop-a-run">Supervise and stop a run</a></li>
 <li><a href="/docs/guides/test-a-procedure">Test a procedure</a></li>
 <li><a href="/docs/guides/troubleshoot-a-plane">Troubleshoot a plane</a></li>

@@ -149,6 +149,19 @@ reserved and quarantined, what was truncated and the oldest unacknowledged
 cursor; a spool nobody opened answers `ErrClosed` rather than the zero value,
 so an empty answer never reads as a healthy, empty spool.
 
+The plane keeps its checkpoint log beside the spool, in `checkpoints`
+under `evidence.dir`. The exporter keeps its position in
+`checkpoints.cursor` in the spool directory. It writes the whole cursor
+to `checkpoints.cursor.tmp`, then renames it. It refuses a hard-linked
+cursor. The collector keeps its own log in `checkpoints` under `--dir`.
+It accepts duplicate resends without writing them. It compares decoded
+envelopes and keeps the first line, even if a resend uses different JSON
+spacing or member order. It keeps a different payload or signature for
+the same plane and sequence as a fork. If a sequence at or below that
+plane's prune mark is gone from the log, the collector accepts the resend
+without a write, even for a fork. See
+[sign a plane's trail](../guides/sign-a-planes-trail.md).
+
 ## Why
 
 - An event that cannot be written before an effect blocks the call it was

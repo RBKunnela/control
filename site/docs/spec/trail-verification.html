@@ -48,6 +48,7 @@
 <li><a href="/docs/guides/run-in-a-container">Run the gateway in a container</a></li>
 <li><a href="/docs/guides/run-the-gateway">Run the gateway</a></li>
 <li><a href="/docs/guides/set-up-signed-operators">Set up signed operators</a></li>
+<li><a href="/docs/guides/sign-a-planes-trail">Sign a plane&#39;s trail</a></li>
 <li><a href="/docs/guides/supervise-and-stop-a-run">Supervise and stop a run</a></li>
 <li><a href="/docs/guides/test-a-procedure">Test a procedure</a></li>
 <li><a href="/docs/guides/troubleshoot-a-plane">Troubleshoot a plane</a></li>
@@ -144,9 +145,9 @@ checkpoint export and the expected planes' public keys
 (<a href="/docs/adr/0096-the-trail-is-hash-linked-and-sealed-by-signed-checkpoints">ADR-0096</a>).
 A plane key holder can sign anything, both <code>pruned_before</code> markers and
 the evidence query are unsigned, and events after the newest checkpoint
-are unsealed. The plane does not sign checkpoints yet, and detecting
-removal of the newest checkpoints and the events after them requires an
-outside anchor.</p>
+are unsealed. The plane signs checkpoints when configured. Without an outside
+anchor, the verifiers cannot detect removal of the newest checkpoints
+together with the events after them.</p>
 <h2 id="the-checkpoint-message">The checkpoint message</h2>
 <p><code>Checkpoint</code> and <code>Seal</code> are proto3 messages in
 <code>guardana.control.evidence.v1alpha1</code>. The <code>buf</code> breaking-change check
@@ -355,24 +356,35 @@ no leading zero on a multi-digit value.</p>
 <p>The first line is the header. Join the two fragments below without
 adding bytes, then add <code>\n</code>. <code>log</code> is an informational string of at most
 4096 bytes. <code>pruned_before</code> is an unsigned integer in plain decimal. A
-value above 0 says checkpoints before the first exported one are gone.</p>
+value above 0 says checkpoints before the first exported one are gone.
+<code>after</code> is a required unsigned integer in plain decimal. The export
+starts after that checkpoint position, counting pruned checkpoints. The
+writer uses 0 by default.</p>
 <pre><code class="language-text">{&#34;type&#34;:&#34;header&#34;,&#34;format&#34;:&#34;guardana.control.checkpoint-export&#34;,
-&#34;version&#34;:&#34;0.1&#34;,&#34;log&#34;:&#34;&lt;string&gt;&#34;,&#34;pruned_before&#34;:&lt;uint&gt;}
+&#34;version&#34;:&#34;0.1&#34;,&#34;log&#34;:&#34;&lt;string&gt;&#34;,&#34;pruned_before&#34;:&lt;uint&gt;,&#34;after&#34;:&lt;uint&gt;}
 </code></pre>
-<p>Each subsequent line wraps the envelope verbatim and ends with <code>\n</code>.
-The export has no trailer.</p>
+<p>Each checkpoint line wraps the envelope verbatim and ends with <code>\n</code>.</p>
 <pre><code class="language-text">{&#34;type&#34;:&#34;checkpoint&#34;,&#34;envelope&#34;:&lt;envelope&gt;}
+</code></pre>
+<p>The last line is the trailer and ends with <code>\n</code>. <code>end_reached</code> is true
+when no checkpoint followed in the log at the time of writing. <code>next</code>
+is the position the next export starts after.</p>
+<pre><code class="language-text">{&#34;type&#34;:&#34;trailer&#34;,&#34;end_reached&#34;:&lt;bool&gt;,&#34;next&#34;:&lt;uint&gt;}
 </code></pre>
 <p>The reader refuses a line over <code>MaxExportLineBytes</code>, a last line without
 <code>\n</code>, a missing header or a first record of another type. A header must
-have exactly the five members shown, with no null member. The reader
+have exactly the six members shown, with no null member. The reader
 refuses another format, a version outside <code>0.&lt;decimal&gt;</code>, a <code>log</code> over
-4096 bytes or a <code>pruned_before</code> outside plain decimal.</p>
-<p>Each later record must have exactly <code>type</code> and <code>envelope</code>, with type
-<code>checkpoint</code>. The reader refuses any other record type, including a
-second header. It also refuses an envelope that fails envelope parsing
-or a checkpoint beyond the reader's limit. The export reader leaves
-checkpoint order and payload checks to the verifier.</p>
+4096 bytes or a <code>pruned_before</code> or <code>after</code> outside plain decimal.</p>
+<p>Each checkpoint record must have exactly <code>type</code> and <code>envelope</code>, with
+type <code>checkpoint</code>. After the header, the reader accepts only checkpoint
+records and the trailer. It also refuses an envelope that fails envelope
+parsing or a checkpoint beyond the reader's limit. The export reader
+leaves checkpoint order and payload checks to the verifier.</p>
+<p>The reader refuses an export without a trailer or with any record after
+the trailer, including a second trailer. The trailer must have exactly
+the three members shown, with no null member. <code>end_reached</code> must be a
+JSON boolean and <code>next</code> must be an unsigned integer in plain decimal.</p>
 <h2 id="the-evidence-export">The evidence export</h2>
 <p>The verifier reads <code>guardana.control.evidence-export</code> of major <code>1</code>.
 Each record is one JSON object. A member can occur only once. The
@@ -438,7 +450,13 @@ line to stderr.</p>
 remaining total file allowance. More planes or exports than the limits
 allow cause <code>ErrBound</code> and exit 2 before any file is read. Event records
 count across all evidence exports. Envelopes count against the
-checkpoint limit. The verifier input carries the same default limits.</p>
+checkpoint limit. The verifier input carries the same default limits.
+The verifier accepts only a whole checkpoint export (<code>after</code> is 0 and
+<code>end_reached</code> is true) and otherwise exits 2 without a report, naming
+the failed condition. Logs above the 100000-checkpoint export bound
+cannot be verified whole and can be read in pages with
+<code>guardana-gateway trail checkpoints</code>, which exits 1 when more
+checkpoints follow.</p>
 <p>The checkpoint export's <code>pruned_before</code> sets <code>HeadPruned</code> when above 0.
 The verifier honours it only when the first evidence export's
 <code>pruned_before</code> is also above 0.</p>
@@ -921,7 +939,9 @@ export.</li>
 marker set, deleting a request's head lines from the first segment
 can read <code>pruned</code>. This occurs when the deleted events were sealed
 only below <code>c_min</code>, or only at <code>c_min</code> together with a later present
-event of the chain. <code>deletion-disguised</code> exits 0.</li>
+event of the chain. <code>deletion-disguised</code> exits 0. The checkpoint
+export's <code>after</code>, trailer and <code>end_reached</code> are also unsigned and
+say only whether the operator's export is whole.</li>
 <li>Events before the export's first line can read <code>pruned</code> whether they
 were pruned or deleted. This holds when they share a checkpoint
 interval with a later present event of the same chain and were
@@ -966,6 +986,7 @@ places, or a chain sealed only on a plane with no <code>c_min</code>.</li>
 <li><a href="/docs/guides/run-in-a-container">Run the gateway in a container</a></li>
 <li><a href="/docs/guides/run-the-gateway">Run the gateway</a></li>
 <li><a href="/docs/guides/set-up-signed-operators">Set up signed operators</a></li>
+<li><a href="/docs/guides/sign-a-planes-trail">Sign a plane&#39;s trail</a></li>
 <li><a href="/docs/guides/supervise-and-stop-a-run">Supervise and stop a run</a></li>
 <li><a href="/docs/guides/test-a-procedure">Test a procedure</a></li>
 <li><a href="/docs/guides/troubleshoot-a-plane">Troubleshoot a plane</a></li>

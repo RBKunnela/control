@@ -110,7 +110,7 @@ func (c Credential) admits(header http.Header) bool {
 // carrying a preview of arguments or a result, or a profile naming one, is
 // refused with 400 rather than kept, whatever the sender's capture setting
 // was.
-func NewReceiver(sink Sink, log *slog.Logger, cred Credential) (http.Handler, error) {
+func NewReceiver(sink Sink, log *slog.Logger, cred Credential, opts ...ReceiverOption) (http.Handler, error) {
 	if sink == nil {
 		return nil, ErrNoSink
 	}
@@ -120,13 +120,18 @@ func NewReceiver(sink Sink, log *slog.Logger, cred Credential) (http.Handler, er
 	if log == nil {
 		log = slog.Default()
 	}
-	return &receiver{sink: sink, log: log, cred: cred, maxBytes: MaxRequestBytes, refused: refusals{now: time.Now}}, nil
+	h := &receiver{sink: sink, log: log, cred: cred, maxBytes: MaxRequestBytes, refused: refusals{now: time.Now}}
+	for _, opt := range opts {
+		opt(h)
+	}
+	return h, nil
 }
 
 type receiver struct {
-	sink Sink
-	log  *slog.Logger
-	cred Credential
+	sink        Sink
+	checkpoints CheckpointSink
+	log         *slog.Logger
+	cred        Credential
 	// maxBytes is MaxRequestBytes; a test lowers it to go over it cheaply.
 	maxBytes int64
 	refused  refusals
@@ -190,27 +195,40 @@ func (h *receiver) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		h.refuse(w, http.StatusServiceUnavailable, err)
 		return
 	}
-	lines, err := ReadRequest(body)
+	records, err := ReadRecords(body)
 	switch {
 	case errors.Is(err, ErrRequestTooLarge):
 		h.refuse(w, http.StatusRequestEntityTooLarge, err)
-		return
 	case err != nil:
+		h.refuse(w, http.StatusBadRequest, err)
+	default:
+		h.keep(w, r, records)
+	}
+}
+
+// keep hands records to the sink of their type and answers: 400 for what a
+// sink refuses or a receiver that keeps no checkpoints, 503 for what could
+// not be kept.
+func (h *receiver) keep(w http.ResponseWriter, r *http.Request, records Records) {
+	n, err := len(records.Evidence), error(nil)
+	switch {
+	case len(records.Checkpoints) > 0 && h.checkpoints == nil:
+		h.refuse(w, http.StatusBadRequest, refuse("this receiver keeps no checkpoints"))
+		return
+	case len(records.Checkpoints) > 0:
+		n, err = len(records.Checkpoints), h.checkpoints.AppendCheckpoints(r.Context(), records.Checkpoints)
+	case n > 0:
+		err = h.sink.Append(r.Context(), records.Evidence)
+	}
+	if errors.Is(err, ErrSinkRefused) {
 		h.refuse(w, http.StatusBadRequest, err)
 		return
 	}
-	if len(lines) > 0 {
-		err := h.sink.Append(r.Context(), lines)
-		if errors.Is(err, ErrSinkRefused) {
-			h.refuse(w, http.StatusBadRequest, err)
-			return
-		}
-		if err != nil {
-			h.log.Error("otel: the records could not be kept; the sender will send them again",
-				"status", http.StatusServiceUnavailable, "records", len(lines), "error", err.Error())
-			w.WriteHeader(http.StatusServiceUnavailable)
-			return
-		}
+	if err != nil {
+		h.log.Error("otel: the records could not be kept; the sender will send them again",
+			"status", http.StatusServiceUnavailable, "records", n, "error", err.Error())
+		w.WriteHeader(http.StatusServiceUnavailable)
+		return
 	}
 	w.WriteHeader(http.StatusOK)
 }

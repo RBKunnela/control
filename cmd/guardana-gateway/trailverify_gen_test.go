@@ -171,10 +171,21 @@ func tvSign(t *testing.T, c *evidencev1alpha1.Checkpoint, key ed25519.PrivateKey
 	return line
 }
 
+// tvCheckpointExport is a whole checkpoint export of lines, after the
+// prunedBefore checkpoints a prune took.
 func tvCheckpointExport(t *testing.T, prunedBefore uint64, lines ...[]byte) []byte {
 	t.Helper()
+	return tvCheckpointExportAs(t, checkpointfile.ExportHeader{PrunedBefore: prunedBefore},
+		checkpointfile.ExportTrailer{EndReached: true, Next: prunedBefore + uint64(len(lines))}, lines...)
+}
+
+// tvCheckpointExportAs is a checkpoint export of lines under h and t, its
+// log named as a collector's.
+func tvCheckpointExportAs(t *testing.T, h checkpointfile.ExportHeader, tr checkpointfile.ExportTrailer, lines ...[]byte) []byte {
+	t.Helper()
+	h.Log = "/srv/collector/checkpoints"
 	var buf bytes.Buffer
-	if err := checkpointfile.WriteExport(&buf, checkpointfile.ExportHeader{Log: "/srv/collector/checkpoints", PrunedBefore: prunedBefore}, lines); err != nil {
+	if err := checkpointfile.WriteExport(&buf, h, lines, tr); err != nil {
 		t.Fatal(err)
 	}
 	return buf.Bytes()

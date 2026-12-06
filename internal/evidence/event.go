@@ -112,6 +112,11 @@ type Builder struct {
 	// link is the digest of the line Seal returned last; empty before the
 	// first, or what a resume was handed.
 	link string
+	// chainStart is the digest of the ACTION_PROPOSED line that started the
+	// chain this Builder seals into, and count its lines sealed so far; both
+	// are empty while it knows no chain.
+	chainStart string
+	count      uint64
 	// The execution_id the last Started was handed; empty before any. Completed
 	// and Failed stamp it, so the event that closes an action names the one
 	// this plane recorded starting.

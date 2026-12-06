@@ -144,12 +144,28 @@ func trailVerifyInput(a *trailVerifyArgs, b trailVerifyBounds) (checkpoint.Input
 	if err != nil {
 		return checkpoint.Input{}, err
 	}
-	h, envs, err := checkpointfile.ReadExport(bytes.NewReader(raw), b.limits.Checkpoints)
+	h, envs, tr, err := checkpointfile.ReadExport(bytes.NewReader(raw), b.limits.Checkpoints)
+	if err == nil {
+		err = wholeCheckpoints(h, tr)
+	}
 	if err != nil {
 		return checkpoint.Input{}, refusedInput("checkpoints", a.checkpoints[0], err)
 	}
 	in.Checkpoints, in.HeadPruned = envs, h.PrunedBefore > 0
 	return in, nil
+}
+
+// wholeCheckpoints refuses a checkpoint export that is not the log's whole:
+// one written after a position, or one the log held checkpoints past. A
+// fork the rest of the log holds would be left out of either.
+func wholeCheckpoints(h checkpointfile.ExportHeader, tr checkpointfile.ExportTrailer) error {
+	switch {
+	case h.After != 0:
+		return fmt.Errorf("written with after %d, not from the log's start; trail verify takes a whole export", h.After)
+	case !tr.EndReached:
+		return errors.New("its trailer says end_reached false: checkpoints follow it in the log; trail verify takes a whole export")
+	}
+	return nil
 }
 
 // readTrailPlane reads one --plane, id=file, into planes: the plane's id and the

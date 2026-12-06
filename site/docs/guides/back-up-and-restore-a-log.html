@@ -48,6 +48,7 @@
 <li><a href="/docs/guides/run-in-a-container">Run the gateway in a container</a></li>
 <li><a href="/docs/guides/run-the-gateway">Run the gateway</a></li>
 <li><a href="/docs/guides/set-up-signed-operators">Set up signed operators</a></li>
+<li><a href="/docs/guides/sign-a-planes-trail">Sign a plane&#39;s trail</a></li>
 <li><a href="/docs/guides/supervise-and-stop-a-run">Supervise and stop a run</a></li>
 <li><a href="/docs/guides/test-a-procedure">Test a procedure</a></li>
 <li><a href="/docs/guides/troubleshoot-a-plane">Troubleshoot a plane</a></li>
@@ -185,6 +186,8 @@ messages. Refusals exit <code>1</code>. Wrong arguments print usage and exit <co
 </code></pre>
 <p>Backup copies sealed segments, the live segment through its last whole
 line, then <code>segments.json</code>. File mode is <code>0600</code>, directory mode <code>0700</code>.</p>
+<p>A <code>log backup</code> of a trail skips its checkpoint log. Keep a checkpoint
+export as shown in <a href="/docs/guides/sign-a-planes-trail">sign a plane's trail</a>.</p>
 </li>
 <li>
 <p>Restore to a new directory.</p>
@@ -240,8 +243,8 @@ restoring to its name
 (<a href="/docs/guides/watch-a-plane-without-a-collector">watch a plane without a collector</a>).</p>
 <h2 id="limits">Limits</h2>
 <ul>
-<li>Tamper at rest goes undetected; tamper evidence is planned
-(<a href="/docs/backlog">B29</a>). The check compares the copy with the source it read.
+<li>Only <code>trail verify</code> detects trail tampering at rest, and only for events a
+signed checkpoint seals (<a href="/docs/guides/sign-a-planes-trail">sign a plane's trail</a>). The check compares the copy with the source it read.
 The manifest records each sealed segment's line and byte counts and first
 and last line digests, so a byte changed inside a sealed segment's middle
 line restores, and a line forged into a backup's live segment restores and
@@ -288,6 +291,7 @@ later restore to <code>&lt;dir&gt;</code> works.</p>
 <li><a href="/docs/guides/run-in-a-container">Run the gateway in a container</a></li>
 <li><a href="/docs/guides/run-the-gateway">Run the gateway</a></li>
 <li><a href="/docs/guides/set-up-signed-operators">Set up signed operators</a></li>
+<li><a href="/docs/guides/sign-a-planes-trail">Sign a plane&#39;s trail</a></li>
 <li><a href="/docs/guides/supervise-and-stop-a-run">Supervise and stop a run</a></li>
 <li><a href="/docs/guides/test-a-procedure">Test a procedure</a></li>
 <li><a href="/docs/guides/troubleshoot-a-plane">Troubleshoot a plane</a></li>

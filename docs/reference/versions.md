@@ -96,9 +96,10 @@ format 0.18 writes under `signed`
 - Lift: `reaction-lift/v1alpha3`, naming `plane_id`, scope and subject, under
   `signed`; `reaction-lift/v1alpha4` elsewhere. A `v1alpha2` lift is read only
   by a carry.
-- Health answer: schema `3` under every authority. Under `stops`,
-  `health.socket` names `unheld_entries` and `unread_entries` where 0.17's
-  schema `2` named `unheld_runs` and `unread_runs`.
+- The health answer uses schema `3` under every authority, with a new
+  `checkpoints` member. Under `stops`, `health.socket` names
+  `unheld_entries` and `unread_entries` where 0.17's schema `2` named
+  `unheld_runs` and `unread_runs`.
 
 A `1.0` list is not carried into `3.0`: start a new list, and `react` stops
 again the findings that still may stop a run.

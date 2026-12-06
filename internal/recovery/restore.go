@@ -119,6 +119,11 @@ func (r *restorer) restorePaths(c class) (live, from string, err error) {
 
 func (r *restorer) signed() bool { return r.cfg.Approvals.Authority == gatewayconfig.AuthoritySigned }
 
+// checkpointScope is whose checkpoints the plane's checkpoint floor counts.
+func (r *restorer) checkpointScope() policystate.CheckpointScope {
+	return policystate.CheckpointScope{Plane: r.cfg.PlaneID, Tenant: r.cfg.ListenerTenant(), Project: r.cfg.ProjectID}
+}
+
 // tenancy is the tenant and project the plane's unsigned pause file names,
 // which a pause file in the backup is carried under.
 func (r *restorer) tenancy() pause.Tenancy {
@@ -162,7 +167,7 @@ func (r *restorer) check(c class) error {
 		return err
 	}
 	switch c.name {
-	case ClassPlaneFloor, ClassRouteFloor, ClassAuthorityFloor, ClassPauseFloor, ClassStopsFloor:
+	case ClassPlaneFloor, ClassRouteFloor, ClassAuthorityFloor, ClassPauseFloor, ClassStopsFloor, ClassCheckpointFloor:
 		return r.checkFloor(c, live, from)
 	case ClassRuns:
 		if r.signed() {
@@ -199,6 +204,8 @@ func (r *restorer) checkFloor(c class, live, from string) error {
 		return policystate.CheckAuthority(r.ctx, live, from)
 	case ClassPauseFloor:
 		return policystate.CheckPause(r.ctx, live, from, r.cfg.TenantID, r.cfg.ProjectID)
+	case ClassCheckpointFloor:
+		return policystate.CheckCheckpoint(r.ctx, live, from, r.checkpointScope())
 	}
 	return policystate.CheckStops(r.ctx, live, from, r.cfg.ListenerTenant(), r.cfg.ProjectID, r.stopLists())
 }
@@ -218,38 +225,50 @@ func (r *restorer) class(c class) error {
 	signed := r.signed()
 	var did string
 	switch c.name {
-	case ClassPlaneFloor:
-		var got policystate.Restored
-		got, err = policystate.RestorePlane(r.ctx, live, from, r.now, step)
-		did = fmt.Sprintf("%d floors stamped at the restore", len(got.Written))
-	case ClassRouteFloor:
-		var got policystate.Restored
-		got, err = policystate.RestoreRoute(r.ctx, live, from, step)
-		did = fmt.Sprintf("%d route floors raised", len(got.Written))
-	case ClassAuthorityFloor:
-		var got policystate.Restored
-		got, err = policystate.RestoreAuthority(r.ctx, live, from, step)
-		did = fmt.Sprintf("%d authority floors raised", len(got.Written))
-	case ClassPauseFloor:
-		var got policystate.Restored
-		got, err = policystate.RestorePause(r.ctx, live, from, r.cfg.TenantID, r.cfg.ProjectID, step)
-		did = fmt.Sprintf("%d pause floor raised", len(got.Written))
-	case ClassStopsFloor:
-		var got policystate.Restored
-		got, err = policystate.RestoreStops(r.ctx, live, from, r.cfg.ListenerTenant(), r.cfg.ProjectID, r.stopLists(), step)
-		did = fmt.Sprintf("%d stop list floor raised", len(got.Written))
 	case ClassRuns:
 		did, err = r.runs(live, from, signed, step)
 	case ClassPause:
 		did, err = r.pause(live, from, signed, step)
 	case ClassStops:
 		did, err = r.stops(live, from, signed, step)
+	default:
+		did, err = r.floor(c, live, from, step)
 	}
 	if err != nil {
 		return err
 	}
 	r.out.Done = append(r.out.Done, c.key+": "+did)
 	return nil
+}
+
+// floor restores the floor class c names and says how many floors it wrote.
+func (r *restorer) floor(c class, live, from string, step policystate.Step) (string, error) {
+	var got policystate.Restored
+	var err error
+	what := ""
+	switch c.name {
+	case ClassPlaneFloor:
+		got, err = policystate.RestorePlane(r.ctx, live, from, r.now, step)
+		what = "floors stamped at the restore"
+	case ClassRouteFloor:
+		got, err = policystate.RestoreRoute(r.ctx, live, from, step)
+		what = "route floors raised"
+	case ClassAuthorityFloor:
+		got, err = policystate.RestoreAuthority(r.ctx, live, from, step)
+		what = "authority floors raised"
+	case ClassPauseFloor:
+		got, err = policystate.RestorePause(r.ctx, live, from, r.cfg.TenantID, r.cfg.ProjectID, step)
+		what = "pause floor raised"
+	case ClassStopsFloor:
+		got, err = policystate.RestoreStops(r.ctx, live, from, r.cfg.ListenerTenant(), r.cfg.ProjectID, r.stopLists(), step)
+		what = "stop list floor raised"
+	case ClassCheckpointFloor:
+		got, err = policystate.RestoreCheckpoint(r.ctx, live, from, r.checkpointScope(), step)
+		what = "checkpoint floor raised"
+	default:
+		return "", fmt.Errorf("recovery: %s is no class a restore knows", c.name)
+	}
+	return fmt.Sprintf("%d %s", len(got.Written), what), err
 }
 
 // restores reports whether a restore touches class c: configured, under an

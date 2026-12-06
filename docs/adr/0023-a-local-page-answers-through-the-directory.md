@@ -40,8 +40,12 @@ shows comes partly from the agent: a resource id is the agent's text.
 the approver's binary, through `internal/approvals` and `internal/pause`, as the
 `approvals` and `pause` commands write. It adds no authority. The plane's binary
 gains no path that answers an approval, writes a pause or reads a private key,
-and a check on the built binary says so. The page's package links no key reader,
-no pipeline, no evidence, no spool, no journal, no trail and no process
+and a check on the built binary says so. The one exception is the checkpoint
+key of [ADR-0096](
+0096-the-trail-is-hash-linked-and-sealed-by-signed-checkpoints.md), which the
+plane reads only as a seed line through `internal/checkpointkey`.
+The page's package links no key reader, no pipeline, no evidence, no spool,
+no journal, no trail and no process
 launcher, and serves only files embedded in the binary.
 
 **A printed token good for one trade.** The page binds an ephemeral port on
@@ -151,8 +155,9 @@ sibling process.
 
 - The page's package reaches the approvals and pause packages and none of the
   refused ones; it opens no file by path and serves no directory.
-- The gateway's built binary holds none of the approver's answer, the pause
-  writers or a private-key reader, and holds the in-memory signer.
+- The gateway's built binary holds the in-memory signer and the checkpoint
+  seed reader. The check excludes any other private-key reader and the code
+  that answers approvals, writes pauses or makes a checkpoint key or floor.
 - Each refusal with the input at which it bites: a foreign `Host`, a write
   without the token, a cross-origin `Origin`, a same-site fetch, a body that is
   not JSON, a read without the token, a path outside the embedded files; every

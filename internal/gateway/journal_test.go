@@ -47,7 +47,7 @@ func (j *journalDouble) Record(ctx context.Context, entry gateway.HoldEntry) err
 	j.mu.Lock()
 	refuse, maybe, file := j.refuseRecord, j.maybeRecord, j.fileOnMaybe
 	if j.beforeTheLink {
-		entry.SchemaVersion, entry.LastLineDigest = "1.0", ""
+		entry.SchemaVersion, entry.LastLineDigest, entry.ChainStartDigest, entry.EventCount = "1.0", "", "", 0
 	}
 	j.mu.Unlock()
 	switch {
