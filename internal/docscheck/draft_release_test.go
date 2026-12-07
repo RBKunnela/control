@@ -91,9 +91,7 @@ func runDraft(t *testing.T, run draftRun) (string, int, []string) {
 		}
 	}
 	for name, body := range map[string]string{"gh": fakeDraftGh, "sleep": fakeDraftSleep} {
-		if err := os.WriteFile(filepath.Join(bin, name), []byte(body), 0o700); err != nil { //nolint:gosec // G306: the fake has to be executable
-			t.Fatal(err)
-		}
+		writeExecutable(t, filepath.Join(bin, name), body)
 	}
 	releases := run.releases
 	if releases == "" {

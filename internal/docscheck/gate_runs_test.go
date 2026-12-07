@@ -382,9 +382,7 @@ func runCheckGateRuns(t *testing.T, bash, script string, a gateAnswers) (string,
 			t.Fatal(err)
 		}
 	}
-	if err := os.WriteFile(filepath.Join(dir, "gh"), []byte(stubGH), 0o700); err != nil { //nolint:gosec // G306: the stub has to be executable
-		t.Fatal(err)
-	}
+	writeExecutable(t, filepath.Join(dir, "gh"), stubGH)
 	args := []string{script, gateRunsSHA}
 	if a.option != "" {
 		args = []string{script, a.option, gateRunsSHA}

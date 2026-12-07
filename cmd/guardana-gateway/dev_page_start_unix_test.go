@@ -4,7 +4,6 @@ package main
 
 import (
 	"io"
-	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -15,9 +14,7 @@ import (
 func fakePage(t *testing.T, body string) sibling {
 	t.Helper()
 	path := filepath.Join(t.TempDir(), "fake-control")
-	if err := os.WriteFile(path, []byte("#!/bin/sh\n"+body+"\n"), 0o700); err != nil { //nolint:gosec // G306: a script this test runs
-		t.Fatal(err)
-	}
+	writeExecutable(t, path, "#!/bin/sh\n"+body+"\n")
 	return sibling{path: path, timeout: time.Second}
 }
 

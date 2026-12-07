@@ -124,9 +124,7 @@ func settingsFakes(t *testing.T, dir string, a answers, run settingsRun) string 
 		}
 	}
 	if !run.noGh {
-		if err := os.WriteFile(filepath.Join(bin, "gh"), []byte(fakeGh), 0o700); err != nil { //nolint:gosec // G306: the fake has to be executable
-			t.Fatal(err)
-		}
+		writeExecutable(t, filepath.Join(bin, "gh"), fakeGh)
 	}
 	name := strings.NewReplacer("/", "_", "?", "_", "&", "_", "=", "_")
 	for endpoint, body := range a {

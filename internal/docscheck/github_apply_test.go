@@ -62,9 +62,7 @@ func applyEnvironment(t *testing.T, policies, fail string) (string, int, []strin
 			t.Fatal(err)
 		}
 	}
-	if err := os.WriteFile(filepath.Join(bin, "gh"), []byte(fakeWritingGh), 0o700); err != nil { //nolint:gosec // G306: the fake has to be executable
-		t.Fatal(err)
-	}
+	writeExecutable(t, filepath.Join(bin, "gh"), fakeWritingGh)
 	writeAnswer(t, filepath.Join(answers, strings.ReplaceAll(policiesEndpoint, "/", "_")), rawAnswer(policies))
 	script := `set -euo pipefail; . ` + githubSettings + `; . ` + githubApply + `; ` +
 		`apply_environment testpypi '{"env":1}' '{"name":"main","type":"branch"}' branch main`

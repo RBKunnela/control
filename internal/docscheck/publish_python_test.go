@@ -111,9 +111,7 @@ func publishBin(t *testing.T, bin string, fakes map[string]string) {
 		}
 	}
 	for name, body := range fakes {
-		if err := os.WriteFile(filepath.Join(bin, name), []byte(body), 0o700); err != nil { //nolint:gosec // G306: the fake has to be executable
-			t.Fatal(err)
-		}
+		writeExecutable(t, filepath.Join(bin, name), body)
 	}
 }
 

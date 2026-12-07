@@ -83,9 +83,7 @@ func runBootstrapCheck(t *testing.T, versions map[string]string) (string, int) {
 			body += "[[ \"$1\" == --version ]] || exit 0\n"
 		}
 		body += "printf '%s\\n' '" + out + "'\n"
-		if err := os.WriteFile(filepath.Join(bin, tool), []byte(body), 0o700); err != nil { //nolint:gosec // G306: the stand-in has to be executable
-			t.Fatal(err)
-		}
+		writeExecutable(t, filepath.Join(bin, tool), body)
 	}
 	cmd := exec.Command(settingsTool(t, "bash"), filepath.Join(repoRoot(t), "scripts", "bootstrap.sh"), "--check") //nolint:gosec // G204: bash from PATH running this repository's own script
 	cmd.Env = []string{"PATH=" + bin, "HOME=" + bin}

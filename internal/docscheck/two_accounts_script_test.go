@@ -67,9 +67,7 @@ func TestTwoAccountsRunsEachPackageItsOwnBinary(t *testing.T) {
 		files["bin/"+name] = body
 	}
 	for name, body := range files {
-		if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0o700); err != nil { //nolint:gosec // G306: the stand-ins run as programs
-			t.Fatal(err)
-		}
+		writeExecutable(t, filepath.Join(dir, name), body)
 	}
 	log := filepath.Join(dir, "ran.log")
 	cmd := exec.Command("/bin/bash", filepath.Join(dir, "scripts", "two-accounts.sh")) //nolint:gosec // G204: a staged copy of the repository's script

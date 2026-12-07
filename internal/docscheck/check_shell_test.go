@@ -65,12 +65,15 @@ func runCheckShell(t *testing.T, planted map[string]string, unreadable ...string
 		if err != nil {
 			t.Fatal(err)
 		}
-		place(t, dir, name, data, 0o600)
+		place(t, dir, name, data)
 	}
 	for name, content := range planted {
-		place(t, dir, name, []byte(content), 0o600)
+		place(t, dir, name, []byte(content))
 	}
-	place(t, dir, "bin/shellcheck", []byte(shellcheckStandIn), 0o700)
+	if err := os.Mkdir(filepath.Join(dir, "bin"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	writeExecutable(t, filepath.Join(dir, "bin", "shellcheck"), shellcheckStandIn)
 	for _, name := range unreadable {
 		path := filepath.Join(dir, name)
 		if err := os.Chmod(path, 0); err != nil {
@@ -92,13 +95,13 @@ func runCheckShell(t *testing.T, planted map[string]string, unreadable ...string
 	return out.String(), err
 }
 
-func place(t *testing.T, dir, name string, data []byte, perm os.FileMode) {
+func place(t *testing.T, dir, name string, data []byte) {
 	t.Helper()
 	path := filepath.Join(dir, name)
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(path, data, perm); err != nil {
+	if err := os.WriteFile(path, data, 0o600); err != nil {
 		t.Fatal(err)
 	}
 }

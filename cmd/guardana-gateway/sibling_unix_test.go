@@ -19,9 +19,7 @@ import (
 func script(t *testing.T, body string) string {
 	t.Helper()
 	path := filepath.Join(t.TempDir(), "control")
-	if err := os.WriteFile(path, []byte("#!/bin/sh\n"+body+"\n"), 0o700); err != nil { //nolint:gosec // G306: a script this test runs
-		t.Fatalf("writing the script: %v", err)
-	}
+	writeExecutable(t, path, "#!/bin/sh\n"+body+"\n")
 	return path
 }
 
@@ -98,9 +96,7 @@ func TestABareControlNameRunsTheFileItNames(t *testing.T) {
 	cwd, onPath := t.TempDir(), t.TempDir()
 	for dir, who := range map[string]string{cwd: "cwd", onPath: "search-path"} {
 		body := "#!/bin/sh\necho \"" + brand.Name + " " + version + "\"\necho " + who + " \"$@\" >> " + marker + "\n"
-		if err := os.WriteFile(filepath.Join(dir, brand.CLI), []byte(body), 0o700); err != nil { //nolint:gosec // G306: a script this test runs
-			t.Fatal(err)
-		}
+		writeExecutable(t, filepath.Join(dir, brand.CLI), body)
 	}
 	t.Chdir(cwd)
 	t.Setenv("PATH", onPath+string(os.PathListSeparator)+os.Getenv("PATH"))
@@ -182,9 +178,7 @@ func linkedControls(t *testing.T) (work, log string) {
 	}
 	for dir, who := range map[string]string{target: "named", work: "cleaned"} {
 		body := "#!/bin/sh\necho " + who + " >> " + log + "\n[ $# -eq 0 ] && echo \"" + brand.Name + " " + version + "\"\ntrue\n"
-		if err := os.WriteFile(filepath.Join(dir, brand.CLI), []byte(body), 0o700); err != nil { //nolint:gosec // G306: a script this test runs
-			t.Fatal(err)
-		}
+		writeExecutable(t, filepath.Join(dir, brand.CLI), body)
 	}
 	if err := os.Symlink(sub, filepath.Join(work, "link")); err != nil {
 		t.Fatal(err)

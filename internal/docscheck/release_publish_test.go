@@ -156,9 +156,7 @@ func runReleaseStep(t *testing.T, job, step string, env ...string) releaseRun {
 		files[name] = body
 	}
 	for name, body := range files {
-		if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0o700); err != nil { //nolint:gosec // G306: the stand-ins run as programs
-			t.Fatal(err)
-		}
+		writeExecutable(t, filepath.Join(dir, name), body)
 	}
 	cmd := exec.Command("bash", "--noprofile", "--norc", "-p", "-e", "-o", "pipefail", filepath.Join(dir, "step.sh")) //nolint:gosec // G204: a step of the repository's own workflow
 	cmd.Dir = dir
