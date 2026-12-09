@@ -105,5 +105,6 @@ request with `Status: proposed`, and set it to `accepted` when it merges.
 | [0094](0094-an-egress-connection-names-its-run-through-the-proxys-authentication.md) | An egress connection names its run through the proxy's authentication |
 | [0095](0095-process-events-from-the-agents-host-are-a-second-independent-sensor.md) | Process events from the agent's host are a second independent sensor |
 | [0096](0096-the-trail-is-hash-linked-and-sealed-by-signed-checkpoints.md) | The trail is hash-linked and sealed by signed checkpoints |
+| [0097](0097-a-stateless-listener-ignores-a-clients-session-id.md) | A stateless listener ignores a client's session id |
 | [0098](0098-a-typescript-client-checks-the-digest-and-the-enforcement-api-with-no-dependency.md) | A TypeScript client checks the digest and the enforcement API with no dependency |
 | [0099](0099-process-ports-are-programs-held-to-published-suites.md) | Process ports are programs held to published suites |

@@ -166,7 +166,7 @@ developed in <code>protocolbuffers/protobuf-go</code> alongside the format itsel
 <li>Request path: yes. It parses input that has not been authorized yet, so a
 version bump is read rather than merged on a green gate.</li>
 </ul>
-<h3 id="githubcommodelcontextprotocolgo-sdk-v180"><code>github.com/modelcontextprotocol/go-sdk</code> v1.8.0</h3>
+<h3 id="githubcommodelcontextprotocolgo-sdk-v191"><code>github.com/modelcontextprotocol/go-sdk</code> v1.9.1</h3>
 <ul>
 <li>Problem it solves: speaking the Model Context Protocol on both sides of the
 gateway, at both live revisions: the Streamable HTTP listener toward the
@@ -186,9 +186,9 @@ carries both texts. The Go source files themselves still carry an MIT-style
 header. Both licences are permissive and compatible with this project's.</li>
 <li>Maintenance signal: the module is published from
 <code>modelcontextprotocol/go-sdk</code>, the organisation that publishes the protocol;
-v1.8.0 was released on 2026-09-14 as a copy of v1.8.0-pre.2, whose commit is
-dated 2026-09-04, and the module ships a security policy. Nothing else about
-the project's activity was checked.</li>
+v1.9.1 was tagged on 2026-12-07 as a patch release of v1.9.0, and the module
+ships a security policy. Nothing else about the project's activity was
+checked.</li>
 <li>Request path: yes. It parses every request from the agent before policy
 runs and every answer from an upstream after an allowed call, so a version
 bump is read rather than merged on a green gate. It is imported by <code>adapters/mcp</code> and by

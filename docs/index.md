@@ -258,5 +258,6 @@ Have a tool ask before it acts or a sensor report what happened, hold a client t
 - [ADR-0094: An egress connection names its run through the proxy's authentication](adr/0094-an-egress-connection-names-its-run-through-the-proxys-authentication.md): accepted
 - [ADR-0095: Process events from the agent's host are a second independent sensor](adr/0095-process-events-from-the-agents-host-are-a-second-independent-sensor.md): accepted
 - [ADR-0096: The trail is hash-linked and sealed by signed checkpoints](adr/0096-the-trail-is-hash-linked-and-sealed-by-signed-checkpoints.md): accepted
+- [ADR-0097: A stateless listener ignores a client's session id](adr/0097-a-stateless-listener-ignores-a-clients-session-id.md): proposed
 - [ADR-0098: A TypeScript client checks the digest and the enforcement API with no dependency](adr/0098-a-typescript-client-checks-the-digest-and-the-enforcement-api-with-no-dependency.md): proposed
 - [ADR-0099: Process ports are programs held to published suites](adr/0099-process-ports-are-programs-held-to-published-suites.md): proposed

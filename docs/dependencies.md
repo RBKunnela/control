@@ -35,7 +35,7 @@ page is wrong.
 - Request path: yes. It parses input that has not been authorized yet, so a
   version bump is read rather than merged on a green gate.
 
-### `github.com/modelcontextprotocol/go-sdk` v1.8.0
+### `github.com/modelcontextprotocol/go-sdk` v1.9.1
 
 - Problem it solves: speaking the Model Context Protocol on both sides of the
   gateway, at both live revisions: the Streamable HTTP listener toward the
@@ -55,9 +55,9 @@ page is wrong.
   header. Both licences are permissive and compatible with this project's.
 - Maintenance signal: the module is published from
   `modelcontextprotocol/go-sdk`, the organisation that publishes the protocol;
-  v1.8.0 was released on 2026-09-14 as a copy of v1.8.0-pre.2, whose commit is
-  dated 2026-09-04, and the module ships a security policy. Nothing else about
-  the project's activity was checked.
+  v1.9.1 was tagged on 2026-12-07 as a patch release of v1.9.0, and the module
+  ships a security policy. Nothing else about the project's activity was
+  checked.
 - Request path: yes. It parses every request from the agent before policy
   runs and every answer from an upstream after an allowed call, so a version
   bump is read rather than merged on a green gate. It is imported by `adapters/mcp` and by

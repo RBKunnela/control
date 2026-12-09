@@ -163,6 +163,23 @@ an outside sensor writes in the log's own form. The sensor suite and
 runners against the tree and publishes a port only with runners in two
 languages. See <a href="/docs/reference/observation-records">observation records</a>.</li>
 </ul>
+<h3 id="changed">Changed</h3>
+<ul>
+<li>The MCP gateway updates <code>github.com/modelcontextprotocol/go-sdk</code> from
+<code>v1.8.0</code> to <code>v1.9.1</code>. On stdio (<code>2025-11-25</code>), requests before
+<code>initialize</code> (except <code>ping</code>) return JSON-RPC <code>-32600</code>, and adapter
+errors without a code reach agents as <code>-32603</code>; both previously used
+<code>0</code>. Result hashes cover library-encoded answers and can differ from
+0.21: for example, zero <code>priority</code> and explicit
+<code>&quot;structuredContent&quot;:null</code> are kept, <code>1e2</code> is kept as written, and empty
+text resources write <code>&quot;text&quot;:&quot;&quot;</code>. Action digests, the arguments hash and
+the approval binding are unchanged. A request state alone ends
+<code>input_required</code> after one send, and an upstream <code>-32020</code> is no longer
+followed by a second send of the call. An admitted <code>resources/read</code>
+always reaches the upstream instead of a cached answer and reaches the
+agent with <code>cacheScope</code> <code>private</code>. The HTTP transport never resends an
+upstream <code>POST</code>. See <a href="/docs/adr/0097-a-stateless-listener-ignores-a-clients-session-id">ADR-0097</a>.</li>
+</ul>
 <h3 id="fixed">Fixed</h3>
 <ul>
 <li>Clarified the <code>guardana-gateway doctor</code> and <code>run</code> refusal when <code>plane_id</code> is
@@ -423,7 +440,7 @@ host and its key, and, in the absence of an outside anchor, removal of the
 newest checkpoints together with the events after them.</p>
 </li>
 </ul>
-<h3 id="changed">Changed</h3>
+<h3 id="changed-1">Changed</h3>
 <ul>
 <li>
 <p>The plane refuses calls under open request ids immediately, before
@@ -576,7 +593,7 @@ the range the server's MCP SDK already asks for.
 tree tools ran with the new versions and answered as before. Nothing this
 project ships uses any of these packages.</li>
 </ul>
-<h3 id="changed-1">Changed</h3>
+<h3 id="changed-2">Changed</h3>
 <ul>
 <li>
 <p><strong>Breaking:</strong> <code>observe import --log &lt;dir&gt;</code> creates and appends to a log of
@@ -1080,7 +1097,7 @@ plane, the evidence trail, supervision, the signed files and the gates. The
 hook profile, qualified on two releases of its runtime, was not qualified
 again for this release. 0.19.0 was tagged with most of these changes and
 never published: its release job stopped at the demo archive check.</p>
-<h3 id="changed-2">Changed</h3>
+<h3 id="changed-3">Changed</h3>
 <ul>
 <li><strong>Breaking:</strong> <code>collect</code> and <code>prune</code> refuse a trail directory whose parent
 is owned by an account other than this one or root, or may be written by
@@ -1982,7 +1999,7 @@ outside the project
 (<a href="/docs/adr/0085-the-1-0-bar-is-met-by-own-evidence-and-what-needs-outside-people-stays-not-met">ADR-0085</a>).
 The hook profile, qualified on two releases of its runtime, was not
 qualified again for this release.</p>
-<h3 id="changed-3">Changed</h3>
+<h3 id="changed-4">Changed</h3>
 <ul>
 <li><strong>Breaking:</strong> under <code>approvals.authority: signed</code> a plane needs <code>plane_id</code>, an
 identifier the operator chooses for it, set in the configuration file; any
@@ -2171,7 +2188,7 @@ passed (<a href="/docs/adr/0081-tests-that-need-a-second-account-run-in-a-requir
 <code>scripts/lib/github-settings.sh</code> declares it a required check; it gates a
 pull request once the maintainer applies those settings.</li>
 </ul>
-<h3 id="changed-4">Changed</h3>
+<h3 id="changed-5">Changed</h3>
 <ul>
 <li><strong>Breaking:</strong> the plane refuses to start when <code>health.socket_uid</code> names
 the plane's own account, and <code>doctor</code> fails its <code>health.socket</code> check: the
@@ -2401,7 +2418,7 @@ path but a stale socket of the plane's account is refused, and the plane
 removes its socket when it stops.</li>
 <li><code>doctor</code> warns of every TCP <code>export.endpoint</code>, naming the unix form.</li>
 </ul>
-<h3 id="changed-5">Changed</h3>
+<h3 id="changed-6">Changed</h3>
 <ul>
 <li><strong>Breaking:</strong> under <code>approvals.authority: signed</code> a <code>v1alpha1</code> route, a
 <code>1.0</code> stop list, a lift of the route's lift key and <code>reaction.public_key</code>
@@ -2648,7 +2665,7 @@ effect class's presence and what a class requires, for an envelope nothing
 classified. <code>Validate</code> does not change (<a href="/docs/adr/0067-the-pipeline-refuses-what-an-adapter-could-not-translate">ADR-0067</a>).</p>
 </li>
 </ul>
-<h3 id="changed-6">Changed</h3>
+<h3 id="changed-7">Changed</h3>
 <ul>
 <li>
 <p><strong>Breaking:</strong> <code>trail &lt;file&gt;</code> refuses a file in a log's directory, named
@@ -3185,7 +3202,7 @@ pass all 20 cases.</li>
 point's published metadata gives its identifier or evaluation endpoint as
 JSON <code>null</code>, as it does for any other value that is not a string.</li>
 </ul>
-<h3 id="changed-7">Changed</h3>
+<h3 id="changed-8">Changed</h3>
 <ul>
 <li>The <a href="/docs/reference/claude-code-hooks">built-in hook profile</a> is
 qualified on a newer release of its runtime too: all 20 cases passed on the
@@ -3295,7 +3312,7 @@ connections, so a second plane could remove its socket and take its clients
 Built for Solaris, illumos or AIX, which have no <code>flock</code>, the receiver now
 refuses to listen, and <code>doctor</code> checks the lock file as <code>run</code> would.</li>
 </ul>
-<h3 id="changed-8">Changed</h3>
+<h3 id="changed-9">Changed</h3>
 <ul>
 <li>A call is handed out only while the policy bundle it was decided under is
 still installed and fresh. A bundle replaced, or past its staleness budget,
@@ -3350,7 +3367,7 @@ to PyPI by trusted publishing, with no stored token, and reads the index
 back. The dry run uploads a development release to TestPyPI the same way,
 from <code>main</code>.</li>
 </ul>
-<h3 id="changed-9">Changed</h3>
+<h3 id="changed-10">Changed</h3>
 <ul>
 <li>A change reaches <code>main</code> as one squash-merged pull request whose gate is
 CI's <code>make quality</code>, a maintainer's own included; only a release commit is
@@ -3460,7 +3477,7 @@ qualifying coding-agent hooks, reviewing tool-definition changes,
 simulating candidate policies and reviewing findings with an incident
 export. None is built.</li>
 </ul>
-<h3 id="changed-10">Changed</h3>
+<h3 id="changed-11">Changed</h3>
 <ul>
 <li>On an <code>enforce_api</code> plane <code>/metrics</code> writes the enforcement API adapter's
 counts (<code>enforce_*</code>) and the flag <code>listener_enforce_api</code>, and leaves out the
@@ -3606,7 +3623,7 @@ a user writes or reads with the version this release writes, the versions it
 reads and its stability, held to the code's constants by a test. The wire
 contract's <code>1.0</code> is the one stable format; the product is still 0.x.</li>
 </ul>
-<h3 id="changed-11">Changed</h3>
+<h3 id="changed-12">Changed</h3>
 <ul>
 <li>The website names the published release, which <code>docs/docs.json</code> sets once a
 release is out, rather than the newest dated section of this file, and each
@@ -3716,7 +3733,7 @@ line as well as colour. It shows each finding's calls and their neighbours,
 or with <code>--view-all</code> every call up to a bound
 (<a href="/docs/reference/run-view">run view</a>).</li>
 </ul>
-<h3 id="changed-12">Changed</h3>
+<h3 id="changed-13">Changed</h3>
 <ul>
 <li>Every reader of a route (<code>route sign</code>, <code>react</code>, a plane at start, <code>doctor</code> and
 the <code>stops</code> commands) refuses one that names a rule or a rule version outside
@@ -3805,7 +3822,7 @@ stopped run's children are not stopped. <code>doctor</code>, <code>/healthz</cod
 report the route and the list; <code>examples/refund-supervision/</code> stops one of
 two runs on a live plane and lifts the stop.</li>
 </ul>
-<h3 id="changed-13">Changed</h3>
+<h3 id="changed-14">Changed</h3>
 <ul>
 <li>The policy key and the freshness key, in the configuration and in
 <code>guardana-control policy renew</code>, are compared as points up to their sign:
@@ -3957,7 +3974,7 @@ suspected at most, and a skipped step is never confirmed. No plane reads a
 finding, and no finding stops a run. <code>examples/refund-supervision/</code> runs it
 on a live plane.</li>
 </ul>
-<h3 id="changed-14">Changed</h3>
+<h3 id="changed-15">Changed</h3>
 <ul>
 <li>An upstream's answer, wire error, listed item or tool definition that quotes
 a credential the plane sends reaches the agent as a fixed answer, never with
@@ -4026,7 +4043,7 @@ envelope's <code>trace_id</code> and <code>span_id</code>, so a trail can be joi
 runtime's traces. A missing or malformed value leaves both empty and changes
 nothing else.</li>
 </ul>
-<h3 id="changed-15">Changed</h3>
+<h3 id="changed-16">Changed</h3>
 <ul>
 <li>The plan follows <a href="/docs/adr/0039-many-channels-into-one-core">ADR-0039</a>:
 MCP is one channel of several. The next milestone is one task under
@@ -4174,7 +4191,7 @@ refuses the key. <code>/metrics</code> carries
 <li><code>guardana-control policy explain</code> prints a <code>clock</code> line: <code>usable</code>, or why
 the clock stopped the decision.</li>
 </ul>
-<h3 id="changed-16">Changed</h3>
+<h3 id="changed-17">Changed</h3>
 <ul>
 <li>
 <p><strong>Breaking:</strong> a plane's configuration needs five more keys:
@@ -4414,7 +4431,7 @@ restart, and a held call resumes only from its own run. A refused token is
 answered with HTTP 401 or the JSON-RPC error <code>-31102</code>, and the refusals are
 counted by cause. A plane without <code>runs.dir</code> is unchanged.</li>
 </ul>
-<h3 id="changed-17">Changed</h3>
+<h3 id="changed-18">Changed</h3>
 <ul>
 <li>The release job waits for a maintainer to approve it in the <code>release</code>
 environment before it builds; <a href="https://github.com/guardana/control/blob/main/RELEASING.md">RELEASING.md</a> has the step.</li>
@@ -4436,7 +4453,7 @@ are a demo archive that runs without Go, an evidence export another program
 resumes by cursor, and the documentation on the website.
 <a href="/docs/status">docs/status.md</a> says what is <code>implemented</code> and what is
 <code>experimental</code>. Nothing here is a security boundary yet.</p>
-<h3 id="changed-18">Changed</h3>
+<h3 id="changed-19">Changed</h3>
 <ul>
 <li><code>mode</code> has no default: a configuration that names no enforcement mode is
 refused at load instead of starting a plane in <code>OBSERVE</code>, which stops nothing
@@ -4534,7 +4551,7 @@ and where it stops; what a record holds, where it goes and how long it
 stays (<a href="/docs/concepts/threat-model">docs/concepts/threat-model.md</a>,
 <a href="/docs/concepts/privacy">docs/concepts/privacy.md</a>).</li>
 </ul>
-<h3 id="changed-19">Changed</h3>
+<h3 id="changed-20">Changed</h3>
 <ul>
 <li>A stdio upstream no longer inherits the plane's environment. It gets
 <code>PATH</code>, <code>HOME</code>, <code>LANG</code>, <code>LC_ALL</code>, <code>TMPDIR</code> and <code>USER</code>, each where the

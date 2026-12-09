@@ -152,6 +152,8 @@ has to equal to resume a held request.</p>
 a run the operator opens, with a token, has an identity and a durable state of
 its own, and a plane without a runs directory keeps the runs this record
 defines.</p>
+<p>Amended by <a href="/docs/adr/0097-a-stateless-listener-ignores-a-clients-session-id">ADR-0097</a>:
+one exit criterion of its validation.</p>
 <h2 id="context">Context</h2>
 <p>The contract's toxic-flow predicate answers whether a call moves data read
 under untrusted influence, at or above a floor, to a destination that is not

@@ -222,14 +222,21 @@ func assertRunOnEach(t *testing.T, adm []admitted, want int) {
 // again at every message, whatever its method, the lists and a ping the
 // library answers itself included; once it stops resolving, each is the one
 // refusal, nothing is admitted and nothing reaches the upstream, and a new
-// agent cannot even initialize.
+// agent cannot even initialize. The ping comes from an agent on 2025-11-25,
+// since 2026-07-28 has no ping.
 func TestStdioResolvesEveryMessage(t *testing.T) {
 	runs := &fakeRuns{}
 	r := newRig(t, mcp.KindStdio, rigOptions{runs: runs, runToken: testRunToken, clock: runClock})
-	agent := r.connect(t, "agent-a")
+	agent, legacy := r.connect(t, "agent-a"), connectStdio(t, r.adapter, sdk.NewClient(&sdk.Implementation{Name: "agent-legacy", Version: "0"}, nil), v20251125)
+	on := func(m stdioMethod) *sdk.ClientSession {
+		if m.legacy() {
+			return legacy
+		}
+		return agent
+	}
 	methods := stdioMethods()
 	for _, m := range methods {
-		if err := m.do(t, agent); err != nil {
+		if err := m.do(t, on(m)); err != nil {
 			t.Fatalf("%s while the run resolves: %v", m.name, err)
 		}
 	}
@@ -237,7 +244,7 @@ func TestStdioResolvesEveryMessage(t *testing.T) {
 	before := upstreamServed(r.victim)
 	runs.set(refuse(&gateway.RunRefusal{Cause: gateway.RunExpired}))
 	for _, m := range methods {
-		assertRunRefused(t, m.name, m.do(t, agent))
+		assertRunRefused(t, m.name, m.do(t, on(m)))
 	}
 	if adm := r.pipe.admitted(); len(adm) != 3 {
 		t.Errorf("admissions %d after the run stopped resolving, want still 3", len(adm))
@@ -292,6 +299,9 @@ type stdioMethod struct {
 	name string
 	do   func(t *testing.T, cs *sdk.ClientSession) error
 }
+
+// legacy reports whether only 2025-11-25 and older carry the method.
+func (m stdioMethod) legacy() bool { return m.name == "ping" }
 
 // stdioMethods are every method an agent sends that the adapter answers or
 // passes to the library: three it admits, four lists and a ping.

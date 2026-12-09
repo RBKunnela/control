@@ -3,10 +3,7 @@ package e2e_test
 import (
 	"bytes"
 	"net/http"
-	"os"
-	"os/exec"
 	"slices"
-	"strings"
 	"sync"
 	"testing"
 
@@ -135,12 +132,13 @@ func TestACleanRunSendsMail(t *testing.T) {
 }
 
 // sessionHeader sends a fixed Mcp-Session-Id of the client's choosing and
-// records what the listener answered in it.
+// records every value the listener answered in that header.
 type sessionHeader struct {
 	id string
 
-	mu       sync.Mutex
-	answered []string
+	mu      sync.Mutex
+	answers int
+	named   []string
 }
 
 func (s *sessionHeader) RoundTrip(r *http.Request) (*http.Response, error) {
@@ -149,38 +147,30 @@ func (s *sessionHeader) RoundTrip(r *http.Request) (*http.Response, error) {
 	res, err := http.DefaultTransport.RoundTrip(r)
 	if err == nil {
 		s.mu.Lock()
-		s.answered = append(s.answered, res.Header.Get("Mcp-Session-Id"))
+		s.answers++
+		s.named = append(s.named, res.Header.Values("Mcp-Session-Id")...)
 		s.mu.Unlock()
 	}
 	return res, err
 }
 
-func (s *sessionHeader) echoed() bool {
+// answeredNoSession fails unless the listener answered s at least once and
+// never put an Mcp-Session-Id header on an answer.
+func (s *sessionHeader) answeredNoSession(t *testing.T) {
+	t.Helper()
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return slices.Contains(s.answered, s.id)
+	if s.answers == 0 || s.named != nil {
+		t.Errorf("the stateless listener answered %s %d time(s), naming the sessions %q; a library that honours the header again needs the case of an honoured client header back",
+			s.id, s.answers, s.named)
+	}
 }
-
-const legacySessions = "allowsessionsinstateless=1"
 
 // TestAClientsSessionHeaderSplitsNoRun: on a stateless listener two clients
 // of the revision that still carries sessions each send a session id of their
-// own choosing and share one run, with the library's legacy sessions off and,
-// in a child process started with the setting the library reads once, on.
-// Neither id reaches the trail.
+// own choosing and share one run, and neither id reaches the trail. The
+// listener ignores the header: it answers neither client with a session id.
 func TestAClientsSessionHeaderSplitsNoRun(t *testing.T) {
-	legacy := os.Getenv("MCPGODEBUG") == legacySessions
-	if !legacy {
-		// The library reads the setting when the package loads, so only a
-		// process started with it runs the listener that honours the header.
-		cmd := exec.Command(os.Args[0], "-test.run=^TestAClientsSessionHeaderSplitsNoRun$", "-test.count=1", "-test.v") //nolint:gosec // G204: the test binary's own path and its own flags
-		cmd.Env = append(os.Environ(), "MCPGODEBUG="+legacySessions)
-		out, err := cmd.CombinedOutput()
-		if err != nil || !strings.Contains(string(out), "--- PASS: TestAClientsSessionHeaderSplitsNoRun") ||
-			!strings.Contains(string(out), "the listener honoured the client's session id") {
-			t.Fatalf("the child with %s: %v\n%s", legacySessions, err, out)
-		}
-	}
 	p := newPlane(t, flowOptions(mcp.KindStatelessHTTP))
 	connect := func(h *sessionHeader) *sdk.ClientSession {
 		client := sdk.NewClient(&sdk.Implementation{Name: "agent", Version: "0"}, nil)
@@ -197,10 +187,6 @@ func TestAClientsSessionHeaderSplitsNoRun(t *testing.T) {
 	allowed(t, first, toolWeb, map[string]any{"path": "https://example.net/page"})
 	blockedWith(t, call(t, second, toolMail, map[string]any{"to": "someone@example.net"}), "RULE_UNDETERMINED")
 	expectOneRunAndNoSession(t, p, a.id, b.id)
-	if legacy {
-		if !a.echoed() || !b.echoed() {
-			t.Fatalf("the listener answered %v and %v; it did not honour the client's session id", a.answered, b.answered)
-		}
-		t.Log("the listener honoured the client's session id")
-	}
+	a.answeredNoSession(t)
+	b.answeredNoSession(t)
 }

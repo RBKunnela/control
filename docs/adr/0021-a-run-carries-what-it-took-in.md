@@ -14,6 +14,9 @@ a run the operator opens, with a token, has an identity and a durable state of
 its own, and a plane without a runs directory keeps the runs this record
 defines.
 
+Amended by [ADR-0097](0097-a-stateless-listener-ignores-a-clients-session-id.md):
+one exit criterion of its validation.
+
 ## Context
 
 The contract's toxic-flow predicate answers whether a call moves data read

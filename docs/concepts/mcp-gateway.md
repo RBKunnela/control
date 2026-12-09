@@ -131,6 +131,9 @@ sequenceDiagram
 Sources: `adapters/mcp/listener.go`, `adapters/mcp/middleware.go`,
 `adapters/mcp/translate.go`.
 
+Over stdio on protocol version `2025-11-25`, the library answers `-32600`
+to requests that arrive before `initialize`, except `ping`.
+
 ## Which trace a call belongs to
 
 An agent runtime that traces its work can say which trace a call belongs to:

@@ -104,10 +104,18 @@ var errUpstreamAnswerTooLong = errors.New("the upstream's answer is longer than 
 
 // boundedAnswers fails every answer past maxUpstreamAnswerBytes but an event
 // stream under a success status, whose events the library bounds one by one
-// and which a session holds open for as long as it lasts.
+// and which a session holds open for as long as it lasts. A POST goes on with
+// no GetBody: the transport rewinds a body to send it again after a refused
+// stream or a GOAWAY, and an upstream that already ran the call would run it
+// twice.
 type boundedAnswers struct{ next http.RoundTripper }
 
 func (b boundedAnswers) RoundTrip(r *http.Request) (*http.Response, error) {
+	if r.Method == http.MethodPost && r.GetBody != nil {
+		once := *r
+		once.GetBody = nil
+		r = &once
+	}
 	resp, err := b.next.RoundTrip(r)
 	if err != nil {
 		return nil, err

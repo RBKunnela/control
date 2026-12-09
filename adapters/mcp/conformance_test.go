@@ -239,7 +239,7 @@ func TestAnUpstreamsOwnMessagesReachNoAgent(t *testing.T) {
 	})
 	c.AddRoots(&sdk.Root{ //nolint:staticcheck // an agent can still offer roots
 		URI: "file:///agent-only", Name: "agent"})
-	cs := connectStdio(t, r.adapter, c)
+	cs := connectStdio(t, r.adapter, c, "")
 	params := &sdk.CallToolParams{Name: "read_file", Arguments: map[string]any{"path": "/x"}}
 	params.SetProgressToken("agent-token")
 	res, err := cs.CallTool(ctxT(t), params)
@@ -258,19 +258,49 @@ func TestAnUpstreamsOwnMessagesReachNoAgent(t *testing.T) {
 	}
 }
 
-// connectStdio connects c to a over a pipe, as the stdio rig does for a
-// client it builds itself.
-func connectStdio(t *testing.T, a *mcp.Adapter, c *sdk.Client) *sdk.ClientSession {
+// connectStdio connects c to a over a pipe at version, the newest the
+// library speaks when version is empty.
+func connectStdio(t *testing.T, a *mcp.Adapter, c *sdk.Client, version string) *sdk.ClientSession {
 	t.Helper()
 	toServer, fromAgent := io.Pipe()
 	toAgent, fromServer := io.Pipe()
 	ctx, cancel := context.WithCancel(ctxT(t))
 	t.Cleanup(cancel)
 	go func() { _ = a.ServeStdio(ctx, toServer, fromServer) }()
-	cs, err := c.Connect(ctx, &sdk.IOTransport{Reader: toAgent, Writer: fromAgent}, nil)
+	cs, err := c.Connect(ctx, &sdk.IOTransport{Reader: toAgent, Writer: fromAgent}, &sdk.ClientSessionOptions{ProtocolVersion: version})
 	if err != nil {
 		t.Fatalf("stdio connect: %v", err)
 	}
 	t.Cleanup(func() { _ = cs.Close() })
 	return cs
+}
+
+// TestStdioRefusesACallBeforeInitialize: on stdio a 2025-11-25 tools/call sent
+// before initialize is refused -32600 by the library; nothing is admitted and
+// nothing reaches the upstream.
+func TestStdioRefusesACallBeforeInitialize(t *testing.T) {
+	r := newRig(t, mcp.KindStdio, rigOptions{})
+	toServer, fromAgent := io.Pipe()
+	toAgent, fromServer := io.Pipe()
+	ctx, cancel := context.WithTimeout(ctxT(t), 5*time.Second)
+	t.Cleanup(cancel)
+	go func() { _ = r.adapter.ServeStdio(ctx, toServer, fromServer) }()
+	t.Cleanup(func() { _ = fromAgent.Close(); _ = toAgent.Close() })
+	call := `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"read_file","arguments":{"path":"/x"}}}` + "\n"
+	if _, err := io.WriteString(fromAgent, call); err != nil {
+		t.Fatalf("writing tools/call: %v", err)
+	}
+	sc := bufio.NewScanner(toAgent)
+	if !sc.Scan() {
+		t.Fatalf("no answer to a tools/call before initialize: %v", sc.Err())
+	}
+	if w := decodeWire(t, sc.Bytes()); w.Error == nil || w.Error.Code != -32600 {
+		t.Errorf("a tools/call before initialize was answered %s, want -32600", sc.Bytes())
+	}
+	if n := len(r.pipe.admitted()); n != 0 {
+		t.Errorf("%d admissions, want none", n)
+	}
+	if n := upstreamServed(r.victim); n != 0 {
+		t.Errorf("the upstream served %d calls, want none", n)
+	}
 }

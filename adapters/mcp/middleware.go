@@ -263,9 +263,10 @@ func (a *Adapter) sendOnce(ctx context.Context, p Pipeline, d gateway.Dispositio
 	}
 	sendCtx, cancel := a.deadline(ctx, u.timeout)
 	defer cancel()
+	sendCtx, send := withSend(sendCtx)
 	started := a.cfg.Clock()
 	a.sent.Add(1)
-	res, callErr := complete(u.do(sendCtx, u.session))
+	res, callErr := complete(send.answer(u.do(sendCtx, u.session)))
 	ended := a.cfg.Clock()
 	ans := a.scan(d, c, res, callErr)
 	a.close(ctx, p, d, u.sent, resultOf(d, started, ended, ans))

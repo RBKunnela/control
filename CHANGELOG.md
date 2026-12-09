@@ -25,6 +25,23 @@ verify one.
   runners against the tree and publishes a port only with runners in two
   languages. See [observation records](docs/reference/observation-records.md).
 
+### Changed
+
+- The MCP gateway updates `github.com/modelcontextprotocol/go-sdk` from
+  `v1.8.0` to `v1.9.1`. On stdio (`2025-11-25`), requests before
+  `initialize` (except `ping`) return JSON-RPC `-32600`, and adapter
+  errors without a code reach agents as `-32603`; both previously used
+  `0`. Result hashes cover library-encoded answers and can differ from
+  0.21: for example, zero `priority` and explicit
+  `"structuredContent":null` are kept, `1e2` is kept as written, and empty
+  text resources write `"text":""`. Action digests, the arguments hash and
+  the approval binding are unchanged. A request state alone ends
+  `input_required` after one send, and an upstream `-32020` is no longer
+  followed by a second send of the call. An admitted `resources/read`
+  always reaches the upstream instead of a cached answer and reaches the
+  agent with `cacheScope` `private`. The HTTP transport never resends an
+  upstream `POST`. See [ADR-0097](docs/adr/0097-a-stateless-listener-ignores-a-clients-session-id.md).
+
 ### Fixed
 
 - Clarified the `guardana-gateway doctor` and `run` refusal when `plane_id` is

@@ -10,85 +10,123 @@ import (
 // _meta keys under the gateway's namespace, which only the gateway speaks
 // for, on the result and on every block and resource it carries, and without
 // input requests or a request state, which would have the agent's client
-// answer the upstream and send the call again. It runs after the answer was
-// encoded for the record, so the hash stays the upstream's.
+// answer the upstream and send the call again. A read keeps the upstream's
+// cache lifetime under the private scope the adapter's lists carry, since it
+// was decided for one principal. It runs after the answer was encoded for the
+// record, so the hash stays the upstream's, and it strips a copy, since the
+// library may hand the answer it decoded to another request.
 func upstreamResult(res mcp.Result) mcp.Result {
 	switch r := res.(type) {
 	case *mcp.CallToolResult:
-		r.Meta = stripMeta(r.Meta)
-		r.InputRequests, r.RequestState = nil, ""
-		stripContents(r.Content)
+		if r == nil {
+			return res
+		}
+		c := *r
+		c.Meta, c.InputRequests, c.RequestState = stripMeta(c.Meta), nil, ""
+		c.Content = strippedContents(c.Content)
+		return &c
 	case *mcp.ReadResourceResult:
-		r.Meta = stripMeta(r.Meta)
-		r.InputRequests, r.RequestState = nil, ""
-		for _, c := range r.Contents {
-			stripResource(c)
+		if r == nil {
+			return res
 		}
+		c := *r
+		c.Meta, c.InputRequests, c.RequestState = stripMeta(c.Meta), nil, ""
+		c.Contents = strippedResources(r.Contents)
+		c.CacheScope = cacheScopePrivate
+		return &c
 	case *mcp.GetPromptResult:
-		r.Meta = stripMeta(r.Meta)
-		r.InputRequests, r.RequestState = nil, ""
-		for _, m := range r.Messages {
-			if m != nil {
-				stripContent(m.Content)
-			}
+		if r == nil {
+			return res
 		}
+		c := *r
+		c.Meta, c.InputRequests, c.RequestState = stripMeta(c.Meta), nil, ""
+		c.Messages = strippedMessages(r.Messages)
+		return &c
 	}
 	return res
 }
 
-func stripContents(blocks []mcp.Content) {
-	for _, b := range blocks {
-		stripContent(b)
-	}
-}
-
-// stripContent strips a block's _meta and that of what it nests: an
-// embedded resource's contents, a tool result's blocks.
-func stripContent(c mcp.Content) {
-	if m := contentMeta(c); m != nil {
-		*m = stripMeta(*m)
-	}
-	switch b := c.(type) {
-	case *mcp.EmbeddedResource:
-		if b != nil {
-			stripResource(b.Resource)
-		}
-	case *mcp.ToolResultContent: //nolint:staticcheck // deprecated for sampling, yet the SDK decodes it in any result an upstream sends
-		if b != nil {
-			stripContents(b.Content)
-		}
-	}
-}
-
-// contentMeta is the _meta of every kind of block the SDK decodes, or nil for
-// a block that is a nil pointer behind the interface.
-func contentMeta(c mcp.Content) *mcp.Meta {
-	if c == nil || reflect.ValueOf(c).IsNil() {
+func strippedMessages(messages []*mcp.PromptMessage) []*mcp.PromptMessage {
+	if messages == nil {
 		return nil
+	}
+	out := make([]*mcp.PromptMessage, len(messages))
+	for i, m := range messages {
+		if m != nil {
+			c := *m
+			c.Content = strippedContent(m.Content)
+			m = &c
+		}
+		out[i] = m
+	}
+	return out
+}
+
+func strippedContents(blocks []mcp.Content) []mcp.Content {
+	if blocks == nil {
+		return nil
+	}
+	out := make([]mcp.Content, len(blocks))
+	for i, b := range blocks {
+		out[i] = strippedContent(b)
+	}
+	return out
+}
+
+// strippedContent is a copy of a block with its _meta stripped and that of
+// what it nests: an embedded resource's contents, a tool result's blocks. A
+// block that is a nil pointer behind the interface is passed on as it is.
+func strippedContent(c mcp.Content) mcp.Content {
+	if c == nil || reflect.ValueOf(c).IsNil() {
+		return c
 	}
 	switch b := c.(type) {
 	case *mcp.TextContent:
-		return &b.Meta
+		return stripped1(b, func(d *mcp.TextContent) *mcp.Meta { return &d.Meta })
 	case *mcp.ImageContent:
-		return &b.Meta
+		return stripped1(b, func(d *mcp.ImageContent) *mcp.Meta { return &d.Meta })
 	case *mcp.AudioContent:
-		return &b.Meta
+		return stripped1(b, func(d *mcp.AudioContent) *mcp.Meta { return &d.Meta })
 	case *mcp.ResourceLink:
-		return &b.Meta
-	case *mcp.EmbeddedResource:
-		return &b.Meta
+		return stripped1(b, func(d *mcp.ResourceLink) *mcp.Meta { return &d.Meta })
 	case *mcp.ToolUseContent: //nolint:staticcheck // deprecated for sampling, yet the SDK decodes it in any result an upstream sends
-		return &b.Meta
+		return stripped1(b, func(d *mcp.ToolUseContent) *mcp.Meta { return &d.Meta }) //nolint:staticcheck // as above
+	case *mcp.EmbeddedResource:
+		d := stripped1(b, func(d *mcp.EmbeddedResource) *mcp.Meta { return &d.Meta })
+		d.Resource = strippedResource(d.Resource)
+		return d
 	case *mcp.ToolResultContent: //nolint:staticcheck // deprecated for sampling, yet the SDK decodes it in any result an upstream sends
-		return &b.Meta
+		d := stripped1(b, func(d *mcp.ToolResultContent) *mcp.Meta { return &d.Meta }) //nolint:staticcheck // as above
+		d.Content = strippedContents(d.Content)
+		return d
 	}
-	return nil
+	return c
 }
 
-func stripResource(r *mcp.ResourceContents) {
-	if r != nil {
-		r.Meta = stripMeta(r.Meta)
+// stripped1 is a copy of one item with its _meta stripped.
+func stripped1[T any](it *T, meta func(*T) *mcp.Meta) *T {
+	c := *it
+	m := meta(&c)
+	*m = stripMeta(*m)
+	return &c
+}
+
+func strippedResources(contents []*mcp.ResourceContents) []*mcp.ResourceContents {
+	if contents == nil {
+		return nil
 	}
+	out := make([]*mcp.ResourceContents, len(contents))
+	for i, r := range contents {
+		out[i] = strippedResource(r)
+	}
+	return out
+}
+
+func strippedResource(r *mcp.ResourceContents) *mcp.ResourceContents {
+	if r == nil {
+		return nil
+	}
+	return stripped1(r, func(d *mcp.ResourceContents) *mcp.Meta { return &d.Meta })
 }
 
 // errInputRequired ends a call whose upstream asked for input. The requests

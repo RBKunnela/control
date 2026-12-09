@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/modelcontextprotocol/go-sdk/jsonrpc"
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"github.com/guardana/control/adapters/mcp"
@@ -414,8 +415,9 @@ func TestStartRefusals(t *testing.T) {
 		t.Fatal(err)
 	}
 	url := serveHTTP(t, h)
-	if _, err := connectHTTP(t, url, "early", v20260728, nil).ListTools(ctxT(t), nil); err == nil || !strings.Contains(err.Error(), "not started") {
-		t.Errorf("a list before Start = %v, want ErrNotStarted", err)
+	_, err = connectHTTP(t, url, "early", v20260728, nil).ListTools(ctxT(t), nil)
+	if werr := (*jsonrpc.Error)(nil); !errors.As(err, &werr) || werr.Code != jsonrpc.CodeInternalError || !strings.Contains(err.Error(), "not started") {
+		t.Errorf("a list before Start = %v, want ErrNotStarted with %d", err, jsonrpc.CodeInternalError)
 	}
 	if err := a.Start(ctxT(t), &fakePipeline{decide: execute}); err != nil {
 		t.Fatal(err)

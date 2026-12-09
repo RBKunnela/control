@@ -257,6 +257,7 @@ func (a *Adapter) connect(ctx context.Context, up Upstream) (*mcp.ClientSession,
 			}
 		},
 	})
+	client.AddSendingMiddleware(upstreamSending)
 	return client.Connect(ctx, up.Transport, nil)
 }
 

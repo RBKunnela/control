@@ -2,10 +2,12 @@ package mcp_test
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/modelcontextprotocol/go-sdk/jsonrpc"
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"github.com/guardana/control/adapters/mcp"
@@ -78,8 +80,9 @@ func TestADrainAdmitsNoFurtherCall(t *testing.T) {
 			t.Errorf("a drain with no call took %v", took)
 		}
 		_, err := callTool(t, cs, "read_file", map[string]any{"path": "/a"})
-		if err == nil || !strings.Contains(err.Error(), string(mcp.ErrDraining)) {
-			t.Errorf("a call after the drain began returned %v, want it refused as draining", err)
+		var werr *jsonrpc.Error
+		if !errors.As(err, &werr) || werr.Code != jsonrpc.CodeInternalError || !strings.Contains(err.Error(), string(mcp.ErrDraining)) {
+			t.Errorf("a call after the drain began returned %v, want it refused as draining with %d", err, jsonrpc.CodeInternalError)
 		}
 		if n := len(r.pipe.admitted()); n != 0 {
 			t.Errorf("the pipeline admitted %d call(s) after the drain began, want none", n)

@@ -250,6 +250,8 @@ fairness, since one client that keeps its sessions active can hold every place.<
 </code></pre></details></figure>
 <p>Sources: <code>adapters/mcp/listener.go</code>, <code>adapters/mcp/middleware.go</code>,
 <code>adapters/mcp/translate.go</code>.</p>
+<p>Over stdio on protocol version <code>2025-11-25</code>, the library answers <code>-32600</code>
+to requests that arrive before <code>initialize</code>, except <code>ping</code>.</p>
 <h2 id="which-trace-a-call-belongs-to">Which trace a call belongs to</h2>
 <p>An agent runtime that traces its work can say which trace a call belongs to:
 OpenTelemetry's conventions for MCP put W3C trace context in the request's
