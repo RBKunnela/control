@@ -85,6 +85,23 @@ func TestCheckpointSettingsWithNoKeyAreRefused(t *testing.T) {
 	}
 }
 
+// TestAPlaneIDWithNoReaderNamesBoth: outside the signed authority and with
+// no checkpoint key, plane_id is refused naming both of its readers, so an
+// operator who drops the key on a rollback learns to drop plane_id too.
+func TestAPlaneIDWithNoReaderNamesBoth(t *testing.T) {
+	path := write(t, "")
+	setEnv(t, "plane_id", "plane-1")
+	_, err := Load(path, os.Environ())
+	if err == nil {
+		t.Fatal("plane_id with no reader was accepted")
+	}
+	for _, want := range []string{"plane_id: ", "signed authority", "signs checkpoints", "evidence.checkpoint_key"} {
+		if !strings.Contains(err.Error(), want) {
+			t.Errorf("the refusal does not say %q: %v", want, err)
+		}
+	}
+}
+
 // TestTheCheckpointKeyIsReadAsACredentialFile: a key file of mode 0600 reads
 // as the key it holds; one its group or others may read, a link to one, a
 // file with a second name, and one that holds no key are refused, each

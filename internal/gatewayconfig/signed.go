@@ -17,6 +17,9 @@ func (c *Config) checkSignedKey(key string) error {
 	case c.Approvals.Authority == AuthoritySigned && !set:
 		return fmt.Errorf("%s: the %s authority needs it, and it has no default (ADR-0073)", key, AuthoritySigned)
 	case key == "plane_id" && c.CheckpointsOn():
+	case key == "plane_id" && set && c.Approvals.Authority != AuthoritySigned:
+		return fmt.Errorf("%s: only the %s authority reads it, or a plane that signs checkpoints, and the authority is %s with no evidence.checkpoint_key (ADR-0096)",
+			key, AuthoritySigned, c.Approvals.Authority)
 	case c.Approvals.Authority != AuthoritySigned && set:
 		return fmt.Errorf("%s: only the %s authority reads it, and the authority is %s", key, AuthoritySigned, c.Approvals.Authority)
 	}
