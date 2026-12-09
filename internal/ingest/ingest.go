@@ -16,6 +16,7 @@ import (
 
 	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1alpha1"
 	"github.com/guardana/control/internal/ingest/egresslog"
+	"github.com/guardana/control/internal/ingest/obsrecords"
 	"github.com/guardana/control/internal/ingest/otelgenai"
 	"github.com/guardana/control/internal/ingest/proclog"
 	"github.com/guardana/control/internal/observe"
@@ -54,6 +55,7 @@ type Kind struct {
 
 func refused(c *observev1.ImportCounts) uint64        { return c.GetRefused() }
 func stringsDropped(c *observev1.ImportCounts) uint64 { return c.GetStringsDropped() }
+func contentDropped(c *observev1.ImportCounts) uint64 { return c.GetContentAttributesDropped() }
 
 var kinds = []Kind{
 	{
@@ -66,7 +68,7 @@ var kinds = []Kind{
 		Labels: Labels{Read: otelgenai.ReadLabel, Counts: []Count{
 			{"other_resource", func(c *observev1.ImportCounts) uint64 { return c.GetOtherResource() }},
 			{"refused", refused},
-			{"content_attributes_dropped", func(c *observev1.ImportCounts) uint64 { return c.GetContentAttributesDropped() }},
+			{"content_attributes_dropped", contentDropped},
 			{"reasoning_parts_dropped", func(c *observev1.ImportCounts) uint64 { return c.GetReasoningPartsDropped() }},
 			{"content_unparsed", func(c *observev1.ImportCounts) uint64 { return c.GetContentUnparsed() }},
 			{"run_ids_dropped", func(c *observev1.ImportCounts) uint64 { return c.GetRunIdsDropped() }},
@@ -97,6 +99,17 @@ var kinds = []Kind{
 		Labels: Labels{Read: proclog.ReadLabel, Counts: []Count{
 			{"refused", refused},
 			{"strings_dropped", stringsDropped},
+		}},
+	},
+	{
+		Name:  observe.KindObservationRecords,
+		Check: obsrecords.Check,
+		Import: func(r io.Reader, desc *observev1.SourceDescriptor, sha string, received time.Time) (Batch, error) {
+			b, err := obsrecords.Import(r, desc, sha, received)
+			return Batch{Observations: b.Observations, Report: b.Report}, err
+		},
+		Labels: Labels{Read: obsrecords.ReadLabel, Counts: []Count{
+			{"refused", refused},
 		}},
 	},
 }

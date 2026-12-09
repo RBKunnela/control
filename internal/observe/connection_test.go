@@ -380,7 +380,7 @@ func TestARecordIsSchema03ExactlyWhenItCarriesAMemberOf03(t *testing.T) {
 		"a connection at 0.3":               {conn("0.3"), ""},
 		"a connection at 0.2":               {conn("0.2"), `connection: not a member of schema "0.2"`},
 		"a connection at 0.1":               {conn("0.1"), `connection: not a member of schema "0.1"`},
-		"a connection at 0.5":               {conn("0.5"), "minor"},
+		"a connection at 0.6":               {conn("0.6"), "minor"},
 		"a tool at 0.3":                     {tool("0.3"), `schema_version: "0.3" on a record with no member of "0.3"`},
 		"refusals by reason at 0.3":         {report("0.3", true, by), ""},
 		"refusals by reason, no doubt, 0.3": {report("0.3", false, by), ""},

@@ -131,9 +131,10 @@ message Selector {
 message SourceDescriptor {
   string schema_version = 1;
   string source_id = 2;
-  // "otel-genai-traces", "egress-access-log" or "host-process-events". The
-  // kind decides which of the members below the descriptor carries; a member
-  // of another kind is refused.
+  // "otel-genai-traces", "egress-access-log", "host-process-events" or
+  // "observation-records", which owns no member. The kind decides which of
+  // the members below the descriptor carries; a member of another kind is
+  // refused.
   string kind = 3;
   Trust trust = 4;
   // convention, otlp_version, select and run_attribute are owned by kind

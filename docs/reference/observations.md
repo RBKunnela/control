@@ -27,6 +27,7 @@ another kind is refused
 | `otel-genai-traces` | the four below | refused: the agent's own process writes the spans | yes |
 | `egress-access-log` | `egress_access_log`, on [egress access log](egress-access-log.md) | allowed, unsigned | under `CALLER_BASIS_AUTHENTICATED` |
 | `host-process-events` | `host_process_events`, on [host process events](host-process-events.md) | allowed, unsigned | no |
+| `observation-records` | shared members only, on [observation records](observation-records.md) | refused (unsigned) | no |
 
 | Member | Required | Value |
 | --- | --- | --- |
@@ -47,14 +48,14 @@ whitespace, nor pass 256 bytes.
 
 ## What an import keeps
 
-A span of the selected resource becomes an observation when its
-`gen_ai.operation.name` is `execute_tool` (a tool, named by
-`gen_ai.tool.name`), `invoke_agent` or `create_agent` (an agent,
-`gen_ai.agent.name`), or `chat`, `generate_content`, `text_completion` or
-`embeddings` (a model, `gen_ai.request.model`). Any other span is skipped and
-counted by reason: `no_operation`, `unmapped_operation`, or one of the two
-operations the conventions name that this importer does not map,
-`operation:retrieval` and `operation:invoke_workflow`.
+Spans from the selected resource become observations for
+`gen_ai.operation.name` values `execute_tool` (tool, `gen_ai.tool.name`),
+`invoke_agent` or `create_agent` (agent, `gen_ai.agent.name`), or `chat`,
+`generate_content`, `text_completion` or `embeddings` (model,
+`gen_ai.request.model`). Other spans are skipped and counted as
+`no_operation`, `unmapped_operation`, `operation:retrieval` or
+`operation:invoke_workflow`. The importer leaves the last two operations
+unmapped, though the conventions name them.
 
 Only these are copied: the operation, the name above, `gen_ai.provider.name`,
 `server.address`, `error.type` and the run attribute. A copied string longer
@@ -73,17 +74,17 @@ counted. A span's name and its status message are never copied.
 
 ## What an import drops
 
-No content is kept: there is no redaction to apply to it, and a
-capture setting is refused. Every content attribute (`gen_ai.input.messages`,
-`gen_ai.output.messages`, `gen_ai.system_instructions`,
-`gen_ai.tool.call.arguments`, `gen_ai.tool.call.result`,
-`gen_ai.tool.definitions`, `gen_ai.prompt`, `gen_ai.completion`) and every other `gen_ai.*` attribute outside the
-list above is dropped and counted, on a span and on its events, and in the
-report wherever else the selected resource carries one; so is
-`gen_ai.request.model` on a span that is not a model's. Message parts are
-parsed only to count reasoning: a part of type `reasoning` or `thinking` is
-counted and nothing of it is kept; a value that is not an array of messages
-whose parts each name a type is counted as unparsed, never as none.
+The importer keeps no content, so there is nothing to redact. It refuses
+capture settings. It drops and counts content attributes
+(`gen_ai.input.messages`, `gen_ai.output.messages`,
+`gen_ai.system_instructions`, `gen_ai.tool.call.arguments`,
+`gen_ai.tool.call.result`, `gen_ai.tool.definitions`, `gen_ai.prompt`,
+`gen_ai.completion`) and unlisted `gen_ai.*` attributes on spans and their
+events, and the report counts those the selected resource carries
+elsewhere. The importer also drops and counts `gen_ai.request.model` on non-model spans.
+It parses message parts only to count reasoning, counting and discarding
+parts of type `reasoning` or `thinking`. Values other than arrays of messages
+whose parts each name a type count as unparsed, never as none.
 
 ## The log
 
@@ -106,40 +107,41 @@ In unpruned segments, matching content is a duplicate and adds only a
 report, ignoring receive time and descriptor digest. Different content is
 refused as a conflict (exit `1`). Reimport writes pruned observations again.
 Import appends and syncs kept observations with one report last. Reopening
-cuts a crashed append after the last whole report and refuses tails no writer
-leaves. Import refuses directories with `observations.jsonl` (exit `2`). Use
-a new `--log` directory. Readers still read the file.
+truncates crashed appends after the last whole report and refuses tails no
+writer leaves. Import refuses directories with `observations.jsonl` (exit `2`).
+Use a new `--log` directory. Readers still read the file.
 
 The report holds the source, descriptor SHA-256, receive time, input size
 and first-line digest, every count above, and earliest and latest event
-times. Last heard is the source's newest event time up to the report's
+times. Last heard is the source's latest event time at or before report
 receive time.
 
-A refused span was never written, and either copy of a conflict may be
-false. Each may hide a call of its claimed run. `doubted_run_ids` lists
-those runs in ascending order, at most 64. A kept copy with no run adds
-none. A refused copy without a run, a line refused before its spans are
-read, or a 65th run sets `every_run_doubted` instead. A span report
-counting a refusal or conflict without naming a run, as in `0.1`, is read
-as doubting every run. [Supervision](supervision.md#the-verdict) lists what a
-doubted run leaves unchecked. Doubt and liveness come only from reports
-matching the source, tenant, project and kind. `supervise` refuses a
-`--source` of another tenant or project, a process source, or an egress
-source without authenticated callers, independent trust or a mapped status.
+Refused spans were never written. Either conflicting copy may be false.
+Each may hide a call of its claimed run. `doubted_run_ids` lists up to 64
+such runs in ascending order. Kept copies without runs add none. A refused
+copy without a run, a line refused before its spans are read, or a 65th run
+sets `every_run_doubted` instead. A span report counting a refusal or conflict
+without naming a run, as in `0.1`, doubts every run.
+[Supervision](supervision.md#the-verdict) lists what a doubted run leaves
+unchecked. Doubt and liveness come only from reports matching the source,
+tenant, project and kind. `supervise` refuses a `--source` of another tenant
+or project, a process source, or an egress source without authenticated
+callers, independent trust or a mapped status.
 
 A process observation names no run. A `host-process-events` import report
-refuses `every_run_doubted` and `doubted_run_ids`. Its refused lines cast
-doubt on no run.
+refuses `every_run_doubted` and `doubted_run_ids`. Its refused lines doubt
+no runs.
 
 `source.kind` names the kind, empty for `otel-genai-traces`. A log takes
 one kind per source.
 
-A record is `0.4` exactly when it carries a host process event or is an
-import report naming `host-process-events`. Otherwise, a connection,
-`refused_by`, `callers_dropped` or a kind calls for `0.3`, a doubt member in
-a report calls for `0.2`, and other records are `0.1`. The writer omits
-default-valued members. Readers refuse those members, unsupported versions
-and versions the members do not call for.
+A record is `0.5` exactly when it is an observation or import report that
+names `observation-records`. It is `0.4` exactly when it carries a host
+process event or is an import report naming `host-process-events`.
+Otherwise, a connection, `refused_by`, `callers_dropped` or a kind calls for
+`0.3`, a doubt member in a report calls for `0.2`, and other records are
+`0.1`. The writer omits default-valued members. Readers refuse those
+members, unsupported versions and versions the members do not call for.
 
 Doubt never expires, and doubt about every run covers later runs. After a prune,
 `coverage` calls the source's log not whole and `supervise` holds the source in
@@ -156,15 +158,16 @@ guardana-control observe export [--after <cursor>] [--limit <n>] [--max-bytes <n
 
 `import` loads the whole input into memory (at most 256 MiB) and runs the
 kind's importer ([access logs](egress-access-log.md),
-[host process events](host-process-events.md)). Spans use the OpenTelemetry
+[host process events](host-process-events.md),
+[observation records](observation-records.md)). Spans use the OpenTelemetry
 collector's file export format, one OTLP/JSON `TracesData` object per line.
 Bytes past the last newline wait for reimport. Lines with unknown or
 repeated members, repeated attributes, `null`, string enums, nesting past
 32 or arrays over 262,144 elements are refused with their spans. Lines over
-16 MiB are refused. Exit `0` covers imported, skipped or duplicate records.
-Refusal or conflict gives `1`. Usage errors, refused descriptors or logs
-and failed writes prevent completion (`2`). A write refused after sync or
-a log that will not close can leave the import recorded, so reimport counts
+16 MiB are refused. Imported, skipped and duplicate records give `0`.
+Refusals or conflicts give `1`. Usage errors, refused descriptors or logs,
+and failed writes prevent completion (exit `2`). A write refused after sync
+or a failed close can leave the import recorded, so reimport counts
 duplicates.
 
 `observe export <log>` exports one segment by the log's directory, not a

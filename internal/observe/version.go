@@ -8,7 +8,8 @@ import (
 )
 
 // The record schemas this package writes. A record is the latest of them
-// whose members it carries: SchemaVersion04 for a process or an import report
+// whose members it carries: SchemaVersion05 for a record of a source of kind
+// observation-records, SchemaVersion04 for a process or an import report
 // naming kind host-process-events, SchemaVersion03 for a connection, refusals
 // by reason, callers dropped or a source's kind, SchemaVersion02 for an import
 // report naming runs in doubt, and SchemaVersion otherwise.
@@ -17,10 +18,11 @@ const (
 	SchemaVersion02 = "0.2"
 	SchemaVersion03 = "0.3"
 	SchemaVersion04 = "0.4"
+	SchemaVersion05 = "0.5"
 )
 
 // recordSchemas are the record schemas this package writes, oldest first.
-var recordSchemas = []string{SchemaVersion, SchemaVersion02, SchemaVersion03, SchemaVersion04}
+var recordSchemas = []string{SchemaVersion, SchemaVersion02, SchemaVersion03, SchemaVersion04, SchemaVersion05}
 
 // The source descriptor schemas: descriptorSchema03 exactly when the
 // descriptor carries host_process_events, descriptorSchema02 exactly when it

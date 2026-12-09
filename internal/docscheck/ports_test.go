@@ -85,7 +85,15 @@ func portProblems(fsys fs.FS, goFiles []string) []string {
 		listedIface[p.iface], listedDir[p.dir] = true, true
 		problems = append(problems, lineProblems(fsys, p)...)
 	}
-	problems = append(problems, unlistedCaseDirs(fsys, listedDir)...)
+	switch dirs, err := processPortDirs(fsys); {
+	case err != nil:
+		problems = append(problems, err.Error())
+	default:
+		for dir := range dirs {
+			listedDir[dir] = true
+		}
+		problems = append(problems, unlistedCaseDirs(fsys, listedDir)...)
+	}
 	for _, iface := range documentedPorts(fsys, goFiles, &problems) {
 		if !listedIface[iface] {
 			problems = append(problems, fmt.Sprintf("%s is documented as a port and no line of %s lists it", iface, portsFile))
@@ -184,7 +192,8 @@ func doctorKey(name string, value ast.Expr) (string, bool) {
 	return key, err == nil
 }
 
-// unlistedCaseDirs names each directory under testdata/ports no line lists.
+// unlistedCaseDirs names each directory under testdata/ports that no line of
+// either list names.
 func unlistedCaseDirs(fsys fs.FS, listed map[string]bool) []string {
 	entries, err := fs.ReadDir(fsys, portsCases)
 	if err != nil {
@@ -193,7 +202,7 @@ func unlistedCaseDirs(fsys fs.FS, listed map[string]bool) []string {
 	var problems []string
 	for _, e := range entries {
 		if dir := portsCases + "/" + e.Name(); e.IsDir() && !listed[dir] {
-			problems = append(problems, fmt.Sprintf("%s holds conformance cases and no line of %s lists it", dir, portsFile))
+			problems = append(problems, fmt.Sprintf("%s holds conformance cases and no line of %s or %s lists it", dir, portsFile, processPortsFile))
 		}
 	}
 	return problems
@@ -424,7 +433,7 @@ func TestPortsListEveryPortWhole(t *testing.T) {
 }
 
 // stagePorts copies from the repository what portProblems reads about the
-// ports listed today: the list, every conformance file, the Go files of each
+// ports listed today: both lists, every conformance file, the Go files of each
 // interface's package and the records noDoctor names.
 func stagePorts(t *testing.T) fstest.MapFS {
 	t.Helper()
@@ -447,6 +456,7 @@ func stagePorts(t *testing.T) fstest.MapFS {
 		}
 	}
 	add(portsFile)
+	add(processPortsFile)
 	for _, record := range noDoctor {
 		add(record[0])
 	}

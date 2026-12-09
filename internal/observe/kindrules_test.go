@@ -13,7 +13,7 @@ import (
 // A version is readable exactly when its family writes it, so no version is
 // read without the member gate that names what it may carry.
 func TestEveryReadableVersionIsOneItsFamilyWrites(t *testing.T) {
-	if got, want := observe.RecordSchemas(), []string{"0.1", "0.2", "0.3", "0.4"}; !slices.Equal(got, want) {
+	if got, want := observe.RecordSchemas(), []string{"0.1", "0.2", "0.3", "0.4", "0.5"}; !slices.Equal(got, want) {
 		t.Errorf("record schemas %q, want %q", got, want)
 	}
 	if got, want := observe.DescriptorSchemas(), []string{"0.1", "0.2", "0.3"}; !slices.Equal(got, want) {

@@ -1,0 +1,8 @@
+# The process ports of ADR-0039, one per line: the port's name, the format it
+# covers as docs/reference/versions.md names it, its conformance directory,
+# published (yes or no), then one or more runners: test files that read every
+# case of that directory and fail on a case they did not run. A port is
+# published only with runners in two languages. Fields are separated by one
+# space; a line that begins with # is a comment.
+# internal/docscheck/process_ports_test.go holds this file to the tree.
+sensor guardana.control.observe.v1alpha1 testdata/ports/sensor no internal/ingest/obsrecords/conformance_test.go

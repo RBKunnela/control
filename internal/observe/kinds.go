@@ -18,6 +18,10 @@ const (
 	// KindHostProcessEvents is a log of the processes started on the agent's
 	// host.
 	KindHostProcessEvents = "host-process-events"
+	// KindObservationRecords is observation records an outside sensor wrote
+	// in the record's own form. Its descriptor is unsigned, so it may not
+	// declare independent trust.
+	KindObservationRecords = "observation-records"
 )
 
 // RunClaim is how an observation of a kind can be taken as one run's. The
@@ -73,6 +77,10 @@ var kinds = []Kind{
 		Required:    []string{"host_process_events"},
 		Independent: true,
 		Runs:        RunsNone,
+	},
+	{
+		Name: KindObservationRecords,
+		Runs: RunsNone,
 	},
 }
 

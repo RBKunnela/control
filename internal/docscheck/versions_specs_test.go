@@ -248,6 +248,7 @@ func versionSpecs() map[string]versionSpec {
 				{"internal/observe/version.go#SchemaVersion02", writes | reads},
 				{"internal/observe/version.go#SchemaVersion03", writes | reads},
 				{"internal/observe/version.go#SchemaVersion04", writes | reads},
+				{"internal/observe/version.go#SchemaVersion05", writes | reads},
 				{"internal/observe/version.go#checkVersion/major", readsMajor},
 			},
 			refuses: func(v string) (bool, error) { return errors.Is(observe.CheckVersion(v), observe.ErrVersion), nil },

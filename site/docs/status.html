@@ -94,6 +94,7 @@
 <li><a href="/docs/reference/mcp-coverage">MCP enforcement coverage</a></li>
 <li><a href="/docs/reference/metrics">Metrics</a></li>
 <li><a href="/docs/reference/obligations">Obligations</a></li>
+<li><a href="/docs/reference/observation-records">Observation records</a></li>
 <li><a href="/docs/reference/observations">Observations</a></li>
 <li><a href="/docs/reference/policy-compare">Policy compare</a></li>
 <li><a href="/docs/reference/policy-explain">Policy explain</a></li>
@@ -453,7 +454,7 @@ already holds a package doc and a test holds nothing that decides.</li>
 <td>observations</td>
 <td>Observations from sensors</td>
 <td><code>experimental</code></td>
-<td>Imports OpenTelemetry GenAI traces, egress proxy access logs and process starts from the agent's host as observation records in a bounded log of segments, keeping no content. <a href="#observations">details</a></td>
+<td>Imports OpenTelemetry GenAI traces, egress proxy access logs, host process starts and records outside sensors write in the log's own form into a bounded segment log, keeping no content. <a href="#observations">details</a></td>
 </tr>
 <tr>
 <td>coverage-map</td>
@@ -1271,6 +1272,8 @@ neutral checks, the observation and connection ids and the line codec)</li>
 export)</li>
 <li><code>internal/ingest/otelgenai/</code> (OTLP/JSON trace lines under the GenAI
 conventions 1.41.0)</li>
+<li><code>internal/ingest/obsrecords/</code> (records an outside sensor writes in the
+log's own form, judged by the sensor suite in <code>testdata/ports/sensor/</code>)</li>
 <li><code>internal/ingest/egresslog/</code> (an egress proxy's JSON access log under the
 descriptor's mapping, a host or a CONNECT authority, with Envoy and Squid
 fixtures)</li>
@@ -1278,27 +1281,34 @@ fixtures)</li>
 <code>guardana-control observe import</code> and <code>observe export</code></li>
 <li><a href="/docs/reference/observations">reference/observations.md</a></li>
 <li><a href="/docs/reference/egress-access-log">reference/egress-access-log.md</a></li>
+<li><a href="/docs/reference/observation-records">reference/observation-records.md</a></li>
 <li><a href="/docs/guides/watch-an-egress-proxy">guides/watch-an-egress-proxy.md</a></li>
 <li><a href="/docs/adr/0039-many-channels-into-one-core">ADR-0039</a></li>
 <li><a href="/docs/adr/0040-observations-a-record-a-log-and-one-importer">ADR-0040</a></li>
 <li><a href="/docs/adr/0058-a-copy-an-import-never-read-is-doubt-for-the-runs-it-claimed">ADR-0058</a></li>
 <li><a href="/docs/adr/0069-an-egress-proxys-access-log-is-an-independent-sensor-on-a-kind-neutral-descriptor">ADR-0069</a></li>
 <li><a href="/docs/adr/0092-the-observation-and-finding-logs-are-segment-logs-of-one-project">ADR-0092</a></li>
+<li><a href="/docs/adr/0099-process-ports-are-programs-held-to-published-suites">ADR-0099</a></li>
 </ul>
 <p>The record is <code>guardana.control.observe.v1alpha1</code>, version <code>0.1</code>, <code>0.2</code> for an
 import report naming the runs its refused copies claimed, <code>0.3</code> for a
-connection, refusals by reason or a record naming its source's kind, or <code>0.4</code>
-for a process or a process source's report, and the descriptor <code>0.1</code>, <code>0.2</code>
-for an egress source or <code>0.3</code> for a process source, outside the v1 promise; an
-egress source may declare <code>TRUST_INDEPENDENT</code> on an unsigned descriptor, the
-operator's word that the agent cannot write the log, under which <code>observe import</code> follows symbolic links from <code>/</code>, requires group- or other-writable
-directories on the path to be sticky, takes from them only entries of root,
-the directory's owner or the importing account and an input file with one
-name, and refuses symbolic links at input names, trailing separators and final
-<code>.</code> or <code>..</code> elements; a connection stores no run, and <code>supervise</code> joins
-it to the run its authenticated caller names, refusing egress sources
-without <code>CALLER_BASIS_AUTHENTICATED</code>, <code>TRUST_INDEPENDENT</code> or a mapped status; <code>buf breaking</code> ignores that package and
-<code>scripts/proto-breaking-probe.sh</code> shows v1 still compared.</p>
+connection, refusals by reason or a record naming its source's kind, <code>0.4</code>
+for a process or a process source's report, or <code>0.5</code> for an observation or
+import report naming <code>observation-records</code>. The descriptor is <code>0.1</code>, <code>0.2</code>
+for an egress source or <code>0.3</code> for a process source. Both are outside the v1
+promise. An <code>observation-records</code> source may not declare
+<code>TRUST_INDEPENDENT</code>. An egress source may declare <code>TRUST_INDEPENDENT</code> on
+an unsigned descriptor, the operator's word that the agent cannot write
+the log. Under this trust, <code>observe import</code> follows symbolic links from
+<code>/</code>, requires group- or other-writable directories on the path to be
+sticky, takes from them only entries of root, the directory's owner or the
+importing account and an input file with one name, and refuses symbolic
+links at input names, trailing separators and final <code>.</code> or <code>..</code> elements.
+A connection stores no run, and <code>supervise</code> joins it to the run its
+authenticated caller names, refusing egress sources without
+<code>CALLER_BASIS_AUTHENTICATED</code>, <code>TRUST_INDEPENDENT</code> or a mapped status.
+<code>buf breaking</code> ignores that package and <code>scripts/proto-breaking-probe.sh</code>
+shows v1 still compared.</p>
 <p><code>observe import --log &lt;dir&gt;</code> writes a log of segments bound to the descriptor's
 tenant and project (another is refused, exit <code>2</code>), which <code>guardana-gateway prune --through &lt;n&gt; &lt;dir&gt;</code> prunes while no import holds it
 (<a href="/docs/adr/0092-the-observation-and-finding-logs-are-segment-logs-of-one-project">ADR-0092</a>).</p>
@@ -1939,6 +1949,7 @@ never withheld from the open build, whatever its status above.</p>
 <li><a href="/docs/reference/mcp-coverage">MCP enforcement coverage</a></li>
 <li><a href="/docs/reference/metrics">Metrics</a></li>
 <li><a href="/docs/reference/obligations">Obligations</a></li>
+<li><a href="/docs/reference/observation-records">Observation records</a></li>
 <li><a href="/docs/reference/observations">Observations</a></li>
 <li><a href="/docs/reference/policy-compare">Policy compare</a></li>
 <li><a href="/docs/reference/policy-explain">Policy explain</a></li>

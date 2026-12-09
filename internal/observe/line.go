@@ -61,18 +61,9 @@ func MarshalLine(r *observev1.Record) ([]byte, error) {
 // line holding no record or two, a version outside the table, and any record
 // MarshalLine would refuse.
 func UnmarshalLine(line []byte) (*observev1.Record, error) {
-	if n := len(bytes.TrimSuffix(line, []byte("\n"))); n > MaxLineBytes {
-		return nil, fmt.Errorf("%w: %d bytes, limit %d", ErrLineTooLong, n, MaxLineBytes)
-	}
-	if len(bytes.TrimSpace(line)) == 0 {
-		return nil, fmt.Errorf("%w: blank", ErrLine)
-	}
-	r := &observev1.Record{}
-	if err := unmarshalStrict(line, r); err != nil {
-		return nil, fmt.Errorf("%w: %w", ErrLine, err)
-	}
-	if err := checkSpelledSet(line, r.ProtoReflect()); err != nil {
-		return nil, fmt.Errorf("%w: %w", ErrLine, err)
+	r, err := DecodeRecord(line)
+	if err != nil {
+		return nil, err
 	}
 	if err := checkRecord(r); err != nil {
 		return nil, err
@@ -148,6 +139,9 @@ func checkSchema(version string, r *observev1.Record) error {
 // schemaOf names the schema r's members call for, the latest whose member it
 // carries, and the first such member, or "" for SchemaVersion.
 func schemaOf(r *observev1.Record) (version, member string) {
+	if m := added05(r); m != "" {
+		return SchemaVersion05, m
+	}
 	if m := added04(r); m != "" {
 		return SchemaVersion04, m
 	}
@@ -158,6 +152,17 @@ func schemaOf(r *observev1.Record) (version, member string) {
 		return SchemaVersion02, m
 	}
 	return SchemaVersion, ""
+}
+
+// added05 names the first member of r that SchemaVersion04 does not have, or
+// "": the kind of an outside sensor's records as a source's kind, under which
+// an observation's id is of another domain.
+func added05(r *observev1.Record) string {
+	if r.GetObservation().GetSource().GetKind() == KindObservationRecords ||
+		r.GetImportReport().GetSource().GetKind() == KindObservationRecords {
+		return "source.kind"
+	}
+	return ""
 }
 
 // added04 names the first member of r that SchemaVersion03 does not have, or
@@ -309,11 +314,34 @@ func checkSpan(o *observev1.Observation) error {
 	}
 	// An id that is not its key's would let one observation stand in for another's.
 	key := ObservationID(o.GetTenantId(), o.GetProjectId(), o.GetSource().GetSourceId(), c.GetTraceId(), c.GetSpanId())
+	kind := RecordKind(o.GetSource())
+	if kind == KindObservationRecords {
+		if err := checkRecordsSpan(o); err != nil {
+			return err
+		}
+		key = RecordsID(o)
+	}
 	if o.GetObservationId() != key {
 		return fmt.Errorf("%w: observation_id: %s is not the id of its tenant, project, source, trace and span",
 			ErrLine, quoted(o.GetObservationId(), maxIdentifierBytes))
 	}
+	if LookupKind(kind).Runs == RunsNone {
+		return checkRunless(c, kind)
+	}
 	return checkRun(c)
+}
+
+// checkRunless holds a span of a kind whose observations name no run to a
+// basis read as none and no run id, so nothing its source wrote is taken
+// for a claim, a join or a binding.
+func checkRunless(c *observev1.Correlation, kind string) error {
+	switch {
+	case c.GetRunId() != "":
+		return fmt.Errorf("%w: correlation.run_id: set by a source of kind %q, whose observations name no run", ErrLine, kind)
+	case BasisOf(c.GetBasis()) != observev1.Basis_BASIS_NONE:
+		return fmt.Errorf("%w: correlation.basis: %s from a source of kind %q, whose observations name no run", ErrLine, c.GetBasis(), kind)
+	}
+	return nil
 }
 
 // checkRun holds the run id to the basis: a claimed basis names a run in its

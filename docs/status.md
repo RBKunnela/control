@@ -113,7 +113,7 @@ Nothing here is a security boundary. Do not deploy it as one.
 | otel-export | OpenTelemetry export | `experimental` | Sends evidence as OpenTelemetry logs over HTTPS or a Unix socket, counting a batch delivered only on the collector's own answer and quarantining what it refuses. [details](#otel-export) |
 | trail-collector | Collector and trail segments | `experimental` | A collector of the project's own that takes exported evidence behind a credential and keeps it as bounded segments of one tenant and project, read back as trails. [details](#trail-collector) |
 | evidence-export | Evidence export and a bounded query | `experimental` | Writes a trail's events in a versioned JSON Lines format, resumable from a cursor and filtered by request, run, tenant, project and kind, exiting 1 on any gap. [details](#evidence-export) |
-| observations | Observations from sensors | `experimental` | Imports OpenTelemetry GenAI traces, egress proxy access logs and process starts from the agent's host as observation records in a bounded log of segments, keeping no content. [details](#observations) |
+| observations | Observations from sensors | `experimental` | Imports OpenTelemetry GenAI traces, egress proxy access logs, host process starts and records outside sensors write in the log's own form into a bounded segment log, keeping no content. [details](#observations) |
 | coverage-map | Coverage map per declared path | `experimental` | Reads plane configurations, evidence exports and observations from files and says, per declared path, whether its calls were enforced, decided but not enforced, observed, unknown or not covered. [details](#coverage-map) |
 | host-process-events | Host process events | `experimental` | `observe import` reads process starts from the agent's host, and `coverage` counts a `process` path observed when a live process source observes the same executable. [details](#host-process-events) |
 
@@ -862,6 +862,8 @@ them.
   export)
 - `internal/ingest/otelgenai/` (OTLP/JSON trace lines under the GenAI
   conventions 1.41.0)
+- `internal/ingest/obsrecords/` (records an outside sensor writes in the
+  log's own form, judged by the sensor suite in `testdata/ports/sensor/`)
 - `internal/ingest/egresslog/` (an egress proxy's JSON access log under the
   descriptor's mapping, a host or a CONNECT authority, with Envoy and Squid
   fixtures)
@@ -869,28 +871,34 @@ them.
   `guardana-control observe import` and `observe export`
 - [reference/observations.md](reference/observations.md)
 - [reference/egress-access-log.md](reference/egress-access-log.md)
+- [reference/observation-records.md](reference/observation-records.md)
 - [guides/watch-an-egress-proxy.md](guides/watch-an-egress-proxy.md)
 - [ADR-0039](adr/0039-many-channels-into-one-core.md)
 - [ADR-0040](adr/0040-observations-a-record-a-log-and-one-importer.md)
 - [ADR-0058](adr/0058-a-copy-an-import-never-read-is-doubt-for-the-runs-it-claimed.md)
 - [ADR-0069](adr/0069-an-egress-proxys-access-log-is-an-independent-sensor-on-a-kind-neutral-descriptor.md)
 - [ADR-0092](adr/0092-the-observation-and-finding-logs-are-segment-logs-of-one-project.md)
+- [ADR-0099](adr/0099-process-ports-are-programs-held-to-published-suites.md)
 
 The record is `guardana.control.observe.v1alpha1`, version `0.1`, `0.2` for an
 import report naming the runs its refused copies claimed, `0.3` for a
-connection, refusals by reason or a record naming its source's kind, or `0.4`
-for a process or a process source's report, and the descriptor `0.1`, `0.2`
-for an egress source or `0.3` for a process source, outside the v1 promise; an
-egress source may declare `TRUST_INDEPENDENT` on an unsigned descriptor, the
-operator's word that the agent cannot write the log, under which `observe
-import` follows symbolic links from `/`, requires group- or other-writable
-directories on the path to be sticky, takes from them only entries of root,
-the directory's owner or the importing account and an input file with one
-name, and refuses symbolic links at input names, trailing separators and final
-`.` or `..` elements; a connection stores no run, and `supervise` joins
-it to the run its authenticated caller names, refusing egress sources
-without `CALLER_BASIS_AUTHENTICATED`, `TRUST_INDEPENDENT` or a mapped status; `buf breaking` ignores that package and
-`scripts/proto-breaking-probe.sh` shows v1 still compared.
+connection, refusals by reason or a record naming its source's kind, `0.4`
+for a process or a process source's report, or `0.5` for an observation or
+import report naming `observation-records`. The descriptor is `0.1`, `0.2`
+for an egress source or `0.3` for a process source. Both are outside the v1
+promise. An `observation-records` source may not declare
+`TRUST_INDEPENDENT`. An egress source may declare `TRUST_INDEPENDENT` on
+an unsigned descriptor, the operator's word that the agent cannot write
+the log. Under this trust, `observe import` follows symbolic links from
+`/`, requires group- or other-writable directories on the path to be
+sticky, takes from them only entries of root, the directory's owner or the
+importing account and an input file with one name, and refuses symbolic
+links at input names, trailing separators and final `.` or `..` elements.
+A connection stores no run, and `supervise` joins it to the run its
+authenticated caller names, refusing egress sources without
+`CALLER_BASIS_AUTHENTICATED`, `TRUST_INDEPENDENT` or a mapped status.
+`buf breaking` ignores that package and `scripts/proto-breaking-probe.sh`
+shows v1 still compared.
 
 `observe import --log <dir>` writes a log of segments bound to the descriptor's
 tenant and project (another is refused, exit `2`), which `guardana-gateway prune

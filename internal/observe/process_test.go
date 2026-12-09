@@ -405,13 +405,15 @@ func TestARecordIsSchema04ExactlyWhenItCarriesAProcess(t *testing.T) {
 		"a process at 0.3":                 {process("0.3"), `process: not a member of schema "0.3"`},
 		"a process at 0.2":                 {process("0.2"), `process: not a member of schema "0.2"`},
 		"a process at 0.1":                 {process("0.1"), `process: not a member of schema "0.1"`},
-		"a process at 0.5":                 {process("0.5"), "minor"},
+		"a process at 0.5":                 {process("0.5"), `schema_version: "0.5" on a record with no member of "0.5"`},
+		"a process at 0.6":                 {process("0.6"), "minor"},
 		"a connection at 0.4":              {conn("0.4"), `schema_version: "0.4" on a record with no member of "0.4"`},
 		"a tool at 0.4":                    {tool("0.4"), `schema_version: "0.4" on a record with no member of "0.4"`},
 		"a process source's report at 0.4": {report("0.4"), ""},
 		"a process source's report at 0.3": {report("0.3"), `source.kind: not a member of schema "0.3"`},
 		"a process source's report at 0.2": {report("0.2"), `source.kind: not a member of schema "0.2"`},
-		"a process source's report at 0.5": {report("0.5"), "minor"},
+		"a process source's report at 0.5": {report("0.5"), `schema_version: "0.5" on a record with no member of "0.5"`},
+		"a process source's report at 0.6": {report("0.6"), "minor"},
 		"an egress source's report at 0.4": {func() *observev1.Record {
 			r := fixtureRefusals()
 			r.SchemaVersion = "0.4"

@@ -94,6 +94,7 @@
 <li><a href="/docs/reference/mcp-coverage">MCP enforcement coverage</a></li>
 <li><a href="/docs/reference/metrics">Metrics</a></li>
 <li><a href="/docs/reference/obligations">Obligations</a></li>
+<li><a href="/docs/reference/observation-records">Observation records</a></li>
 <li><a href="/docs/reference/observations">Observations</a></li>
 <li><a href="/docs/reference/policy-compare">Policy compare</a></li>
 <li><a href="/docs/reference/policy-explain">Policy explain</a></li>
@@ -156,6 +157,11 @@ plane's Unix socket, on Node.js 24.19.0 with no dependency or build step;
 it is used from the repository. <code>make check-typescript</code>, in <code>make quality</code>,
 runs 342 tests over the shared digest and enforcement vectors. See
 <a href="/docs/adr/0098-a-typescript-client-checks-the-digest-and-the-enforcement-api-with-no-dependency">ADR-0098</a>.</li>
+<li>The <code>observation-records</code> source kind (<code>experimental</code>) imports JSON lines
+an outside sensor writes in the log's own form. The sensor suite and
+<code>scripts/process-ports.txt</code> come with a gate that checks suites and
+runners against the tree and publishes a port only with runners in two
+languages. See <a href="/docs/reference/observation-records">observation records</a>.</li>
 </ul>
 <h3 id="fixed">Fixed</h3>
 <ul>
@@ -4693,6 +4699,7 @@ independence of this project from Guardana
 <li><a href="/docs/reference/mcp-coverage">MCP enforcement coverage</a></li>
 <li><a href="/docs/reference/metrics">Metrics</a></li>
 <li><a href="/docs/reference/obligations">Obligations</a></li>
+<li><a href="/docs/reference/observation-records">Observation records</a></li>
 <li><a href="/docs/reference/observations">Observations</a></li>
 <li><a href="/docs/reference/policy-compare">Policy compare</a></li>
 <li><a href="/docs/reference/policy-explain">Policy explain</a></li>

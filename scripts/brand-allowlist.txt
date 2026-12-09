@@ -70,6 +70,9 @@ scripts/check-mcp-client.sh
 # a command's among them.
 scripts/expected-skips.txt
 scripts/expected-runs.txt
+# The process ports name the format each covers as the versions page names
+# it, a Protobuf package among them.
+scripts/process-ports.txt
 
 # The Python client. Its project file, lock and README spell the slug and the
 # name, and the generated field table the dotted proto package; the rename

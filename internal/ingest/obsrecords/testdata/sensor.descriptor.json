@@ -1,0 +1,1 @@
+{"schema_version":"0.1","source_id":"outside-sensor","kind":"observation-records","trust":"TRUST_PLATFORM","sampling":"SAMPLING_PARTIAL","heartbeat_seconds":60,"tenant_id":"tenant-a","project_id":"project-a"}

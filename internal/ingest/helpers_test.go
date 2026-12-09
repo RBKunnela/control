@@ -11,10 +11,11 @@ import (
 // The fixtures are the importers' own: each kind's descriptor beside the
 // input it reads.
 const (
-	otelFixture  = "otelgenai/testdata/descriptor.json"
-	envoyFixture = "egresslog/testdata/envoy.descriptor.json"
-	squidFixture = "egresslog/testdata/squid.descriptor.json"
-	hostFixture  = "proclog/testdata/host.descriptor.json"
+	otelFixture   = "otelgenai/testdata/descriptor.json"
+	envoyFixture  = "egresslog/testdata/envoy.descriptor.json"
+	squidFixture  = "egresslog/testdata/squid.descriptor.json"
+	hostFixture   = "proclog/testdata/host.descriptor.json"
+	sensorFixture = "obsrecords/testdata/sensor.descriptor.json"
 )
 
 func readFixture(t testing.TB, name string) []byte {

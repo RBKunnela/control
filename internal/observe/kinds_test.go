@@ -34,12 +34,16 @@ func TestTheKindTableIsPinned(t *testing.T) {
 			Independent: true,
 			Runs:        observe.RunsNone,
 		},
+		{
+			Name: "observation-records",
+			Runs: observe.RunsNone,
+		},
 	}
 	if got := observe.Kinds(); !reflect.DeepEqual(got, want) {
 		t.Fatalf("Kinds() = %+v\nwant %+v", got, want)
 	}
 	if observe.KindOTelGenAI != "otel-genai-traces" || observe.KindEgressAccessLog != "egress-access-log" ||
-		observe.KindHostProcessEvents != "host-process-events" {
+		observe.KindHostProcessEvents != "host-process-events" || observe.KindObservationRecords != "observation-records" {
 		t.Fatal("a kind's name moved")
 	}
 	for _, k := range want {

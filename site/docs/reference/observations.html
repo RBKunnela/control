@@ -94,6 +94,7 @@
 <li><a href="/docs/reference/mcp-coverage">MCP enforcement coverage</a></li>
 <li><a href="/docs/reference/metrics">Metrics</a></li>
 <li><a href="/docs/reference/obligations">Obligations</a></li>
+<li><a href="/docs/reference/observation-records">Observation records</a></li>
 <li><a href="/docs/reference/observations" aria-current="page">Observations</a></li>
 <li><a href="/docs/reference/policy-compare">Policy compare</a></li>
 <li><a href="/docs/reference/policy-explain">Policy explain</a></li>
@@ -181,6 +182,12 @@ another kind is refused
 <td>allowed, unsigned</td>
 <td>no</td>
 </tr>
+<tr>
+<td><code>observation-records</code></td>
+<td>shared members only, on <a href="/docs/reference/observation-records">observation records</a></td>
+<td>refused (unsigned)</td>
+<td>no</td>
+</tr>
 </tbody>
 </table>
 </div>
@@ -255,14 +262,14 @@ another kind is refused
 <p>Text values may not hold a control or format character, nor be only
 whitespace, nor pass 256 bytes.</p>
 <h2 id="what-an-import-keeps">What an import keeps</h2>
-<p>A span of the selected resource becomes an observation when its
-<code>gen_ai.operation.name</code> is <code>execute_tool</code> (a tool, named by
-<code>gen_ai.tool.name</code>), <code>invoke_agent</code> or <code>create_agent</code> (an agent,
-<code>gen_ai.agent.name</code>), or <code>chat</code>, <code>generate_content</code>, <code>text_completion</code> or
-<code>embeddings</code> (a model, <code>gen_ai.request.model</code>). Any other span is skipped and
-counted by reason: <code>no_operation</code>, <code>unmapped_operation</code>, or one of the two
-operations the conventions name that this importer does not map,
-<code>operation:retrieval</code> and <code>operation:invoke_workflow</code>.</p>
+<p>Spans from the selected resource become observations for
+<code>gen_ai.operation.name</code> values <code>execute_tool</code> (tool, <code>gen_ai.tool.name</code>),
+<code>invoke_agent</code> or <code>create_agent</code> (agent, <code>gen_ai.agent.name</code>), or <code>chat</code>,
+<code>generate_content</code>, <code>text_completion</code> or <code>embeddings</code> (model,
+<code>gen_ai.request.model</code>). Other spans are skipped and counted as
+<code>no_operation</code>, <code>unmapped_operation</code>, <code>operation:retrieval</code> or
+<code>operation:invoke_workflow</code>. The importer leaves the last two operations
+unmapped, though the conventions name them.</p>
 <p>Only these are copied: the operation, the name above, <code>gen_ai.provider.name</code>,
 <code>server.address</code>, <code>error.type</code> and the run attribute. A copied string longer
 than 256 bytes, made only of whitespace, or holding a control, format, line or
@@ -305,17 +312,17 @@ counted. A span's name and its status message are never copied.</p>
 </table>
 </div>
 <h2 id="what-an-import-drops">What an import drops</h2>
-<p>No content is kept: there is no redaction to apply to it, and a
-capture setting is refused. Every content attribute (<code>gen_ai.input.messages</code>,
-<code>gen_ai.output.messages</code>, <code>gen_ai.system_instructions</code>,
-<code>gen_ai.tool.call.arguments</code>, <code>gen_ai.tool.call.result</code>,
-<code>gen_ai.tool.definitions</code>, <code>gen_ai.prompt</code>, <code>gen_ai.completion</code>) and every other <code>gen_ai.*</code> attribute outside the
-list above is dropped and counted, on a span and on its events, and in the
-report wherever else the selected resource carries one; so is
-<code>gen_ai.request.model</code> on a span that is not a model's. Message parts are
-parsed only to count reasoning: a part of type <code>reasoning</code> or <code>thinking</code> is
-counted and nothing of it is kept; a value that is not an array of messages
-whose parts each name a type is counted as unparsed, never as none.</p>
+<p>The importer keeps no content, so there is nothing to redact. It refuses
+capture settings. It drops and counts content attributes
+(<code>gen_ai.input.messages</code>, <code>gen_ai.output.messages</code>,
+<code>gen_ai.system_instructions</code>, <code>gen_ai.tool.call.arguments</code>,
+<code>gen_ai.tool.call.result</code>, <code>gen_ai.tool.definitions</code>, <code>gen_ai.prompt</code>,
+<code>gen_ai.completion</code>) and unlisted <code>gen_ai.*</code> attributes on spans and their
+events, and the report counts those the selected resource carries
+elsewhere. The importer also drops and counts <code>gen_ai.request.model</code> on non-model spans.
+It parses message parts only to count reasoning, counting and discarding
+parts of type <code>reasoning</code> or <code>thinking</code>. Values other than arrays of messages
+whose parts each name a type count as unparsed, never as none.</p>
 <h2 id="the-log">The log</h2>
 <p><code>observe import --log &lt;dir&gt;</code> creates or appends to a single-writer log. A
 missing directory gets mode <code>0700</code>. Its parent must belong to this account or
@@ -334,35 +341,36 @@ In unpruned segments, matching content is a duplicate and adds only a
 report, ignoring receive time and descriptor digest. Different content is
 refused as a conflict (exit <code>1</code>). Reimport writes pruned observations again.
 Import appends and syncs kept observations with one report last. Reopening
-cuts a crashed append after the last whole report and refuses tails no writer
-leaves. Import refuses directories with <code>observations.jsonl</code> (exit <code>2</code>). Use
-a new <code>--log</code> directory. Readers still read the file.</p>
+truncates crashed appends after the last whole report and refuses tails no
+writer leaves. Import refuses directories with <code>observations.jsonl</code> (exit <code>2</code>).
+Use a new <code>--log</code> directory. Readers still read the file.</p>
 <p>The report holds the source, descriptor SHA-256, receive time, input size
 and first-line digest, every count above, and earliest and latest event
-times. Last heard is the source's newest event time up to the report's
+times. Last heard is the source's latest event time at or before report
 receive time.</p>
-<p>A refused span was never written, and either copy of a conflict may be
-false. Each may hide a call of its claimed run. <code>doubted_run_ids</code> lists
-those runs in ascending order, at most 64. A kept copy with no run adds
-none. A refused copy without a run, a line refused before its spans are
-read, or a 65th run sets <code>every_run_doubted</code> instead. A span report
-counting a refusal or conflict without naming a run, as in <code>0.1</code>, is read
-as doubting every run. <a href="/docs/reference/supervision#the-verdict">Supervision</a> lists what a
-doubted run leaves unchecked. Doubt and liveness come only from reports
-matching the source, tenant, project and kind. <code>supervise</code> refuses a
-<code>--source</code> of another tenant or project, a process source, or an egress
-source without authenticated callers, independent trust or a mapped status.</p>
+<p>Refused spans were never written. Either conflicting copy may be false.
+Each may hide a call of its claimed run. <code>doubted_run_ids</code> lists up to 64
+such runs in ascending order. Kept copies without runs add none. A refused
+copy without a run, a line refused before its spans are read, or a 65th run
+sets <code>every_run_doubted</code> instead. A span report counting a refusal or conflict
+without naming a run, as in <code>0.1</code>, doubts every run.
+<a href="/docs/reference/supervision#the-verdict">Supervision</a> lists what a doubted run leaves
+unchecked. Doubt and liveness come only from reports matching the source,
+tenant, project and kind. <code>supervise</code> refuses a <code>--source</code> of another tenant
+or project, a process source, or an egress source without authenticated
+callers, independent trust or a mapped status.</p>
 <p>A process observation names no run. A <code>host-process-events</code> import report
-refuses <code>every_run_doubted</code> and <code>doubted_run_ids</code>. Its refused lines cast
-doubt on no run.</p>
+refuses <code>every_run_doubted</code> and <code>doubted_run_ids</code>. Its refused lines doubt
+no runs.</p>
 <p><code>source.kind</code> names the kind, empty for <code>otel-genai-traces</code>. A log takes
 one kind per source.</p>
-<p>A record is <code>0.4</code> exactly when it carries a host process event or is an
-import report naming <code>host-process-events</code>. Otherwise, a connection,
-<code>refused_by</code>, <code>callers_dropped</code> or a kind calls for <code>0.3</code>, a doubt member in
-a report calls for <code>0.2</code>, and other records are <code>0.1</code>. The writer omits
-default-valued members. Readers refuse those members, unsupported versions
-and versions the members do not call for.</p>
+<p>A record is <code>0.5</code> exactly when it is an observation or import report that
+names <code>observation-records</code>. It is <code>0.4</code> exactly when it carries a host
+process event or is an import report naming <code>host-process-events</code>.
+Otherwise, a connection, <code>refused_by</code>, <code>callers_dropped</code> or a kind calls for
+<code>0.3</code>, a doubt member in a report calls for <code>0.2</code>, and other records are
+<code>0.1</code>. The writer omits default-valued members. Readers refuse those
+members, unsupported versions and versions the members do not call for.</p>
 <p>Doubt never expires, and doubt about every run covers later runs. After a prune,
 <code>coverage</code> calls the source's log not whole and <code>supervise</code> holds the source in
 doubt, leaving the rules it backs not checked; both exit <code>1</code>. Only a new log
@@ -374,15 +382,16 @@ guardana-control observe export [--after &lt;cursor&gt;] [--limit &lt;n&gt;] [--
 </code></pre>
 <p><code>import</code> loads the whole input into memory (at most 256 MiB) and runs the
 kind's importer (<a href="/docs/reference/egress-access-log">access logs</a>,
-<a href="/docs/reference/host-process-events">host process events</a>). Spans use the OpenTelemetry
+<a href="/docs/reference/host-process-events">host process events</a>,
+<a href="/docs/reference/observation-records">observation records</a>). Spans use the OpenTelemetry
 collector's file export format, one OTLP/JSON <code>TracesData</code> object per line.
 Bytes past the last newline wait for reimport. Lines with unknown or
 repeated members, repeated attributes, <code>null</code>, string enums, nesting past
 32 or arrays over 262,144 elements are refused with their spans. Lines over
-16 MiB are refused. Exit <code>0</code> covers imported, skipped or duplicate records.
-Refusal or conflict gives <code>1</code>. Usage errors, refused descriptors or logs
-and failed writes prevent completion (<code>2</code>). A write refused after sync or
-a log that will not close can leave the import recorded, so reimport counts
+16 MiB are refused. Imported, skipped and duplicate records give <code>0</code>.
+Refusals or conflicts give <code>1</code>. Usage errors, refused descriptors or logs,
+and failed writes prevent completion (exit <code>2</code>). A write refused after sync
+or a failed close can leave the import recorded, so reimport counts
 duplicates.</p>
 <p><code>observe export &lt;log&gt;</code> exports one segment by the log's directory, not a
 segment's path, or the single file by path. It refuses directories holding only
@@ -472,6 +481,7 @@ individually, counting conflicting repeats as gaps.</p>
 <li><a href="/docs/reference/mcp-coverage">MCP enforcement coverage</a></li>
 <li><a href="/docs/reference/metrics">Metrics</a></li>
 <li><a href="/docs/reference/obligations">Obligations</a></li>
+<li><a href="/docs/reference/observation-records">Observation records</a></li>
 <li><a href="/docs/reference/observations" aria-current="page">Observations</a></li>
 <li><a href="/docs/reference/policy-compare">Policy compare</a></li>
 <li><a href="/docs/reference/policy-explain">Policy explain</a></li>

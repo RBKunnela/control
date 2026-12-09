@@ -19,6 +19,11 @@ verify one.
   it is used from the repository. `make check-typescript`, in `make quality`,
   runs 342 tests over the shared digest and enforcement vectors. See
   [ADR-0098](docs/adr/0098-a-typescript-client-checks-the-digest-and-the-enforcement-api-with-no-dependency.md).
+- The `observation-records` source kind (`experimental`) imports JSON lines
+  an outside sensor writes in the log's own form. The sensor suite and
+  `scripts/process-ports.txt` come with a gate that checks suites and
+  runners against the tree and publishes a port only with runners in two
+  languages. See [observation records](docs/reference/observation-records.md).
 
 ### Fixed
 

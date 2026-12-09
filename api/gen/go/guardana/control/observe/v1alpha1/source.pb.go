@@ -738,9 +738,10 @@ type SourceDescriptor struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	SchemaVersion string                 `protobuf:"bytes,1,opt,name=schema_version,json=schemaVersion,proto3" json:"schema_version,omitempty"`
 	SourceId      string                 `protobuf:"bytes,2,opt,name=source_id,json=sourceId,proto3" json:"source_id,omitempty"`
-	// "otel-genai-traces", "egress-access-log" or "host-process-events". The
-	// kind decides which of the members below the descriptor carries; a member
-	// of another kind is refused.
+	// "otel-genai-traces", "egress-access-log", "host-process-events" or
+	// "observation-records", which owns no member. The kind decides which of
+	// the members below the descriptor carries; a member of another kind is
+	// refused.
 	Kind  string `protobuf:"bytes,3,opt,name=kind,proto3" json:"kind,omitempty"`
 	Trust Trust  `protobuf:"varint,4,opt,name=trust,proto3,enum=guardana.control.observe.v1alpha1.Trust" json:"trust,omitempty"`
 	// convention, otlp_version, select and run_attribute are owned by kind

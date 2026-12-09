@@ -9,6 +9,7 @@ import (
 	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1alpha1"
 	"github.com/guardana/control/internal/ingest"
 	"github.com/guardana/control/internal/ingest/egresslog"
+	"github.com/guardana/control/internal/ingest/obsrecords"
 	"github.com/guardana/control/internal/ingest/otelgenai"
 	"github.com/guardana/control/internal/ingest/proclog"
 	"github.com/guardana/control/internal/observe"
@@ -44,7 +45,7 @@ func TestEveryKindHasExactlyOneEntry(t *testing.T) {
 			t.Errorf("kind %q has %d registry entries, want %d", k.Name, entries[k.Name], want)
 		}
 	}
-	if want := []string{"egress-access-log", "host-process-events", "otel-genai-traces"}; !slices.Equal(slices.Sorted(slices.Values(names)), want) {
+	if want := []string{"egress-access-log", "host-process-events", "observation-records", "otel-genai-traces"}; !slices.Equal(slices.Sorted(slices.Values(names)), want) {
 		t.Errorf("registry names %q, want %q", names, want)
 	}
 }
@@ -58,6 +59,7 @@ func TestEachKindsFixtureLoads(t *testing.T) {
 		{envoyFixture, "egress-access-log", "lines_read"},
 		{squidFixture, "egress-access-log", "lines_read"},
 		{hostFixture, "host-process-events", "lines_read"},
+		{sensorFixture, "observation-records", "lines_read"},
 	} {
 		d, err := ingest.ReadDescriptor(readFixture(t, c.fixture))
 		if err != nil {
@@ -151,6 +153,24 @@ func TestIndependentTrustIsTheTablesRule(t *testing.T) {
 	}
 }
 
+// TestAnOutsideSensorsIndependentTrustIsTheTablesRule: an outside sensor's
+// descriptor is unsigned, so the table refuses its independent trust, and
+// its importer's own check does not judge trust.
+func TestAnOutsideSensorsIndependentTrustIsTheTablesRule(t *testing.T) {
+	sensor := jsonEdit(t, readFixture(t, sensorFixture), set(top, "trust", "TRUST_INDEPENDENT"))
+	if _, err := ingest.ReadDescriptor(sensor); !errors.Is(err, observe.ErrDescriptor) ||
+		!strings.Contains(err.Error(), `trust: TRUST_INDEPENDENT is refused for kind "observation-records"`) {
+		t.Errorf("an outside sensor's independent descriptor: %v, want the trust refusal", err)
+	}
+	d := &observev1.SourceDescriptor{}
+	if err := protojson.Unmarshal(sensor, d); err != nil {
+		t.Fatal(err)
+	}
+	if err := obsrecords.Check(d); err != nil {
+		t.Errorf("obsrecords.Check judged trust: %v", err)
+	}
+}
+
 // TestTheDescriptorVersionFollowsItsMembers: the entry point keeps observe's
 // version rule, as a descriptor refusal and not a version it lacks.
 func TestTheDescriptorVersionFollowsItsMembers(t *testing.T) {
@@ -177,8 +197,9 @@ func TestTheLabelsAreEachKinds(t *testing.T) {
 	want := map[string]string{
 		observe.KindOTelGenAI: "spans_read other_resource refused content_attributes_dropped reasoning_parts_dropped " +
 			"content_unparsed run_ids_dropped strings_dropped skipped",
-		observe.KindEgressAccessLog:   "lines_read refused strings_dropped callers_dropped",
-		observe.KindHostProcessEvents: "lines_read refused strings_dropped",
+		observe.KindEgressAccessLog:    "lines_read refused strings_dropped callers_dropped",
+		observe.KindHostProcessEvents:  "lines_read refused strings_dropped",
+		observe.KindObservationRecords: "lines_read refused",
 	}
 	c := &observev1.ImportCounts{
 		Read: 100, OtherResource: 1, Refused: 2, ContentAttributesDropped: 3, ReasoningPartsDropped: 4,
@@ -200,7 +221,8 @@ func TestTheLabelsAreEachKinds(t *testing.T) {
 			t.Errorf("%s prints %q, want %q", k.Name, got, want[k.Name])
 		}
 	}
-	if egresslog.ReadLabel != "lines_read" || otelgenai.ReadLabel != "spans_read" || proclog.ReadLabel != "lines_read" {
+	if egresslog.ReadLabel != "lines_read" || otelgenai.ReadLabel != "spans_read" || proclog.ReadLabel != "lines_read" ||
+		obsrecords.ReadLabel != "lines_read" {
 		t.Error("a read label moved")
 	}
 }

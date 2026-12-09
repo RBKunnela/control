@@ -68,7 +68,7 @@ func TestARecordIsSchema02ExactlyWhenItCarriesAMemberOf02(t *testing.T) {
 		"an observation of 0.2":  {obsRecord(observation), `schema_version: "0.2" on a record with no member of "0.2"`},
 		"0.3 naming a run":       {report("0.3", false, runN(1)), `schema_version: "0.3" on a record with no member of "0.3"`},
 		"0.4 naming a run":       {report("0.4", false, runN(1)), `schema_version: "0.4" on a record with no member of "0.4"`},
-		"0.5 naming a run":       {report("0.5", false, runN(1)), "minor"},
+		"0.6 naming a run":       {report("0.6", false, runN(1)), "minor"},
 	} {
 		checkBothWays(t, name, c.r, c.member)
 	}

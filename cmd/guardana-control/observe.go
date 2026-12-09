@@ -68,10 +68,11 @@ func observeExportFlagSet(command string, out io.Writer) *flag.FlagSet {
 // observation log, through the importer of the descriptor's kind: OTLP/JSON
 // trace lines for otel-genai-traces, an access log's JSON lines for
 // egress-access-log, a host's process events as JSON lines for
-// host-process-events. It exits 0 when everything read was imported, skipped or
-// already in the log, 1 when a line or a span was refused or an observation
-// conflicted with the log, and 2 when the import did not complete; the error
-// says whether it was written.
+// host-process-events, an outside sensor's observation records as JSON lines
+// for observation-records. It exits 0 when everything read was imported,
+// skipped or already in the log, 1 when a line or a span was refused or an
+// observation conflicted with the log, and 2 when the import did not
+// complete; the error says whether it was written.
 func observeImportCommand(args []string, stdout, stderr io.Writer) int {
 	flags, source, logDir := observeImportFlags(observeImportName, io.Discard)
 	if err := flags.Parse(args); err != nil || flags.NArg() != 1 || *source == "" || *logDir == "" {

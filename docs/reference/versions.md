@@ -46,7 +46,7 @@ version. [status.md](../status.md) is the inventory.
 | Runs directory marker and root state (`schema_version`) | `1.0` | `1.x` | `experimental` | [contracts.md](../contracts.md#the-runs-directory) |
 | Run record (`schema_version`) | `2.0` | `2.x` | `experimental` | [contracts.md](../contracts.md#the-runs-directory) |
 | Signed run record (`schema_version`) | `3.0` | `3.x` | `experimental` | [runs.md](runs.md#a-signed-runs-directory) |
-| Observation records and log (`guardana.control.observe.v1alpha1`) | `0.1`, `0.2`, `0.3`, `0.4` | `0.1`, `0.2`, `0.3`, `0.4` | `experimental` | [observations.md](observations.md#the-log) |
+| Observation records and log (`guardana.control.observe.v1alpha1`) | `0.1`, `0.2`, `0.3`, `0.4`, `0.5` | `0.1`, `0.2`, `0.3`, `0.4`, `0.5` | `experimental` | [observations.md](observations.md#the-log) |
 | Source descriptor (`schema_version`) | — | `0.1`, `0.2`, `0.3` | `experimental` | [observations.md](observations.md#the-source-descriptor) |
 | OpenTelemetry GenAI spans, imported | — | conventions `1.41.0`, OTLP `1.11.1` | `experimental` | [observations.md](observations.md#what-an-import-keeps) |
 | Egress access log, imported | — | `json-lines` under the descriptor's mapping, no version of its own | `experimental` | [egress-access-log.md](egress-access-log.md#the-descriptor) |
