@@ -28,6 +28,7 @@ import (
 	"github.com/guardana/control/internal/hookbridge"
 	"github.com/guardana/control/internal/ingest"
 	"github.com/guardana/control/internal/ingest/egresslog"
+	"github.com/guardana/control/internal/notify"
 	"github.com/guardana/control/internal/observe"
 	"github.com/guardana/control/internal/observelog"
 	"github.com/guardana/control/internal/pause"
@@ -103,6 +104,15 @@ func versionSpecs() map[string]versionSpec {
 				root := ed25519.NewKeyFromSeed(make([]byte, ed25519.SeedSize))
 				_, _, err := trust.SignDocument([]byte(`{"kind":`+strconv.Quote(v)+`}`), time.Unix(0, 0).UTC(), time.Hour, root)
 				return errors.Is(err, trust.ErrKind), nil
+			},
+		},
+		"Notifier": {
+			name:  func() string { return notify.NoticeKind },
+			cites: []versionCite{{"internal/notify/notice.go#NoticeKind", writes | reads}},
+			refuses: func(v string) (bool, error) {
+				_, err := notify.ReadNotice([]byte(`{"kind":` + strconv.Quote(v) + `,"source":"finding"}`))
+				var r *notify.NoticeRefusal
+				return errors.As(err, &r) && r.Member == "kind", nil
 			},
 		},
 		"Approval answer": {

@@ -5,8 +5,10 @@ package notify
 import (
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"os/exec"
+	"slices"
 	"syscall"
 	"time"
 )
@@ -67,4 +69,39 @@ func endGroup(cmd *exec.Cmd) error {
 		}
 		time.Sleep(pause)
 	}
+}
+
+// accessWrite is access(2)'s W_OK, the same bit on every platform here.
+const accessWrite = 0x2
+
+// writableHere reports whether this process's account may write the entry
+// at path, which info describes: root, the owner, who may change the mode,
+// a group of this account where the mode lets the group write, anyone where
+// it lets others write, or whatever access(2) grants beyond the mode bits.
+func writableHere(path string, info fs.FileInfo) (bool, error) {
+	st, ok := info.Sys().(*syscall.Stat_t)
+	if !ok {
+		return false, ErrUnsupported
+	}
+	euid := os.Geteuid()
+	if euid == 0 || int64(st.Uid) == int64(euid) || info.Mode().Perm()&0o002 != 0 {
+		return true, nil
+	}
+	if info.Mode().Perm()&0o020 != 0 {
+		groups, err := os.Getgroups()
+		if err != nil {
+			return false, err
+		}
+		if int64(st.Gid) == int64(os.Getegid()) || slices.Contains(groups, int(st.Gid)) {
+			return true, nil
+		}
+	}
+	err := syscall.Access(path, accessWrite)
+	switch {
+	case err == nil:
+		return true, nil
+	case errors.Is(err, syscall.EACCES), errors.Is(err, syscall.EPERM), errors.Is(err, syscall.EROFS):
+		return false, nil
+	}
+	return false, err
 }

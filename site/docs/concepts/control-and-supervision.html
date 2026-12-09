@@ -93,6 +93,7 @@
 <li><a href="/docs/reference/host-process-events">Host process events</a></li>
 <li><a href="/docs/reference/mcp-coverage">MCP enforcement coverage</a></li>
 <li><a href="/docs/reference/metrics">Metrics</a></li>
+<li><a href="/docs/reference/notices">Notices and webhooks</a></li>
 <li><a href="/docs/reference/obligations">Obligations</a></li>
 <li><a href="/docs/reference/observation-records">Observation records</a></li>
 <li><a href="/docs/reference/observations">Observations</a></li>
@@ -190,7 +191,7 @@ Review records explain what an operator concluded without changing the
 finding's evidence or lifting a stop.</p>
 <p>Today supervision is <code>experimental</code>: <code>guardana-control supervise</code> reads
 exports when invoked, checks one opened run or its procedure's tree, writes
-findings and can draw a static page. <code>notify</code> hands alerts to a named program,
+findings and can draw a static page. <code>notify</code> hands alerts to a named program or posts them to a webhook,
 and <code>findings export</code> exposes them with a cursor. There is no continuously
 running supervisor. The
 <a href="/docs/concepts/observations-coverage-and-supervision">observations and supervision model</a>
@@ -238,7 +239,7 @@ request review or stop later actions where enforcement exists.</p>
 </table>
 </div>
 <p>These are the <code>planned</code> 1.0 response scopes, not a claim that all operate in
-the alpha. Today approvals, pause, a local notifier and a stop of one opened
+the alpha. Today approvals, pause, a program or webhook notifier and a stop of one opened
 run are <code>experimental</code>. A stop is written when the operator runs <code>react</code> and
 reaches the plane when it reads the list. It cannot name a whole tree, agent
 or principal. It does not cancel a running operation, kill a process or undo
@@ -383,6 +384,7 @@ demand-led work, rather than prerequisites hidden in the word &quot;observation&
 <li><a href="/docs/reference/host-process-events">Host process events</a></li>
 <li><a href="/docs/reference/mcp-coverage">MCP enforcement coverage</a></li>
 <li><a href="/docs/reference/metrics">Metrics</a></li>
+<li><a href="/docs/reference/notices">Notices and webhooks</a></li>
 <li><a href="/docs/reference/obligations">Obligations</a></li>
 <li><a href="/docs/reference/observation-records">Observation records</a></li>
 <li><a href="/docs/reference/observations">Observations</a></li>

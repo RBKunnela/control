@@ -6,3 +6,4 @@
 # space; a line that begins with # is a comment.
 # internal/docscheck/process_ports_test.go holds this file to the tree.
 sensor guardana.control.observe.v1alpha1 testdata/ports/sensor no internal/ingest/obsrecords/conformance_test.go
+notifier notifier/v1alpha1 testdata/ports/notifier no internal/notify/conformance_test.go

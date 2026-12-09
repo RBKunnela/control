@@ -61,6 +61,27 @@ func (r *Reader) PlaneAccount() bool {
 	return euid >= 0 && int64(r.s.opened.uid) == int64(euid)
 }
 
+// PlaneRunning reports whether a plane holds the directory now, for a reader
+// that acts on a listing for longer than the moment it was made. A directory
+// that is no longer the one opened is refused, never answered for.
+func (r *Reader) PlaneRunning(ctx context.Context) (bool, error) {
+	if r == nil {
+		return false, ErrClosed
+	}
+	if err := r.s.usable(); err != nil {
+		return false, err
+	}
+	if err := ctx.Err(); err != nil {
+		return false, err
+	}
+	r.s.mu.Lock()
+	defer r.s.mu.Unlock()
+	if err := r.s.judge(); err != nil {
+		return false, err
+	}
+	return planeHoldsLock(r.s.root, r.s.dir)
+}
+
 // Held returns the plane's record of approvalID while it is held and still
 // pending. It refuses an id that cannot name a file with ErrRecordName, an
 // unknown id with ErrNoApproval, and a record an approver answered with

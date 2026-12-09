@@ -72,6 +72,7 @@ This is alpha software and not a security boundary: do not deploy it as one. Wha
 - [Host process events](https://control.guardana.dev/docs/reference/host-process-events): The descriptor of a host process log, how its lines map to process observations, what is never read, each refusal, and the trust it claims.
 - [MCP enforcement coverage](https://control.guardana.dev/docs/reference/mcp-coverage): Per revision, transport and method, what the gateway enforces today and what it does not.
 - [Metrics](https://control.guardana.dev/docs/reference/metrics): Every metric a plane answers on /metrics, with its type, its label, the statistic it reads and what it counts.
+- [Notices and webhooks](https://control.guardana.dev/docs/reference/notices): How guardana-control notify formats notices for findings and held calls and posts them to a webhook.
 - [Obligations](https://control.guardana.dev/docs/reference/obligations): The catalogue of obligation types a policy rule may name, the parameters each takes, and what the tree does with one.
 - [Observation records](https://control.guardana.dev/docs/reference/observation-records): The descriptor of an observation record source, what its lines carry, how their ids are derived, and how refusals are counted.
 - [Observations](https://control.guardana.dev/docs/reference/observations): The source descriptor and its kinds, what an import of OpenTelemetry GenAI spans keeps and drops, the observation log and its export.
@@ -219,3 +220,4 @@ This is alpha software and not a security boundary: do not deploy it as one. Wha
 - [ADR-0097: A stateless listener ignores a client's session id](https://control.guardana.dev/docs/adr/0097-a-stateless-listener-ignores-a-clients-session-id): Decision record, proposed.
 - [ADR-0098: A TypeScript client checks the digest and the enforcement API with no dependency](https://control.guardana.dev/docs/adr/0098-a-typescript-client-checks-the-digest-and-the-enforcement-api-with-no-dependency): Decision record, proposed.
 - [ADR-0099: Process ports are programs held to published suites](https://control.guardana.dev/docs/adr/0099-process-ports-are-programs-held-to-published-suites): Decision record, proposed.
+- [ADR-0101: A held call is announced by a notice and a signed webhook](https://control.guardana.dev/docs/adr/0101-a-held-call-is-announced-by-a-notice-and-a-signed-webhook): Decision record, proposed.

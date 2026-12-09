@@ -269,7 +269,7 @@ itself, which the gate checks. See
 This section is `planned`, in the order [ROADMAP.md](../../ROADMAP.md) gives,
 and [ADR-0039](../adr/0039-many-channels-into-one-core.md) records its shape;
 the enforcement API, the observation log and its importers, the coverage map,
-supervision of one run, a local notifier and a stop of one run from a finding
+supervision of one run, a program or webhook notifier and a stop of one run from a finding
 are built
 ([status.md](../status.md)). The
 request path above stays how a plane stops a call. MCP is the first channel

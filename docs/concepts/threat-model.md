@@ -28,7 +28,9 @@ where one exists, the test that exercises it.
 - The trust roster and the operator keys that sign under
   `approvals.authority: signed`.
 - `observe`, `coverage`, `supervise` and `notify`, which read files after the
-  fact and decide nothing; `notify` runs a program the operator names.
+  fact and decide nothing; `notify` runs a program the operator names or posts
+  to a webhook with secrets from owner-only files, and `--held` reads the
+  plane's approvals directory, refusing to start if it could write there.
 - The release archives, the container image, and what proves where they came
   from ([RELEASING.md](../../RELEASING.md)).
 

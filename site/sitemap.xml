@@ -102,6 +102,7 @@
   <url><loc>https://control.guardana.dev/docs/adr/0097-a-stateless-listener-ignores-a-clients-session-id</loc></url>
   <url><loc>https://control.guardana.dev/docs/adr/0098-a-typescript-client-checks-the-digest-and-the-enforcement-api-with-no-dependency</loc></url>
   <url><loc>https://control.guardana.dev/docs/adr/0099-process-ports-are-programs-held-to-published-suites</loc></url>
+  <url><loc>https://control.guardana.dev/docs/adr/0101-a-held-call-is-announced-by-a-notice-and-a-signed-webhook</loc></url>
   <url><loc>https://control.guardana.dev/docs/backlog</loc></url>
   <url><loc>https://control.guardana.dev/docs/changelog</loc></url>
   <url><loc>https://control.guardana.dev/docs/concepts/agent-tool-call-controls</loc></url>
@@ -165,6 +166,7 @@
   <url><loc>https://control.guardana.dev/docs/reference/host-process-events</loc></url>
   <url><loc>https://control.guardana.dev/docs/reference/mcp-coverage</loc></url>
   <url><loc>https://control.guardana.dev/docs/reference/metrics</loc></url>
+  <url><loc>https://control.guardana.dev/docs/reference/notices</loc></url>
   <url><loc>https://control.guardana.dev/docs/reference/obligations</loc></url>
   <url><loc>https://control.guardana.dev/docs/reference/observation-records</loc></url>
   <url><loc>https://control.guardana.dev/docs/reference/observations</loc></url>

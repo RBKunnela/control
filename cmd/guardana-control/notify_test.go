@@ -108,9 +108,28 @@ func TestNotifyStartedTellsARefusalFromAStoppedRun(t *testing.T) {
 		{"an interrupt during the first delivery", notify.Summary{}, context.Canceled, true},
 		{"a change after a delivery", notify.Summary{Delivered: 1}, notify.ErrChanged, true},
 		{"a change after a failure", notify.Summary{Failed: 1}, notify.ErrChanged, true},
+		{"another log beside held calls judged with nothing due", notify.Summary{HeldRead: true}, notify.ErrOtherLog, true},
 	} {
 		if got := notifyStarted(c.sum, c.err); got != c.want {
 			t.Errorf("%s: notifyStarted = %v, want %v", c.name, got, c.want)
+		}
+	}
+}
+
+// TestTheHeldLineSaysWhetherTheHeldCallsWereJudged: a run that stopped
+// before the held calls says so; one that judged them counts each outcome,
+// zero included.
+func TestTheHeldLineSaysWhetherTheHeldCallsWereJudged(t *testing.T) {
+	for _, c := range []struct {
+		sum  notify.Summary
+		want string
+	}{
+		{notify.Summary{Delivered: 1, Answered: 2}, "held: not judged"},
+		{notify.Summary{HeldRead: true}, "held: 0 answered, 0 expired, 0 gone, left alone"},
+		{notify.Summary{HeldRead: true, Answered: 1, Expired: 2, Gone: 3}, "held: 1 answered, 2 expired, 3 gone, left alone"},
+	} {
+		if got := heldLine(c.sum); got != c.want {
+			t.Errorf("heldLine(%+v) = %q, want %q", c.sum, got, c.want)
 		}
 	}
 }

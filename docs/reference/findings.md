@@ -91,15 +91,24 @@ one spelling and at most 253 bytes. The `0.20` readers (`react`, `notify`,
 
 ```
 guardana-control notify --findings <dir> --state <dir> [--init] [--timeout <duration>]
-    [--env <name>]... -- <program> [<arg>]...
+    [--format record|notice] [--held <dir>]
+    ([--env <name>]... -- <program> [<arg>]... |
+     --webhook <url> [--auth-file <file>] [--hmac-file <file>])
 ```
 
-`notify` reads either log form. It sends each `alert` record in log order as one
-line on standard input to the program after `--`, without a shell. It passes
-only `PATH`, `HOME`, `LANG`, `LC_ALL`, `TMPDIR` and `USER` by default. Use
-`--env` to pass another variable. `notify` refuses `--env` if the named variable
-is unset. It kills the program's process group at the timeout (default 30 s) and
-on exit.
+`notify` reads either log form. It sends each `alert` record in log order as
+one line on standard input to the program after `--`, without a shell. By
+default it passes only `PATH`, `HOME`, `LANG`, `LC_ALL`, `TMPDIR` and `USER`;
+`--env` passes another variable and is refused if unset. It kills the
+program's process group at the timeout (default 30 s) and on exit. `--format
+notice` hands notices instead of record lines, `--webhook` posts them, and
+`--held` adds held calls ([notices.md](notices.md)). With `--held`, a failing
+findings source does not stop the held calls, and the run exits `1`, except
+when a delivery mark did not reach disk or the run was interrupted. In either
+case, the held line says `held: not judged`. A stopped plane exits `1`; a
+refused `--held` account exits `2`. A held line prints `held: N answered, N
+expired, N gone, left alone`, or `held: not judged` when held calls were not
+judged.
 
 `notify` keys each delivery by finding id and verdict. It marks the delivery
 only after the program reads the whole line and exits `0`. It retries failed

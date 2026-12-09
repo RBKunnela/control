@@ -93,6 +93,7 @@
 <li><a href="/docs/reference/host-process-events">Host process events</a></li>
 <li><a href="/docs/reference/mcp-coverage">MCP enforcement coverage</a></li>
 <li><a href="/docs/reference/metrics">Metrics</a></li>
+<li><a href="/docs/reference/notices">Notices and webhooks</a></li>
 <li><a href="/docs/reference/obligations">Obligations</a></li>
 <li><a href="/docs/reference/observation-records">Observation records</a></li>
 <li><a href="/docs/reference/observations">Observations</a></li>
@@ -162,6 +163,13 @@ an outside sensor writes in the log's own form. The sensor suite and
 <code>scripts/process-ports.txt</code> come with a gate that checks suites and
 runners against the tree and publishes a port only with runners in two
 languages. See <a href="/docs/reference/observation-records">observation records</a>.</li>
+<li><code>notify --format notice</code> sends <code>notifier/v1alpha1</code> notices, and <code>--webhook</code>
+posts them (signed when <code>--hmac-file</code> is set) over <code>https</code> or loopback
+<code>http</code> with no proxy and no redirects. <code>--held</code> announces held calls and
+refuses an account that can approve. <code>testdata/ports/notifier/cases.json</code>
+holds the notifier conformance suite. See
+<a href="/docs/reference/notices">docs/reference/notices.md</a> and
+<a href="/docs/adr/0101-a-held-call-is-announced-by-a-notice-and-a-signed-webhook">ADR-0101</a>.</li>
 </ul>
 <h3 id="changed">Changed</h3>
 <ul>
@@ -4715,6 +4723,7 @@ independence of this project from Guardana
 <li><a href="/docs/reference/host-process-events">Host process events</a></li>
 <li><a href="/docs/reference/mcp-coverage">MCP enforcement coverage</a></li>
 <li><a href="/docs/reference/metrics">Metrics</a></li>
+<li><a href="/docs/reference/notices">Notices and webhooks</a></li>
 <li><a href="/docs/reference/obligations">Obligations</a></li>
 <li><a href="/docs/reference/observation-records">Observation records</a></li>
 <li><a href="/docs/reference/observations">Observations</a></li>

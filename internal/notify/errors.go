@@ -49,4 +49,34 @@ const (
 	// ErrTimeout is a program still running at the timeout, killed with its
 	// process group.
 	ErrTimeout Error = "notify: the program did not exit within the timeout"
+	// ErrNotice is a line that is not a notifier/v1alpha1 notice.
+	ErrNotice Error = "notify: not a notifier/v1alpha1 notice"
+	// ErrTimestamp is a signature timestamp that is not decimal seconds.
+	ErrTimestamp Error = "notify: the signature timestamp is not decimal seconds"
+	// ErrWindow is a signature timestamp further from the receiver's clock
+	// than ReceiverWindow.
+	ErrWindow Error = "notify: the signature timestamp is outside the receiver's window"
+	// ErrSignature is a signature the key does not give the timestamp and
+	// body.
+	ErrSignature Error = "notify: the signature does not verify"
+	// ErrNotLoopback is a plain http webhook whose address is not loopback.
+	ErrNotLoopback Error = "notify: plain http goes only to a loopback address"
+	// ErrRedirect is a webhook answer that redirects; it is never followed.
+	ErrRedirect Error = "notify: the webhook redirected, and a redirect is never followed"
+	// ErrStatus is a webhook answer outside 2xx.
+	ErrStatus Error = "notify: the webhook answered outside 2xx"
+	// ErrCredential is a credential file refused: a link, not this
+	// account's, reachable by the group or others, empty or malformed.
+	ErrCredential Error = "notify: the credential file is refused"
+	// ErrHeldWritable is an approvals directory, or a record in it, this
+	// account may write: under the directory authority that account
+	// approves, and a notifier holds no approval authority.
+	ErrHeldWritable Error = "notify: this account may write the approvals directory"
+	// ErrHeld is a held call that could not be read or made into a notice.
+	ErrHeld Error = "notify: a held call could not be read"
+	// ErrPlaneStopped is an approvals directory no plane held when it was
+	// listed, or holds no longer: no further held call of it is announced,
+	// since an answer may wait in the plane's inbox and a stopped plane
+	// resumes none of its calls.
+	ErrPlaneStopped Error = "notify: no plane holds the approvals directory, so no further held call was announced"
 )

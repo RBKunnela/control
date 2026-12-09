@@ -63,7 +63,7 @@ finding's evidence or lifting a stop.
 
 Today supervision is `experimental`: `guardana-control supervise` reads
 exports when invoked, checks one opened run or its procedure's tree, writes
-findings and can draw a static page. `notify` hands alerts to a named program,
+findings and can draw a static page. `notify` hands alerts to a named program or posts them to a webhook,
 and `findings export` exposes them with a cursor. There is no continuously
 running supervisor. The
 [observations and supervision model](observations-coverage-and-supervision.md)
@@ -87,7 +87,7 @@ request review or stop later actions where enforcement exists.
 | Stop | Refuse later actions of the named run, agent or principal within a signed, expiring route and the operator's authenticated scope. It affects only connected enforcement paths. |
 
 These are the `planned` 1.0 response scopes, not a claim that all operate in
-the alpha. Today approvals, pause, a local notifier and a stop of one opened
+the alpha. Today approvals, pause, a program or webhook notifier and a stop of one opened
 run are `experimental`. A stop is written when the operator runs `react` and
 reaches the plane when it reads the list. It cannot name a whole tree, agent
 or principal. It does not cancel a running operation, kill a process or undo

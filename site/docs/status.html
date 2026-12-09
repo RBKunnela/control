@@ -93,6 +93,7 @@
 <li><a href="/docs/reference/host-process-events">Host process events</a></li>
 <li><a href="/docs/reference/mcp-coverage">MCP enforcement coverage</a></li>
 <li><a href="/docs/reference/metrics">Metrics</a></li>
+<li><a href="/docs/reference/notices">Notices and webhooks</a></li>
 <li><a href="/docs/reference/obligations">Obligations</a></li>
 <li><a href="/docs/reference/observation-records">Observation records</a></li>
 <li><a href="/docs/reference/observations">Observations</a></li>
@@ -397,7 +398,7 @@ already holds a package doc and a test holds nothing that decides.</li>
 <td>more-channels</td>
 <td>More notifiers and channels</td>
 <td><code>planned</code></td>
-<td>Notifiers beyond the local program, and channels beyond MCP, the enforcement API, its hook bridge and the trace, egress access-log and host process sensors. <a href="#more-channels">details</a></td>
+<td>Chat and mail notifiers, and channels beyond MCP, the enforcement API, its hook bridge and the trace, egress access-log and host process sensors. <a href="#more-channels">details</a></td>
 </tr>
 </tbody>
 </table>
@@ -855,7 +856,8 @@ nothing runs twice: a test puts an older journal and ledger back with a call
 held, mid-resume and mid-close, replays it within its expiry and counts one run
 at the upstream in each; the page's printed token and the session it trades for are the only
 thing between it and another local account or a web page, and it cannot tell
-whether a plane reads its pause file; signed webhook callbacks are <code>planned</code>.
+whether a plane reads its pause file; <code>notify --held</code> announces a held call by notice or
+signed webhook (<a href="/docs/reference/notices">notices.md</a>) and grants nothing.
 Two spenders that hit a give-up each hold anew, so approving both runs the
 action twice, once per approval. The plane trusts a ledger mark by its name,
 and planting one needs write access to the plane's own directory. A sweep
@@ -1462,7 +1464,9 @@ two events' times no event ties to one plane
 (<a href="/docs/adr/0088-a-verdict-that-compares-two-events-times-is-at-most-suspected">ADR-0088</a>); a skipped step is never confirmed; the report
 names each source not read, never heard or silent. <code>notify</code> gives its program
 only <code>PATH</code>, <code>HOME</code>, <code>LANG</code>, <code>LC_ALL</code>, <code>TMPDIR</code>, <code>USER</code> and each variable
-<code>--env</code> names.</p>
+<code>--env</code> names. With <code>--format notice</code> or <code>--webhook</code> it sends
+<code>notifier/v1alpha1</code> notices instead, over a conformance suite that runs in Go
+only, so the port is unpublished (<a href="/docs/reference/notices">notices.md</a>).</p>
 <p><code>supervise</code> reads up to four egress sources declaring
 <code>CALLER_BASIS_AUTHENTICATED</code> and <code>TRUST_INDEPENDENT</code> and mapping a status. It
 joins by caller, tenant, project, status and the run's window. It counts
@@ -1811,7 +1815,7 @@ this:</p>
 </tr>
 <tr>
 <td>Running beside the agents, reporting deviations</td>
-<td>The plane writes evidence to a spool for export; <code>supervise</code> reads an export when an operator runs it, <code>notify</code> hands its alerts to a program, and <code>findings export</code> writes the findings out for a program that resumes from a cursor; nothing runs on its own</td>
+<td>The plane writes evidence to a spool for export; <code>supervise</code> reads an export when an operator runs it, <code>notify</code> sends its alerts to a program or a webhook, and <code>findings export</code> writes the findings out for a program that resumes from a cursor; nothing runs on its own</td>
 </tr>
 <tr>
 <td>Stopping an agent</td>
@@ -1948,6 +1952,7 @@ never withheld from the open build, whatever its status above.</p>
 <li><a href="/docs/reference/host-process-events">Host process events</a></li>
 <li><a href="/docs/reference/mcp-coverage">MCP enforcement coverage</a></li>
 <li><a href="/docs/reference/metrics">Metrics</a></li>
+<li><a href="/docs/reference/notices">Notices and webhooks</a></li>
 <li><a href="/docs/reference/obligations">Obligations</a></li>
 <li><a href="/docs/reference/observation-records">Observation records</a></li>
 <li><a href="/docs/reference/observations">Observations</a></li>

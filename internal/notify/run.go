@@ -11,8 +11,19 @@ import (
 	"time"
 
 	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
+	"github.com/guardana/control/internal/approvals"
 	"github.com/guardana/control/internal/files"
 	"github.com/guardana/control/internal/findinglog"
+)
+
+// Format is what each delivery carries.
+type Format int
+
+const (
+	// FormatRecord hands a program the finding record line the log carries.
+	FormatRecord Format = iota
+	// FormatNotice hands it, or a webhook, one notifier/v1alpha1 notice.
+	FormatNotice
 )
 
 // Options name one run.
@@ -26,6 +37,20 @@ type Options struct {
 	// delivered list, so every alert is delivered again. Over a started state
 	// it is ErrInitialised.
 	Init bool
+	// Format is what each delivery carries; FormatRecord, the zero value,
+	// is the finding record line.
+	Format Format
+	// HeldDir, when set, adds the calls the approvals directory holds as a
+	// second source of notices, with a delivered list of its own. Run
+	// refuses it before anything is sent when this account may write the
+	// directory or a record in it.
+	HeldDir string
+	// Webhook, when set, posts each notice to a URL in place of running a
+	// program.
+	Webhook *Webhook
+	// Now reads the clock, for a hold's expiry and a signature's timestamp;
+	// HeldDir and Webhook require it.
+	Now func() time.Time
 	// Program and Args are run without a shell, once per delivery, in this
 	// process's working directory, with only PATH, HOME, LANG, LC_ALL, TMPDIR,
 	// USER and the variables Env names of its environment, each where set.
@@ -44,6 +69,13 @@ type Options struct {
 // caller exits 1 when Failed, Unclosed or PrunedUnread is not zero.
 type Summary struct {
 	Delivered, AlreadyDelivered, Failed, Inform int
+	// Answered, Expired and Gone count the held calls left alone: an
+	// approver answered them, they expired, or their record left the
+	// directory between the listing and the read before the notice.
+	Answered, Expired, Gone int
+	// HeldRead is whether the held calls were judged, so a caller reports
+	// them even when the findings source stopped with an error.
+	HeldRead bool
 	// Unclosed counts the bytes past the log's last write a report closed
 	// when no writer held the log: a write that will never be closed.
 	Unclosed int64
@@ -81,14 +113,24 @@ var osOps = fileOps{write: (*os.File).Write, sync: (*os.File).Sync, readLog: fin
 // for the key, the finding id and verdict, to be marked and synced. A program
 // that exits otherwise, cannot start or times out is a Failure, and the run
 // moves on to the next alert; the next run retries it. An inform finding is
-// counted and left alone.
+// counted and left alone. Under FormatNotice the program, or the webhook,
+// is handed the alert's notice instead, and a finding no notice can carry is
+// a Failure. With HeldDir set, each pending, unexpired held call the held
+// list has not marked is then delivered as a notice the same way, once its
+// record, read again right before, is still pending and unexpired; a record
+// that cannot be read and a held call no notice can carry are each a
+// Failure. A directory no plane held when it was listed, or holds when the
+// held calls start or before a notice is sent, is one Failure
+// (ErrPlaneStopped), after which no held call is announced.
 //
 // An error stops the run where it stands: a state or a log refused, a log
 // that is not the one the state recorded (ErrOtherLog), a state that read
 // past the log's last sealed segment (ErrState), a log line that is not the
 // record read for it (ErrChanged), a state another run holds (ErrLocked),
 // ctx done, or a mark that did not reach the disk (ErrMark), whose record
-// the next run delivers again.
+// the next run delivers again. Only ctx done and ErrMark stop the held calls
+// too: after any other error of the findings source they are still judged,
+// and the error is returned joined with whatever they end in.
 //
 // A run with no error and no Failure records in the state the last sealed
 // segment of a log of segments it read through, so a later run counts as
@@ -102,16 +144,49 @@ func run(ctx context.Context, o Options, ops fileOps) (Summary, error) {
 	if !supported || !files.PermissionBits {
 		return Summary{}, ErrUnsupported
 	}
-	s, err := openState(o.StateDir, o.Init, ops)
+	d, held, err := prepare(ctx, o)
 	if err != nil {
 		return Summary{}, err
 	}
-	d := &deliveries{o: o, s: s}
+	s, err := openStates(o.StateDir, o.Init, o.HeldDir != "", ops)
+	if err != nil {
+		return Summary{}, errors.Join(err, d.closeReader())
+	}
+	d.s = s
 	err = d.all(ctx)
 	if err == nil && d.sum.Failed == 0 {
 		err = s.readThrough(d.through)
 	}
-	return d.sum, errors.Join(err, s.close())
+	if o.HeldDir != "" && (err == nil || (ctx.Err() == nil && !errors.Is(err, ErrMark))) {
+		err = errors.Join(err, d.heldCalls(ctx, held))
+	}
+	return d.sum, errors.Join(err, s.close(), d.closeReader())
+}
+
+// prepare builds what a run delivers through and reads the held calls,
+// before any state is opened, so a refusal here leaves nothing behind.
+func prepare(ctx context.Context, o Options) (*deliveries, approvals.Listing, error) {
+	d := &deliveries{o: o}
+	if o.Webhook != nil {
+		var err error
+		if d.web, err = newPoster(*o.Webhook, o.Timeout, o.Now); err != nil {
+			return nil, approvals.Listing{}, err
+		}
+	}
+	if o.HeldDir == "" {
+		return d, approvals.Listing{}, nil
+	}
+	var held approvals.Listing
+	var err error
+	d.reader, held, err = readHeld(ctx, o.HeldDir)
+	return d, held, err
+}
+
+func (d *deliveries) closeReader() error {
+	if d.reader == nil {
+		return nil
+	}
+	return d.reader.Close()
 }
 
 func (o Options) check() error {
@@ -120,15 +195,43 @@ func (o Options) check() error {
 		return fmt.Errorf("%w: no findings directory", ErrOptions)
 	case o.StateDir == "":
 		return fmt.Errorf("%w: no state directory", ErrOptions)
-	case o.Program == "":
-		return fmt.Errorf("%w: no program", ErrOptions)
 	case o.Timeout <= 0:
 		return fmt.Errorf("%w: a timeout of %s", ErrOptions, o.Timeout)
+	}
+	if err := o.checkSink(); err != nil {
+		return err
 	}
 	for _, name := range o.Env {
 		if err := envName(name); err != nil {
 			return err
 		}
+	}
+	return nil
+}
+
+// checkSink refuses a format this package does not write, neither or both
+// of a program and a webhook, and a webhook or held calls without notices
+// or a clock.
+func (o Options) checkSink() error {
+	switch {
+	case o.Format != FormatRecord && o.Format != FormatNotice:
+		return fmt.Errorf("%w: format %d", ErrOptions, o.Format)
+	case o.Webhook == nil && o.Program == "":
+		return fmt.Errorf("%w: no program", ErrOptions)
+	case o.Webhook != nil && (o.Program != "" || len(o.Args) != 0 || len(o.Env) != 0):
+		return fmt.Errorf("%w: a webhook and a program", ErrOptions)
+	}
+	return o.checkNotices()
+}
+
+func (o Options) checkNotices() error {
+	switch {
+	case o.Webhook == nil && o.HeldDir == "":
+		return nil
+	case o.Format != FormatNotice:
+		return fmt.Errorf("%w: a webhook and held calls carry notices only", ErrOptions)
+	case o.Now == nil:
+		return fmt.Errorf("%w: no clock", ErrOptions)
 	}
 	return nil
 }
@@ -149,6 +252,8 @@ func envName(name string) error {
 type deliveries struct {
 	o       Options
 	s       *state
+	web     *poster
+	reader  *approvals.Reader
 	sum     Summary
 	through int
 }
@@ -250,26 +355,59 @@ func (d *deliveries) one(ctx context.Context, rec *findingv1alpha1.Record, line 
 		return fmt.Errorf("%w: a finding with escalation %s", ErrChanged, f.GetEscalation())
 	}
 	k := key(f.GetFinding().GetFindingId(), f.GetFinding().GetVerdict())
-	if d.s.keys[k] {
+	if d.s.findings.keys[k] {
 		d.sum.AlreadyDelivered++
 		return nil
 	}
-	if err := errors.Join(d.s.room(k), ctx.Err()); err != nil {
+	if d.o.Format == FormatNotice {
+		var err error
+		if line, err = findingNotice(f); err != nil {
+			d.failed(k, err)
+			return nil
+		}
+	}
+	return d.send(ctx, d.s.findings, k, line)
+}
+
+// send makes one delivery of body under k from list l and marks it once it
+// was taken. A delivery not taken is a Failure and the run goes on.
+func (d *deliveries) send(ctx context.Context, l *delivered, k string, body []byte) error {
+	if err := errors.Join(l.room(k), ctx.Err()); err != nil {
 		return err
 	}
-	if err := deliver(ctx, d.o, line); err != nil {
+	var err error
+	if d.web != nil {
+		err = d.web.post(ctx, body)
+	} else {
+		err = deliver(ctx, d.o, body)
+	}
+	if err != nil {
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}
-		d.sum.Failed++
-		d.sum.Failures = append(d.sum.Failures, Failure{Key: k, Err: err})
+		d.failed(k, err)
 		return nil
 	}
-	if err := d.s.mark(k); err != nil {
+	if err := d.s.mark(l, k); err != nil {
 		return err
 	}
 	d.sum.Delivered++
 	return nil
+}
+
+func (d *deliveries) failed(k string, err error) {
+	d.sum.Failed++
+	d.sum.Failures = append(d.sum.Failures, Failure{Key: k, Err: err})
+}
+
+// findingNotice is the notice of one alert finding.
+func findingNotice(f *findingv1alpha1.FindingRecord) ([]byte, error) {
+	return MarshalNotice(Notice{
+		Source: SourceFinding, TenantID: f.GetTenantId(), ProjectID: f.GetProjectId(),
+		FindingID: f.GetFinding().GetFindingId(), Verdict: f.GetFinding().GetVerdict().String(),
+		RuleID: f.GetFinding().GetRuleId(), RuleVersion: f.GetFinding().GetRuleVersion(), RunID: f.GetFinding().GetRunId(),
+		ProcedureID: f.GetProcedure().GetProcedureId(), ProcedureVersion: f.GetProcedure().GetVersion(),
+	})
 }
 
 // sameRecord refuses a line that is not, byte for byte, the line the writer

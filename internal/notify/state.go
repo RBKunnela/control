@@ -22,6 +22,10 @@ const (
 	deliveredName = "delivered.jsonl"
 	digestName    = "log-first-line.sha256"
 	throughName   = "log-read-through"
+
+	heldMarkerName    = "notify-held-state"
+	heldMarkerBody    = "notify-held-state 1\n"
+	heldDeliveredName = "held-delivered.jsonl"
 )
 
 // forbidden is the permission bits neither the state directory nor a file
@@ -32,44 +36,63 @@ const forbidden fs.FileMode = 0o077
 // the hex SHA-256 of what names the findings log: a log of segments' id, or
 // a single-file log's first line, newline included; it is empty while the
 // log the state started on held no record. through is the last sealed
-// segment of that log a run read through, zero before one did.
+// segment of that log a run read through, zero before one did. held is the
+// held calls' own list, beside the findings' and never mixed with it, nil
+// when the run reads no held call.
 type state struct {
-	root    *os.Root
-	lock    *os.File
-	list    *os.File
-	size    int64
-	keys    map[string]bool
-	digest  string
-	through int
-	ops     fileOps
+	root     *os.Root
+	lock     *os.File
+	findings *delivered
+	held     *delivered
+	digest   string
+	through  int
+	ops      fileOps
 }
 
-// openState judges and holds the state in dir. Init starts one where no
-// marker is; without it a missing marker is ErrNotInitialised and nothing is
-// created.
+// delivered is one source's list of delivered keys, open for appending.
+type delivered struct {
+	rule keyRule
+	file *os.File
+	size int64
+	keys map[string]bool
+}
+
+// openState judges and holds the state in dir for findings alone.
 func openState(dir string, init bool, ops fileOps) (*state, error) {
+	return openStates(dir, init, false, ops)
+}
+
+// openStates judges and holds the state in dir, with the held calls' list
+// too when held. Init starts each list asked for that has no marker, and is
+// ErrInitialised when every one has; without it a missing marker is
+// ErrNotInitialised and nothing is created.
+func openStates(dir string, init, held bool, ops fileOps) (*state, error) {
 	root, err := openDir(dir)
 	if err != nil {
 		return nil, err
 	}
 	s := &state{root: root, ops: ops}
-	if err := s.open(init); err != nil {
+	if err := s.open(init, held); err != nil {
 		return nil, errors.Join(err, s.close())
 	}
 	return s, nil
 }
 
-func (s *state) open(init bool) error {
-	if !init {
-		if err := s.checkMarker(); err != nil {
-			return err
-		}
+func (s *state) open(init, held bool) error {
+	startFindings, startHeld, err := s.toStart(init, held)
+	if err != nil {
+		return err
 	}
 	if err := s.takeLock(init); err != nil {
 		return err
 	}
-	if init {
+	if startFindings {
 		if err := s.start(); err != nil {
+			return err
+		}
+	}
+	if startHeld {
+		if err := s.startHeld(); err != nil {
 			return err
 		}
 	}
@@ -79,28 +102,93 @@ func (s *state) open(init bool) error {
 	if err := s.readThroughMark(); err != nil {
 		return err
 	}
-	return s.openList()
+	if s.findings, err = s.openList(deliveredName, findingKeys); err != nil {
+		return err
+	}
+	if held {
+		s.held, err = s.openList(heldDeliveredName, heldKeys)
+	}
+	return err
+}
+
+// toStart says which lists init starts. Without init each list asked for
+// must carry its marker. With it, a list whose marker stands is not started
+// again, and its marker is read as one this package writes when another list
+// is started beside it.
+func (s *state) toStart(init, held bool) (startFindings, startHeld bool, err error) {
+	if !init {
+		return false, false, s.started(held)
+	}
+	findingsStood, err := s.stands(markerName)
+	if err != nil {
+		return false, false, err
+	}
+	heldStood := false
+	if held {
+		if heldStood, err = s.stands(heldMarkerName); err != nil {
+			return false, false, err
+		}
+	}
+	switch {
+	case findingsStood && (!held || heldStood):
+		return false, false, ErrInitialised
+	case findingsStood:
+		err = s.checkMarker(markerName, markerBody)
+	case heldStood:
+		err = s.checkMarker(heldMarkerName, heldMarkerBody)
+	}
+	return !findingsStood, held && !heldStood, err
+}
+
+// started refuses a list asked for whose marker is missing or is not one
+// this package writes.
+func (s *state) started(held bool) error {
+	if err := s.checkMarker(markerName, markerBody); err != nil {
+		return err
+	}
+	if !held {
+		return nil
+	}
+	if err := s.checkMarker(heldMarkerName, heldMarkerBody); err != nil {
+		return fmt.Errorf("the held calls' list: %w", err)
+	}
+	return nil
+}
+
+// stands reports whether an entry stands at name.
+func (s *state) stands(name string) (bool, error) {
+	_, err := s.root.Lstat(name)
+	switch {
+	case err == nil:
+		return true, nil
+	case errors.Is(err, fs.ErrNotExist):
+		return false, nil
+	}
+	return false, err
 }
 
 func (s *state) close() error {
 	var errs []error
-	for _, f := range []*os.File{s.list, s.lock} {
-		if f != nil {
-			errs = append(errs, f.Close())
+	for _, l := range []*delivered{s.findings, s.held} {
+		if l != nil {
+			errs = append(errs, l.file.Close())
 		}
+	}
+	if s.lock != nil {
+		errs = append(errs, s.lock.Close())
 	}
 	return errors.Join(append(errs, s.root.Close())...)
 }
 
-func (s *state) checkMarker() error {
-	body, err := s.readSmall(markerName, int64(len(markerBody)))
+func (s *state) checkMarker(name, want string) error {
+	body, err := s.readSmall(name, int64(len(want)))
 	switch {
 	case errors.Is(err, fs.ErrNotExist):
 		return ErrNotInitialised
 	case err != nil:
 		return err
-	case string(body) != markerBody:
-		return fmt.Errorf("%w: %s is not a marker this package writes", ErrState, markerName)
+	case string(body) != want:
+		return fmt.Errorf("%w: %s is not a marker this package writes", ErrState, name)
 	}
 	return nil
 }
@@ -134,7 +222,25 @@ func (s *state) start() error {
 	if err := files.ReplaceIn(s.root, digestName, nil, 0o600); err != nil {
 		return err
 	}
-	if err := files.CreateNoReplaceIn(s.root, markerName, []byte(markerBody), 0o600); err != nil {
+	return s.createMarker(markerName, markerBody)
+}
+
+// startHeld writes an empty held calls' list, then its marker.
+func (s *state) startHeld() error {
+	switch _, err := s.root.Lstat(heldMarkerName); {
+	case err == nil:
+		return ErrInitialised
+	case !errors.Is(err, fs.ErrNotExist):
+		return err
+	}
+	if err := files.ReplaceIn(s.root, heldDeliveredName, nil, 0o600); err != nil {
+		return err
+	}
+	return s.createMarker(heldMarkerName, heldMarkerBody)
+}
+
+func (s *state) createMarker(name, body string) error {
+	if err := files.CreateNoReplaceIn(s.root, name, []byte(body), 0o600); err != nil {
 		if errors.Is(err, files.ErrExists) {
 			return ErrInitialised
 		}
@@ -224,66 +330,74 @@ func (s *state) checkLog(id []byte) error {
 	return nil
 }
 
-// openList reads the delivered list and cuts a tail a torn mark left.
-func (s *state) openList() error {
-	f, err := s.openIn(deliveredName, os.O_RDWR|os.O_APPEND)
+// openList reads the delivered list name of rule's keys and cuts a tail a
+// torn mark left.
+func (s *state) openList(name string, rule keyRule) (*delivered, error) {
+	f, err := s.openIn(name, os.O_RDWR|os.O_APPEND)
 	if err != nil {
-		return err
+		return nil, err
 	}
-	s.list = f
+	l, err := readList(f, rule)
+	if err != nil {
+		return nil, errors.Join(err, f.Close())
+	}
+	return l, nil
+}
+
+func readList(f *os.File, rule keyRule) (*delivered, error) {
 	info, err := f.Stat()
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if info.Size() > MaxDeliveredBytes {
-		return fmt.Errorf("%w: %d bytes, limit %d", ErrTooLarge, info.Size(), MaxDeliveredBytes)
+		return nil, fmt.Errorf("%w: %d bytes, limit %d", ErrTooLarge, info.Size(), MaxDeliveredBytes)
 	}
 	data := make([]byte, info.Size())
 	if _, err := io.ReadFull(io.NewSectionReader(f, 0, info.Size()), data); err != nil {
-		return err
+		return nil, err
 	}
-	keys, end, err := parseDelivered(data)
+	keys, end, err := parseDelivered(data, rule)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if end < len(data) {
 		if err := errors.Join(f.Truncate(int64(end)), f.Sync()); err != nil {
-			return err
+			return nil, err
 		}
 	}
-	s.size, s.keys = int64(end), make(map[string]bool, len(keys))
+	l := &delivered{rule: rule, file: f, size: int64(end), keys: make(map[string]bool, len(keys))}
 	for _, k := range keys {
-		s.keys[k] = true
+		l.keys[k] = true
 	}
-	return nil
+	return l, nil
 }
 
 // room refuses a mark that would take the list past its bound, so it is
 // asked before the program runs and a delivery is never left unmarkable.
-func (s *state) room(key string) error {
-	if n := s.size + int64(len(keyLine(key))); n > MaxDeliveredBytes {
+func (l *delivered) room(key string) error {
+	if n := l.size + int64(len(keyLine(key))); n > MaxDeliveredBytes {
 		return fmt.Errorf("%w: a mark would take it to %d bytes, limit %d", ErrTooLarge, n, MaxDeliveredBytes)
 	}
 	return nil
 }
 
-// mark appends key to the list and forces it to disk. A failure leaves the
-// key unmarked, or marked and not known to be on disk; either way the next
-// run delivers that record again at most.
-func (s *state) mark(key string) error {
+// mark appends key to l and forces it to disk. A failure leaves the key
+// unmarked, or marked and not known to be on disk; either way the next run
+// delivers that record again at most.
+func (s *state) mark(l *delivered, key string) error {
 	line := keyLine(key)
-	n, err := s.ops.write(s.list, line)
+	n, err := s.ops.write(l.file, line)
 	if err == nil && n != len(line) {
 		err = io.ErrShortWrite
 	}
 	if err == nil {
-		err = s.ops.sync(s.list)
+		err = s.ops.sync(l.file)
 	}
 	if err != nil {
 		return fmt.Errorf("%w: %s: %w", ErrMark, key, err)
 	}
-	s.size += int64(n)
-	s.keys[key] = true
+	l.size += int64(n)
+	l.keys[key] = true
 	return nil
 }
 

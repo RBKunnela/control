@@ -93,6 +93,7 @@
 <li><a href="/docs/reference/host-process-events">Host process events</a></li>
 <li><a href="/docs/reference/mcp-coverage">MCP enforcement coverage</a></li>
 <li><a href="/docs/reference/metrics">Metrics</a></li>
+<li><a href="/docs/reference/notices">Notices and webhooks</a></li>
 <li><a href="/docs/reference/obligations">Obligations</a></li>
 <li><a href="/docs/reference/observation-records">Observation records</a></li>
 <li><a href="/docs/reference/observations">Observations</a></li>
@@ -258,14 +259,21 @@ one spelling and at most 253 bytes. The <code>0.20</code> readers (<code>react</
 <code>findings export</code>) refuse a log holding a <code>0.3</code> record as damaged.</p>
 <h2 id="notify">notify</h2>
 <pre><code>guardana-control notify --findings &lt;dir&gt; --state &lt;dir&gt; [--init] [--timeout &lt;duration&gt;]
-    [--env &lt;name&gt;]... -- &lt;program&gt; [&lt;arg&gt;]...
+    [--format record|notice] [--held &lt;dir&gt;]
+    ([--env &lt;name&gt;]... -- &lt;program&gt; [&lt;arg&gt;]... |
+     --webhook &lt;url&gt; [--auth-file &lt;file&gt;] [--hmac-file &lt;file&gt;])
 </code></pre>
-<p><code>notify</code> reads either log form. It sends each <code>alert</code> record in log order as one
-line on standard input to the program after <code>--</code>, without a shell. It passes
-only <code>PATH</code>, <code>HOME</code>, <code>LANG</code>, <code>LC_ALL</code>, <code>TMPDIR</code> and <code>USER</code> by default. Use
-<code>--env</code> to pass another variable. <code>notify</code> refuses <code>--env</code> if the named variable
-is unset. It kills the program's process group at the timeout (default 30 s) and
-on exit.</p>
+<p><code>notify</code> reads either log form. It sends each <code>alert</code> record in log order as
+one line on standard input to the program after <code>--</code>, without a shell. By
+default it passes only <code>PATH</code>, <code>HOME</code>, <code>LANG</code>, <code>LC_ALL</code>, <code>TMPDIR</code> and <code>USER</code>;
+<code>--env</code> passes another variable and is refused if unset. It kills the
+program's process group at the timeout (default 30 s) and on exit. <code>--format notice</code> hands notices instead of record lines, <code>--webhook</code> posts them, and
+<code>--held</code> adds held calls (<a href="/docs/reference/notices">notices.md</a>). With <code>--held</code>, a failing
+findings source does not stop the held calls, and the run exits <code>1</code>, except
+when a delivery mark did not reach disk or the run was interrupted. In either
+case, the held line says <code>held: not judged</code>. A stopped plane exits <code>1</code>; a
+refused <code>--held</code> account exits <code>2</code>. A held line prints <code>held: N answered, N expired, N gone, left alone</code>, or <code>held: not judged</code> when held calls were not
+judged.</p>
 <p><code>notify</code> keys each delivery by finding id and verdict. It marks the delivery
 only after the program reads the whole line and exits <code>0</code>. It retries failed
 deliveries and repeats a delivery if it crashed before marking it. Receivers
@@ -387,6 +395,7 @@ cuts short the export.</p>
 <li><a href="/docs/reference/host-process-events">Host process events</a></li>
 <li><a href="/docs/reference/mcp-coverage">MCP enforcement coverage</a></li>
 <li><a href="/docs/reference/metrics">Metrics</a></li>
+<li><a href="/docs/reference/notices">Notices and webhooks</a></li>
 <li><a href="/docs/reference/obligations">Obligations</a></li>
 <li><a href="/docs/reference/observation-records">Observation records</a></li>
 <li><a href="/docs/reference/observations">Observations</a></li>

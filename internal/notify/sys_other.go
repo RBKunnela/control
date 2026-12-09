@@ -3,6 +3,7 @@
 package notify
 
 import (
+	"io/fs"
 	"os"
 	"os/exec"
 )
@@ -19,3 +20,5 @@ func lock(*os.File) error { return ErrUnsupported }
 func ownGroup(*exec.Cmd) {}
 
 func endGroup(*exec.Cmd) error { return ErrUnsupported }
+
+func writableHere(string, fs.FileInfo) (bool, error) { return false, ErrUnsupported }

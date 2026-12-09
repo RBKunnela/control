@@ -24,6 +24,13 @@ verify one.
   `scripts/process-ports.txt` come with a gate that checks suites and
   runners against the tree and publishes a port only with runners in two
   languages. See [observation records](docs/reference/observation-records.md).
+- `notify --format notice` sends `notifier/v1alpha1` notices, and `--webhook`
+  posts them (signed when `--hmac-file` is set) over `https` or loopback
+  `http` with no proxy and no redirects. `--held` announces held calls and
+  refuses an account that can approve. `testdata/ports/notifier/cases.json`
+  holds the notifier conformance suite. See
+  [docs/reference/notices.md](docs/reference/notices.md) and
+  [ADR-0101](docs/adr/0101-a-held-call-is-announced-by-a-notice-and-a-signed-webhook.md).
 
 ### Changed
 
