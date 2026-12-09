@@ -862,8 +862,11 @@ against is the golden fixtures and the rules stated beside them in
 [testdata/digest/README.md](../testdata/digest/README.md): five action digests,
 one arguments hash and one approval binding. Each value was reproduced, before
 it was pinned, by an independent implementation written from that page alone.
-That implementation is not maintained, so a second implementation is `planned`,
-and cross-language agreement is checked only when a value changes.
+The `experimental` TypeScript client is a maintained second implementation.
+On every pull request, CI runs the `check-typescript` target as part of
+`quality`. It checks every golden, number literal and refusal vector in
+`testdata/digest/`. Differential runs against Go found no differing digest,
+only refusals the TypeScript side adds.
 
 ## The approval binding
 

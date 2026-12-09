@@ -245,10 +245,12 @@ with a client this module does not contain. Nothing here is in a request path,
 and none of it is in the release archives.
 
 - Node.js 24.19.0 (MIT), the long-term-support line, runs the reference
-  filesystem server; CI downloads it by version and digest from
-  `scripts/tool-versions.env`, and on a developer machine the check takes the
-  `node` on PATH at that version.
-  Bumped by hand.
+  filesystem server and, in `make quality`, the TypeScript client's check. CI
+  downloads it by version and digest from `scripts/tool-versions.env`. A
+  developer machine needs the pinned `node` first on `PATH` for `make
+  check-mcp-client`, `make quality` and the release's cold gate; `make
+  bootstrap` checks it and never installs it. Not in any request path or
+  release archive. Bumped by hand.
 - `@modelcontextprotocol/server-filesystem` 2026.8.31 (MIT and Apache-2.0: the
   upstream repository is moving from the first to the second, and the package
   ships no licence file), the server the profile's fingerprints were taken

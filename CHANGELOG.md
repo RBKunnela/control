@@ -11,6 +11,15 @@ verify one.
 
 ## [Unreleased]
 
+### Added
+
+- A TypeScript client in `clients/typescript/` implements `digest_v1`, the
+  arguments hash, the approval binding and the enforcement API over the
+  plane's Unix socket, on Node.js 24.19.0 with no dependency or build step;
+  it is used from the repository. `make check-typescript`, in `make quality`,
+  runs 342 tests over the shared digest and enforcement vectors. See
+  [ADR-0098](docs/adr/0098-a-typescript-client-checks-the-digest-and-the-enforcement-api-with-no-dependency.md).
+
 ## [0.21.0] - 2026-12-06
 
 Upgrade every binary together, starting with the collector. A 0.20 collector

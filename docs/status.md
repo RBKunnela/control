@@ -72,7 +72,7 @@ Nothing here is a security boundary. Do not deploy it as one.
 | effect-labels | Effect materiality and sensitivity floors | `implemented` | States how material an action's effect is, the sensitivity floor its data carries and the toxic-flow predicate, which the kernel and the matcher read. [details](#effect-labels) |
 | reason-codes | Reason-code registry | `implemented` | The registry of the reason codes a decision can carry, and the reference page generated from it. [details](#reason-codes) |
 | decision-kernel | Decision kernel | `implemented` | Decides each action in a fixed order, with a fail-closed table and a delegation check; it runs `ENFORCE` only, and the modes belong to the enforcement point. [details](#decision-kernel) |
-| action-digest | Canonical action digest | `implemented` | One digest over an action's canonical form, the value an approval binds to; parity with a second implementation is unproved. [details](#action-digest) |
+| action-digest | Canonical action digest | `implemented` | An approval binds to one digest of an action's canonical form, and the TypeScript implementation matches the test vectors. [details](#action-digest) |
 | policy-cli | Policy command line | `implemented` | Writes keys and lints, tests, explains, signs and renews policies with `policy lint`, `test`, `explain`, `keygen`, `sign`, `renew` and `state`. [details](#policy-cli) |
 | starter-packs | Starter policy packs | `experimental` | Two starter policies, read-only and approval-for-writes, each with allow, deny and unknown cases that the tests run. [details](#starter-packs) |
 | policy-keys | Policy keys and signed bundle files | `implemented` | The private key, public key and bundle files that `policy keygen` and `policy sign` write and the gateway reads, on Unix-like systems only. [details](#policy-keys) |
@@ -93,6 +93,7 @@ Nothing here is a security boundary. Do not deploy it as one.
 | credential-echo | Withholding an answer that quotes a credential | `experimental` | Withholds an upstream answer that quotes a credential the plane sends, raw, escaped or in base64; it catches an echo, not an upstream set on leaking. [details](#credential-echo) |
 | enforce-client | Enforcement API reference client and conformance cases | `experimental` | A Go client that admits, completes and aborts a tool call over the enforcement API, and the cases and answer vectors a client must pass. [details](#enforce-client) |
 | python-client | Python client of the enforcement API | `experimental` | A Python package, `guardana-control`, that admits a tool call, runs the tool with the authorized bytes only and closes the call, and verifies evidence trails; it cooperates rather than enforces. [details](#python-client) |
+| typescript-client | TypeScript client of the enforcement API and the digest | `experimental` | Computes `digest_v1`, the arguments hash and the approval binding, and admits, runs and closes one call over the plane's Unix socket, with no dependency. [details](#typescript-client) |
 | enforce-receiver | Enforcement API receiver | `experimental` | Lets a tool outside MCP ask the plane over a Unix socket before it acts; the client enforces the answer, so nothing proves it obeyed. [details](#enforce-receiver) |
 | hook-bridge | Coding-agent hook integration | `experimental` | Admits a coding agent's tool calls through the enforcement API from the runtime's own hooks, with one built-in runtime profile qualified on two of its releases. [details](#hook-bridge) |
 | connect-filesystem | Connect an existing MCP setup | `experimental` | A guide and a profile that put the reference filesystem server's tools behind the gateway under the approval-for-writes pack, which an external client runs on every pull request. [details](#connect-filesystem) |
@@ -206,8 +207,10 @@ hand-out reading.
 
 `internal/canon/`, goldens in `testdata/digest/`,
 [ADR-0005](adr/0005-canonical-action-digest.md) and
-[ADR-0010](adr/0010-digest-domain-separation.md). Cross-language parity is
-unproved until a second implementation exists.
+[ADR-0010](adr/0010-digest-domain-separation.md). The maintained `experimental`
+TypeScript client in `clients/typescript/` also implements `digest_v1`, the
+arguments hash and the approval binding. Parity is shown on the test vectors
+and remains unproved for all inputs.
 
 ### policy-cli
 
@@ -612,6 +615,12 @@ It cooperates: a plane reports its calls `decided, not enforced`. No `asyncio`
 entry point. The release workflow uploads the wheel and source archive to PyPI
 by trusted publishing, and its dry run to TestPyPI;
 `pip install guardana-control` installs it.
+
+### typescript-client
+
+`clients/typescript/` (outside the Go module, beside `clients/python/`, no dependencies; computes `digest_v1`, the arguments hash and the approval binding; over the plane's Unix socket, one call admits, runs the tool on `EXECUTE` with only authorized bytes, and closes with one `complete` or `abort`). [ADR-0098](adr/0098-a-typescript-client-checks-the-digest-and-the-enforcement-api-with-no-dependency.md).
+
+`make check-typescript` runs every golden, number literal and refusal vector of `testdata/digest/`, every client case and answer vector of `testdata/enforce/`, and the fold-table pin on Node.js 24.19.0 (342 tests).
 
 ### enforce-receiver
 

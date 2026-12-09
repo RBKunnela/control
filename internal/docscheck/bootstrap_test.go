@@ -28,6 +28,7 @@ var bootstrapOutputs = map[string]struct{ key, layout string }{
 	"goreleaser":    {"GORELEASER_VERSION", "  goreleaser\nGitVersion:    %s\nGitCommit:     0000000"},
 	"cosign":        {"COSIGN_VERSION", "  cosign\nGitVersion:    v%s\nGitCommit:     0000000"},
 	"uv":            {"UV_VERSION", "uv %s (Homebrew 2026-09-01 aarch64-apple-darwin)"},
+	"node":          {"NODE_VERSION", "v%s"},
 }
 
 // bootstrapPins reads the version each tool is pinned to, without its "v",
@@ -108,18 +109,19 @@ func TestBootstrapComparesTheWholeVersion(t *testing.T) {
 		{"cosign", pins["cosign"] + "-rc.1", "want " + pins["cosign"] + ", have " + pins["cosign"] + "-rc.1"},
 		{"shellcheck", pins["shellcheck"] + "+dirty", "want " + pins["shellcheck"] + ", have " + pins["shellcheck"] + "+dirty"},
 		{"uv", pins["uv"] + "-dev", "want " + pins["uv"] + ", have " + pins["uv"] + "-dev"},
+		{"node", pins["node"] + "-nightly", "want " + pins["node"] + ", have " + pins["node"] + "-nightly"},
 	} {
 		t.Run(c.tool+" "+c.version, func(t *testing.T) {
 			t.Parallel()
 			out, code := runBootstrapCheck(t, map[string]string{c.tool: c.version})
 			if c.want == "" {
-				if code != 0 || !strings.Contains(out, "bootstrap --check: go and 13 tools match their pins; nothing installed\n") {
+				if code != 0 || !strings.Contains(out, "bootstrap --check: go and 14 tools match their pins; nothing installed\n") {
 					t.Fatalf("every tool at its pin: exit %d, output\n%s", code, out)
 				}
 				return
 			}
 			want := "FAIL " + c.tool + ": " + c.want + "\n"
-			if code != 1 || !strings.Contains(out, want) || !strings.Contains(out, "1 of 13 tools failed the version check\n") {
+			if code != 1 || !strings.Contains(out, want) || !strings.Contains(out, "1 of 14 tools failed the version check\n") {
 				t.Errorf("exit %d, want 1 and %q; output\n%s", code, want, out)
 			}
 		})

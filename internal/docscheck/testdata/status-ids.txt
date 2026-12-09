@@ -20,6 +20,7 @@ mcp-gateway
 credential-echo
 enforce-client
 python-client
+typescript-client
 enforce-receiver
 hook-bridge
 connect-filesystem

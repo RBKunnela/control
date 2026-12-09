@@ -4,8 +4,9 @@ An approval binds to one exact action digest and expires; it never covers a
 similar action, a retried action or a later one. That only works if every
 implementation computes the same digest from the same action, so the files here
 are the contract, not examples. The Go implementation is `implemented`
-(`internal/canon`, `go test ./internal/canon/`); implementations in other
-languages are `planned` and will be checked against this directory.
+(`internal/canon`, `go test ./internal/canon/`). The TypeScript one,
+`clients/typescript/`, is `experimental` and passes every vector under
+`make check-typescript`.
 
 The rules below are the record in
 [ADR-0005](../../docs/adr/0005-canonical-action-digest.md),

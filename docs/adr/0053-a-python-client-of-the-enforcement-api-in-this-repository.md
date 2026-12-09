@@ -8,6 +8,10 @@ whose conformance files it is held to. Amends
 [ADR-0007](0007-repository-layout-and-dependency-rule.md): the layout gains
 `clients/`.
 
+Amended by
+[ADR-0098](0098-a-typescript-client-checks-the-digest-and-the-enforcement-api-with-no-dependency.md):
+where a second client goes and what gates it.
+
 ## Context
 
 The enforcement API has one client, the Go reference in

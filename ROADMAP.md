@@ -77,5 +77,5 @@ release notes say so: an outside threat-model review, trials with new users
 and new approvers' understanding. A model reading a page is a simulation with
 zero human participants. The rest is met by the project's own evidence
 ([ADR-0085](docs/adr/0085-the-1-0-bar-is-met-by-own-evidence-and-what-needs-outside-people-stays-not-met.md)).
-Its items are B06, B11, B23, B29 to B34, B38 and B43; the
+Its items are B06, B11, B23, B29, B31 to B34, B38 and B43; the
 [backlog](docs/backlog.md#release-bar-for-10) gives each its disposition.

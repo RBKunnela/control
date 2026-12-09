@@ -1,7 +1,10 @@
 package canon
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 	"unicode"
@@ -256,4 +259,24 @@ func TestFoldRefusalAgreesWithEqualFold(t *testing.T) {
 			rt.Fatalf("CanonicalizeJSON with keys %q and %q: err = %v, EqualFold = %v", a, b, parsed, want)
 		}
 	})
+}
+
+// foldTableSHA256 is the SHA-256 of every code point that folds to another, one
+// "<hex code point> <hex fold>\n" line each in ascending order. The TypeScript
+// client's test pins the same value, so both fold under one relation.
+const foldTableSHA256 = "4da06f25ff57a52f046149deb9ca7b27cc1ca6b625fdf557ba53fd175acabb2a"
+
+func TestFoldTableIsPinned(t *testing.T) {
+	t.Parallel()
+	h := sha256.New()
+	n := 0
+	for r := rune(0); r <= unicode.MaxRune; r++ {
+		if f := foldRune(r); f != r {
+			_, _ = fmt.Fprintf(h, "%x %x\n", r, f)
+			n++
+		}
+	}
+	if got := hex.EncodeToString(h.Sum(nil)); got != foldTableSHA256 || n != 1512 {
+		t.Fatalf("fold table: %d mappings, SHA-256 %s; want 1512, %s (unicode %s)", n, got, foldTableSHA256, unicode.Version)
+	}
 }

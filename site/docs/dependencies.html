@@ -389,10 +389,10 @@ with a client this module does not contain. Nothing here is in a request path,
 and none of it is in the release archives.</p>
 <ul>
 <li>Node.js 24.19.0 (MIT), the long-term-support line, runs the reference
-filesystem server; CI downloads it by version and digest from
-<code>scripts/tool-versions.env</code>, and on a developer machine the check takes the
-<code>node</code> on PATH at that version.
-Bumped by hand.</li>
+filesystem server and, in <code>make quality</code>, the TypeScript client's check. CI
+downloads it by version and digest from <code>scripts/tool-versions.env</code>. A
+developer machine needs the pinned <code>node</code> first on <code>PATH</code> for <code>make check-mcp-client</code>, <code>make quality</code> and the release's cold gate; <code>make bootstrap</code> checks it and never installs it. Not in any request path or
+release archive. Bumped by hand.</li>
 <li><code>@modelcontextprotocol/server-filesystem</code> 2026.8.31 (MIT and Apache-2.0: the
 upstream repository is moving from the first to the second, and the package
 ships no licence file), the server the profile's fingerprints were taken

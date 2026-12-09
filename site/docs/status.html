@@ -237,7 +237,7 @@ already holds a package doc and a test holds nothing that decides.</li>
 <td>action-digest</td>
 <td>Canonical action digest</td>
 <td><code>implemented</code></td>
-<td>One digest over an action's canonical form, the value an approval binds to; parity with a second implementation is unproved. <a href="#action-digest">details</a></td>
+<td>An approval binds to one digest of an action's canonical form, and the TypeScript implementation matches the test vectors. <a href="#action-digest">details</a></td>
 </tr>
 <tr>
 <td>policy-cli</td>
@@ -343,6 +343,12 @@ already holds a package doc and a test holds nothing that decides.</li>
 <td>Python client of the enforcement API</td>
 <td><code>experimental</code></td>
 <td>A Python package, <code>guardana-control</code>, that admits a tool call, runs the tool with the authorized bytes only and closes the call, and verifies evidence trails; it cooperates rather than enforces. <a href="#python-client">details</a></td>
+</tr>
+<tr>
+<td>typescript-client</td>
+<td>TypeScript client of the enforcement API and the digest</td>
+<td><code>experimental</code></td>
+<td>Computes <code>digest_v1</code>, the arguments hash and the approval binding, and admits, runs and closes one call over the plane's Unix socket, with no dependency. <a href="#typescript-client">details</a></td>
 </tr>
 <tr>
 <td>enforce-receiver</td>
@@ -681,8 +687,10 @@ hand-out reading.</p>
 <h3 id="action-digest">action-digest</h3>
 <p><code>internal/canon/</code>, goldens in <code>testdata/digest/</code>,
 <a href="/docs/adr/0005-canonical-action-digest">ADR-0005</a> and
-<a href="/docs/adr/0010-digest-domain-separation">ADR-0010</a>. Cross-language parity is
-unproved until a second implementation exists.</p>
+<a href="/docs/adr/0010-digest-domain-separation">ADR-0010</a>. The maintained <code>experimental</code>
+TypeScript client in <code>clients/typescript/</code> also implements <code>digest_v1</code>, the
+arguments hash and the approval binding. Parity is shown on the test vectors
+and remains unproved for all inputs.</p>
 <h3 id="policy-cli">policy-cli</h3>
 <p><code>cmd/guardana-control/</code>,
 <a href="/docs/guides/write-and-test-a-policy">guides/write-and-test-a-policy.md</a>,
@@ -1052,6 +1060,9 @@ verification</a>.</p>
 entry point. The release workflow uploads the wheel and source archive to PyPI
 by trusted publishing, and its dry run to TestPyPI;
 <code>pip install guardana-control</code> installs it.</p>
+<h3 id="typescript-client">typescript-client</h3>
+<p><code>clients/typescript/</code> (outside the Go module, beside <code>clients/python/</code>, no dependencies; computes <code>digest_v1</code>, the arguments hash and the approval binding; over the plane's Unix socket, one call admits, runs the tool on <code>EXECUTE</code> with only authorized bytes, and closes with one <code>complete</code> or <code>abort</code>). <a href="/docs/adr/0098-a-typescript-client-checks-the-digest-and-the-enforcement-api-with-no-dependency">ADR-0098</a>.</p>
+<p><code>make check-typescript</code> runs every golden, number literal and refusal vector of <code>testdata/digest/</code>, every client case and answer vector of <code>testdata/enforce/</code>, and the fold-table pin on Node.js 24.19.0 (342 tests).</p>
 <h3 id="enforce-receiver">enforce-receiver</h3>
 <ul>
 <li><code>adapters/enforce/</code> (<code>admit</code>, <code>complete</code> and <code>abort</code> on a Unix socket created

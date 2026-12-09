@@ -1116,8 +1116,11 @@ against is the golden fixtures and the rules stated beside them in
 <a href="https://github.com/guardana/control/blob/main/testdata/digest/README.md">testdata/digest/README.md</a>: five action digests,
 one arguments hash and one approval binding. Each value was reproduced, before
 it was pinned, by an independent implementation written from that page alone.
-That implementation is not maintained, so a second implementation is <code>planned</code>,
-and cross-language agreement is checked only when a value changes.</p>
+The <code>experimental</code> TypeScript client is a maintained second implementation.
+On every pull request, CI runs the <code>check-typescript</code> target as part of
+<code>quality</code>. It checks every golden, number literal and refusal vector in
+<code>testdata/digest/</code>. Differential runs against Go found no differing digest,
+only refusals the TypeScript side adds.</p>
 <h2 id="the-approval-binding">The approval binding</h2>
 <p>What an approval is bound to, and what that binding stops.</p>
 <pre><code>binding = &quot;sha256:&quot; + lowercase_hex(sha256(

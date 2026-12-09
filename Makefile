@@ -182,7 +182,8 @@ GO_SRC := . $(REPO_FILES); repo_files '*.go' | { grep -v '^api/gen/' || true; }
         release-snapshot check-demo-archive check-demo-files check-demo-files-probe \
         scan-binaries scan-binaries-probe \
         check-imports check-imports-probe check-modules-probe check-sizes check-actions \
-        check-shell pre-push-probe check-python check-python-probe check-mcp-client \
+        check-shell pre-push-probe check-python check-python-probe check-typescript \
+        check-typescript-probe check-mcp-client \
         quality-quick quality
 
 bootstrap:
@@ -449,6 +450,18 @@ check-python:
 check-python-probe:
 	$(CD) scripts/check-python-probe.sh
 
+# The TypeScript client: digest_v1, the arguments hash and the approval
+# binding over testdata/digest, and the enforcement client over
+# testdata/enforce, on the pinned Node.js, which runs the sources by stripping
+# their types. A missing node or another version fails.
+check-typescript:
+	$(CD) scripts/check-typescript.sh
+
+# The negative control of check-typescript: the script, staged with one thing
+# planted at a time, must refuse each.
+check-typescript-probe:
+	$(CD) scripts/check-typescript-probe.sh
+
 # The negative control of the pre-push hook: a throwaway repository in which
 # the hook must refuse an ungated commit sent to main and pass a branch push.
 pre-push-probe:
@@ -487,5 +500,6 @@ quality:
 	  fmt-check vet lint test test-race fuzz-list security scan-repo-files-probe proto-check \
 	  tidy-check check-imports check-imports-probe check-modules-probe check-brand \
 	  check-sizes check-actions check-shell scan-binaries-probe check-demo-files \
-	  check-demo-files-probe pre-push-probe check-python check-python-probe
+	  check-demo-files-probe pre-push-probe check-python check-python-probe check-typescript \
+	  check-typescript-probe
 	@echo "quality: green"
