@@ -29,6 +29,11 @@ const ActLift Act = "lift"
 // which closes it.
 const ActRun Act = "run"
 
+// ActDetector signs a detector's descriptor, which admits a detector outside
+// the product to one project and caps the source of its findings. It is the
+// admin level's.
+const ActDetector Act = "detector"
+
 // AnswerPayloadType is the DSSE payload type an approval answer is signed
 // under.
 const AnswerPayloadType = "application/vnd.agent-approval-answer+json"
@@ -38,6 +43,10 @@ const PausePayloadType = "application/vnd.agent-pause+json"
 
 // RunPayloadType is the DSSE payload type a run record is signed under.
 const RunPayloadType = "application/vnd.agent-run-record+json"
+
+// DescriptorPayloadType is the DSSE payload type a detector's descriptor is
+// signed under, by an operator or with the route key.
+const DescriptorPayloadType = "application/vnd.agent-detector-descriptor.v1alpha1+json"
 
 // actRule is the payload type an act is signed under and the level a grant
 // needs to permit it.
@@ -54,12 +63,13 @@ const (
 )
 
 var acts = map[Act]actRule{
-	ActRoute:   {payloadType: RoutePayloadType, level: trust.LevelAdmin},
-	ActStops:   {payloadType: StopsHeaderPayloadType, level: trust.LevelOperate},
-	ActLift:    {payloadType: LiftPayloadType, level: trust.LevelOperate},
-	ActApprove: {payloadType: AnswerPayloadType, level: trust.LevelOperate},
-	ActPause:   {payloadType: PausePayloadType, level: trust.LevelOperate},
-	ActRun:     {payloadType: RunPayloadType, level: trust.LevelOperate},
+	ActRoute:    {payloadType: RoutePayloadType, level: trust.LevelAdmin},
+	ActStops:    {payloadType: StopsHeaderPayloadType, level: trust.LevelOperate},
+	ActLift:     {payloadType: LiftPayloadType, level: trust.LevelOperate},
+	ActApprove:  {payloadType: AnswerPayloadType, level: trust.LevelOperate},
+	ActPause:    {payloadType: PausePayloadType, level: trust.LevelOperate},
+	ActRun:      {payloadType: RunPayloadType, level: trust.LevelOperate},
+	ActDetector: {payloadType: DescriptorPayloadType, level: trust.LevelAdmin},
 }
 
 // Cause says why an answer is not a positive one. It is a closed set,
@@ -143,8 +153,24 @@ func (a Authentication) Subject() string { return a.key.Subject() }
 // KeyID is the id of the key that signed.
 func (a Authentication) KeyID() string { return a.key.ID() }
 
+// RosterSerial is the serial of the roster that named the key that signed.
+func (a Authentication) RosterSerial() int64 { return a.key.RosterSerial() }
+
+// RosterDigest is the digest of the roster that named the key that signed.
+func (a Authentication) RosterDigest() string { return a.key.RosterDigest() }
+
 // Body is the statement's verified body, the consumer's to read.
 func (a Authentication) Body() []byte { return bytes.Clone(a.body) }
+
+// Verify checks sig over payloadType and body under the key that signed, so
+// a consumer can hold the envelope it keeps to that key. The key of an
+// answer that is not authenticated verifies nothing.
+func (a Authentication) Verify(payloadType string, body, sig []byte) error {
+	if a.state != AuthAuthenticated {
+		return ErrNotAuthenticated
+	}
+	return a.key.Verify(payloadType, bytes.Clone(body), sig)
+}
 
 // PermState is what an authorization answered. The zero PermState is
 // PermUnavailable.
@@ -164,6 +190,11 @@ type Permission struct {
 	cause        Cause
 	grant        trust.Grant
 	rosterSerial int64
+	rosterDigest string
+	issuer       string
+	subject      string
+	keyID        string
+	act          Act
 }
 
 func permUnavailable(c Cause) Permission { return Permission{cause: c} }
@@ -181,6 +212,24 @@ func (p Permission) Grant() trust.Grant { return p.grant }
 
 // RosterSerial is the serial of the roster whose grant permitted the act.
 func (p Permission) RosterSerial() int64 { return p.rosterSerial }
+
+// RosterDigest is the digest of the roster whose grant permitted the act.
+func (p Permission) RosterDigest() string { return p.rosterDigest }
+
+// Issuer is the roster whose grant permitted the act, named as an
+// Authentication's Issuer names it.
+func (p Permission) Issuer() string { return p.issuer }
+
+// Subject is the operator that roster names for the key that was permitted.
+func (p Permission) Subject() string { return p.subject }
+
+// KeyID is the id of the key whose authentication was permitted. With the
+// issuer, the subject and the roster digest it lets a consumer hold a
+// permission to the authentication it was asked for.
+func (p Permission) KeyID() string { return p.keyID }
+
+// Act is the act that was permitted.
+func (p Permission) Act() Act { return p.act }
 
 // Request is what an operator asks to do: an act over one tenant's one
 // project.

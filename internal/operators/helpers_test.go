@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/ed25519"
 	"crypto/sha256"
+	"encoding/hex"
 	"os"
 	"path/filepath"
 	"testing"
@@ -25,6 +26,12 @@ func private(name string) ed25519.PrivateKey {
 func public(name string) ed25519.PublicKey { return private(name).Public().(ed25519.PublicKey) }
 
 func idOf(name string) string { return policykey.KeyID(public(name)) }
+
+// digestOf is the digest a roster of body has, computed here.
+func digestOf(body []byte) string {
+	sum := sha256.Sum256(body)
+	return "sha256:" + hex.EncodeToString(sum[:])
+}
 
 // grant is one grant of a roster entry: tenant, project and level.
 type grant [3]string

@@ -105,12 +105,12 @@ func readFileTail(path string) (Committed, error) {
 // a report closes, with their lines, and where the last of those writes
 // ends.
 func readCommitted(r io.ReaderAt, size int64) (Committed, int64, error) {
-	end, err := lastLineEnd(r, size, true)
+	end, err := lastLineEnd(kindFindings, r, size, true)
 	if err != nil {
 		return Committed{}, 0, err
 	}
-	var c Committed
-	committed, err := scanLog(io.NewSectionReader(r, 0, end), true, c.keep)
+	c := Committed{Kind: KindFindings}
+	committed, err := scanLog(kindFindings, io.NewSectionReader(r, 0, end), true, c.keep)
 	if err != nil {
 		return Committed{}, 0, err
 	}

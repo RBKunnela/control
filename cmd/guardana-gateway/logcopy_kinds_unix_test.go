@@ -16,6 +16,7 @@ import (
 	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
 	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1alpha1"
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
+	"github.com/guardana/control/internal/detector"
 	"github.com/guardana/control/internal/evidence/evidencetest"
 	"github.com/guardana/control/internal/findinglog"
 	"github.com/guardana/control/internal/observe"
@@ -44,6 +45,7 @@ func copiedKinds() []copiedKind {
 		{"trail", openTrailKind, exportTrailKind, trailfile.ErrCursorOtherFile, trailfile.ErrCursorPastEnd, trailIDs},
 		{"observations", openObservationKind, exportObservationKind, observelog.ErrCursorOtherFile, observelog.ErrCursorPastEnd, observationIDs},
 		{"findings", openFindingKind, exportFindingKind, findinglog.ErrCursorOtherLog, findinglog.ErrCursorPastEnd, findingIDs},
+		{"detector-findings", openDetectorKind, exportFindingKind, findinglog.ErrCursorOtherLog, findinglog.ErrCursorPastEnd, detectorFindingIDs},
 	}
 }
 
@@ -146,6 +148,8 @@ func kindID(kind string, i int) string {
 		return fmt.Sprintf("request-%d", i)
 	case "observations":
 		return observe.ObservationID("tenant-a", "project-a", "agent-runtime", copiedTrace, copiedSpan(i))
+	case "detector-findings":
+		return detector.ID("acme-scan", "tenant-a", "project-a", copiedRun, fmt.Sprintf("rule-%d", i), "1", []string{"req-1"})
 	}
 	return fmt.Sprintf("fnd-%032x", i)
 }
@@ -292,6 +296,70 @@ func exportFindingKind(dir, after string) (string, bool, string, error) {
 func findingIDs(t *testing.T, dir string) []string {
 	t.Helper()
 	read, err := findinglog.ReadDir(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out []string
+	for _, r := range read.Records {
+		if f := r.GetFindingRecord(); f != nil {
+			out = append(out, f.GetFinding().GetFindingId())
+		}
+	}
+	return out
+}
+
+const (
+	copiedRun        = "run-00112233445566778899aabbccddeeff"
+	copiedDescriptor = "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+	copiedPack       = "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+)
+
+// openDetectorKind opens a detector findings log whose write i imports one
+// finding of detector acme-scan as the batch after the log's last.
+func openDetectorKind(t *testing.T, dir string, segmentBytes int64) (func(int) bool, func()) {
+	t.Helper()
+	l, err := findinglog.OpenDetector(findinglog.Config{Dir: dir, Tenant: "tenant-a", Project: "project-a", SegmentBytes: segmentBytes, MaxBytes: 1 << 20})
+	if err != nil {
+		t.Fatal(err)
+	}
+	write := func(i int) bool {
+		rule := fmt.Sprintf("rule-%d", i)
+		f := &findingv1alpha1.FindingRecord{SchemaVersion: "0.4", TenantId: "tenant-a", ProjectId: "project-a",
+			Escalation: findingv1alpha1.Escalation_ESCALATION_ALERT,
+			Refs: []*findingv1alpha1.Reference{{Ref: &findingv1alpha1.Reference_Event{Event: &findingv1alpha1.EventRef{EventId: "evt-1",
+				RequestId: "req-1", RunId: copiedRun}}}},
+			Detector: &findingv1alpha1.DetectorRef{DetectorId: "acme-scan", Version: "1", DescriptorDigest: copiedDescriptor,
+				RulePack: &findingv1alpha1.RulePackRef{PackId: "acme-rules", Version: "1", Digest: copiedPack}},
+			Anchor: []string{"req-1"},
+			Finding: &controlv1.Finding{FindingId: kindID("detector-findings", i), RuleId: rule, RuleVersion: "1",
+				Severity: controlv1.FindingSeverity_FINDING_SEVERITY_HIGH, Verdict: controlv1.FindingVerdict_FINDING_VERDICT_SUSPECTED,
+				RunId: copiedRun, Source: controlv1.FindingSource_FINDING_SOURCE_HEURISTIC}}
+		var seq int64 = 1
+		if last, ok := l.LastImport("acme-scan"); ok {
+			seq = last.GetBatchSequence() + 1
+		}
+		res, err := l.Import(context.Background(), []*findingv1alpha1.FindingRecord{f}, &findingv1alpha1.ImportReport{
+			SchemaVersion: "0.4", TenantId: "tenant-a", ProjectId: "project-a", DetectorId: "acme-scan",
+			DescriptorDigest: copiedDescriptor, DescriptorSerial: 1, BatchSequence: seq, BatchDigest: copiedPack,
+			ImportedAt: timestamppb.New(time.Unix(1_800_000_000, 0))})
+		if errors.Is(err, findinglog.ErrHeld) {
+			return false
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		return res.Written == 1
+	}
+	return write, func() {
+		if err := l.Close(); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+func detectorFindingIDs(t *testing.T, dir string) []string {
+	t.Helper()
+	read, err := findinglog.ReadDetectorLog(dir)
 	if err != nil {
 		t.Fatal(err)
 	}

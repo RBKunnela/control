@@ -39,6 +39,9 @@ type Committed struct {
 	// segment up to it is sealed, its records in Records, or gone and counted
 	// in Pruned. A single-file log has none.
 	Through int
+	// Kind is KindFindings or KindDetectorFindings, as the log's manifest
+	// names it; a single-file log is of KindFindings.
+	Kind string
 }
 
 func (c *Committed) keep(write []*findingv1alpha1.Record, lines [][]byte) {
@@ -46,12 +49,19 @@ func (c *Committed) keep(write []*findingv1alpha1.Record, lines [][]byte) {
 	c.Lines = append(c.Lines, lines...)
 }
 
-// ReadDir reads the findings log in dir, of either form: the single-file
-// log as ReadFileTail reads it, or a log of segments as ReadLog does. A
-// directory holding both, or a segment and no manifest, beside the single
-// file or not, is ErrDamaged, and one holding neither is ErrNoLog, which
-// matches fs.ErrNotExist too. dir is judged and read as readDir names it.
-func ReadDir(dir string) (Committed, error) {
+// ReadDir reads the findings log supervision writes in dir, of either form:
+// the single-file log as ReadFileTail reads it, or a log of segments as
+// ReadLog does. A directory holding both, or a segment and no manifest,
+// beside the single file or not, is ErrDamaged, and one holding neither is
+// ErrNoLog, which matches fs.ErrNotExist too. A detector findings log is
+// recordlog.ErrLogKind. dir is judged and read as readDir names it.
+func ReadDir(dir string) (Committed, error) { return readDirOf(dir, false) }
+
+// ReadAnyDir is ReadDir that reads a detector findings log too, as
+// ReadDetectorLog does.
+func ReadAnyDir(dir string) (Committed, error) { return readDirOf(dir, true) }
+
+func readDirOf(dir string, either bool) (Committed, error) {
 	dir, err := readDir(dir)
 	if err != nil {
 		return Committed{}, err
@@ -71,10 +81,33 @@ func ReadDir(dir string) (Committed, error) {
 			return Committed{}, err
 		}
 		return readFileTail(filepath.Join(dir, FileName))
+	case segments && either:
+		k, err := kindOfLog(dir)
+		if err != nil {
+			return Committed{}, err
+		}
+		return readSegments(k, dir)
 	case segments:
-		return readSegments(dir)
+		return readSegments(kindFindings, dir)
 	}
 	return Committed{}, noLog(dir)
+}
+
+// kindOfLog is the kind of findings log the manifest in dir names. Each
+// read after opens the log again for that kind alone, so a log replaced in
+// between by one of another kind is refused there.
+func kindOfLog(dir string) (logKind, error) {
+	v, err := segmentlog.Inspect(recordlog.Config{Kind: recordlog.KindSegments, Location: dir, AnyKind: true,
+		Bounds: recordlog.Bounds{MaxLineBytes: MaxLineBytes}})
+	if err != nil {
+		return 0, err
+	}
+	name := v.Manifest().LogKind
+	k, ok := kindOfManifest(name)
+	if !ok {
+		return 0, fmt.Errorf("%w: a reader of a log of %q or %q reads a log of %s", recordlog.ErrLogKind, KindFindings, KindDetectorFindings, strconv.Quote(name))
+	}
+	return k, nil
 }
 
 // readDir is dir as segmentlog.DirOf names it, the one directory a reader
@@ -146,13 +179,24 @@ func ReadLog(dir string) (Committed, error) {
 	if err != nil {
 		return Committed{}, err
 	}
-	return readSegments(dir)
+	return readSegments(kindFindings, dir)
 }
 
-// readSegments is ReadLog of dir, named as readDir names it.
-func readSegments(dir string) (Committed, error) {
+// ReadDetectorLog is ReadLog of a detector findings log, whose writes each
+// an import report closes; a log supervision writes is recordlog.ErrLogKind.
+func ReadDetectorLog(dir string) (Committed, error) {
+	dir, err := readDir(dir)
+	if err != nil {
+		return Committed{}, err
+	}
+	return readSegments(kindDetector, dir)
+}
+
+// readSegments is ReadLog of the log of kind k in dir, named as readDir
+// names it.
+func readSegments(k logKind, dir string) (Committed, error) {
 	for range moveRetries {
-		c, err := readLog(dir)
+		c, err := readLog(k, dir)
 		if errors.Is(err, recordlog.ErrMoved) {
 			continue
 		}
@@ -165,8 +209,8 @@ func readSegments(dir string) (Committed, error) {
 // read and the question whether a writer holds it.
 var inspectLog = segmentlog.Inspect
 
-func readLog(dir string) (Committed, error) {
-	v, err := inspectLog(recordConfig(dir))
+func readLog(k logKind, dir string) (Committed, error) {
+	v, err := inspectLog(recordConfigOf(k, dir))
 	if err != nil {
 		return Committed{}, err
 	}
@@ -176,8 +220,8 @@ func readLog(dir string) (Committed, error) {
 		return Committed{}, err
 	}
 	defer done()
-	var c Committed
-	committed, err := scanLog(r, false, c.keep)
+	c := Committed{Kind: k.manifestName()}
+	committed, err := scanLog(k, r, false, c.keep)
 	if err != nil {
 		return Committed{}, err
 	}

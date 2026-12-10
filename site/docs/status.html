@@ -86,6 +86,7 @@
 <li><a href="/docs/reference/console">The approvals page</a></li>
 <li><a href="/docs/reference/coverage-runs">Coverage of runs&#39; egress</a></li>
 <li><a href="/docs/reference/coverage">Coverage</a></li>
+<li><a href="/docs/reference/detectors">Outside detectors</a></li>
 <li><a href="/docs/reference/dev">Dev mode</a></li>
 <li><a href="/docs/reference/egress-access-log">Egress access log</a></li>
 <li><a href="/docs/reference/failure-modes">Failure modes</a></li>
@@ -501,6 +502,12 @@ already holds a package doc and a test holds nothing that decides.</li>
 <td>Stopping a run through a signed route</td>
 <td><code>experimental</code></td>
 <td>A confirmed finding stops one opened run's later calls, or its agent or principal, where a signed route allows it; a call already running is not cut. <a href="#run-stop">details</a></td>
+</tr>
+<tr>
+<td>outside-detectors</td>
+<td>Outside detectors</td>
+<td><code>experimental</code></td>
+<td>The authority signs a detector descriptor, and the detector signs batches for import into a detector-findings log. <a href="#outside-detectors">details</a></td>
 </tr>
 <tr>
 <td>finding-review</td>
@@ -1537,6 +1544,8 @@ authenticated principal. In that mode, a stop or pause naming
 principal for stops or pauses. An active principal stop in the plane's tenant
 blocks every enforcement API call with <code>INDETERMINATE</code> and
 <code>STOP_STATE_UNAVAILABLE</code>.</p>
+<h3 id="outside-detectors">outside-detectors</h3>
+<p><code>findings import</code> verifies the authority-signed descriptor and the detector-signed batch, checks each finding against the descriptor's source cap and derived id, and appends accepted findings and an import report to a <code>detector-findings</code> log. The detector floor tracks the highest descriptor serial and digest and the last accepted batch sequence. <code>notify</code> and <code>findings export</code> read the log; <code>react --findings</code> refuses it, and no outside finding stops anything in this release. <code>cmd/guardana-control/findings_import_port_test.go</code> runs the <code>testdata/ports/detector</code> conformance suite; the port is unpublished. See <a href="/docs/reference/detectors">Outside detectors</a>.</p>
 <h3 id="finding-review">finding-review</h3>
 <p><a href="/docs/backlog">backlog B26</a>,
 <a href="/docs/adoption-and-incident-workflows#b26-review-findings-and-export-an-incident-package">adoption requirements</a>;
@@ -1945,6 +1954,7 @@ never withheld from the open build, whatever its status above.</p>
 <li><a href="/docs/reference/console">The approvals page</a></li>
 <li><a href="/docs/reference/coverage-runs">Coverage of runs&#39; egress</a></li>
 <li><a href="/docs/reference/coverage">Coverage</a></li>
+<li><a href="/docs/reference/detectors">Outside detectors</a></li>
 <li><a href="/docs/reference/dev">Dev mode</a></li>
 <li><a href="/docs/reference/egress-access-log">Egress access log</a></li>
 <li><a href="/docs/reference/failure-modes">Failure modes</a></li>

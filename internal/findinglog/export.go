@@ -22,7 +22,7 @@ const (
 	// ExportFormat names the format ExportFile writes.
 	ExportFormat = brand.OTelNamespace + ".findings-export"
 	// ExportVersion is the format's version, unstable as the records are.
-	ExportVersion = "0.2"
+	ExportVersion = "0.3"
 
 	// DefaultExportLimit is the records an export writes when not told.
 	DefaultExportLimit = 1000
@@ -34,6 +34,7 @@ const (
 const (
 	typeFinding     = "finding_record"
 	typeReport      = "supervise_report"
+	typeImport      = "import_report"
 	gapMalformed    = "malformed"
 	gapConflict     = "conflicting_finding"
 	identityLogID   = "log_id"
@@ -132,7 +133,7 @@ func (q ExportQuery) check() error {
 }
 
 func exportFormat() lineexport.Format {
-	return lineexport.Format{Name: ExportFormat, Version: ExportVersion, Lines: []string{typeFinding, typeReport},
+	return lineexport.Format{Name: ExportFormat, Version: ExportVersion, Lines: []string{typeFinding, typeReport, typeImport},
 		IDMember: "finding_key", Conflict: gapConflict, MaxLineBytes: MaxLineBytes, PrunedBefore: true,
 		Refusals: lineexport.Refusals{
 			CursorMalformed: ErrCursorMalformed, CursorOtherFile: ErrCursorOtherLog, CursorPastEnd: ErrCursorPastEnd,
@@ -143,7 +144,9 @@ func exportFormat() lineexport.Format {
 
 // ExportDir exports the findings log in dir, of either form: a log of
 // segments, one segment at a time, as ExportLog does, or the single-file log
-// as ExportFile does. A directory holding both, or a segment and no
+// as ExportFile does. A log of segments is the log supervision writes or a
+// detector findings log, each record of a write of the one closed by an
+// import report among them. A directory holding both, or a segment and no
 // manifest, beside the single file or not, is ErrDamaged, and one holding
 // neither is ErrNoLog, which matches fs.ErrNotExist too. Nothing is written
 // before any of these refusals. dir is judged and read as readDir names it,
@@ -174,8 +177,9 @@ func ExportDir(dir string, q ExportQuery, w io.Writer) (lineexport.Trailer, erro
 	return lineexport.Trailer{}, noLog(dir)
 }
 
-// ExportLog exports one segment of the log of segments in dir as ExportFile
-// exports a file, holding no lock: with no cursor the first segment not
+// ExportLog exports one segment of the log of segments in dir, the log
+// supervision writes or a detector findings log, as ExportFile exports a
+// file, holding no lock: with no cursor the first segment not
 // pruned, else the one the cursor names. A segment is exported to its last
 // report, as ReadLog reads it. A cursor is keyed by the log's id, so one of
 // another log is ErrCursorOtherLog, and one of a pruned segment is
@@ -197,18 +201,22 @@ func exportSegments(dir string, q ExportQuery, w io.Writer) (lineexport.Trailer,
 	if err := q.check(); err != nil {
 		return lineexport.Trailer{}, err
 	}
-	bound := &binding{}
+	bound := &kindBinding{}
 	src := lineexport.LogSource{Dir: dir, Identity: identityLogID,
 		Open: func() (recordlog.Reader, error) {
-			v, err := segmentlog.Inspect(recordConfig(dir))
+			k, err := kindOfLog(dir)
+			if err != nil {
+				return nil, err
+			}
+			v, err := segmentlog.Inspect(recordConfigOf(k, dir))
 			if err == nil {
 				m := v.Manifest()
-				*bound = binding{tenant: m.Tenant, project: m.Project}
+				*bound = kindBinding{binding: binding{tenant: m.Tenant, project: m.Project}, kind: k}
 			}
 			return v, err
 		},
 		Committed: func(r io.ReaderAt, size int64) (func() (int64, error), error) {
-			committed, err := segmentCommitted(r, size)
+			committed, err := segmentCommitted(bound.kind, r, size)
 			if err != nil {
 				return nil, err
 			}
@@ -218,16 +226,16 @@ func exportSegments(dir string, q ExportQuery, w io.Writer) (lineexport.Trailer,
 		lineexport.Query{After: q.After, Limit: q.Limit, MaxBytes: q.MaxBytes, Echo: queryRecord(q)}, bound.judge, w)
 }
 
-// segmentCommitted judges the first size bytes of one segment as the writer
-// does and returns where its last committed write ends. Duplicates across
-// segments are the writer's to judge at its open; a segment alone is judged
-// line by line.
-func segmentCommitted(r io.ReaderAt, size int64) (int64, error) {
-	end, err := lastLineEnd(r, size, false)
+// segmentCommitted judges the first size bytes of one segment of a log of
+// kind k as the writer does and returns where its last committed write
+// ends. Duplicates across segments are the writer's to judge at its open; a
+// segment alone is judged line by line.
+func segmentCommitted(k logKind, r io.ReaderAt, size int64) (int64, error) {
+	end, err := lastLineEnd(k, r, size, false)
 	if err != nil {
 		return 0, err
 	}
-	committed, err := scanLog(io.NewSectionReader(r, 0, end), false, nil)
+	committed, err := scanLog(k, io.NewSectionReader(r, 0, end), false, nil)
 	return committed, err
 }
 
@@ -265,11 +273,11 @@ func openToRead(path string) (*os.File, int64, error) {
 // where the last committed write ends, and what the first committed line
 // says the log's identity rests on.
 func judgeCommitted(r io.ReaderAt, size int64) (int64, string, error) {
-	end, err := lastLineEnd(r, size, true)
+	end, err := lastLineEnd(kindFindings, r, size, true)
 	if err != nil {
 		return 0, "", err
 	}
-	committed, err := scanLog(io.NewSectionReader(r, 0, end), true, nil)
+	committed, err := scanLog(kindFindings, io.NewSectionReader(r, 0, end), true, nil)
 	if err != nil || committed == 0 {
 		return committed, identityNone, err
 	}
@@ -290,16 +298,23 @@ func judgeCommitted(r io.ReaderAt, size int64) (int64, string, error) {
 // judgeFileLine says what record one committed line of a single-file log
 // is; its first line may be the header, which is no record.
 func judgeFileLine(l lineexport.Line) lineexport.Verdict {
-	v, _ := judgeLine(l, l.Offset == 0)
+	v, _ := judgeLine(kindFindings, l, l.Offset == 0)
 	return v
+}
+
+// kindBinding is the tenant, project and kind of a log of segments an
+// export reads.
+type kindBinding struct {
+	binding
+	kind logKind
 }
 
 // judge says what record one committed line of a segment of a log bound to
 // b is; a log of segments holds no header. A record of another tenant or
 // project, which no writer bound to the log leaves, stops the export before
 // it.
-func (b *binding) judge(l lineexport.Line) lineexport.Verdict {
-	v, r := judgeLine(l, false)
+func (b *kindBinding) judge(l lineexport.Line) lineexport.Verdict {
+	v, r := judgeLine(b.kind, l, false)
 	if r != nil && b.refuses(r) {
 		return lineexport.Verdict{Refuse: fmt.Errorf("%w: %w: the log is bound to tenant %q and project %q",
 			ErrDamaged, ErrBinding, b.tenant, b.project)}
@@ -307,12 +322,12 @@ func (b *binding) judge(l lineexport.Line) lineexport.Verdict {
 	return v
 }
 
-// judgeLine says what record one committed line is, header saying whether a
-// header may stand there, and returns the record of a line that is a
-// finding or a report. The log was judged before the export, so a gap here
-// is a line changed since.
-func judgeLine(l lineexport.Line, header bool) (lineexport.Verdict, *findingv1alpha1.Record) {
-	r, err := unmarshalLine(l.Bytes)
+// judgeLine says what record one committed line of a log of kind k is,
+// header saying whether a header may stand there, and returns the record of
+// a line that is a finding or a report. The log was judged before the
+// export, so a gap here is a line changed since.
+func judgeLine(k logKind, l lineexport.Line, header bool) (lineexport.Verdict, *findingv1alpha1.Record) {
+	r, err := unmarshalLineIn(k, l.Bytes)
 	switch {
 	case err != nil:
 		return lineexport.Verdict{Type: lineexport.Gap, Reason: gapMalformed}, nil
@@ -322,6 +337,8 @@ func judgeLine(l lineexport.Line, header bool) (lineexport.Verdict, *findingv1al
 		return lineexport.Verdict{Type: lineexport.Gap, Reason: gapMalformed}, nil
 	case r.GetSuperviseReport() != nil:
 		return lineexport.Verdict{Type: typeReport}, r
+	case r.GetImportReport() != nil:
+		return lineexport.Verdict{Type: typeImport}, r
 	}
 	f := r.GetFindingRecord()
 	sum, err := digest(f)
@@ -332,6 +349,6 @@ func judgeLine(l lineexport.Line, header bool) (lineexport.Verdict, *findingv1al
 	if err != nil {
 		return lineexport.Verdict{Type: lineexport.Gap, Reason: gapMalformed}, nil
 	}
-	k := keyOf(f)
-	return lineexport.Verdict{Type: typeFinding, ID: k.id + ":" + k.verdict.String(), Content: content}, r
+	fk := keyOf(f)
+	return lineexport.Verdict{Type: typeFinding, ID: fk.id + ":" + fk.verdict.String(), Content: content}, r
 }

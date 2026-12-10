@@ -15,8 +15,8 @@ import (
 const logForm = "{backup <dir> <dest>|restore <src> <dir>}"
 
 // declareLog is the log command, whose two actions copy a log of segments of
-// any kind, a trail, an observation or a findings log, out of its directory
-// and back into a new one.
+// any kind, a trail, an observation, a findings or a detector findings log,
+// out of its directory and back into a new one.
 func declareLog(flags *flag.FlagSet) commandFunc {
 	return func(_ context.Context, args []string, stdout, stderr io.Writer) int {
 		if len(args) != 3 || args[0] != "backup" && args[0] != "restore" {

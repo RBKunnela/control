@@ -50,6 +50,10 @@ type Log struct {
 	bound  binding
 	keys   index
 	failed error
+	kind   logKind
+	// imports is the last import report of each detector the segments not
+	// pruned hold, in a detector findings log.
+	imports map[string]*findingv1alpha1.ImportReport
 }
 
 // Result is what one Write found: the findings it appended, those it did not
@@ -73,7 +77,17 @@ type Result struct {
 // kind of record, an observation log, as recordlog.ErrLogKind.
 func Open(cfg Config) (*Log, error) { return open(cfg, osOps) }
 
-func open(cfg Config, ops fileOps) (*Log, error) {
+// OpenDetector is Open of a detector findings log, which holds the findings
+// of detectors outside the product, each write the batch of one import
+// closed by its import report, and which Import alone appends to. Besides
+// what Open refuses, it refuses as ErrDamaged an import report whose batch
+// sequence is not above the last one the log holds of its detector, and a
+// log supervision writes as recordlog.ErrLogKind.
+func OpenDetector(cfg Config) (*Log, error) { return openKind(cfg, kindDetector, osOps) }
+
+func open(cfg Config, ops fileOps) (*Log, error) { return openKind(cfg, kindFindings, ops) }
+
+func openKind(cfg Config, k logKind, ops fileOps) (*Log, error) {
 	if cfg.Dir == "" {
 		return nil, ErrPath
 	}
@@ -88,9 +102,9 @@ func open(cfg Config, ops fileOps) (*Log, error) {
 	if err != nil {
 		return nil, err
 	}
-	l := &Log{bound: binding{tenant: cfg.Tenant, project: cfg.Project}}
-	v := &visitor{keys: index{}, pending: index{}, bound: l.bound}
-	rc := recordConfig(dir)
+	l := &Log{bound: binding{tenant: cfg.Tenant, project: cfg.Project}, kind: k}
+	v := &visitor{keys: index{}, pending: index{}, bound: l.bound, kind: k, imports: map[string]*findingv1alpha1.ImportReport{}}
+	rc := recordConfigOf(k, dir)
 	rc.Tenant, rc.Project, rc.LogID, rc.Visit, rc.Now = cfg.Tenant, cfg.Project, id, v.line, cfg.Now
 	rc.Bounds.SegmentBytes, rc.Bounds.MaxBytes = cfg.SegmentBytes, cfg.MaxBytes
 	if rc.Bounds.SegmentBytes == 0 && rc.Bounds.MaxBytes == 0 {
@@ -100,7 +114,7 @@ func open(cfg Config, ops fileOps) (*Log, error) {
 		rc.Now = time.Now
 	}
 	rl, err := segmentlog.Open(rc, segmentlog.Options{OpenLive: func(root *os.Root, name string) (segmentlog.LiveFile, error) {
-		return openLiveWith(root, name, ops)
+		return openLiveWith(root, name, k, ops)
 	}})
 	if errors.Is(err, segmentlog.ErrLocked) {
 		return nil, fmt.Errorf("%w: %w", ErrLocked, err)
@@ -111,19 +125,15 @@ func open(cfg Config, ops fileOps) (*Log, error) {
 	if v.open {
 		return nil, errors.Join(fmt.Errorf("%w: a write no report closes before the live segment", ErrDamaged), rl.Close())
 	}
-	l.rl, l.keys = rl, v.keys
+	l.rl, l.keys, l.imports = rl, v.keys, v.imports
 	return l, nil
 }
-
-// logKind names the records a findings log holds in its manifest, so an
-// observation writer or reader refuses one.
-const logKind = "findings"
 
 // recordConfig is the record log in dir as a reader opens it. A findings log
 // is of the segments kind: no key selects another until a second kind
 // exists.
 func recordConfig(dir string) recordlog.Config {
-	return recordlog.Config{Kind: recordlog.KindSegments, Location: dir, LogKind: logKind,
+	return recordlog.Config{Kind: recordlog.KindSegments, Location: dir, LogKind: KindFindings,
 		Bounds: recordlog.Bounds{MaxLineBytes: MaxLineBytes}}
 }
 
@@ -152,6 +162,8 @@ func noSingleFile(dir string) error {
 type visitor struct {
 	keys, pending index
 	bound         binding
+	kind          logKind
+	imports       map[string]*findingv1alpha1.ImportReport
 	// open says a finding was read that no report has closed yet.
 	open   bool
 	number int
@@ -159,14 +171,21 @@ type visitor struct {
 
 func (v *visitor) line(line []byte) error {
 	v.number++
-	rec, err := v.keys.read(v.pending, line, false)
+	rec, err := v.keys.read(v.kind, v.pending, line, false)
 	if err != nil {
 		return fmt.Errorf("%w: line %d of the segments not pruned: %w", ErrDamaged, v.number, err)
 	}
 	if v.bound.refuses(rec) {
 		return fmt.Errorf("%w: %w: line %d of the segments not pruned", ErrDamaged, ErrBinding, v.number)
 	}
-	v.open = rec.GetSuperviseReport() == nil
+	if rep := rec.GetImportReport(); rep != nil {
+		if last, ok := v.imports[rep.GetDetectorId()]; ok && rep.GetBatchSequence() <= last.GetBatchSequence() {
+			return fmt.Errorf("%w: line %d of the segments not pruned: an import report whose batch sequence is not above the last of its detector",
+				ErrDamaged, v.number)
+		}
+		v.imports[rep.GetDetectorId()] = rep
+	}
+	v.open = !closes(rec)
 	if !v.open {
 		v.keys.add(v.pending)
 		clear(v.pending)
@@ -178,10 +197,14 @@ func (v *visitor) line(line []byte) error {
 type binding struct{ tenant, project string }
 
 // refuses reports whether r is of another tenant or project than b. A
-// record of neither kind is refused too: a log of segments holds no header.
+// record of none of the kinds is refused too: a log of segments holds no
+// header.
 func (b binding) refuses(r *findingv1alpha1.Record) bool {
 	if f := r.GetFindingRecord(); f != nil {
 		return f.GetTenantId() != b.tenant || f.GetProjectId() != b.project
+	}
+	if rep := r.GetImportReport(); rep != nil {
+		return rep.GetTenantId() != b.tenant || rep.GetProjectId() != b.project
 	}
 	rep := r.GetSuperviseReport()
 	return rep == nil || rep.GetTenantId() != b.tenant || rep.GetProjectId() != b.project
@@ -210,11 +233,11 @@ func (l *Log) Write(ctx context.Context, findings []*findingv1alpha1.FindingReco
 	case l.failed != nil:
 		return Result{}, l.failed
 	}
-	b, err := l.keys.fresh(findings)
+	b, err := l.keys.fresh(l.kind, findings)
 	if err != nil {
 		return Result{}, err
 	}
-	line, err := reportLine(report, b.found.Written)
+	line, err := reportLine(l.kind, report, b.found.Written)
 	if err != nil {
 		return Result{}, err
 	}
@@ -236,8 +259,9 @@ func (l *Log) Write(ctx context.Context, findings []*findingv1alpha1.FindingReco
 	return b.found, nil
 }
 
-// reportLine encodes a copy of report with written as its findings written.
-func reportLine(report *findingv1alpha1.SuperviseReport, written int) ([]byte, error) {
+// reportLine encodes a copy of report with written as its findings written,
+// for a log of kind k.
+func reportLine(k logKind, report *findingv1alpha1.SuperviseReport, written int) ([]byte, error) {
 	if report == nil {
 		return nil, fmt.Errorf("%w: no report", ErrRecord)
 	}
@@ -246,7 +270,7 @@ func reportLine(report *findingv1alpha1.SuperviseReport, written int) ([]byte, e
 		return nil, fmt.Errorf("%w: the report does not copy", ErrRecord)
 	}
 	r.FindingsWritten = uint64(written) //nolint:gosec // G115: a count is never negative
-	line, err := marshalLine(&findingv1alpha1.Record{Record: &findingv1alpha1.Record_SuperviseReport{SuperviseReport: r}})
+	line, err := marshalLineIn(k, &findingv1alpha1.Record{Record: &findingv1alpha1.Record_SuperviseReport{SuperviseReport: r}})
 	if err != nil {
 		return nil, fmt.Errorf("%w: the report: %w", ErrRecord, err)
 	}

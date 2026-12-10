@@ -40,6 +40,7 @@ type liveFile struct {
 	failed error
 	closed bool
 	ops    fileOps
+	kind   logKind
 }
 
 // openLiveWith opens the file name in root, creating it mode 0600 when
@@ -47,12 +48,12 @@ type liveFile struct {
 // once every whole line was read and judged: what a crash in the middle of
 // a write left, none of it reported written. A file a writer of this package
 // does not leave is refused as ErrDamaged and left as it is.
-func openLiveWith(root *os.Root, name string, ops fileOps) (*liveFile, error) {
+func openLiveWith(root *os.Root, name string, k logKind, ops fileOps) (*liveFile, error) {
 	f, err := openFile(root, name)
 	if err != nil {
 		return nil, err
 	}
-	l := &liveFile{root: root, name: name, f: f, ops: ops}
+	l := &liveFile{root: root, name: name, f: f, ops: ops, kind: k}
 	err = l.claim()
 	if err == nil {
 		err = syncRoot(root)
@@ -82,11 +83,11 @@ func (l *liveFile) claim() error {
 	if size > MaxLogBytes {
 		return fmt.Errorf("%w: %d bytes, limit %d", ErrTooLarge, size, MaxLogBytes)
 	}
-	end, err := lastLineEnd(l.f, size, false)
+	end, err := lastLineEnd(l.kind, l.f, size, false)
 	if err != nil {
 		return err
 	}
-	committed, err := scanLog(io.NewSectionReader(l.f, 0, end), false, nil)
+	committed, err := scanLog(l.kind, io.NewSectionReader(l.f, 0, end), false, nil)
 	if err != nil {
 		return err
 	}

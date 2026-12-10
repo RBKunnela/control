@@ -123,7 +123,7 @@ func lineEnds(t *testing.T, dir string) []int64 {
 }
 
 // TestAnExportStartsAfterTheHeader: a single-file log's header is no record,
-// the first export starts at the line after it, at version 0.2, and the
+// the first export starts at the line after it, at version 0.3, and the
 // trailer names the identity.
 func TestAnExportStartsAfterTheHeader(t *testing.T) {
 	dir := twoWrites(t)
@@ -133,7 +133,7 @@ func TestAnExportStartsAfterTheHeader(t *testing.T) {
 		t.Fatalf("first export: %s", got)
 	}
 	h, tr := first[0], trailerOf(t, first)
-	if h.Format != brand.OTelNamespace+".findings-export" || h.Version != "0.2" || tr.Identity != "log_id" {
+	if h.Format != brand.OTelNamespace+".findings-export" || h.Version != "0.3" || tr.Identity != "log_id" {
 		t.Errorf("header %+v, trailer identity %q", h, tr.Identity)
 	}
 	if first[1].Offset != ends[0] || first[2].Cursor != tr.NextCursor || tr.EndReached {

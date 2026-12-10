@@ -78,7 +78,8 @@ func confirmedLines(t *testing.T) string {
 // findings and its deadlines are those the golden holds, byte for byte, and
 // the golden holds a CONFIRMED finding of every rule that can confirm and a
 // SUSPECTED deadline. Only a rule's new version, which changes its finding
-// ids, rewrites its lines.
+// ids, or a record schema that adds a member rewrites its lines; the ids
+// stay through the second.
 func TestA01CorpusKeepsItsConfirmedFindingsByteForByte(t *testing.T) {
 	got := confirmedLines(t)
 	raw, err := os.ReadFile(confirmedGolden)

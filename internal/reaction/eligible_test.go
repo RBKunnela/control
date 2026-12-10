@@ -6,6 +6,7 @@ import (
 	"time"
 
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
+	"github.com/guardana/control/internal/detector"
 	"github.com/guardana/control/internal/reaction"
 )
 
@@ -22,7 +23,7 @@ func eligibleFacts() (reaction.FindingFacts, reaction.RunFacts) {
 
 func eligibleRefusals() []error {
 	return []error{
-		reaction.ErrFindingSource, reaction.ErrFindingVerdict, reaction.ErrRunUnknown, reaction.ErrRunTenant,
+		reaction.ErrFindingDetector, reaction.ErrFindingSource, reaction.ErrFindingVerdict, reaction.ErrRunUnknown, reaction.ErrRunTenant,
 		reaction.ErrRunProject, reaction.ErrRunClosed, reaction.ErrRunExpired, reaction.ErrRunExpiry, reaction.ErrClock,
 	}
 }
@@ -54,6 +55,28 @@ func TestEligibleOnlyDeterministicAndConfirmed(t *testing.T) {
 			default:
 				expectOnly(t, what, err, reaction.ErrFindingVerdict, eligibleRefusals())
 			}
+		}
+	}
+}
+
+// TestEligibleOnlyOfTheBuiltinDetector: an otherwise eligible finding
+// naming another detector, in any spelling, is refused; one naming the
+// built-in detector, and one naming none as a record before "0.4" does,
+// are eligible.
+func TestEligibleOnlyOfTheBuiltinDetector(t *testing.T) {
+	if reaction.BuiltinDetector != detector.Builtin {
+		t.Fatalf("the built-in detector is %q here and %q to the detector package", reaction.BuiltinDetector, detector.Builtin)
+	}
+	for _, id := range []string{"acme-scan", "Supervise", "supervise ", "\u017fupervise"} {
+		f, r := eligibleFacts()
+		f.DetectorID = id
+		expectOnly(t, "detector "+id, reaction.Eligible(f, r, now), reaction.ErrFindingDetector, eligibleRefusals())
+	}
+	for _, id := range []string{"", detector.Builtin} {
+		f, r := eligibleFacts()
+		f.DetectorID = id
+		if err := reaction.Eligible(f, r, now); err != nil {
+			t.Errorf("detector %q: %v", id, err)
 		}
 	}
 }

@@ -11,6 +11,9 @@ import (
 	"strings"
 	"syscall"
 	"testing"
+
+	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
+	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
 )
 
 // TestReadFileReturnsWhatTheFileHolds: the read takes no lock, so it reads
@@ -193,4 +196,30 @@ func TestReadFileTailCountsWhatNoReportCloses(t *testing.T) {
 			}
 		}
 	}
+}
+
+// TestTheLogRefusesAnOutsideDetectorsFinding: a committed line of a
+// detector outside the product damages the log for the reader and the
+// writer, and the writer refuses to append one; the built-in detector's
+// line in its place is the control.
+func TestTheLogRefusesAnOutsideDetectorsFinding(t *testing.T) {
+	outside := rawLine(t, findingRecord(outside04(controlv1.FindingSource_FINDING_SOURCE_DETERMINISTIC)))
+	dir := logDir(t)
+	singleFile(t, dir, headerWith(t, headerA)+outside+line(t, writtenReport(1)))
+	if got, err := ReadFile(filepath.Join(dir, FileName)); !errors.Is(err, ErrDamaged) || got != nil {
+		t.Errorf("ReadFile of an outside finding = %v, %v; want ErrDamaged", got, err)
+	}
+	live := logDir(t)
+	rawLive(t, live, outside+line(t, writtenReport(1)))
+	if l, err := Open(cfg(live)); !errors.Is(err, ErrDamaged) || l != nil {
+		t.Errorf("Open of a live segment with an outside finding = %v, %v; want ErrDamaged", l, err)
+	}
+	control := logDir(t)
+	singleFile(t, control, headerWith(t, headerA)+rawLine(t, findingRecord(builtin04()))+line(t, writtenReport(1)))
+	sameRecords(t, "the built-in finding", readBack(t, control), findingRecord(builtin04()), writtenReport(1))
+	l := openLog(t, logDir(t))
+	if _, err := l.Write(bg, []*findingv1alpha1.FindingRecord{outside04(controlv1.FindingSource_FINDING_SOURCE_DETERMINISTIC)}, report()); err == nil {
+		t.Errorf("the writer appended an outside finding")
+	}
+	write(t, l, builtin04())
 }

@@ -87,14 +87,15 @@ const ErrStopRetired Error = "reaction: the stop names a rule version that may n
 
 // Eligible's refusals of a finding.
 const (
-	ErrFindingSource  Error = "reaction: the finding's source is not DETERMINISTIC"
-	ErrFindingVerdict Error = "reaction: the finding's verdict is not CONFIRMED"
-	ErrRunUnknown     Error = "reaction: the finding names no opened run the runs directory holds"
-	ErrRunTenant      Error = "reaction: the finding's tenant is not its run's"
-	ErrRunProject     Error = "reaction: the finding's project is not its run's"
-	ErrRunClosed      Error = "reaction: the finding's run is closed"
-	ErrRunExpired     Error = "reaction: the finding's run is expired at the time given"
-	ErrRunExpiry      Error = "reaction: the finding's run holds no usable expiry"
-	ErrClock          Error = "reaction: the time given is not a usable time"
-	ErrStopSubject    Error = "reaction: the run record names no subject for the stop's scope"
+	ErrFindingDetector Error = "reaction: the finding is not of the built-in detector"
+	ErrFindingSource   Error = "reaction: the finding's source is not DETERMINISTIC"
+	ErrFindingVerdict  Error = "reaction: the finding's verdict is not CONFIRMED"
+	ErrRunUnknown      Error = "reaction: the finding names no opened run the runs directory holds"
+	ErrRunTenant       Error = "reaction: the finding's tenant is not its run's"
+	ErrRunProject      Error = "reaction: the finding's project is not its run's"
+	ErrRunClosed       Error = "reaction: the finding's run is closed"
+	ErrRunExpired      Error = "reaction: the finding's run is expired at the time given"
+	ErrRunExpiry       Error = "reaction: the finding's run holds no usable expiry"
+	ErrClock           Error = "reaction: the time given is not a usable time"
+	ErrStopSubject     Error = "reaction: the run record names no subject for the stop's scope"
 )

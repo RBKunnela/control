@@ -256,7 +256,7 @@ rule's state ([run-view.md](../reference/run-view.md)).
 guardana-control findings export --findings findings > findings.export.jsonl
 ```
 
-The `guardana.control.findings-export` `0.2` header gives `pruned_before`
+The `guardana.control.findings-export` `0.3` header gives `pruned_before`
 (segments pruned before the first exported segment) and `file` (the starting
 segment). The `finding_record` and `supervise_report` entries carry their line
 and cursor, and the trailer gives `next_cursor`.

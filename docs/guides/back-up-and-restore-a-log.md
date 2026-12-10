@@ -17,7 +17,8 @@ trail, observation log or findings log ([status.md](../status.md)).
 ## Prerequisites
 
 - Stop `collect` for a trail, `guardana-control observe import` for an
-  observation log or `supervise` for a findings log. Backup checks the
+  observation log, `supervise` for a findings log or `findings import` for a
+  `detector-findings` log. Backup checks the
   directory, `segments.lock` and live segment locks without creating files.
   Refusal lines start with `guardana-gateway: log backup:` (or
   `log restore:`). Held locks print the first form; unknown state (such as

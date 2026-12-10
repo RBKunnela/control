@@ -21,6 +21,9 @@ const (
 	ErrUnknownKind Error = "operators: not a kind this build has"
 	// ErrConfig is a configuration a port cannot start from.
 	ErrConfig Error = "operators: the configuration is refused"
+	// ErrNotAuthenticated is a signature checked under an answer that is
+	// not authenticated.
+	ErrNotAuthenticated Error = "operators: the answer is not authenticated"
 )
 
 // The bounds every call to another port is held to.

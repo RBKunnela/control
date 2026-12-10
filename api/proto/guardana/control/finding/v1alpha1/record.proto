@@ -1,11 +1,13 @@
-// Unstable finding contract; a finding record's schema_version is "0.1" or
-// "0.2", and a report's is one report.proto names. See report.proto for the
-// version and enum rules, ADR-0045 and ADR-0047.
+// Unstable finding contract; a finding record's schema_version is "0.1",
+// "0.2" or "0.4", a supervise report's is one report.proto names, and an
+// import report's is "0.4". See report.proto
+// for the version and enum rules, ADR-0045 and ADR-0047.
 
 syntax = "proto3";
 
 package guardana.control.finding.v1alpha1;
 
+import "google/protobuf/timestamp.proto";
 import "guardana/control/finding/v1alpha1/report.proto";
 import "guardana/control/v1/finding.proto";
 
@@ -44,6 +46,30 @@ message Reference {
   }
 }
 
+// The rule pack a detector applied, named by its id and version and pinned by
+// its digest.
+message RulePackRef {
+  string pack_id = 1;
+  string version = 2;
+  // "sha256:" and 64 lowercase hex digits of SHA-256 over the pack's
+  // canonical JSON.
+  string digest = 3;
+}
+
+// The detector that made a finding.
+message DetectorRef {
+  // "supervise" for the built-in detector; any other id is a detector
+  // outside the product, admitted by a descriptor.
+  string detector_id = 1;
+  // The detector's version; the built-in detector's is its rule pack's.
+  string version = 2;
+  // "sha256:" and 64 lowercase hex digits of SHA-256 over the canonical body
+  // of the descriptor that admitted the detector; empty for the built-in
+  // detector, which has none.
+  string descriptor_digest = 3;
+  RulePackRef rule_pack = 4;
+}
+
 // One finding about one run, with what it rests on. A finding never grants
 // or denies authority, and nothing in a plane reads it.
 message FindingRecord {
@@ -54,13 +80,25 @@ message FindingRecord {
   Escalation escalation = 5;
   // The records the finding rests on; the finding's evidence_refs and request_id stay empty.
   repeated Reference refs = 6;
-  // Its finding_id is "fnd-" and 32 lowercase hex digits of run, procedure, rule and anchor.
+  // Its finding_id is "fnd-" and 32 lowercase hex digits of run, procedure, rule and anchor;
+  // of a "0.4" record, of the members that name them, under its detector's domain.
   guardana.control.v1.Finding finding = 7;
   // How many records the finding rests on that refs does not cite, past the
   // bound on how many it cites; its verdict was decided over all of them.
   // Zero, as in every "0.1" record, means refs cites every one; a record
   // that sets it is "0.2".
   uint64 refs_left_out = 8;
+  // The detector that made the finding. A record is "0.4" exactly when it
+  // sets detector, anchor or supervised_run_id, and a "0.4" record always
+  // sets detector.
+  DetectorRef detector = 9;
+  // What the finding is about within its run and rule, the strings its
+  // finding_id hashes after them; empty for a finding about the run as a whole.
+  repeated string anchor = 10;
+  // The run the built-in detector supervised, which its finding_id hashes;
+  // finding.run_id names a run of that run's tree. Set on every "0.4" record
+  // of the built-in detector and on no other.
+  string supervised_run_id = 11;
 }
 
 // The first line of a findings log, written once when the log is created and
@@ -75,11 +113,41 @@ message LogHeader {
   string log_id = 2;
 }
 
-// One line of a findings log: exactly one of its members.
+// The close of one import of a batch a detector outside the product signed
+// into a detector findings log: whose batch it was, the descriptor that
+// admitted the detector, and how many findings it appended.
+message ImportReport {
+  // Always "0.4".
+  string schema_version = 1;
+  string tenant_id = 2;
+  string project_id = 3;
+  // The detector the batch is of, never the built-in one.
+  string detector_id = 4;
+  // "sha256:" and 64 lowercase hex digits of SHA-256 over the canonical body
+  // of the descriptor that admitted the detector.
+  string descriptor_digest = 5;
+  // The descriptor's serial.
+  int64 descriptor_serial = 6;
+  // The batch's sequence, above every earlier batch of the detector.
+  int64 batch_sequence = 7;
+  // "sha256:" and 64 lowercase hex digits of SHA-256 over the batch's
+  // envelope as read.
+  string batch_digest = 8;
+  // Finding records the import appended: every finding of the batch.
+  uint64 findings_written = 9;
+  // When the import read the batch, by the importer's clock.
+  google.protobuf.Timestamp imported_at = 10;
+}
+
+// One line of a findings log: exactly one of its members. A log supervision
+// writes holds finding records of the built-in detector and supervise
+// reports; a detector findings log holds finding records of detectors
+// outside the product and import reports.
 message Record {
   oneof record {
     FindingRecord finding_record = 1;
     SuperviseReport supervise_report = 2;
     LogHeader log_header = 3;
+    ImportReport import_report = 4;
   }
 }

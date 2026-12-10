@@ -86,6 +86,7 @@
 <li><a href="/docs/reference/console">The approvals page</a></li>
 <li><a href="/docs/reference/coverage-runs">Coverage of runs&#39; egress</a></li>
 <li><a href="/docs/reference/coverage">Coverage</a></li>
+<li><a href="/docs/reference/detectors">Outside detectors</a></li>
 <li><a href="/docs/reference/dev">Dev mode</a></li>
 <li><a href="/docs/reference/egress-access-log">Egress access log</a></li>
 <li><a href="/docs/reference/failure-modes">Failure modes</a></li>
@@ -142,11 +143,11 @@
 </details>
 <main id="main" class="prose">
 <h1 id="format-versions">Format versions</h1>
-<p>The product is <code>0.x</code>, with no compatibility promise between minor releases
-(<a href="/docs/changelog">CHANGELOG.md</a>, <a href="/docs/adr/0008-branching-and-release-policy">ADR-0008</a>),
-and each format below carries a version of its own. A reader refuses any
-version it does not read, a new major included, rather than read it as the
-newest it knows (invariant 3 in <a href="https://github.com/guardana/control/blob/main/AGENTS.md">AGENTS.md</a>).</p>
+<p>The <code>0.x</code> product makes no compatibility promise between minor releases
+(<a href="/docs/changelog">CHANGELOG.md</a>, <a href="/docs/adr/0008-branching-and-release-policy">ADR-0008</a>).
+Each format has its own version. Readers reject unsupported versions,
+including new major versions, without falling back to the newest they support
+(invariant 3 in <a href="https://github.com/guardana/control/blob/main/AGENTS.md">AGENTS.md</a>).</p>
 <h2 id="the-formats">The formats</h2>
 <p>Written is what this tree writes, <code>—</code> where only the operator writes the
 file. Read is what this tree accepts: <code>1.x</code> is any minor of major 1, and <code>—</code>
@@ -377,14 +378,35 @@ version. <a href="/docs/status">status.md</a> is the inventory.</p>
 </tr>
 <tr>
 <td>Finding records and log (<code>guardana.control.finding.v1alpha1</code>)</td>
-<td><code>0.1</code>, <code>0.2</code>, <code>0.3</code></td>
-<td><code>0.1</code>, <code>0.2</code>, <code>0.3</code></td>
+<td><code>0.1</code>, <code>0.2</code>, <code>0.3</code>, <code>0.4</code></td>
+<td><code>0.1</code>, <code>0.2</code>, <code>0.3</code>, <code>0.4</code></td>
 <td><code>experimental</code></td>
 <td><a href="/docs/reference/findings#the-finding-record-and-its-log">findings.md</a></td>
 </tr>
 <tr>
+<td>Rule pack (<code>kind</code>)</td>
+<td><code>rule-pack/<wbr/>v1alpha1</code></td>
+<td>—</td>
+<td><code>experimental</code></td>
+<td><a href="/docs/reference/findings#the-finding-record-and-its-log">findings.md</a></td>
+</tr>
+<tr>
+<td>Detector descriptor (<code>kind</code>)</td>
+<td>—</td>
+<td><code>detector-descriptor/<wbr/>v1alpha1</code></td>
+<td><code>experimental</code></td>
+<td><a href="/docs/reference/detectors#the-descriptor">detectors.md</a></td>
+</tr>
+<tr>
+<td>Detector batch (<code>kind</code>)</td>
+<td>—</td>
+<td><code>detector-batch/<wbr/>v1alpha1</code></td>
+<td><code>experimental</code></td>
+<td><a href="/docs/reference/detectors#a-batch">detectors.md</a></td>
+</tr>
+<tr>
 <td>Findings export (<code>guardana.control.findings-export</code>)</td>
-<td><code>0.2</code></td>
+<td><code>0.3</code></td>
 <td>—</td>
 <td><code>experimental</code></td>
 <td><a href="/docs/reference/findings#findings-export">findings.md</a></td>
@@ -485,7 +507,7 @@ schema <code>2</code> named <code>unheld_runs</code> and <code>unread_runs</code
 <p>A <code>1.0</code> list is not carried into <code>3.0</code>: start a new list, and <code>react</code> stops
 again the findings that still may stop a run.</p>
 <h2 id="what-021-changed">What 0.21 changed</h2>
-<p>0.21 changes these formats. See <a href="/docs/guides/upgrade-a-plane-from-0-20">Upgrade a plane from 0.20</a>.</p>
+<p>See <a href="/docs/guides/upgrade-a-plane-from-0-20">Upgrade a plane from 0.20</a>.</p>
 <ul>
 <li>Hold journal <code>1.1</code> stores the last line's digest beside its event id.
 When 0.21 resumes from a <code>1.0</code> entry, the first new event has an empty
@@ -555,10 +577,9 @@ Observation exports preserve each record's log line regardless of export
 version, so readers meet <code>0.2</code> to <code>0.4</code> lines. Earlier exports count
 unsupported log lines as <code>unsupported_version</code> gaps.</li>
 </ul>
-<p><code>internal/docscheck/versions_test.go</code> holds the table to the code's
-constants and readers. It fails when a version changes there, when a format is
-missing from this page, and, for each reader it can call, when that reader
-accepts a version the page does not name.</p>
+<p><code>internal/docscheck/versions_test.go</code> checks the table against code constants
+and readers. It fails on code version changes, missing formats, or unlisted
+versions accepted by a reader it can call.</p>
 <p class="src">Rendered from <a href="https://github.com/guardana/control/blob/main/docs/reference/versions.md">docs/reference/versions.md</a> on <code>main</code>. It describes the tree as it is now; a release's notes say what a tag holds. The latest release is v0.21.0, and <a href="https://github.com/guardana/control/tree/v0.21.0/docs">its documentation</a> is in its tag.</p>
 </main>
 <nav class="side" aria-label="Documentation">
@@ -620,6 +641,7 @@ accepts a version the page does not name.</p>
 <li><a href="/docs/reference/console">The approvals page</a></li>
 <li><a href="/docs/reference/coverage-runs">Coverage of runs&#39; egress</a></li>
 <li><a href="/docs/reference/coverage">Coverage</a></li>
+<li><a href="/docs/reference/detectors">Outside detectors</a></li>
 <li><a href="/docs/reference/dev">Dev mode</a></li>
 <li><a href="/docs/reference/egress-access-log">Egress access log</a></li>
 <li><a href="/docs/reference/failure-modes">Failure modes</a></li>

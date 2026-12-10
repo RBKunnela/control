@@ -35,6 +35,20 @@ verify one.
   [docs/reference/notices.md](docs/reference/notices.md) and
   [ADR-0101](docs/adr/0101-a-held-call-is-announced-by-a-notice-and-a-signed-webhook.md).
 
+- `findings import` verifies an authority-signed
+  `detector-descriptor/v1alpha1` and a detector-signed
+  `detector-batch/v1alpha1` DSSE batch, checks each finding's source cap and
+  derived id, appends accepted findings and an import report to a
+  `detector-findings` log, and raises the detector floor.
+- `detector sign` signs an outside detector's descriptor with the route key,
+  or on `approvals.authority: signed` with a roster operator whose grant
+  covers the scope, refusing descriptors whose `expires_at` is not after now
+  or whose `not_before` is not before `expires_at`.
+- The detector floor (`policy state init --kind detector` and `policy state
+  reset --kind detector`) keeps the highest descriptor serial and digest and
+  the last accepted batch sequence for one detector, tenant and project,
+  holding a write lock from read to raise.
+
 ### Changed
 
 - The sensor and notifier ports are published with runners in Go and
@@ -55,6 +69,14 @@ verify one.
   always reaches the upstream instead of a cached answer and reaches the
   agent with `cacheScope` `private`. The HTTP transport never resends an
   upstream `POST`. See [ADR-0097](docs/adr/0097-a-stateless-listener-ignores-a-clients-session-id.md).
+
+- `supervise` writes version `0.4` finding records with `detector` and
+  `anchor`, appended to an existing log. A `0.21` build refuses a log holding
+  a `0.4` record; rolling back needs the pre-upgrade backup of the log or a
+  new log.
+- `findings export` reads either the findings log or a `detector-findings` log
+  and writes export version `0.3`, which adds an `import_report` line type. A
+  consumer pinned to `0.2` must change.
 
 ### Fixed
 

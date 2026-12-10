@@ -81,7 +81,8 @@ func (a *rosterAuthorizer) authorize(ctx context.Context, who Authentication, re
 	}
 	for _, g := range now.Grants() {
 		if g.Tenant == req.Tenant && g.Project == req.Project && g.Level >= rule.level {
-			return Permission{state: PermPermitted, grant: g, rosterSerial: now.RosterSerial()}
+			return Permission{state: PermPermitted, grant: g, rosterSerial: now.RosterSerial(), rosterDigest: now.RosterDigest(),
+				issuer: issuerPrefix + now.RosterID(), subject: now.Subject(), keyID: who.KeyID(), act: req.Act}
 		}
 	}
 	return permDenied(CauseNoGrant)

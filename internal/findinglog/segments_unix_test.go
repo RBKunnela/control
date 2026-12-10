@@ -148,8 +148,8 @@ func TestAnExportCutAtEveryRecordWritesEveryRecordOnce(t *testing.T) {
 	for range 20 {
 		x, err := exportOf(t, dir, ExportQuery{After: cursor, Limit: 1})
 		mustDo(t, err)
-		if x.header["version"] != "0.2" || x.header["pruned_before"] != float64(0) || x.trailer["identity"] != "log_id" {
-			t.Fatalf("the header = %v and trailer = %v, want version 0.2 naming pruned_before 0, identity log_id", x.header, x.trailer)
+		if x.header["version"] != "0.3" || x.header["pruned_before"] != float64(0) || x.trailer["identity"] != "log_id" {
+			t.Fatalf("the header = %v and trailer = %v, want version 0.3 naming pruned_before 0, identity log_id", x.header, x.trailer)
 		}
 		for _, r := range x.records {
 			types[r["type"].(string)]++
@@ -338,9 +338,9 @@ func singleFileExported(t *testing.T, dir string) {
 	t.Helper()
 	x, err := exportOf(t, dir, ExportQuery{Limit: 10})
 	mustDo(t, err)
-	if x.header["version"] != "0.2" || x.header["pruned_before"] != float64(0) || len(x.records) != 2 ||
+	if x.header["version"] != "0.3" || x.header["pruned_before"] != float64(0) || len(x.records) != 2 ||
 		x.header["file"] != filepath.Join(dir, FileName) {
-		t.Errorf("the single file's export = %v with %d records, want version 0.2 naming pruned_before 0 and its write", x.header, len(x.records))
+		t.Errorf("the single file's export = %v with %d records, want version 0.3 naming pruned_before 0 and its write", x.header, len(x.records))
 	}
 }
 

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 
@@ -369,10 +370,11 @@ func zeroNineRecord(t *testing.T) protoreflect.MessageDescriptor {
 	report.EnumType = dropEnum(dropEnum(report.EnumType, "ChildrenMode"), "SourceState")
 	report.MessageType = dropMessage(dropMessage(report.MessageType, "RunTreeMember"), "SourceInDoubt")
 	dropFields(t, report.MessageType, "SuperviseReport", "children", "run_tree", "sources_in_doubt")
-	record.MessageType = dropMessage(record.MessageType, "LogHeader")
+	record.MessageType = dropMessage(dropMessage(record.MessageType, "LogHeader"), "ImportReport")
 	dropFields(t, record.MessageType, "EventRef", "run_id")
 	dropFields(t, record.MessageType, "FindingRecord", "refs_left_out")
-	dropFields(t, record.MessageType, "Record", "log_header")
+	dropFields(t, record.MessageType, "Record", "log_header", "import_report")
+	record.Dependency = slices.DeleteFunc(record.Dependency, func(d string) bool { return d == "google/protobuf/timestamp.proto" })
 	files := &protoregistry.Files{}
 	v1, err := protoregistry.GlobalFiles.FindFileByPath("guardana/control/v1/finding.proto")
 	mustDo(t, err)

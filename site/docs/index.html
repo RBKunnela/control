@@ -86,6 +86,7 @@
 <li><a href="/docs/reference/console">The approvals page</a></li>
 <li><a href="/docs/reference/coverage-runs">Coverage of runs&#39; egress</a></li>
 <li><a href="/docs/reference/coverage">Coverage</a></li>
+<li><a href="/docs/reference/detectors">Outside detectors</a></li>
 <li><a href="/docs/reference/dev">Dev mode</a></li>
 <li><a href="/docs/reference/egress-access-log">Egress access log</a></li>
 <li><a href="/docs/reference/failure-modes">Failure modes</a></li>
@@ -238,6 +239,7 @@ not survive the next run.</p>
 <li><a href="/docs/reference/console">The approvals page</a>: What guardana-control console serves, what it prints, what it refuses and what it cannot tell you.</li>
 <li><a href="/docs/reference/coverage-runs">Coverage of runs' egress</a>: How guardana-control coverage --runs counts each run's egress connections from an egress proxy's authenticated callers, its rows and its exit status.</li>
 <li><a href="/docs/reference/coverage">Coverage</a>: What guardana-control coverage reads, its inventory, the state of declared paths, undeclared egress hosts and executables, the join, and its exit status.</li>
+<li><a href="/docs/reference/detectors">Outside detectors</a>: How an outside detector is admitted by an authority-signed descriptor, sends signed batches of findings, and where they land.</li>
 <li><a href="/docs/reference/dev">Dev mode</a>: What guardana-gateway dev lays out, refuses, prints and stops, and how --scenario runs each scenario on a plane of its own.</li>
 <li><a href="/docs/reference/egress-access-log">Egress access log</a>: The descriptor of an egress proxy's access log, how its lines map to connection observations, what is never read, each refusal, and the trust it claims.</li>
 <li><a href="/docs/reference/failure-modes">Failure modes</a>: What a plane does when its collector, spool, decision point, upstream, pause file, stop list, freshness statement or clock fails, or it is killed holding calls.</li>
@@ -391,6 +393,7 @@ not survive the next run.</p>
 <li><a href="/docs/adr/0097-a-stateless-listener-ignores-a-clients-session-id">ADR-0097: A stateless listener ignores a client's session id</a>: proposed</li>
 <li><a href="/docs/adr/0098-a-typescript-client-checks-the-digest-and-the-enforcement-api-with-no-dependency">ADR-0098: A TypeScript client checks the digest and the enforcement API with no dependency</a>: proposed</li>
 <li><a href="/docs/adr/0099-process-ports-are-programs-held-to-published-suites">ADR-0099: Process ports are programs held to published suites</a>: proposed</li>
+<li><a href="/docs/adr/0100-an-outside-detector-is-admitted-by-an-authority-signed-descriptor">ADR-0100: An outside detector is admitted by an authority-signed descriptor</a>: accepted</li>
 <li><a href="/docs/adr/0101-a-held-call-is-announced-by-a-notice-and-a-signed-webhook">ADR-0101: A held call is announced by a notice and a signed webhook</a>: proposed</li>
 </ul>
 <p class="src">Rendered from <a href="https://github.com/guardana/control/blob/main/docs/index.md">docs/index.md</a> on <code>main</code>. It describes the tree as it is now; a release's notes say what a tag holds. The latest release is v0.21.0, and <a href="https://github.com/guardana/control/tree/v0.21.0/docs">its documentation</a> is in its tag.</p>
@@ -454,6 +457,7 @@ not survive the next run.</p>
 <li><a href="/docs/reference/console">The approvals page</a></li>
 <li><a href="/docs/reference/coverage-runs">Coverage of runs&#39; egress</a></li>
 <li><a href="/docs/reference/coverage">Coverage</a></li>
+<li><a href="/docs/reference/detectors">Outside detectors</a></li>
 <li><a href="/docs/reference/dev">Dev mode</a></li>
 <li><a href="/docs/reference/egress-access-log">Egress access log</a></li>
 <li><a href="/docs/reference/failure-modes">Failure modes</a></li>

@@ -7,11 +7,13 @@ import (
 	"github.com/guardana/control/internal/brand"
 )
 
-// supervisionTrees are the code that judges a run and keeps its findings,
-// and the finding records' package; notifyTree hands findings on.
+// supervisionTrees are the code that judges a run, keeps its findings and
+// admits a detector's, and the finding records' package; notifyTree hands
+// findings on.
 var supervisionTrees = []string{
 	brand.ModulePath + "/internal/supervise",
 	brand.ModulePath + "/internal/findinglog",
+	brand.ModulePath + "/internal/detector",
 	brand.ModulePath + "/api/gen/go/guardana/control/finding/v1alpha1",
 }
 

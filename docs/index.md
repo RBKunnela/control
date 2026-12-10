@@ -109,6 +109,7 @@ Have a tool ask before it acts or a sensor report what happened, hold a client t
 - [The approvals page](reference/console.md): What guardana-control console serves, what it prints, what it refuses and what it cannot tell you.
 - [Coverage of runs' egress](reference/coverage-runs.md): How guardana-control coverage --runs counts each run's egress connections from an egress proxy's authenticated callers, its rows and its exit status.
 - [Coverage](reference/coverage.md): What guardana-control coverage reads, its inventory, the state of declared paths, undeclared egress hosts and executables, the join, and its exit status.
+- [Outside detectors](reference/detectors.md): How an outside detector is admitted by an authority-signed descriptor, sends signed batches of findings, and where they land.
 - [Dev mode](reference/dev.md): What guardana-gateway dev lays out, refuses, prints and stops, and how --scenario runs each scenario on a plane of its own.
 - [Egress access log](reference/egress-access-log.md): The descriptor of an egress proxy's access log, how its lines map to connection observations, what is never read, each refusal, and the trust it claims.
 - [Failure modes](reference/failure-modes.md): What a plane does when its collector, spool, decision point, upstream, pause file, stop list, freshness statement or clock fails, or it is killed holding calls.
@@ -262,4 +263,5 @@ Have a tool ask before it acts or a sensor report what happened, hold a client t
 - [ADR-0097: A stateless listener ignores a client's session id](adr/0097-a-stateless-listener-ignores-a-clients-session-id.md): proposed
 - [ADR-0098: A TypeScript client checks the digest and the enforcement API with no dependency](adr/0098-a-typescript-client-checks-the-digest-and-the-enforcement-api-with-no-dependency.md): proposed
 - [ADR-0099: Process ports are programs held to published suites](adr/0099-process-ports-are-programs-held-to-published-suites.md): proposed
+- [ADR-0100: An outside detector is admitted by an authority-signed descriptor](adr/0100-an-outside-detector-is-admitted-by-an-authority-signed-descriptor.md): accepted
 - [ADR-0101: A held call is announced by a notice and a signed webhook](adr/0101-a-held-call-is-announced-by-a-notice-and-a-signed-webhook.md): proposed

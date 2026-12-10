@@ -13,11 +13,12 @@ import (
 // The record schemas this build writes and reads. A record is of the latest
 // schema that added a member it carries, or SchemaVersion01; a log header
 // always is SchemaVersion02. Only a report carries a member of
-// SchemaVersion03.
+// SchemaVersion03, and only a finding one of SchemaVersion04.
 const (
 	SchemaVersion01 = "0.1"
 	SchemaVersion02 = "0.2"
 	SchemaVersion03 = "0.3"
+	SchemaVersion04 = "0.4"
 )
 
 // MaxEgressSources and MaxListedConnections bound a report's egress entries
@@ -41,9 +42,16 @@ type fieldError string
 
 func (e fieldError) Error() string { return string(e) }
 
-// checkRecord holds a record to ADR-0045 and ADR-0047: exactly one member,
-// of the schema its members call for, whose and which run it is.
-func checkRecord(r *findingv1alpha1.Record) error {
+// checkRecord is checkRecordIn for the log supervision writes.
+func checkRecord(r *findingv1alpha1.Record) error { return checkRecordIn(kindFindings, r) }
+
+// checkRecordIn holds a record to ADR-0045 and ADR-0047 and to a log of kind
+// k: exactly one member, one that kind of log holds, of the schema its
+// members call for, whose and which run it is.
+func checkRecordIn(k logKind, r *findingv1alpha1.Record) error {
+	if err := k.admits(r); err != nil {
+		return err
+	}
 	switch {
 	case r.GetLogHeader() != nil:
 		return checkHeader(r.GetLogHeader())
@@ -51,6 +59,8 @@ func checkRecord(r *findingv1alpha1.Record) error {
 		return checkFinding(r.GetFindingRecord())
 	case r.GetSuperviseReport() != nil:
 		return checkReport(r.GetSuperviseReport())
+	case r.GetImportReport() != nil:
+		return checkImportReport(r.GetImportReport())
 	}
 	return fieldError("no record set")
 }
@@ -67,7 +77,7 @@ func checkHeader(h *findingv1alpha1.LogHeader) error {
 
 // schemaRanks orders the record schemas; a version it does not hold is not
 // one this build reads.
-var schemaRanks = map[string]int{SchemaVersion01: 1, SchemaVersion02: 2, SchemaVersion03: 3}
+var schemaRanks = map[string]int{SchemaVersion01: 1, SchemaVersion02: 2, SchemaVersion03: 3, SchemaVersion04: 4}
 
 // added is the first member a record carries of the latest schema that added
 // one, or the zero added for a record of SchemaVersion01.
@@ -80,7 +90,7 @@ func checkOrigin(version string, a added, tenant, project string) error {
 	want := max(schemaRanks[a.schema], 1)
 	switch {
 	case !known:
-		return fieldError(`schema_version: neither "0.1", "0.2" nor "0.3"`)
+		return fieldError(`schema_version: neither "0.1", "0.2", "0.3" nor "0.4"`)
 	case rank < want:
 		return fieldError(a.member + `: not a member of schema ` + quotedSchema[version])
 	case rank > want:
@@ -95,7 +105,7 @@ func checkOrigin(version string, a added, tenant, project string) error {
 
 // quotedSchema spells each schema in a refusal from this build's constants,
 // never from a record's bytes.
-var quotedSchema = map[string]string{SchemaVersion01: `"0.1"`, SchemaVersion02: `"0.2"`, SchemaVersion03: `"0.3"`}
+var quotedSchema = map[string]string{SchemaVersion01: `"0.1"`, SchemaVersion02: `"0.2"`, SchemaVersion03: `"0.3"`, SchemaVersion04: `"0.4"`}
 
 func checkReport(r *findingv1alpha1.SuperviseReport) error {
 	if err := checkOrigin(r.GetSchemaVersion(), reportAdded(r), r.GetTenantId(), r.GetProjectId()); err != nil {
@@ -284,9 +294,10 @@ func checkFirstParent(mode findingv1alpha1.ChildrenMode, parent string) error {
 	return nil
 }
 
-// checkFinding holds the finding to what supervision alone produces: a
-// deterministic finding whose typed references say what it rests on once,
-// so the fields that would say it again stay empty.
+// checkFinding holds the finding to what its detector produces: a finding
+// whose typed references say what it rests on once, so the fields that would
+// say it again stay empty; of the built-in detector, and before "0.4", a
+// deterministic one; and of "0.4", one whose id is its members'.
 func checkFinding(r *findingv1alpha1.FindingRecord) error {
 	named, unnamed := eventRuns(r.GetRefs())
 	a := findingAdded(r, named)
@@ -296,20 +307,30 @@ func checkFinding(r *findingv1alpha1.FindingRecord) error {
 	if err := checkEventRuns(r.GetRefs(), unnamed); err != nil {
 		return err
 	}
-	if a.schema != "" && unnamed > 0 {
+	if r.GetRefsLeftOut() != 0 && unnamed > 0 {
 		return fieldError(`refs.event.run_id: absent from an event of a "0.2" record`)
 	}
 	if !known(int32(r.GetEscalation()), findingv1alpha1.Escalation_name) {
 		return fieldError("escalation: neither inform nor alert")
 	}
+	if err := checkFindingValues(r); err != nil {
+		return err
+	}
+	if a.schema != SchemaVersion04 {
+		return nil
+	}
+	return checkDetector(r)
+}
+
+func checkFindingValues(r *findingv1alpha1.FindingRecord) error {
 	f := r.GetFinding()
 	switch {
 	case f == nil:
 		return fieldError("finding: required")
 	case !prefixedHex(f.GetFindingId(), "fnd-"):
 		return fieldError(`finding.finding_id: not "fnd-" and 32 lowercase hex digits`)
-	case f.GetSource() != controlv1.FindingSource_FINDING_SOURCE_DETERMINISTIC:
-		return fieldError("finding.source: not deterministic")
+	case !sourceOf(r):
+		return fieldError("finding.source: not deterministic, or of a detector outside the product not a named source")
 	case !known(int32(f.GetVerdict()), controlv1.FindingVerdict_name):
 		return fieldError("finding.verdict: not set")
 	case !known(int32(f.GetSeverity()), controlv1.FindingSeverity_name):
@@ -319,6 +340,16 @@ func checkFinding(r *findingv1alpha1.FindingRecord) error {
 		return err
 	}
 	return checkVerdictBasis(f, r.GetRefs())
+}
+
+// CheckFinding holds one finding record to what a findings log takes of
+// it, the built-in detector's and any other's alike; the log supervision
+// writes refuses, besides, a finding of a detector outside the product.
+func CheckFinding(r *findingv1alpha1.FindingRecord) error {
+	if r == nil {
+		return fieldError("finding_record: required")
+	}
+	return checkFinding(r)
 }
 
 // checkVerdictBasis refuses a confirmed finding that cites an observation,
@@ -334,6 +365,12 @@ func checkVerdictBasis(f *controlv1.Finding, refs []*findingv1alpha1.Reference) 
 // not have, given how many of its events name their run.
 func findingAdded(r *findingv1alpha1.FindingRecord, named int) added {
 	switch {
+	case r.GetDetector() != nil:
+		return added{SchemaVersion04, "detector"}
+	case len(r.GetAnchor()) != 0:
+		return added{SchemaVersion04, "anchor"}
+	case r.GetSupervisedRunId() != "":
+		return added{SchemaVersion04, "supervised_run_id"}
 	case r.GetRefsLeftOut() != 0:
 		return added{SchemaVersion02, "refs_left_out"}
 	case named > 0:

@@ -65,6 +65,7 @@ This is alpha software and not a security boundary: do not deploy it as one. Wha
 - [The approvals page](https://control.guardana.dev/docs/reference/console): What guardana-control console serves, what it prints, what it refuses and what it cannot tell you.
 - [Coverage of runs' egress](https://control.guardana.dev/docs/reference/coverage-runs): How guardana-control coverage --runs counts each run's egress connections from an egress proxy's authenticated callers, its rows and its exit status.
 - [Coverage](https://control.guardana.dev/docs/reference/coverage): What guardana-control coverage reads, its inventory, the state of declared paths, undeclared egress hosts and executables, the join, and its exit status.
+- [Outside detectors](https://control.guardana.dev/docs/reference/detectors): How an outside detector is admitted by an authority-signed descriptor, sends signed batches of findings, and where they land.
 - [Dev mode](https://control.guardana.dev/docs/reference/dev): What guardana-gateway dev lays out, refuses, prints and stops, and how --scenario runs each scenario on a plane of its own.
 - [Egress access log](https://control.guardana.dev/docs/reference/egress-access-log): The descriptor of an egress proxy's access log, how its lines map to connection observations, what is never read, each refusal, and the trust it claims.
 - [Failure modes](https://control.guardana.dev/docs/reference/failure-modes): What a plane does when its collector, spool, decision point, upstream, pause file, stop list, freshness statement or clock fails, or it is killed holding calls.
@@ -220,4 +221,5 @@ This is alpha software and not a security boundary: do not deploy it as one. Wha
 - [ADR-0097: A stateless listener ignores a client's session id](https://control.guardana.dev/docs/adr/0097-a-stateless-listener-ignores-a-clients-session-id): Decision record, proposed.
 - [ADR-0098: A TypeScript client checks the digest and the enforcement API with no dependency](https://control.guardana.dev/docs/adr/0098-a-typescript-client-checks-the-digest-and-the-enforcement-api-with-no-dependency): Decision record, proposed.
 - [ADR-0099: Process ports are programs held to published suites](https://control.guardana.dev/docs/adr/0099-process-ports-are-programs-held-to-published-suites): Decision record, proposed.
+- [ADR-0100: An outside detector is admitted by an authority-signed descriptor](https://control.guardana.dev/docs/adr/0100-an-outside-detector-is-admitted-by-an-authority-signed-descriptor): Decision record, accepted.
 - [ADR-0101: A held call is announced by a notice and a signed webhook](https://control.guardana.dev/docs/adr/0101-a-held-call-is-announced-by-a-notice-and-a-signed-webhook): Decision record, proposed.

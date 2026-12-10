@@ -290,7 +290,7 @@ func TestEveryEventOfA02RecordNamesItsRun(t *testing.T) {
 }
 
 // checkRuns holds f's event references to the runs runOf gives by request,
-// its schema to whether it has one, and f to what the findings log writes.
+// its schema to "0.4", and f to what the findings log writes.
 func checkRuns(t *testing.T, f *findingv1alpha1.FindingRecord, runOf map[string]string) {
 	t.Helper()
 	events := 0
@@ -304,8 +304,8 @@ func checkRuns(t *testing.T, f *findingv1alpha1.FindingRecord, runOf map[string]
 			t.Errorf("%s cites %s with run %q, want %q", f.GetFinding().GetRuleId(), e.GetEventId(), e.GetRunId(), want)
 		}
 	}
-	if want := map[bool]string{true: "0.2", false: "0.1"}[events > 0]; f.GetSchemaVersion() != want {
-		t.Errorf("%s with %d events is schema %s, want %s", f.GetFinding().GetRuleId(), events, f.GetSchemaVersion(), want)
+	if f.GetSchemaVersion() != "0.4" {
+		t.Errorf("%s with %d events is schema %s, want 0.4", f.GetFinding().GetRuleId(), events, f.GetSchemaVersion())
 	}
 	if _, err := findinglog.Line(&findingv1alpha1.Record{Record: &findingv1alpha1.Record_FindingRecord{FindingRecord: f}}); err != nil {
 		t.Errorf("the log refuses %s: %v", protojson.Format(f), err)
@@ -329,7 +329,7 @@ func TestNoEventOfA01RecordNamesItsRun(t *testing.T) {
 	}
 	for _, f := range old.Findings {
 		for _, r := range f.GetRefs() {
-			if r.GetEvent().GetRunId() != "" || f.GetSchemaVersion() != "0.1" {
+			if r.GetEvent().GetRunId() != "" || f.GetSchemaVersion() != "0.4" {
 				t.Fatalf("a 0.1 finding names an event's run: %s", protojson.Format(f))
 			}
 		}

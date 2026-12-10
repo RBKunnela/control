@@ -24,8 +24,8 @@ type findingsExportArgs struct {
 func findingsExportFlags(command string, out io.Writer) (*flag.FlagSet, *findingsExportArgs) {
 	flags := commandFlags(command, out)
 	a := &findingsExportArgs{}
-	flags.Var(&a.findings, "findings", "the findings log `dir`: a log of segments, exported a segment at a time, or one holding the single file "+
-		findinglog.FileName+"; given once")
+	flags.Var(&a.findings, "findings", "the findings log `dir`: supervise's log or a detector findings log of segments, exported a segment at a time, "+
+		"or one holding supervise's single file "+findinglog.FileName+"; given once")
 	flags.StringVar(&a.q.After, "after", "", "start after the line this `cursor`, from an earlier export of this log, names")
 	flags.IntVar(&a.q.Limit, "limit", findinglog.DefaultExportLimit, "the most records to write, every type counted; at most 100000")
 	flags.Int64Var(&a.q.MaxBytes, "max-bytes", 0, "the most bytes of whole lines to read; 0 is no bound")
@@ -37,8 +37,9 @@ func findingsExportFlagSet(command string, out io.Writer) *flag.FlagSet {
 	return flags
 }
 
-// findingsExportCommand writes the findings export of one findings log: a
-// log of segments, a segment at a time, or the single-file log. It exits 0
+// findingsExportCommand writes the findings export of one findings log,
+// supervise's or a detector's: a log of segments, a segment at a time, or
+// the single-file log. It exits 0
 // when the export holds no gap, 1 when it is whole and holds one, and 2 when
 // it was refused or cut short.
 func findingsExportCommand(args []string, stdout, stderr io.Writer) int {

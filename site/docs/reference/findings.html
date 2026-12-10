@@ -86,6 +86,7 @@
 <li><a href="/docs/reference/console">The approvals page</a></li>
 <li><a href="/docs/reference/coverage-runs">Coverage of runs&#39; egress</a></li>
 <li><a href="/docs/reference/coverage">Coverage</a></li>
+<li><a href="/docs/reference/detectors">Outside detectors</a></li>
 <li><a href="/docs/reference/dev">Dev mode</a></li>
 <li><a href="/docs/reference/egress-access-log">Egress access log</a></li>
 <li><a href="/docs/reference/failure-modes">Failure modes</a></li>
@@ -143,42 +144,44 @@
 <main id="main" class="prose">
 <h1 id="findings">Findings</h1>
 <p><code>supervise</code> writes finding records and reports to the findings log
-(<a href="/docs/reference/supervision">supervision</a>). <code>notify</code> and <code>findings export</code> read the log,
-and <code>react</code> reads it to turn a confirmed finding into a stop
-(<a href="/docs/reference/reaction">reaction</a>). The log is <code>experimental</code>, and no plane reads it.</p>
+(<a href="/docs/reference/supervision">supervision</a>). <code>findings import</code> writes outside findings and
+import reports to a <code>detector-findings</code> log
+(<a href="/docs/reference/detectors">outside detectors</a>). <code>notify</code> and <code>findings export</code> read either
+log. <code>react</code> reads the findings log to turn confirmed findings into stops
+(<a href="/docs/reference/reaction">reaction</a>). It refuses <code>detector-findings</code> logs and skips
+findings from detectors other than <code>supervise</code>. Both logs are <code>experimental</code>,
+and no plane reads them.</p>
 <h2 id="the-finding-record-and-its-log">The finding record and its log</h2>
 <p>The finding record uses <code>guardana.control.finding.v1alpha1</code>, outside the <code>v1</code>
 promise. A <code>FindingRecord</code> holds the tenant, project, procedure (id, version and
 digest), escalation and a <code>v1</code> finding with its id, rule, severity, verdict and
-run. It also holds references to plane events and observations
-(<a href="/docs/reference/observations">observations</a>). The finding id is <code>fnd-</code> followed by 32 hex
-digits. It depends on the run, the procedure, the rule and its version, and what
-the finding is about, so a rerun produces the same ids.</p>
+run. It references plane events and observations
+(<a href="/docs/reference/observations">observations</a>). Finding ids use <code>fnd-</code> plus 32 hex digits.
+They depend on the run, procedure, rule and its version, and the finding's
+subject. Reruns produce the same ids.</p>
 <p><code>supervise --findings &lt;dir&gt;</code> writes JSON Lines to <code>live.jsonl</code> and seals
 segments as <code>segment-NNNNNNNN.jsonl</code>. The directory holds <code>segments.lock</code> and
-the manifest <code>segments.json</code>. The manifest uses <code>guardana.control.segments</code>
-<code>0.2</code> and names the <code>log_id</code>, the kind <code>findings</code>, and the tenant and project of
-the run that created the log; a reader or writer of findings refuses a log of
-another kind (exit <code>2</code>). The <code>log_id</code> identifies the log, which has no header
-line. A directory holding segment files that no <code>segments.json</code> names is
-damaged, and every reader refuses it (exit <code>2</code>).</p>
-<p>The log directory must be owner-only. <code>supervise</code> creates it with mode <code>0700</code> if
-it is missing. The parent must belong to this account or <code>root</code>. If the group or
-others can write to the parent, it must have the sticky bit set. <code>supervise</code>
-seals a segment past 64 MiB. If a write would take the remaining segments past 1
-GiB, <code>supervise</code> exits <code>2</code> without appending anything.</p>
+the manifest <code>segments.json</code>. The <code>guardana.control.segments</code> <code>0.2</code> manifest
+names the <code>log_id</code>, kind <code>findings</code>, and the creating run's tenant and project.
+Findings readers and writers refuse other log kinds (exit <code>2</code>). The <code>log_id</code>
+identifies the log, which has no header line. Every reader refuses a directory
+with segment files that no <code>segments.json</code> names as damaged (exit <code>2</code>).</p>
+<p><code>supervise</code> requires an owner-only log directory and creates it with mode
+<code>0700</code> if missing. The parent must belong to this account or <code>root</code> and have
+the sticky bit if writable by the group or others. <code>supervise</code> seals a segment
+past 64 MiB. It exits <code>2</code> without appending if a write would take the remaining
+segments past 1 GiB.</p>
 <p>If the run's tenant or project differs from the log's, <code>supervise</code> names the
-run's tenant and project and exits <code>2</code>. It also exits <code>2</code> if the directory holds
-<code>findings.jsonl</code>, leaving it untouched. <code>react</code>, <code>notify</code> and <code>findings export</code>
-can read either form and never write to the single file.</p>
-<p><code>supervise</code> writes after reading a plane event of the run or counting an egress
-connection. With egress alone it takes the project from the run's record. It
-ends each write with a <code>SuperviseReport</code>, and readers take only writes that a
-report closes.</p>
+run's tenant and project and exits <code>2</code>. It leaves an existing <code>findings.jsonl</code>
+untouched and exits <code>2</code>. <code>react</code>, <code>notify</code> and <code>findings export</code> read either
+form and never write to the single file.</p>
+<p><code>supervise</code> writes after reading the run's plane events or counting an egress
+connection. With egress alone, it uses the run record's project. Each write
+ends with a <code>SuperviseReport</code>. Readers take only writes a report closes.</p>
 <p><code>guardana-gateway prune --through &lt;n&gt; &lt;dir&gt;</code> removes sealed segments through
 <code>&lt;n&gt;</code> and refuses to prune while <code>supervise</code> holds the log. The duplicate index
-covers only the remaining segments, so a rerun writes a finding from a pruned
-segment as new. If any segments were pruned, <code>react</code> prints <code>findings log: &lt;n&gt; segment(s) pruned, their findings not read</code> and exits <code>1</code>.</p>
+covers only remaining segments, so reruns write findings from pruned segments
+as new. If any segments were pruned, <code>react</code> prints <code>findings log: &lt;n&gt; segment(s) pruned, their findings not read</code> and exits <code>1</code>.</p>
 <p>A record is schema <code>0.2</code> exactly when it carries a member <code>0.1</code> lacks
 (<a href="/docs/adr/0047-a-procedure-states-its-exceptions-resources-and-children">ADR-0047</a>):</p>
 <div class="tbl">
@@ -249,84 +252,116 @@ its default.</p>
 </tbody>
 </table>
 </div>
-<p>The log refuses as damaged a record with more than four egress entries, a
-repeated source id or a list whose length differs from the lesser of
-<code>attributed</code> and six. It refuses connections repeated or out of order by event
-time then observation id, a missing <code>source_id</code>, <code>observation_id</code>, <code>host</code> or
-<code>event_time</code>, and a port past 65535. A source id must be 1 to 128 bytes and use
-only <code>A-Z</code>, <code>a-z</code>, <code>0-9</code>, <code>.</code>, <code>_</code>, <code>:</code> and <code>-</code>. A host must be valid, in its
-one spelling and at most 253 bytes. The <code>0.20</code> readers (<code>react</code>, <code>notify</code>,
-<code>findings export</code>) refuse a log holding a <code>0.3</code> record as damaged.</p>
+<p>The log refuses as damaged any record with over four egress entries, a repeated
+source id or a list length other than the lesser of <code>attributed</code> and six. It
+refuses duplicate connections, connections out of order by event time then
+observation id, missing <code>source_id</code>, <code>observation_id</code>, <code>host</code> or <code>event_time</code>,
+and ports above 65535. A source id must be 1 to 128 bytes and use only <code>A-Z</code>,
+<code>a-z</code>, <code>0-9</code>, <code>.</code>, <code>_</code>, <code>:</code> and <code>-</code>. A host must be valid, use its canonical
+spelling and be at most 253 bytes. The <code>0.20</code> readers (<code>react</code>, <code>notify</code>,
+<code>findings export</code>) refuse logs with <code>0.3</code> records as damaged.</p>
+<p>A record is schema <code>0.4</code> exactly when it sets <code>FindingRecord.detector</code>,
+<code>FindingRecord.anchor</code> or <code>FindingRecord.supervised_run_id</code>
+(<a href="/docs/adr/0100-an-outside-detector-is-admitted-by-an-authority-signed-descriptor">ADR-0100</a>).
+A <code>0.4</code> record always sets <code>detector</code>.</p>
+<div class="tbl">
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>In <code>0.4</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>FindingRecord.detector</code></td>
+<td><code>DetectorRef</code> with <code>detector_id</code> (<code>supervise</code> for the built-in detector), <code>version</code>, <code>descriptor_digest</code> (empty for the built-in detector) and <code>rule_pack</code> (<code>pack_id</code>, <code>version</code>, <code>digest</code>)</td>
+</tr>
+<tr>
+<td><code>FindingRecord.anchor</code></td>
+<td>strings the finding id hashes after the run and rule, empty for a finding about the run as a whole</td>
+</tr>
+<tr>
+<td><code>FindingRecord.supervised_run_id</code></td>
+<td>the supervised run the finding id hashes, set on every built-in detector record of schema <code>0.4</code> and on no other record</td>
+</tr>
+<tr>
+<td><code>ImportReport</code></td>
+<td>new line type, only in a <code>detector-findings</code> log, with <code>detector_id</code>, <code>descriptor_digest</code>, <code>descriptor_serial</code>, <code>batch_sequence</code>, <code>batch_digest</code>, <code>findings_written</code> and <code>imported_at</code> (the importer's clock)</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><code>supervise</code> appends <code>0.4</code> records to an existing log. <code>findings import</code> writes
+outside finding records and import reports to a <code>detector-findings</code> log
+(<a href="/docs/reference/detectors">outside detectors</a>). A <code>0.21</code> build refuses logs with <code>0.4</code>
+records. Rollback requires the pre-upgrade log backup or a new log.</p>
 <h2 id="notify">notify</h2>
 <pre><code>guardana-control notify --findings &lt;dir&gt; --state &lt;dir&gt; [--init] [--timeout &lt;duration&gt;]
     [--format record|notice] [--held &lt;dir&gt;]
     ([--env &lt;name&gt;]... -- &lt;program&gt; [&lt;arg&gt;]... |
      --webhook &lt;url&gt; [--auth-file &lt;file&gt;] [--hmac-file &lt;file&gt;])
 </code></pre>
-<p><code>notify</code> reads either log form. It sends each <code>alert</code> record in log order as
-one line on standard input to the program after <code>--</code>, without a shell. By
-default it passes only <code>PATH</code>, <code>HOME</code>, <code>LANG</code>, <code>LC_ALL</code>, <code>TMPDIR</code> and <code>USER</code>;
-<code>--env</code> passes another variable and is refused if unset. It kills the
-program's process group at the timeout (default 30 s) and on exit. <code>--format notice</code> hands notices instead of record lines, <code>--webhook</code> posts them, and
-<code>--held</code> adds held calls (<a href="/docs/reference/notices">notices.md</a>). With <code>--held</code>, a failing
-findings source does not stop the held calls, and the run exits <code>1</code>, except
-when a delivery mark did not reach disk or the run was interrupted. In either
-case, the held line says <code>held: not judged</code>. A stopped plane exits <code>1</code>; a
-refused <code>--held</code> account exits <code>2</code>. A held line prints <code>held: N answered, N expired, N gone, left alone</code>, or <code>held: not judged</code> when held calls were not
-judged.</p>
-<p><code>notify</code> keys each delivery by finding id and verdict. It marks the delivery
-only after the program reads the whole line and exits <code>0</code>. It retries failed
-deliveries and repeats a delivery if it crashed before marking it. Receivers
-drop keys they have seen. With a new state, <code>notify</code> delivers previously
-delivered alerts again.</p>
-<p><code>notify</code> locks its owner-only state while in use. <code>--init</code> creates state and is
-refused if state already exists. For a segmented log, the state binds to the
-manifest's <code>log_id</code> even if the log is empty, and stays bound through pruning.
-For a single file, it binds to the first line. <code>notify</code> refuses state from
-another log with exit <code>2</code> before delivering anything. A single-file log counts
-as another log under a state whose <code>log-read-through</code> mark is above <code>0</code>, and,
-when it holds no line, under any state bound to a log. A new log needs an
-empty <code>--state</code> directory and <code>--init</code>.</p>
-<p>For a segmented log, <code>log-read-through</code> records the last sealed segment the run
-read through. <code>notify</code> updates it only after a run with no error or failed
-delivery. If any segment past that mark was pruned, it prints <code>pruned: &lt;n&gt; segment(s) of the log, whose alerts were not read</code> and exits <code>1</code>. A new state
-counts every pruned segment. If <code>log-read-through</code> names a segment past the
-log's last sealed segment, <code>notify</code> exits <code>2</code> without printing or delivering
-anything. Start again with a new, empty <code>--state</code> directory and <code>--init</code>, which
-delivers every alert again.</p>
+<p><code>notify</code> reads either log form. In log order, it sends each <code>alert</code> record as
+one standard input line to the program after <code>--</code>, without a shell. It passes
+only <code>PATH</code>, <code>HOME</code>, <code>LANG</code>, <code>LC_ALL</code>, <code>TMPDIR</code> and <code>USER</code> by default. <code>--env</code>
+passes another variable and fails if it is unset. <code>notify</code> kills the program's
+process group on timeout (default 30 s) and on exit. <code>--format notice</code> switches
+record lines to notices. <code>--webhook</code> posts them, and <code>--held</code> adds held calls
+(<a href="/docs/reference/notices">notices.md</a>). With <code>--held</code>, a failing findings source does not
+stop the held calls, and the run exits <code>1</code> unless a delivery mark failed to
+reach disk or the run was interrupted. In either case, the held line says <code>held: not judged</code>. <code>notify</code> exits <code>1</code> for a stopped plane and <code>2</code> for a refused
+<code>--held</code> account. The held line prints <code>held: N answered, N expired, N gone, left alone</code>, or <code>held: not judged</code> if held calls were not judged.</p>
+<p><code>notify</code> keys deliveries by finding id and verdict. It marks delivery only
+after the program reads the whole line and exits <code>0</code>. It retries failures and
+repeats deliveries left unmarked by a crash. Receivers drop keys they have seen.
+New state replays delivered alerts.</p>
+<p><code>notify</code> locks its owner-only state while in use. <code>--init</code> creates state and
+fails if it exists. State binds to a segmented log's manifest <code>log_id</code> even
+if the log is empty and stays bound through pruning. For a single file, it
+binds to the first line. <code>notify</code> refuses state from another log before delivery
+(exit <code>2</code>). A single-file log counts as another log if the state's
+<code>log-read-through</code> exceeds <code>0</code> or if the file is empty and the state is bound.
+A new log needs an empty <code>--state</code> directory and <code>--init</code>.</p>
+<p>For segmented logs, <code>log-read-through</code> records the last sealed segment read
+through. <code>notify</code> updates it only after a run without errors or failed
+deliveries. If any segment past the mark was pruned, it prints <code>pruned: &lt;n&gt; segment(s) of the log, whose alerts were not read</code> and exits <code>1</code>. A new state
+counts all pruned segments. If the mark exceeds the last sealed segment,
+<code>notify</code> exits <code>2</code> without printing or delivering anything. Restart with a
+new, empty <code>--state</code> directory and <code>--init</code> to deliver every alert again.</p>
 <p><code>notify</code> also exits <code>1</code> after a failed delivery, an interrupt, an unclosed write
-that no writer holds, or a run that stops after a program ran. It exits <code>2</code>
-without printing anything if it refuses the state, log or <code>--env</code> before any
-program runs. Otherwise it exits <code>0</code>.</p>
+that no writer holds, or a run that stops after a program ran. If it refuses
+the state, log or <code>--env</code> before any program runs, it exits <code>2</code> without
+printing. Otherwise it exits <code>0</code>.</p>
 <h2 id="findings-export">findings export</h2>
 <pre><code>guardana-control findings export --findings &lt;dir&gt; [--after &lt;cursor&gt;] [--limit &lt;n&gt;]
     [--max-bytes &lt;n&gt;]
 </code></pre>
-<p><code>findings export</code> reads either log form and writes JSON Lines in the evidence
-export's shape, using <code>guardana.control.findings-export</code> <code>0.2</code>
+<p><code>findings export</code> reads either form of a findings log or a <code>detector-findings</code>
+log. It writes JSON Lines in the evidence export format,
+<code>guardana.control.findings-export</code> <code>0.3</code>
 (<a href="/docs/adr/0048-one-run-drawn-as-a-page-and-findings-exported-with-a-cursor">ADR-0048</a>).
-It writes <code>header</code>, <code>finding_record</code>, <code>supervise_report</code>, <code>gap</code>, <code>duplicate</code> and
-<code>trailer</code> records. Each <code>finding_record</code> and <code>supervise_report</code> carries its log
-line.</p>
+It writes <code>header</code>, <code>finding_record</code>, <code>supervise_report</code>, <code>import_report</code>,
+<code>gap</code>, <code>duplicate</code> and <code>trailer</code> records. Each <code>finding_record</code>,
+<code>supervise_report</code> and <code>import_report</code> carries its log line. Consumers pinned
+to <code>0.2</code> must change because <code>0.3</code> adds <code>import_report</code>.</p>
 <p>The header's <code>file</code> names the starting file (<code>live.jsonl</code>,
-<code>segment-NNNNNNNN.jsonl</code> or <code>findings.jsonl</code>) in <code>&lt;dir&gt;</code> made absolute. Its <code>pruned_before</code>
-counts segments pruned before the first one exported and is <code>0</code> for a single
-file.</p>
+<code>segment-NNNNNNNN.jsonl</code> or <code>findings.jsonl</code>) with <code>&lt;dir&gt;</code> made absolute.
+Its <code>pruned_before</code> counts segments pruned before the first exported and is
+<code>0</code> for a single file.</p>
 <p>Like <code>notify</code>, the export reads without a lock through the last write a report
 closes. An open write counts toward the trailer's <code>tail_bytes</code> or appears as a
-gap if no writer holds the log. If a record in a segmented log belongs to
-another tenant or project, the export stops before that record and exits <code>2</code>
-without a trailer.</p>
-<p>The cursor format is unchanged. For a segmented log, the cursor is keyed by the
-log id, the segment number and the digest of the segment's first line. For a
-single file, the header's <code>log_id</code> or the first line identifies the log. The
-command rejects a cursor for a pruned segment as expired and rejects a cursor
-from another log, including a single-file cursor used with a segmented log. Both
-refusals exit <code>2</code>.</p>
-<p>The trailer's <code>identity</code> is <code>log_id</code> for a segmented log. For a single file, it
-is <code>log_id</code>, <code>content</code> or <code>none</code>. The command exits <code>0</code> for a complete export
-without a gap, <code>1</code> for a complete export with a gap and <code>2</code> if it refuses or
-cuts short the export.</p>
+gap if no writer holds the log. In segmented logs, the export stops before a
+record from another tenant or project and exits <code>2</code> without a trailer.</p>
+<p>The cursor format is unchanged. For segmented logs, the cursor uses the log id,
+segment number and digest of the segment's first line. For single files, the
+header's <code>log_id</code> or the first line identifies the log. The command rejects
+cursors from pruned segments as expired and cursors from other logs, including
+single-file cursors used with segmented logs. Both refusals exit <code>2</code>.</p>
+<p>The trailer's <code>identity</code> is <code>log_id</code> for segmented logs and <code>log_id</code>, <code>content</code>
+or <code>none</code> for single files. The command exits <code>0</code> for a complete export without
+gaps, <code>1</code> for a complete export with gaps and <code>2</code> if it refuses or cuts short
+the export.</p>
 <p class="src">Rendered from <a href="https://github.com/guardana/control/blob/main/docs/reference/findings.md">docs/reference/findings.md</a> on <code>main</code>. It describes the tree as it is now; a release's notes say what a tag holds. The latest release is v0.21.0, and <a href="https://github.com/guardana/control/tree/v0.21.0/docs">its documentation</a> is in its tag.</p>
 </main>
 <nav class="side" aria-label="Documentation">
@@ -388,6 +423,7 @@ cuts short the export.</p>
 <li><a href="/docs/reference/console">The approvals page</a></li>
 <li><a href="/docs/reference/coverage-runs">Coverage of runs&#39; egress</a></li>
 <li><a href="/docs/reference/coverage">Coverage</a></li>
+<li><a href="/docs/reference/detectors">Outside detectors</a></li>
 <li><a href="/docs/reference/dev">Dev mode</a></li>
 <li><a href="/docs/reference/egress-access-log">Egress access log</a></li>
 <li><a href="/docs/reference/failure-modes">Failure modes</a></li>

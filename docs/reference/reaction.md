@@ -7,10 +7,9 @@ covers: [internal/reaction/**, internal/policystate/route.go, cmd/guardana-contr
 
 # Reaction
 
-`guardana-control react` turns a confirmed finding of `supervise` into a stop
-of the run it is about, under a route the operator signed. A plane with that
-route refuses the run's later calls `RUN_STOPPED`, and no other run's; a route
-may instead stop the run's agent or principal
+`guardana-control react` stops the run named in a confirmed `supervise` finding
+under an operator-signed route. A plane with that route returns `RUN_STOPPED`
+only for its later calls. A route may instead stop the run's agent or principal
 ([signed reaction](reaction-signed.md#a-stop-of-an-agent-or-a-principal)). It is
 `experimental`: [status.md](../status.md) is the inventory,
 [ADR-0046](../adr/0046-a-finding-stops-one-run-through-a-signed-route.md) and
@@ -59,21 +58,22 @@ Every reader of a signed route refuses one naming another, but
 `--carry-route` and `stops lift`. The route also names the lift key, whose holder alone can
 lift a stop; it need not be on the plane's machine.
 
-The route floor keeps, per route id, the highest serial a plane took and its
-digest, in its own directory that `policy state init --kind route` makes.
-At start a plane refuses a missing floor, a route below the floor's serial,
-and a route at that serial with another digest. It raises the floor once the
-list's first read is served, before it listens, and never makes one. A plane reads the route at start only: a stale route can
-only stop too much. Changing it takes a carried list and a restart.
+For each route id, the floor stores the highest serial the plane accepted and
+its digest in a dedicated directory that `policy state init --kind route` makes.
+At start the plane requires the floor, refuses routes below its serial, and
+requires a matching digest at that serial. It raises the floor after the first
+successful list read and before listening. The plane never creates a floor and
+reads the route only at start. A stale route can only stop too much. Changing
+the route requires a carried list and a restart.
 
 ## The stop list
 
-`stops.jsonl` in an owner-only directory: a header naming the route, then
-`stop`, `covered` and `lift` lines, appended and never rewritten, at most
-4 MiB and 20 000 lines. Only the `stops` commands and `react` write it, each
-line under the list's lock, waiting up to ten seconds; a
-plane takes no lock. A writer cuts a torn last line before it appends, and refuses a write past the bound rather than cut an unread
-line.
+`stops.jsonl` lives in an owner-only directory. A header names the route,
+followed by append-only `stop`, `covered` and `lift` lines. Limits are 4 MiB and
+20 000 lines. Only `stops` commands and `react` write it, waiting up to ten
+seconds for the list's lock and holding it for each line. Planes take no lock.
+Before appending, writers cut a torn last line. They refuse writes past the
+bound to preserve unread lines.
 
 `stops init` starts a list in an existing directory holding none. With `--carry`
 it copies the old list's unlifted stops, expired or not, and names every other
@@ -94,13 +94,14 @@ its bounds.
 
 ## What react writes
 
-`react` verifies the route before reading findings and refuses a list whose
-header names another route. It reads the findings log and looks up each
-finding's run in the runs directory without writing there. It holds no key and
-never lifts. For each unlisted finding that meets all of these, it writes a
-`stop`, or a `covered` line if the run has an active stop lasting at least as
-long:
+`react` verifies the route before reading the findings log and refuses lists
+whose headers name another route. It looks up each finding's run in the runs
+directory without writing there. It holds no key and never lifts. For each
+unlisted finding that meets the conditions below, it writes a `stop` or, if
+the run has an active stop lasting at least as long, a `covered` line:
 
+- the finding's detector is `supervise`; `react` refuses a `detector-findings`
+  log outright ([outside detectors](detectors.md));
 - the finding is `DETERMINISTIC` and `CONFIRMED`; no setting lets a suspected,
   indeterminate or model's finding stop a run;
 - the run, a child included, was opened for the finding's tenant and project
@@ -160,8 +161,8 @@ point is asked. Cause order is `PAUSED`, `RUN_STOPPED`,
 
 ## What reports it
 
-`doctor` reads the route, the floor and the list as a start would, takes no
-lock and leaves the floor as it was; what the start refuses fails. It prints
+`doctor` reads the route, floor and list as at startup. It takes no lock,
+leaves the floor unchanged and fails on anything startup refuses. It prints
 the route's id, serial and digest, the floor, the list's id, state and age,
 the count of active stops and the first 64 of them, the stops among them naming
 no run of the plane's project, and each rule whose lifetime ends a stop
@@ -178,11 +179,11 @@ stop that becomes active, expires or is lifted, with its finding id.
 - A call already handed out when the stop is read is not cut:
   the stop bites on the run's next call, within one poll interval of the line
   being written.
-- Outside `signed`, any process of the plane's account can add a stop the route allows for any
-  opened run of its tenant, or block every call by writing a line the route
-  refuses. It cannot lift a stop without the lift key, nor shorten the list
-  while a plane runs unseen, but it can start a new list and restart the
-  plane, which nothing here tells from an operator doing so. The list's
-  continuity is checked within one plane's life only.
+- Outside `signed`, any process on the plane's account can add a stop the route
+  allows for any opened run of its tenant or block every call with a line the
+  route refuses. A lift requires the lift key. A running plane detects list
+  shortening. A process can start a new list and restart the plane. Nothing here
+  tells this apart from an operator doing the same. Continuity checks
+  cover only the lifetime of one plane.
 - The checks read mode bits and owners, not a darwin access control list.
 - A wall clock that jumps forward ends stops early.

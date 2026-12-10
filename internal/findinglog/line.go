@@ -18,8 +18,11 @@ import (
 // MaxLineBytes bounds one log line, its newline excluded, in both directions.
 const MaxLineBytes = 64 << 10
 
+// ErrLineTooLong is a record whose line would be longer than MaxLineBytes.
+const ErrLineTooLong Error = "findinglog: line too long"
+
 var (
-	errLineTooLong = errors.New("findinglog: line too long")
+	errLineTooLong = ErrLineTooLong
 	errNull        = errors.New("null is not a value here")
 )
 
@@ -27,8 +30,11 @@ var (
 // runes a reader could take for something other than text escaped, and a
 // newline. It refuses a record unmarshalLine would refuse, and one carrying a
 // field this build cannot name, which protojson would drop without a word.
-func marshalLine(r *findingv1alpha1.Record) ([]byte, error) {
-	if err := checkRecord(r); err != nil {
+func marshalLine(r *findingv1alpha1.Record) ([]byte, error) { return marshalLineIn(kindFindings, r) }
+
+// marshalLineIn is marshalLine for a line of a log of kind k.
+func marshalLineIn(k logKind, r *findingv1alpha1.Record) ([]byte, error) {
+	if err := checkRecordIn(k, r); err != nil {
 		return nil, err
 	}
 	if hasUnknownFields(r.ProtoReflect()) {
@@ -50,10 +56,10 @@ func marshalLine(r *findingv1alpha1.Record) ([]byte, error) {
 	return line.Bytes(), nil
 }
 
-// Line is the line the writer writes for r, its newline left out. It
-// refuses a record the writer refuses.
+// Line is the line a writer writes for r, its newline left out, in a log
+// of whichever kind holds it. It refuses a record no writer writes.
 func Line(r *findingv1alpha1.Record) ([]byte, error) {
-	b, err := marshalLine(r)
+	b, err := marshalLineIn(kindEither, r)
 	if err != nil {
 		return nil, err
 	}
@@ -64,6 +70,11 @@ func Line(r *findingv1alpha1.Record) ([]byte, error) {
 // writer's form. Its errors can quote the line, so a caller that may not
 // repeat a line's bytes does not repeat them.
 func unmarshalLine(line []byte) (*findingv1alpha1.Record, error) {
+	return unmarshalLineIn(kindFindings, line)
+}
+
+// unmarshalLineIn is unmarshalLine for a line of a log of kind k.
+func unmarshalLineIn(k logKind, line []byte) (*findingv1alpha1.Record, error) {
 	if n := len(bytes.TrimSuffix(line, []byte("\n"))); n > MaxLineBytes {
 		return nil, fmt.Errorf("%w: %d bytes, limit %d", errLineTooLong, n, MaxLineBytes)
 	}
@@ -77,7 +88,7 @@ func unmarshalLine(line []byte) (*findingv1alpha1.Record, error) {
 	if err := checkSpelledSet(line, r.ProtoReflect()); err != nil {
 		return nil, err
 	}
-	if err := checkRecord(r); err != nil {
+	if err := checkRecordIn(k, r); err != nil {
 		return nil, err
 	}
 	return r, nil

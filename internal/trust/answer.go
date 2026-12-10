@@ -64,9 +64,10 @@ const (
 // Answer is a lookup's answer. The zero Answer is unavailable with no cause
 // named, which a consumer treats as any other unavailable answer.
 type Answer struct {
-	state State
-	cause Cause
-	key   Key
+	state                  State
+	cause                  Cause
+	key                    Key
+	rosterID, rosterDigest string
 }
 
 // Unavailable is an answer that names no key. Anything may build one: it
@@ -88,9 +89,22 @@ func (a Answer) Key() Key {
 	return a.key
 }
 
-func unknownKey() Answer { return Answer{state: StateUnknownKey, cause: CauseUnknownKey} }
+// RosterID is the id of the roster that answered StateKey or
+// StateUnknownKey, and "" for no answer.
+func (a Answer) RosterID() string { return a.rosterID }
 
-func keyAnswer(k Key) Answer { return Answer{state: StateKey, key: k} }
+// RosterDigest is the digest of the roster that answered StateKey or
+// StateUnknownKey, and "" for no answer, so that a consumer can hold
+// answers about different keys to one roster.
+func (a Answer) RosterDigest() string { return a.rosterDigest }
+
+func unknownKey(d *Document) Answer {
+	return Answer{state: StateUnknownKey, cause: CauseUnknownKey, rosterID: d.id, rosterDigest: d.digest}
+}
+
+func keyAnswer(k Key) Answer {
+	return Answer{state: StateKey, key: k, rosterID: k.rosterID, rosterDigest: k.rosterDigest}
+}
 
 // Health is whether a roster port holds a usable roster.
 type Health uint8

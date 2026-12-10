@@ -46,7 +46,7 @@ func reactFlags(command string, out io.Writer) (*flag.FlagSet, *reactArgs) {
 	a := &reactArgs{lockWait: stopsLockWait}
 	a.declare(flags)
 	a.read.declareScope(flags)
-	flags.StringVar(&a.findings, "findings", "", "the findings log directory supervise writes")
+	flags.StringVar(&a.findings, "findings", "", "the findings log directory supervise writes; a detector findings log is refused")
 	flags.StringVar(&a.runs, "runs", "", "the runs directory, read and never written")
 	flags.StringVar(&a.stops, "stops", "", "the stops directory stops init started")
 	flags.StringVar(&a.approvals, "approvals", "", "the plane's approvals.dir, for a v1alpha3 route: a guard, react will not run as the account that owns it")
@@ -209,8 +209,13 @@ func (r *reactor) finding(fr *findingv1alpha1.FindingRecord) error {
 		r.alreadyNamed++
 		return nil
 	}
-	// Only a deterministic, confirmed finding is worth a lookup; Eligible
-	// judges it whole below.
+	// Only a deterministic, confirmed finding of the built-in detector is
+	// worth a lookup; Eligible judges it whole below. A detector outside the
+	// product stops nothing, whatever its finding names.
+	if id := fr.GetDetector().GetDetectorId(); id != "" && id != reaction.BuiltinDetector {
+		r.skipped++
+		return nil
+	}
 	if f.GetSource() != controlv1.FindingSource_FINDING_SOURCE_DETERMINISTIC ||
 		f.GetVerdict() != controlv1.FindingVerdict_FINDING_VERDICT_CONFIRMED {
 		r.skipped++
@@ -244,8 +249,8 @@ var errUnbuilt = errors.New("the stop could not be built under the lock")
 // facts and the route permits it.
 func (r *reactor) stopping(fr *findingv1alpha1.FindingRecord, run reaction.RunFacts, now time.Time) (reaction.StopClaim, bool) {
 	f := fr.GetFinding()
-	facts := reaction.FindingFacts{Source: f.GetSource(), Verdict: f.GetVerdict(), TenantID: fr.GetTenantId(),
-		ProjectID: fr.GetProjectId(), RunID: f.GetRunId()}
+	facts := reaction.FindingFacts{DetectorID: fr.GetDetector().GetDetectorId(), Source: f.GetSource(), Verdict: f.GetVerdict(),
+		TenantID: fr.GetTenantId(), ProjectID: fr.GetProjectId(), RunID: f.GetRunId()}
 	if reaction.Eligible(facts, run, now) != nil {
 		return reaction.StopClaim{}, false
 	}

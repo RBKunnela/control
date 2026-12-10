@@ -148,7 +148,7 @@ func (f *fileRoster) Lookup(ctx context.Context, keyID string) Answer {
 	}
 	k, ok := f.held.key(keyID)
 	if !ok {
-		return unknownKey()
+		return unknownKey(f.held)
 	}
 	return keyAnswer(k)
 }

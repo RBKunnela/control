@@ -79,7 +79,7 @@ func TestFindingsExportExitsByWhatTheExportHolds(t *testing.T) {
 	if tr := lastRecord(t, out); status != exitOK || errOut != "" || tr["type"] != "trailer" || tr["identity"] != "log_id" {
 		t.Errorf("a log with its header alone: status %d, stderr %q, stdout %q", status, errOut, out)
 	}
-	if !strings.HasPrefix(out, `{"type":"header","format":"`+brand.OTelNamespace+`.findings-export","version":"0.2",`) {
+	if !strings.HasPrefix(out, `{"type":"header","format":"`+brand.OTelNamespace+`.findings-export","version":"0.3",`) {
 		t.Errorf("the export does not open with its header: %q", out)
 	}
 	appendBytes(t, filepath.Join(dir, findinglog.FileName), `{"findingRecord":{`)

@@ -124,6 +124,7 @@ Nothing here is a security boundary. Do not deploy it as one.
 | operator-runs | Runs an operator opens | `experimental` | An operator opens a run with its own token and durable flow state, and a plane with a runs directory admits a call only under a live run's token. [details](#operator-runs) |
 | run-supervision | Supervision of a run against its procedure | `experimental` | Checks one opened run, or a root and its tree, against its procedure on request, keeps findings in a bounded log of segments, draws a page and alerts a notifier. [details](#run-supervision) |
 | run-stop | Stopping a run through a signed route | `experimental` | A confirmed finding stops one opened run's later calls, or its agent or principal, where a signed route allows it; a call already running is not cut. [details](#run-stop) |
+| outside-detectors | Outside detectors | `experimental` | The authority signs a detector descriptor, and the detector signs batches for import into a detector-findings log. [details](#outside-detectors) |
 | finding-review | Finding review and an incident package | `planned` | Reviewing findings with a case history and exporting a joined incident package; findings export exists, and neither of these is built. [details](#finding-review) |
 | web-ui | Web UI | `planned` | A web interface; no path is chosen, and one run is drawn as a static page by `supervise --view`. [details](#web-ui) |
 | graph-api | Graph API | `planned` | A graph API; no path is chosen and no milestone names it. [details](#graph-api) |
@@ -1145,6 +1146,10 @@ authenticated principal. In that mode, a stop or pause naming
 principal for stops or pauses. An active principal stop in the plane's tenant
 blocks every enforcement API call with `INDETERMINATE` and
 `STOP_STATE_UNAVAILABLE`.
+
+### outside-detectors
+
+`findings import` verifies the authority-signed descriptor and the detector-signed batch, checks each finding against the descriptor's source cap and derived id, and appends accepted findings and an import report to a `detector-findings` log. The detector floor tracks the highest descriptor serial and digest and the last accepted batch sequence. `notify` and `findings export` read the log; `react --findings` refuses it, and no outside finding stops anything in this release. `cmd/guardana-control/findings_import_port_test.go` runs the `testdata/ports/detector` conformance suite; the port is unpublished. See [Outside detectors](reference/detectors.md).
 
 ### finding-review
 

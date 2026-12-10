@@ -10,8 +10,8 @@ import (
 	"github.com/guardana/control/internal/observe"
 )
 
-// RecordSchemaVersion is the version of each report and finding record that
-// carries no member of 0.2.
+// RecordSchemaVersion is the version of each report that carries no member
+// of 0.2; every finding record is recordSchema04.
 const RecordSchemaVersion = "0.1"
 
 // Run is an opened run, as its record says.

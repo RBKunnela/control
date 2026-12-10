@@ -86,6 +86,7 @@
 <li><a href="/docs/reference/console">The approvals page</a></li>
 <li><a href="/docs/reference/coverage-runs">Coverage of runs&#39; egress</a></li>
 <li><a href="/docs/reference/coverage">Coverage</a></li>
+<li><a href="/docs/reference/detectors">Outside detectors</a></li>
 <li><a href="/docs/reference/dev">Dev mode</a></li>
 <li><a href="/docs/reference/egress-access-log">Egress access log</a></li>
 <li><a href="/docs/reference/failure-modes">Failure modes</a></li>
@@ -291,10 +292,13 @@ profile's statuses, <a href="/docs/extending/runtime-profiles">extending/runtime
   guardana-control policy keygen [--checkpoint] --out &lt;dir&gt;
   guardana-control policy sign --key &lt;file&gt; --out &lt;file&gt; &lt;document&gt;
   guardana-control policy renew --key --bundle --bundle-public-key --floor --out
-  guardana-control policy state init --kind plane|signer|route|checkpoint
-      (--bundle-id &lt;id&gt; | --route-id &lt;id&gt; | --plane-id &lt;id&gt; --tenant &lt;id&gt; --project &lt;id&gt;) &lt;dir&gt;
-  guardana-control policy state reset --kind plane|signer --bundle-id &lt;id&gt; --reason &lt;text&gt;
-      (--empty | --serial &lt;n&gt; --digest &lt;d&gt; --issued-at &lt;t&gt;) &lt;dir&gt;
+  guardana-control policy state init --kind plane|signer|route|checkpoint|detector
+      (--bundle-id &lt;id&gt; | --route-id &lt;id&gt; | --plane-id &lt;id&gt; --tenant &lt;id&gt; --project &lt;id&gt;
+      | --detector-id &lt;id&gt; --tenant &lt;id&gt; --project &lt;id&gt;) &lt;dir&gt;
+  guardana-control policy state reset --kind plane|signer|detector --reason &lt;text&gt;
+      (--bundle-id &lt;id&gt; (--empty | --serial &lt;n&gt; --digest &lt;d&gt; --issued-at &lt;t&gt;)
+      | --detector-id &lt;id&gt; --tenant &lt;id&gt; --project &lt;id&gt;
+        (--empty | --serial &lt;n&gt; --digest &lt;d&gt; --sequence &lt;n&gt;)) &lt;dir&gt;
   guardana-control state backup &lt;config&gt; &lt;dir&gt;
   guardana-control state restore &lt;config&gt; &lt;dir&gt;
   guardana-control approvals list &lt;dir&gt;
@@ -335,6 +339,10 @@ profile's statuses, <a href="/docs/extending/runtime-profiles">extending/runtime
        --webhook &lt;url&gt; [--auth-file &lt;file&gt;] [--hmac-file &lt;file&gt;])
   guardana-control findings export --findings &lt;dir&gt; [--after &lt;cursor&gt;] [--limit &lt;n&gt;]
       [--max-bytes &lt;n&gt;]
+  guardana-control findings import --batch &lt;file&gt; --descriptor &lt;file&gt; --findings &lt;dir&gt; --state &lt;dir&gt;
+      (--public-key &lt;f&gt; | --roster &lt;f&gt; --root-key &lt;f&gt; --roster-floor &lt;dir&gt;)
+  guardana-control detector sign --key &lt;file&gt; --out &lt;file&gt; [--roster &lt;f&gt; --root-key &lt;f&gt;]
+      &lt;descriptor.json&gt;
   guardana-control route sign --key &lt;file&gt; --out &lt;file&gt; &lt;route.json&gt;
   guardana-control operators roster sign --key &lt;file&gt; --out &lt;file&gt;
       [--valid-for &lt;duration&gt;] &lt;roster.json&gt;
@@ -557,6 +565,7 @@ attempts
 <li><a href="/docs/reference/console">The approvals page</a></li>
 <li><a href="/docs/reference/coverage-runs">Coverage of runs&#39; egress</a></li>
 <li><a href="/docs/reference/coverage">Coverage</a></li>
+<li><a href="/docs/reference/detectors">Outside detectors</a></li>
 <li><a href="/docs/reference/dev">Dev mode</a></li>
 <li><a href="/docs/reference/egress-access-log">Egress access log</a></li>
 <li><a href="/docs/reference/failure-modes">Failure modes</a></li>

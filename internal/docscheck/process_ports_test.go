@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 	"testing/fstest"
+	"unicode"
 )
 
 const (
@@ -162,7 +163,8 @@ func processSuiteProblems(fsys fs.FS, p processPort) []string {
 }
 
 // versionFormats is every format docs/reference/versions.md names in a
-// table row's first cell, as "(`<format>`)".
+// table row's first cell, as "(`<format>`)"; a row whose version is carried
+// by its `kind` member names each kind its version cells hold.
 func versionFormats(fsys fs.FS) (map[string]bool, error) {
 	data, err := fs.ReadFile(fsys, processVersions)
 	if err != nil {
@@ -170,20 +172,54 @@ func versionFormats(fsys fs.FS) (map[string]bool, error) {
 	}
 	formats := map[string]bool{}
 	for _, line := range strings.Split(string(data), "\n") {
-		cells := strings.Split(line, "|")
-		if !strings.HasPrefix(line, "| ") || len(cells) < 3 {
-			continue
-		}
-		if _, rest, ok := strings.Cut(cells[1], "(`"); ok {
-			if format, _, ok := strings.Cut(rest, "`)"); ok {
-				formats[format] = true
-			}
+		for _, format := range rowFormats(line) {
+			formats[format] = true
 		}
 	}
 	if len(formats) == 0 {
 		return nil, fmt.Errorf("%s names no format in a table row", processVersions)
 	}
 	return formats, nil
+}
+
+// rowFormats reads the formats one versions table row names: the identifier
+// in its first cell, or, where that cell names a member such as `kind` or
+// `version`, the format identifiers its two version cells hold.
+func rowFormats(line string) []string {
+	cells := strings.Split(line, "|")
+	if !strings.HasPrefix(line, "| ") || len(cells) < 3 {
+		return nil
+	}
+	_, rest, ok := strings.Cut(cells[1], "(`")
+	if !ok {
+		return nil
+	}
+	named, _, ok := strings.Cut(rest, "`)")
+	if !ok {
+		return nil
+	}
+	if isFormatID(named) {
+		return []string{named}
+	}
+	if len(cells) < 5 {
+		return nil
+	}
+	var held []string
+	for _, value := range strings.Split(cells[2]+","+cells[3], ",") {
+		if value = strings.Trim(strings.TrimSpace(value), "`"); isFormatID(value) {
+			held = append(held, value)
+		}
+	}
+	return held
+}
+
+// isFormatID tells a format identifier, which holds a slash or a dotted name,
+// from a member name and from a version number such as 3.0.
+func isFormatID(s string) bool {
+	if s == "" || strings.ContainsAny(s, " \t") {
+		return false
+	}
+	return strings.Contains(s, "/") || strings.Contains(s, ".") && strings.ContainsFunc(s, unicode.IsLetter)
 }
 
 func TestProcessPortsListEveryPortWhole(t *testing.T) {
@@ -287,6 +323,7 @@ func TestProcessPortProblemsRefuseEachPlantedDefect(t *testing.T) {
 	if problems := processPortProblems(clean); len(problems) != 0 {
 		t.Fatalf("the staged copy is refused before any plant: %q", problems)
 	}
+	sensorFormat := strings.Fields(sensorLine)[1]
 	if !strings.HasSuffix(sensorLine, " testdata/ports/sensor no "+goRunner) {
 		t.Fatalf("the first line %q is not the unpublished sensor port with its Go runner, which the plants edit", sensorLine)
 	}
@@ -338,6 +375,18 @@ func TestProcessPortProblemsRefuseEachPlantedDefect(t *testing.T) {
 		"the format is not on the versions page": {func(s fstest.MapFS) {
 			replaceIn(t, s, processPortsFile, sensorLine, strings.Replace(sensorLine, "observe.v1alpha1", "observe.v1alpha9", 1))
 		}, ".observe.v1alpha9 is not a format"},
+		"the format is the member a row names, not a kind it holds": {func(s fstest.MapFS) {
+			replaceIn(t, s, processPortsFile, sensorLine, strings.Replace(sensorLine, sensorFormat, "kind", 1))
+		}, "format kind is not a format"},
+		"the format is a version member a row names": {func(s fstest.MapFS) {
+			replaceIn(t, s, processPortsFile, sensorLine, strings.Replace(sensorLine, sensorFormat, "version", 1))
+		}, "format version is not a format"},
+		"the format is a version number a row holds": {func(s fstest.MapFS) {
+			replaceIn(t, s, processPortsFile, sensorLine, strings.Replace(sensorLine, sensorFormat, "3.0", 1))
+		}, "format 3.0 is not a format"},
+		"the format is a kind no row holds": {func(s fstest.MapFS) {
+			replaceIn(t, s, processPortsFile, sensorLine, strings.Replace(sensorLine, sensorFormat, "trust-roster/v1alpha9", 1))
+		}, "trust-roster/v1alpha9 is not a format"},
 		"the directory is outside testdata/ports": {func(s fstest.MapFS) {
 			replaceIn(t, s, processPortsFile, sensorLine, strings.Replace(sensorLine, "testdata/ports/sensor", "testdata/sensor", 1))
 			s["testdata/sensor/cases.json"] = s[suite]

@@ -44,14 +44,14 @@ type batch struct {
 	found Result
 }
 
-// fresh encodes every finding, then keeps those whose key neither the index
+// fresh encodes every finding as a line of a log of kind k, then keeps those whose key neither the index
 // nor an earlier one of findings holds, and counts the rest: a duplicate when
 // the content is the same, a conflict when it is not. One finding the writer
 // refuses refuses them all.
-func (ids index) fresh(findings []*findingv1alpha1.FindingRecord) (batch, error) {
+func (ids index) fresh(k logKind, findings []*findingv1alpha1.FindingRecord) (batch, error) {
 	b := batch{added: index{}}
 	for i, f := range findings {
-		line, err := marshalLine(&findingv1alpha1.Record{Record: &findingv1alpha1.Record_FindingRecord{FindingRecord: f}})
+		line, err := marshalLineIn(k, &findingv1alpha1.Record{Record: &findingv1alpha1.Record_FindingRecord{FindingRecord: f}})
 		if err != nil {
 			return batch{}, fmt.Errorf("%w: finding %d: %w", ErrRecord, i, err)
 		}

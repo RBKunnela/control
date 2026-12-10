@@ -8,11 +8,11 @@ generated: go test ./internal/docscheck -run TestVersionsPageIsTheCode
 
 # Format versions
 
-The product is `0.x`, with no compatibility promise between minor releases
-([CHANGELOG.md](../../CHANGELOG.md), [ADR-0008](../adr/0008-branching-and-release-policy.md)),
-and each format below carries a version of its own. A reader refuses any
-version it does not read, a new major included, rather than read it as the
-newest it knows (invariant 3 in [AGENTS.md](../../AGENTS.md)).
+The `0.x` product makes no compatibility promise between minor releases
+([CHANGELOG.md](../../CHANGELOG.md), [ADR-0008](../adr/0008-branching-and-release-policy.md)).
+Each format has its own version. Readers reject unsupported versions,
+including new major versions, without falling back to the newest they support
+(invariant 3 in [AGENTS.md](../../AGENTS.md)).
 
 ## The formats
 
@@ -54,8 +54,11 @@ version. [status.md](../status.md) is the inventory.
 | Coverage inventory (`schema_version`) | — | `0.1` | `experimental` | [coverage.md](coverage.md#the-inventory) |
 | Procedure (`schema_version`) | — | `0.1`, `0.2` | `experimental` | [supervision.md](supervision.md#the-procedure) |
 | Procedure test cases (`schema_version`) | — | `0.1` | `experimental` | [test a procedure](../guides/test-a-procedure.md#2-write-a-case) |
-| Finding records and log (`guardana.control.finding.v1alpha1`) | `0.1`, `0.2`, `0.3` | `0.1`, `0.2`, `0.3` | `experimental` | [findings.md](findings.md#the-finding-record-and-its-log) |
-| Findings export (`guardana.control.findings-export`) | `0.2` | — | `experimental` | [findings.md](findings.md#findings-export) |
+| Finding records and log (`guardana.control.finding.v1alpha1`) | `0.1`, `0.2`, `0.3`, `0.4` | `0.1`, `0.2`, `0.3`, `0.4` | `experimental` | [findings.md](findings.md#the-finding-record-and-its-log) |
+| Rule pack (`kind`) | `rule-pack/v1alpha1` | — | `experimental` | [findings.md](findings.md#the-finding-record-and-its-log) |
+| Detector descriptor (`kind`) | — | `detector-descriptor/v1alpha1` | `experimental` | [detectors.md](detectors.md#the-descriptor) |
+| Detector batch (`kind`) | — | `detector-batch/v1alpha1` | `experimental` | [detectors.md](detectors.md#a-batch) |
+| Findings export (`guardana.control.findings-export`) | `0.3` | — | `experimental` | [findings.md](findings.md#findings-export) |
 | Notifier (`notifier/v1alpha1`) | `notifier/v1alpha1` | `notifier/v1alpha1` | `experimental` | [notices.md](notices.md) |
 | Enforcement API (`guardana.control.enforce.v1alpha1`) | `v1alpha1` | `v1alpha1` | `experimental` | [contracts.md](../contracts.md#the-enforcement-api) |
 | Reaction route (`kind`) | — | `reaction-route/v1alpha2`, `reaction-route/v1alpha3`, `reaction-route/v1alpha4` | `experimental` | [contracts.md](../contracts.md#the-route) |
@@ -106,7 +109,7 @@ again the findings that still may stop a run.
 
 ## What 0.21 changed
 
-0.21 changes these formats. See [Upgrade a plane from 0.20](../guides/upgrade-a-plane-from-0-20.md).
+See [Upgrade a plane from 0.20](../guides/upgrade-a-plane-from-0-20.md).
 
 - Hold journal `1.1` stores the last line's digest beside its event id.
   When 0.21 resumes from a `1.0` entry, the first new event has an empty
@@ -176,7 +179,6 @@ again the findings that still may stop a run.
   version, so readers meet `0.2` to `0.4` lines. Earlier exports count
   unsupported log lines as `unsupported_version` gaps.
 
-`internal/docscheck/versions_test.go` holds the table to the code's
-constants and readers. It fails when a version changes there, when a format is
-missing from this page, and, for each reader it can call, when that reader
-accepts a version the page does not name.
+`internal/docscheck/versions_test.go` checks the table against code constants
+and readers. It fails on code version changes, missing formats, or unlisted
+versions accepted by a reader it can call.

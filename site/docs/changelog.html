@@ -86,6 +86,7 @@
 <li><a href="/docs/reference/console">The approvals page</a></li>
 <li><a href="/docs/reference/coverage-runs">Coverage of runs&#39; egress</a></li>
 <li><a href="/docs/reference/coverage">Coverage</a></li>
+<li><a href="/docs/reference/detectors">Outside detectors</a></li>
 <li><a href="/docs/reference/dev">Dev mode</a></li>
 <li><a href="/docs/reference/egress-access-log">Egress access log</a></li>
 <li><a href="/docs/reference/failure-modes">Failure modes</a></li>
@@ -152,35 +153,64 @@ verify one.</p>
 <h2 id="unreleased"><a href="https://github.com/guardana/control/compare/v0.21.0...HEAD">Unreleased</a></h2>
 <h3 id="added">Added</h3>
 <ul>
-<li>A TypeScript client in <code>clients/typescript/</code> implements <code>digest_v1</code>, the
+<li>
+<p>A TypeScript client in <code>clients/typescript/</code> implements <code>digest_v1</code>, the
 arguments hash, the approval binding and the enforcement API over the
 plane's Unix socket, on Node.js 24.19.0 with no dependency or build step;
 it is used from the repository. <code>make check-typescript</code>, in <code>make quality</code>,
 runs the client's tests over the shared digest and enforcement vectors and
 the port suites it reads. See
-<a href="/docs/adr/0098-a-typescript-client-checks-the-digest-and-the-enforcement-api-with-no-dependency">ADR-0098</a>.</li>
-<li>The TypeScript client reads <code>notifier/v1alpha1</code> notices, checks signed
-webhook posts and builds <code>observation-records</code> lines from ended spans.</li>
-<li>The <code>observation-records</code> source kind (<code>experimental</code>) imports JSON lines
+<a href="/docs/adr/0098-a-typescript-client-checks-the-digest-and-the-enforcement-api-with-no-dependency">ADR-0098</a>.</p>
+</li>
+<li>
+<p>The TypeScript client reads <code>notifier/v1alpha1</code> notices, checks signed
+webhook posts and builds <code>observation-records</code> lines from ended spans.</p>
+</li>
+<li>
+<p>The <code>observation-records</code> source kind (<code>experimental</code>) imports JSON lines
 an outside sensor writes in the log's own form. The sensor suite and
 <code>scripts/process-ports.txt</code> come with a gate that checks suites and
 runners against the tree and publishes a port only with runners in two
-languages. See <a href="/docs/reference/observation-records">observation records</a>.</li>
-<li><code>notify --format notice</code> sends <code>notifier/v1alpha1</code> notices, and <code>--webhook</code>
+languages. See <a href="/docs/reference/observation-records">observation records</a>.</p>
+</li>
+<li>
+<p><code>notify --format notice</code> sends <code>notifier/v1alpha1</code> notices, and <code>--webhook</code>
 posts them (signed when <code>--hmac-file</code> is set) over <code>https</code> or loopback
 <code>http</code> with no proxy and no redirects. <code>--held</code> announces held calls and
 refuses an account that can approve. <code>testdata/ports/notifier/cases.json</code>
 holds the notifier conformance suite. See
 <a href="/docs/reference/notices">docs/reference/notices.md</a> and
-<a href="/docs/adr/0101-a-held-call-is-announced-by-a-notice-and-a-signed-webhook">ADR-0101</a>.</li>
+<a href="/docs/adr/0101-a-held-call-is-announced-by-a-notice-and-a-signed-webhook">ADR-0101</a>.</p>
+</li>
+<li>
+<p><code>findings import</code> verifies an authority-signed
+<code>detector-descriptor/v1alpha1</code> and a detector-signed
+<code>detector-batch/v1alpha1</code> DSSE batch, checks each finding's source cap and
+derived id, appends accepted findings and an import report to a
+<code>detector-findings</code> log, and raises the detector floor.</p>
+</li>
+<li>
+<p><code>detector sign</code> signs an outside detector's descriptor with the route key,
+or on <code>approvals.authority: signed</code> with a roster operator whose grant
+covers the scope, refusing descriptors whose <code>expires_at</code> is not after now
+or whose <code>not_before</code> is not before <code>expires_at</code>.</p>
+</li>
+<li>
+<p>The detector floor (<code>policy state init --kind detector</code> and <code>policy state reset --kind detector</code>) keeps the highest descriptor serial and digest and
+the last accepted batch sequence for one detector, tenant and project,
+holding a write lock from read to raise.</p>
+</li>
 </ul>
 <h3 id="changed">Changed</h3>
 <ul>
-<li>The sensor and notifier ports are published with runners in Go and
+<li>
+<p>The sensor and notifier ports are published with runners in Go and
 TypeScript. Both runners check the whole notifier suite. Go alone checks
 the sensor suite's importer side, and TypeScript checks its sensor side
-(<a href="/docs/adr/0099-process-ports-are-programs-held-to-published-suites">ADR-0099</a>).</li>
-<li>The MCP gateway updates <code>github.com/modelcontextprotocol/go-sdk</code> from
+(<a href="/docs/adr/0099-process-ports-are-programs-held-to-published-suites">ADR-0099</a>).</p>
+</li>
+<li>
+<p>The MCP gateway updates <code>github.com/modelcontextprotocol/go-sdk</code> from
 <code>v1.8.0</code> to <code>v1.9.1</code>. On stdio (<code>2025-11-25</code>), requests before
 <code>initialize</code> (except <code>ping</code>) return JSON-RPC <code>-32600</code>, and adapter
 errors without a code reach agents as <code>-32603</code>; both previously used
@@ -193,7 +223,19 @@ the approval binding are unchanged. A request state alone ends
 followed by a second send of the call. An admitted <code>resources/read</code>
 always reaches the upstream instead of a cached answer and reaches the
 agent with <code>cacheScope</code> <code>private</code>. The HTTP transport never resends an
-upstream <code>POST</code>. See <a href="/docs/adr/0097-a-stateless-listener-ignores-a-clients-session-id">ADR-0097</a>.</li>
+upstream <code>POST</code>. See <a href="/docs/adr/0097-a-stateless-listener-ignores-a-clients-session-id">ADR-0097</a>.</p>
+</li>
+<li>
+<p><code>supervise</code> writes version <code>0.4</code> finding records with <code>detector</code> and
+<code>anchor</code>, appended to an existing log. A <code>0.21</code> build refuses a log holding
+a <code>0.4</code> record; rolling back needs the pre-upgrade backup of the log or a
+new log.</p>
+</li>
+<li>
+<p><code>findings export</code> reads either the findings log or a <code>detector-findings</code> log
+and writes export version <code>0.3</code>, which adds an <code>import_report</code> line type. A
+consumer pinned to <code>0.2</code> must change.</p>
+</li>
 </ul>
 <h3 id="fixed">Fixed</h3>
 <ul>
@@ -4723,6 +4765,7 @@ independence of this project from Guardana
 <li><a href="/docs/reference/console">The approvals page</a></li>
 <li><a href="/docs/reference/coverage-runs">Coverage of runs&#39; egress</a></li>
 <li><a href="/docs/reference/coverage">Coverage</a></li>
+<li><a href="/docs/reference/detectors">Outside detectors</a></li>
 <li><a href="/docs/reference/dev">Dev mode</a></li>
 <li><a href="/docs/reference/egress-access-log">Egress access log</a></li>
 <li><a href="/docs/reference/failure-modes">Failure modes</a></li>

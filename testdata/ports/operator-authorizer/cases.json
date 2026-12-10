@@ -1,7 +1,7 @@
 {
   "port": "operator-authorizer",
   "format": "0.1",
-  "about": "Each case authorizes an approval by who, authenticated against a roster of roster-a in which alice operates t1/A, bob operates t1/B and reads t1/A, and carol administers t1/A. When revoke is set, the roster is replaced after the authentication by one at serial 2 without that operator. When veto is set, a decision point answering none, objects, zero or silent, cancelling the caller and then waiting (cancels), or waiting while the caller's deadline, 20 ms against the veto's 50 ms timeout, passes (deadline), follows the authorizer, under on_unavailable. A case marked control is the negative control of its rule.",
+  "about": "Each case authorizes an act, approve unless act names detector (which admits a detector by its descriptor), by who, whose statement was authenticated for signedFor (the case's act when empty) against a roster of roster-a in which alice operates t1/A, bob operates t1/B and reads t1/A, and carol administers t1/A. When revoke is set, the roster is replaced after the authentication by one at serial 2 without that operator. When veto is set, a decision point answering none, objects, zero or silent, cancelling the caller and then waiting (cancels), or waiting while the caller's deadline, 20 ms against the veto's 50 ms timeout, passes (deadline), follows the authorizer, under on_unavailable. A case marked control is the negative control of its rule.",
   "cases": [
     {"rule": "grant-scope", "case": "alice on her project", "who": "alice", "tenant": "t1", "project": "A", "state": "permitted", "level": "operate"},
     {"rule": "grant-scope", "case": "alice on another project", "control": true, "who": "alice", "tenant": "t1", "project": "B", "state": "denied", "cause": "no_grant"},
@@ -25,6 +25,12 @@
     {"rule": "a-caller-deadline-is-not-late", "case": "a caller deadline that passes while the veto is asked, under block", "who": "alice", "veto": "deadline", "on_unavailable": "block", "tenant": "t1", "project": "A", "state": "unavailable", "cause": "canceled"},
     {"rule": "a-caller-deadline-is-not-late", "case": "a caller deadline that passes while the veto is asked, under roster_only", "who": "alice", "veto": "deadline", "on_unavailable": "roster_only", "tenant": "t1", "project": "A", "state": "unavailable", "cause": "canceled"},
     {"rule": "a-caller-deadline-is-not-late", "case": "the veto's own timeout with the caller alive, under block", "control": true, "who": "alice", "veto": "silent", "on_unavailable": "block", "tenant": "t1", "project": "A", "state": "unavailable", "cause": "late"},
-    {"rule": "a-caller-deadline-is-not-late", "case": "the veto's own timeout with the caller alive, under roster_only", "control": true, "who": "alice", "veto": "silent", "on_unavailable": "roster_only", "tenant": "t1", "project": "A", "state": "permitted", "level": "operate"}
+    {"rule": "a-caller-deadline-is-not-late", "case": "the veto's own timeout with the caller alive, under roster_only", "control": true, "who": "alice", "veto": "silent", "on_unavailable": "roster_only", "tenant": "t1", "project": "A", "state": "permitted", "level": "operate"},
+    {"rule": "detector-is-admin", "case": "an administrator admits a detector", "who": "carol", "act": "detector", "tenant": "t1", "project": "A", "state": "permitted", "level": "admin"},
+    {"rule": "detector-is-admin", "case": "an operator does not admit a detector", "control": true, "who": "alice", "act": "detector", "tenant": "t1", "project": "A", "state": "denied", "cause": "no_grant"},
+    {"rule": "detector-is-admin", "case": "an administrator of another project does not admit one", "control": true, "who": "carol", "act": "detector", "tenant": "t1", "project": "B", "state": "denied", "cause": "no_grant"},
+    {"rule": "act-of-the-statement", "case": "a descriptor statement asked for the detector act", "who": "carol", "act": "detector", "signedFor": "detector", "tenant": "t1", "project": "A", "state": "permitted", "level": "admin"},
+    {"rule": "act-of-the-statement", "case": "a descriptor statement asked for an approval", "control": true, "who": "carol", "signedFor": "detector", "tenant": "t1", "project": "A", "state": "denied", "cause": "act"},
+    {"rule": "act-of-the-statement", "case": "an approval asked for the detector act", "control": true, "who": "carol", "act": "detector", "signedFor": "approve", "tenant": "t1", "project": "A", "state": "denied", "cause": "act"}
   ]
 }

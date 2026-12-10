@@ -38,7 +38,7 @@ func TestSuperviseRefusesTheSingleFindingsFile(t *testing.T) {
 }
 
 // TestFindingsExportReadsTheLog: the log supervise writes is exported at
-// version 0.2, its header naming pruned_before and a segment of the log.
+// version 0.3, its header naming pruned_before and a segment of the log.
 func TestFindingsExportReadsTheLog(t *testing.T) {
 	tr := newSupTree(t)
 	x := tr.export(t, tr.run, supBase, conformingCalls()...)
@@ -55,8 +55,8 @@ func TestFindingsExportReadsTheLog(t *testing.T) {
 	if err := json.Unmarshal(lines[0], &header); err != nil {
 		t.Fatal(err)
 	}
-	if header["version"] != "0.2" || header["pruned_before"] != float64(0) || header["file"] != filepath.Join(tr.findings, segmentlog.LiveName) {
-		t.Errorf("the export's header = %v, want version 0.2, pruned_before 0 and the log's live segment", header)
+	if header["version"] != "0.3" || header["pruned_before"] != float64(0) || header["file"] != filepath.Join(tr.findings, segmentlog.LiveName) {
+		t.Errorf("the export's header = %v, want version 0.3, pruned_before 0 and the log's live segment", header)
 	}
 	if len(lines) != 3 || !bytes.Contains(lines[1], []byte(`"type":"supervise_report"`)) {
 		t.Errorf("the export wrote %d lines, want the header, the report and the trailer:\n%s", len(lines), stdout)

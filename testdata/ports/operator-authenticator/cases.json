@@ -1,7 +1,7 @@
 {
   "port": "operator-authenticator",
   "format": "0.1",
-  "about": "Each case authenticates one approval answer against a roster of roster-a naming alice, bob and carol as operators, unless the case's roster is unavailable. A statement is signed by signer under the key id of keyId, with the payload type named, and its body names alg and bodyKeyId; an empty member takes the signer's own. Keys are named, never spelled, and each runner derives them. A case marked control is the negative control of its rule.",
+  "about": "Each case authenticates one statement, for the act named (approve when none is), against a roster of roster-a naming alice, bob and carol as operators, unless the case's roster is unavailable. An act is approve, or detector, which admits a detector by its descriptor. A statement is signed by signer under the key id of keyId, with the payload type named, and its body names alg and bodyKeyId; an empty member takes the signer's own. Keys are named, never spelled, and each runner derives them. A case marked control is the negative control of its rule.",
   "cases": [
     {"rule": "roster-key", "case": "alice's answer", "statement": {"signer": "alice"}, "state": "authenticated", "subject": "alice"},
     {"rule": "roster-key", "case": "a key the roster does not name", "control": true, "statement": {"signer": "mallory"}, "state": "refused", "cause": "unknown_key"},
@@ -17,6 +17,10 @@
     {"rule": "signer-in-the-body", "case": "a body naming another key", "control": true, "statement": {"signer": "alice", "bodyKeyId": "bob"}, "state": "refused", "cause": "key_id"},
     {"rule": "roster-available", "case": "a roster that answers", "statement": {"signer": "alice"}, "state": "authenticated", "subject": "alice"},
     {"rule": "roster-available", "case": "a roster that is unavailable", "control": true, "roster": "unavailable", "statement": {"signer": "alice"}, "state": "unavailable", "cause": "roster_unavailable"},
-    {"rule": "roster-available", "case": "a roster that never answers", "control": true, "roster": "silent", "statement": {"signer": "alice"}, "state": "unavailable", "cause": "late"}
+    {"rule": "roster-available", "case": "a roster that never answers", "control": true, "roster": "silent", "statement": {"signer": "alice"}, "state": "unavailable", "cause": "late"},
+    {"rule": "act-payload-type", "case": "a descriptor for the detector act", "act": "detector", "statement": {"signer": "carol", "payloadType": "descriptor"}, "state": "authenticated", "subject": "carol"},
+    {"rule": "act-payload-type", "case": "a descriptor presented as an approval", "control": true, "statement": {"signer": "carol", "payloadType": "descriptor"}, "state": "refused", "cause": "payload_type"},
+    {"rule": "act-payload-type", "case": "an approval presented as a descriptor", "control": true, "act": "detector", "statement": {"signer": "carol", "payloadType": "answer"}, "state": "refused", "cause": "payload_type"},
+    {"rule": "act-payload-type", "case": "a route presented as a descriptor", "control": true, "act": "detector", "statement": {"signer": "carol", "payloadType": "route"}, "state": "refused", "cause": "payload_type"}
   ]
 }

@@ -4,7 +4,7 @@
 // restore`, the `approvals` commands, the
 // `pause` commands, the `runs` commands, `observe`, `coverage`, the
 // `procedure` commands (lint and test), `supervise`, `notify`, `findings
-// export`, `route sign`, the `operators` commands (roster sign and floor
+// export` and `findings import`, `detector sign`, `route sign`, the `operators` commands (roster sign and floor
 // init), the `stops` commands (init, lift, list and floor init), `react`,
 // and `console`, the page that answers approvals and writes pauses, are the
 // commands with behaviour, and docs/guides/write-and-test-a-policy.md,
@@ -151,6 +151,8 @@ var commands = []subcommand{
 	{"supervise", "", superviseForm, superviseFlagSet, superviseCommand, writes},
 	{"notify", "", notifyForm, notifyFlagSet, notifyCommand, writes},
 	{"findings", "export", findingsExportForm, findingsExportFlagSet, findingsExportCommand, inspects},
+	{"findings", "import", findingsImportForm, findingsImportFlagSet, findingsImportCommand, writes},
+	{"detector", "sign", detectorSignForm, detectorSignFlagSet, detectorSignCommand, writes},
 	{"route", "sign", routeSignForm, routeSignFlagSet, routeSignCommand, writes},
 	{"operators", "roster sign", rosterSignForm, rosterSignFlagSet, rosterSignCommand, writes},
 	{"operators", "floor init", floorInitForm, floorInitFlagSet, floorInitCommand, writes},

@@ -3,6 +3,8 @@ package trust_test
 import (
 	"context"
 	"crypto/ed25519"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"os"
 	"path/filepath"
@@ -39,6 +41,35 @@ func TestTheFileKindNamesTheKeysOfTheRosterItTook(t *testing.T) {
 	s := r.roster.Status(t.Context())
 	if s.Kind != trust.KindFile || s.Health != trust.HealthUsable || s.RosterID != "roster-a" || s.Serial != 1 || s.Last != trust.CauseNone {
 		t.Errorf("Status = %+v", s)
+	}
+}
+
+// TestAnAnswerNamesTheRosterThatGaveIt: a key and the absence of one are
+// each answered with the id and the digest of the roster held, the digest
+// changes with the roster's content, and no answer names a roster.
+func TestAnAnswerNamesTheRosterThatGaveIt(t *testing.T) {
+	first := signed(t, doc(1, "alice"))
+	r := newRig(t, first)
+	digestOf := func(env trust.Envelope) string {
+		sum := sha256.Sum256(env.Payload)
+		return "sha256:" + hex.EncodeToString(sum[:])
+	}
+	for name, a := range map[string]trust.Answer{"alice": r.lookup(t, "alice"), "bob, whom it does not name": r.lookup(t, "bob")} {
+		if a.RosterID() != "roster-a" || a.RosterDigest() != digestOf(first) {
+			t.Errorf("%s is answered by %q at %q, want roster-a at %q", name, a.RosterID(), a.RosterDigest(), digestOf(first))
+		}
+	}
+	second := signed(t, doc(1, "alice", "bob"))
+	r2 := newRig(t, second)
+	if a := r2.lookup(t, "carol"); a.RosterDigest() != digestOf(second) || digestOf(second) == digestOf(first) {
+		t.Errorf("another roster-a at serial 1 answers at %q, want %q", a.RosterDigest(), digestOf(second))
+	}
+	r.now = clockAt(t, expires)
+	for name, a := range map[string]trust.Answer{"an expired roster": r.lookup(t, "alice"), "the zero answer": {},
+		"Unavailable": trust.Unavailable(trust.CauseNoRoster)} {
+		if a.RosterID() != "" || a.RosterDigest() != "" {
+			t.Errorf("%s names roster %q at %q", name, a.RosterID(), a.RosterDigest())
+		}
 	}
 }
 

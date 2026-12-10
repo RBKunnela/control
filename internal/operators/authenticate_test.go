@@ -17,7 +17,8 @@ func wantAuth(t *testing.T, what string, got operators.Authentication, state ope
 	if got.State() != state || got.Cause() != cause {
 		t.Errorf("%s = state %d cause %q, want state %d cause %q", what, got.State(), got.Cause(), state, cause)
 	}
-	if state != operators.AuthAuthenticated && (got.Subject() != "" || got.Issuer() != "" || got.KeyID() != "" || got.Body() != nil) {
+	if state != operators.AuthAuthenticated && (got.Subject() != "" || got.Issuer() != "" || got.KeyID() != "" || got.RosterSerial() != 0 ||
+		got.Body() != nil) {
 		t.Errorf("%s names %q %q %q though not authenticated", what, got.Issuer(), got.Subject(), got.KeyID())
 	}
 }
@@ -27,11 +28,42 @@ func TestAnOperatorsSignedAnswerIsAuthenticated(t *testing.T) {
 	env := answer(t, "alice")
 	got := authenticator(t, w.roster, operators.Bounds{}).Authenticate(t.Context(), operators.ActApprove, env)
 	wantAuth(t, "alice's answer", got, operators.AuthAuthenticated, operators.CauseNone)
-	if got.Issuer() != "roster/roster-a" || got.Subject() != "alice" || got.KeyID() != idOf("alice") || got.Act() != operators.ActApprove {
-		t.Errorf("the authentication = %q %q %q %q", got.Issuer(), got.Subject(), got.KeyID(), got.Act())
+	if got.Issuer() != "roster/roster-a" || got.Subject() != "alice" || got.KeyID() != idOf("alice") || got.Act() != operators.ActApprove ||
+		got.RosterSerial() != 1 {
+		t.Errorf("the authentication = %q %q %q %q at serial %d", got.Issuer(), got.Subject(), got.KeyID(), got.Act(), got.RosterSerial())
 	}
 	if !bytes.Equal(got.Body(), env.Payload) {
 		t.Errorf("the body = %s, want %s", got.Body(), env.Payload)
+	}
+}
+
+// TestAnAuthenticationVerifiesOnlyItsKeysSignature: the key that signed
+// verifies its signature over the body, and nothing else: not another body,
+// another payload type, a zero signature or another key's signature; the
+// zero authentication verifies nothing.
+func TestAnAuthenticationVerifiesOnlyItsKeysSignature(t *testing.T) {
+	w := newWorld(t, standard())
+	env := answer(t, "alice")
+	got := authenticator(t, w.roster, operators.Bounds{}).Authenticate(t.Context(), operators.ActApprove, env)
+	sig := env.Signatures[0].Signature
+	if err := got.Verify(operators.AnswerPayloadType, env.Payload, sig); err != nil {
+		t.Fatalf("alice's own signature: %v", err)
+	}
+	bobs := sign(t, operators.AnswerPayloadType, env.Payload, "bob", idOf("alice")).Signatures[0].Signature
+	for name, c := range map[string]struct {
+		who         operators.Authentication
+		payloadType string
+		body, sig   []byte
+	}{
+		"another body":            {got, operators.AnswerPayloadType, append(bytes.Clone(env.Payload), ' '), sig},
+		"another payload type":    {got, operators.PausePayloadType, env.Payload, sig},
+		"a zero signature":        {got, operators.AnswerPayloadType, env.Payload, make([]byte, len(sig))},
+		"bob's signature":         {got, operators.AnswerPayloadType, env.Payload, bobs},
+		"the zero authentication": {operators.Authentication{}, operators.AnswerPayloadType, env.Payload, sig},
+	} {
+		if err := c.who.Verify(c.payloadType, c.body, c.sig); err == nil {
+			t.Errorf("%s verified", name)
+		}
 	}
 }
 

@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/binary"
 	"encoding/hex"
+	"slices"
 
 	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
@@ -73,9 +74,9 @@ type draft struct {
 	run           string
 }
 
-// recordSchema02 is the version of a finding record whose event references
-// name their run, which every record that leaves references out is.
-const recordSchema02 = "0.2"
+// recordSchema04 is the version of every finding record this package
+// writes: each names its detector, its anchor and the run supervised.
+const recordSchema04 = "0.4"
 
 // findingIDDomain separates this hash from every other SHA-256 the product
 // takes, as the observation id's domain does.
@@ -124,21 +125,15 @@ func (s scope) record(d draft) *findingv1alpha1.FindingRecord {
 	kept, leftOut := cut(d.refs)
 	leftOut += d.leftOut
 	namesRuns := s.proc.schema == ProcedureSchema02 || leftOut > 0
-	schema := RecordSchemaVersion
-	if leftOut > 0 {
-		schema = recordSchema02
-	}
 	refs := make([]*findingv1alpha1.Reference, 0, len(kept))
 	for _, r := range kept {
 		refs = append(refs, r.cite(namesRuns))
-		if namesRuns && r.r.GetEvent() != nil {
-			schema = recordSchema02
-		}
 	}
 	fields := append([]string{s.tenant, s.project, s.run, s.proc.id, s.proc.version, d.rule, d.version}, d.anchor...)
 	return &findingv1alpha1.FindingRecord{
-		SchemaVersion: schema, TenantId: s.tenant, ProjectId: s.project,
+		SchemaVersion: recordSchema04, TenantId: s.tenant, ProjectId: s.project,
 		Procedure: s.procedureRef(), Escalation: spec.Escalation, Refs: refs, RefsLeftOut: leftOut,
+		Detector: builtinDetector(), Anchor: slices.Clone(d.anchor), SupervisedRunId: s.run,
 		Finding: &controlv1.Finding{
 			FindingId: findingID(fields...), RuleId: d.rule, RuleVersion: d.version,
 			Severity: spec.Severity, Verdict: verdict, RunId: cmp.Or(d.run, s.run),

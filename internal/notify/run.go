@@ -105,7 +105,7 @@ type fileOps struct {
 	readLog func(dir string) (findinglog.Committed, error)
 }
 
-var osOps = fileOps{write: (*os.File).Write, sync: (*os.File).Sync, readLog: findinglog.ReadDir}
+var osOps = fileOps{write: (*os.File).Write, sync: (*os.File).Sync, readLog: findinglog.ReadAnyDir}
 
 // Run hands each alert of the findings log that the state has not marked, in
 // log order, to the program: the record on its standard input as the one

@@ -2,6 +2,7 @@ package operators_test
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"os"
@@ -18,9 +19,25 @@ const (
 )
 
 var payloadTypes = map[string]string{
-	"answer": "application/vnd.agent-approval-answer+json",
-	"route":  "application/vnd.agent-reaction-route+json",
-	"roster": "application/vnd.agent-trust-roster+json",
+	"answer":     "application/vnd.agent-approval-answer+json",
+	"route":      "application/vnd.agent-reaction-route+json",
+	"roster":     "application/vnd.agent-trust-roster+json",
+	"descriptor": "application/vnd.agent-detector-descriptor.v1alpha1+json",
+}
+
+// caseActs are the acts a case may name; the empty act is approve.
+var caseActs = map[string]operators.Act{"": operators.ActApprove, "approve": operators.ActApprove, "detector": operators.ActDetector}
+
+// payloadOf is the payload type a statement for act is signed under.
+var payloadOf = map[operators.Act]string{operators.ActApprove: "answer", operators.ActDetector: "descriptor"}
+
+func caseAct(t *testing.T, name string) operators.Act {
+	t.Helper()
+	act, ok := caseActs[name]
+	if !ok {
+		t.Fatalf("act %q", name)
+	}
+	return act
 }
 
 type caseHeader struct {
@@ -31,6 +48,7 @@ type caseHeader struct {
 
 type authnCase struct {
 	caseHeader
+	Act       string `json:"act"`
 	Roster    string `json:"roster"`
 	Statement struct {
 		Signer      string `json:"signer"`
@@ -47,6 +65,8 @@ type authnCase struct {
 type authzCase struct {
 	caseHeader
 	Who           string `json:"who"`
+	Act           string `json:"act"`
+	SignedFor     string `json:"signedFor"`
 	Revoke        string `json:"revoke"`
 	Veto          string `json:"veto"`
 	OnUnavailable string `json:"on_unavailable"`
@@ -120,7 +140,7 @@ func TestEveryAuthenticatorKindPassesTheConformanceCases(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				got := a.Authenticate(t.Context(), operators.ActApprove, statementOf(t, c))
+				got := a.Authenticate(t.Context(), caseAct(t, c.Act), statementOf(t, c))
 				want, ok := states[c.State]
 				if !ok || got.State() != want || string(got.Cause()) != c.Cause || got.Subject() != c.Subject {
 					t.Errorf("= state %d cause %q subject %q, want %s %q %q", got.State(), got.Cause(), got.Subject(), c.State, c.Cause, c.Subject)
@@ -155,7 +175,8 @@ func TestEveryAuthorizerKindPassesTheConformanceCases(t *testing.T) {
 		for _, c := range cases {
 			t.Run(string(kind)+"/"+c.Rule+"/"+c.Case, func(t *testing.T) {
 				w := newWorld(t, standard())
-				who := authenticated(t, w, c.Who)
+				act := caseAct(t, c.Act)
+				who := authenticatedFor(t, w, c.Who, caseAct(t, cmp.Or(c.SignedFor, c.Act)))
 				z, err := operators.NewAuthorizer(kind, w.roster, operators.Bounds{})
 				if err != nil {
 					t.Fatal(err)
@@ -168,7 +189,7 @@ func TestEveryAuthorizerKindPassesTheConformanceCases(t *testing.T) {
 				if c.Revoke != "" {
 					revoke(t, w, c.Revoke)
 				}
-				got := z.Authorize(ctx, who, approve(c.Tenant, c.Project))
+				got := z.Authorize(ctx, who, operators.Request{Act: act, Tenant: c.Tenant, Project: c.Project})
 				want, ok := states[c.State]
 				if !ok || got.State() != want || string(got.Cause()) != c.Cause || got.Grant().Level != levels[c.Level] {
 					t.Errorf("= state %d cause %q level %s, want %s %q %q", got.State(), got.Cause(), got.Grant().Level, c.State, c.Cause, c.Level)
@@ -179,6 +200,20 @@ func TestEveryAuthorizerKindPassesTheConformanceCases(t *testing.T) {
 			})
 		}
 	}
+}
+
+// authenticatedFor is signer's statement for act authenticated under w's
+// roster.
+func authenticatedFor(t *testing.T, w *world, signer string, act operators.Act) operators.Authentication {
+	t.Helper()
+	members := map[string]any{"alg": "ed25519", "keyId": idOf(signer)}
+	body := answerWith(t, signer, members).Payload
+	env := sign(t, payloadTypes[payloadOf[act]], body, signer, idOf(signer))
+	who := authenticator(t, w.roster, operators.Bounds{}).Authenticate(t.Context(), act, env)
+	if who.State() != operators.AuthAuthenticated {
+		t.Fatalf("%s's statement for %s was not authenticated: %q", signer, act, who.Cause())
+	}
+	return who
 }
 
 // revoke replaces w's roster by one at serial 2 without subject.

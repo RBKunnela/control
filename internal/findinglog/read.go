@@ -33,7 +33,7 @@ func (f *lineFault) Error() string {
 
 func (f *lineFault) Unwrap() error { return ErrDamaged }
 
-// scanLog reads r as whole log lines and returns the length up to the end of
+// scanLog reads r as whole lines of a log of kind k and returns the length up to the end of
 // the last report, or of the log's header when no report follows it. The
 // findings after it are a write a crash cut before its report, so they are
 // read and judged but not committed. A line that is not one record in the
@@ -43,7 +43,7 @@ func (f *lineFault) Unwrap() error { return ErrDamaged }
 // are ErrDamaged: the writer leaves none of them. When keep is not nil, it is
 // handed the header, then each write's records with their lines, newline
 // included, once the write's report closes it.
-func scanLog(r io.Reader, header bool, keep func([]*findingv1alpha1.Record, [][]byte)) (int64, error) {
+func scanLog(k logKind, r io.Reader, header bool, keep func([]*findingv1alpha1.Record, [][]byte)) (int64, error) {
 	reader := bufio.NewReaderSize(r, MaxLineBytes+1)
 	ids, pending := index{}, index{}
 	var write []*findingv1alpha1.Record
@@ -59,7 +59,7 @@ func scanLog(r io.Reader, header bool, keep func([]*findingv1alpha1.Record, [][]
 		case err != nil:
 			return 0, fmt.Errorf("reading line %d: %w", number, err)
 		}
-		record, err := ids.read(pending, line, header && number == 1)
+		record, err := ids.read(k, pending, line, header && number == 1)
 		if err != nil {
 			fault := &lineFault{number: number, offset: offset}
 			errors.As(err, &fault.field)
@@ -70,7 +70,7 @@ func scanLog(r io.Reader, header bool, keep func([]*findingv1alpha1.Record, [][]
 			write = append(write, record)
 			lines = append(lines, bytes.Clone(line))
 		}
-		if record.GetSuperviseReport() != nil || record.GetLogHeader() != nil {
+		if closes(record) || record.GetLogHeader() != nil {
 			ids.add(pending)
 			clear(pending)
 			committed = offset
@@ -82,27 +82,27 @@ func scanLog(r io.Reader, header bool, keep func([]*findingv1alpha1.Record, [][]
 	}
 }
 
-// read judges one whole line and adds a finding to pending. A report must
-// count the findings of its write, pending, as the writer sets it, and only
-// a line header says may be one is the header.
-func (ids index) read(pending index, line []byte, header bool) (*findingv1alpha1.Record, error) {
-	r, err := unmarshalLine(line)
+// read judges one whole line of a log of kind k and adds a finding to
+// pending. A report must count the findings of its write, pending, as the
+// writer sets it, and only a line header says may be one is the header.
+func (ids index) read(k logKind, pending index, line []byte, header bool) (*findingv1alpha1.Record, error) {
+	r, err := unmarshalLineIn(k, line)
 	if err != nil {
 		return nil, err
 	}
 	if r.GetLogHeader() != nil && !header {
 		return nil, fieldError("log_header: not the first line of a single-file log")
 	}
-	if rep := r.GetSuperviseReport(); rep != nil && rep.GetFindingsWritten() != uint64(len(pending)) {
+	if n, ok := written(r); ok && n != uint64(len(pending)) {
 		return nil, errors.New("a report that miscounts its write")
 	}
 	f := r.GetFindingRecord()
 	if f == nil {
 		return r, nil
 	}
-	k := keyOf(f)
-	_, held := ids[k]
-	_, waiting := pending[k]
+	fk := keyOf(f)
+	_, held := ids[fk]
+	_, waiting := pending[fk]
 	if held || waiting {
 		return nil, errors.New("a key an earlier line carries")
 	}
@@ -110,17 +110,17 @@ func (ids index) read(pending index, line []byte, header bool) (*findingv1alpha1
 	if err != nil {
 		return nil, err
 	}
-	pending[k] = sum
+	pending[fk] = sum
 	return r, nil
 }
 
-// lastLineEnd returns the length of the file up to and including its last
+// lastLineEnd returns the length of a log of kind k up to and including its last
 // newline. Only the last MaxLineBytes+1 bytes are read: a writer leaves at
 // most MaxLineBytes after the last newline, so a newline that is not among
 // them is ErrDamaged. So is a tail that cannot be the start of a line the
 // writer writes, which is no write a crash cut; header says the file is a
 // single-file log, whose first line may be a header.
-func lastLineEnd(f io.ReaderAt, size int64, header bool) (int64, error) {
+func lastLineEnd(k logKind, f io.ReaderAt, size int64, header bool) (int64, error) {
 	if size == 0 {
 		return 0, nil
 	}
@@ -134,44 +134,44 @@ func lastLineEnd(f io.ReaderAt, size int64, header bool) (int64, error) {
 	switch {
 	case start == 0 && size > MaxLineBytes:
 		return 0, fmt.Errorf("%w: more than %d bytes follow the last newline", ErrDamaged, MaxLineBytes)
-	case start < len(tail) && !torn(tail[start:], header && end == 0):
+	case start < len(tail) && !torn(k, tail[start:], header && end == 0):
 		return 0, fmt.Errorf("%w: the bytes after the last newline are not the start of a log line", ErrDamaged)
 	}
 	return end, nil
 }
 
-// opening is a way a line the writer writes can begin: an object whose one
-// member is a record's kind, in its JSON name and with no space.
+// opening is a way a line a writer writes can begin: an object whose one
+// member is a record's kind, in its JSON name and with no space, and the
+// name of that member.
 type opening struct {
 	prefix []byte
-	header bool
+	field  string
 }
 
 var openings = func() []opening {
 	fields := (&findingv1alpha1.Record{}).ProtoReflect().Descriptor().Fields()
-	header := (&findingv1alpha1.Record{}).ProtoReflect().Descriptor().Fields().ByName("log_header")
 	out := make([]opening, 0, fields.Len())
 	for i := range fields.Len() {
 		fd := fields.Get(i)
-		out = append(out, opening{prefix: []byte(`{"` + fd.JSONName() + `":`), header: fd == header})
+		out = append(out, opening{prefix: []byte(`{"` + fd.JSONName() + `":`), field: string(fd.Name())})
 	}
 	return out
 }()
 
 // torn reports whether tail can be what a crash left of a line the writer
-// wrote; first says whether it starts a single-file log, the one place a
-// header stands. A whole JSON value can, only when it reads as one record
+// of a log of kind k wrote; first says whether it starts a single-file log,
+// the one place a header stands. A whole JSON value can, only when it reads as one record
 // in the writer's form: the write was cut between the object and its
 // newline. Anything shorter can only when it agrees with one opening as far
 // as either goes and is a proper prefix of one JSON value.
-func torn(tail []byte, first bool) bool {
+func torn(k logKind, tail []byte, first bool) bool {
 	if json.Valid(tail) {
-		r, err := unmarshalLine(tail)
+		r, err := unmarshalLineIn(k, tail)
 		return err == nil && (first || r.GetLogHeader() == nil)
 	}
 	for _, o := range openings {
 		n := min(len(tail), len(o.prefix))
-		if bytes.Equal(tail[:n], o.prefix[:n]) && (first || !o.header) {
+		if bytes.Equal(tail[:n], o.prefix[:n]) && k.opens(o.field, first) {
 			return prefixOfOneValue(tail)
 		}
 	}

@@ -172,8 +172,12 @@ var ownRefusal = map[string]func(missing string) []string{
 	"supervise": func(m string) []string {
 		return []string{"--procedure", m, "--runs", m, "--run", "run-" + strings.Repeat("0", 32), "--findings", m}
 	},
-	"notify":                func(m string) []string { return []string{"--findings", m, "--state", m, "--", m} },
-	"findings export":       func(m string) []string { return []string{"--findings", m} },
+	"notify":          func(m string) []string { return []string{"--findings", m, "--state", m, "--", m} },
+	"findings export": func(m string) []string { return []string{"--findings", m} },
+	"findings import": func(m string) []string {
+		return []string{"--batch", m, "--descriptor", m, "--findings", m, "--state", m, "--public-key", m}
+	},
+	"detector sign":         func(m string) []string { return []string{"--key", m, "--out", m + ".descriptor", m} },
 	"route sign":            func(m string) []string { return []string{"--key", m, "--out", m + ".route", m} },
 	"operators roster sign": func(m string) []string { return []string{"--key", m, "--out", m + ".roster", m} },
 	"operators floor init":  func(m string) []string { return []string{"--roster-id", "roster-a", filepath.Join(m, "floor")} },

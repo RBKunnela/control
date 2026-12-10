@@ -277,12 +277,34 @@ var ruleVersions = map[string]string{
 func want(p *supervise.Procedure, rule string, sev controlv1.FindingSeverity, esc findingv1alpha1.Escalation,
 	verdict controlv1.FindingVerdict, id string, refs ...*findingv1alpha1.Reference) *findingv1alpha1.FindingRecord {
 	return &findingv1alpha1.FindingRecord{
-		SchemaVersion: "0.1", TenantId: tenant, ProjectId: proj,
+		SchemaVersion: "0.4", TenantId: tenant, ProjectId: proj,
 		Procedure:  &findingv1alpha1.ProcedureRef{ProcedureId: "refund", Version: "1", Digest: p.Digest()},
-		Escalation: esc, Refs: refs,
+		Escalation: esc, Refs: refs, Detector: builtin(), SupervisedRunId: runID,
 		Finding: &controlv1.Finding{FindingId: id, RuleId: rule, RuleVersion: ruleVersions[rule], Severity: sev,
 			Verdict: verdict, RunId: runID, Source: controlv1.FindingSource_FINDING_SOURCE_DETERMINISTIC},
 	}
+}
+
+// builtin is the detector every record names, spelled here rather than read
+// from the package.
+func builtin() *findingv1alpha1.DetectorRef {
+	return &findingv1alpha1.DetectorRef{DetectorId: "supervise", Version: "1", RulePack: &findingv1alpha1.RulePackRef{
+		PackId: "supervise", Version: "1", Digest: "sha256:c94d925513cf923c3687ff5d0a411a90b268efd5ff4a19ef14d55420762d10ac"}}
+}
+
+// withAnchor is want with got's anchor when that anchor and want's other
+// members give want's id by handID, and want unchanged otherwise, so a
+// wrong anchor still fails the comparison.
+func withAnchor(got, want *findingv1alpha1.FindingRecord) *findingv1alpha1.FindingRecord {
+	f, p := want.GetFinding(), want.GetProcedure()
+	fields := append([]string{want.GetTenantId(), want.GetProjectId(), want.GetSupervisedRunId(), p.GetProcedureId(), p.GetVersion(),
+		f.GetRuleId(), f.GetRuleVersion()}, got.GetAnchor()...)
+	if handID(fields...) != f.GetFindingId() {
+		return want
+	}
+	out := proto.CloneOf(want)
+	out.Anchor = got.GetAnchor()
+	return out
 }
 
 func evaluate(t *testing.T, in supervise.Input) *supervise.Result {
@@ -311,8 +333,8 @@ func sameFindings(t *testing.T, got []*findingv1alpha1.FindingRecord, want ...*f
 		t.Fatalf("%d findings, want %d:\n%s", len(got), len(want), dump(got))
 	}
 	for i := range want {
-		if !proto.Equal(got[i], want[i]) {
-			t.Fatalf("finding %d:\n got %s\nwant %s", i, protojson.Format(got[i]), protojson.Format(want[i]))
+		if want := withAnchor(got[i], want[i]); !proto.Equal(got[i], want) {
+			t.Fatalf("finding %d:\n got %s\nwant %s", i, protojson.Format(got[i]), protojson.Format(want))
 		}
 	}
 }

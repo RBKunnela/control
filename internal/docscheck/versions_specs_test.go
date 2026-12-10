@@ -21,8 +21,10 @@ import (
 	"github.com/guardana/control/internal/approvals"
 	"github.com/guardana/control/internal/attempts"
 	"github.com/guardana/control/internal/brand"
+	"github.com/guardana/control/internal/canon"
 	"github.com/guardana/control/internal/checkpointfile"
 	"github.com/guardana/control/internal/coverage"
+	"github.com/guardana/control/internal/detector"
 	"github.com/guardana/control/internal/evidence"
 	"github.com/guardana/control/internal/findinglog"
 	"github.com/guardana/control/internal/hookbridge"
@@ -312,13 +314,24 @@ func versionSpecs() map[string]versionSpec {
 			name: func() string { return protoPackage(&findingv1alpha1.Record{}) },
 			cites: []versionCite{
 				{"internal/supervise/evaluate.go#RecordSchemaVersion", writes},
-				{"internal/supervise/record.go#recordSchema02", writes},
+				{"internal/supervise/record.go#recordSchema04", writes},
 				{"internal/supervise/report.go#reportSchema02", writes},
 				{"internal/supervise/egress.go#reportSchema03", writes},
 				{"internal/findinglog/check.go#SchemaVersion01", reads},
 				{"internal/findinglog/check.go#SchemaVersion02", writes | reads},
 				{"internal/findinglog/check.go#SchemaVersion03", reads},
+				{"internal/findinglog/check.go#SchemaVersion04", reads},
 			},
+		},
+		"Rule pack": {
+			cites: []versionCite{{"internal/supervise/rulepack.go#RulePackKind", writes}},
+		},
+		"Detector descriptor": {
+			cites:   []versionCite{{"internal/detector/descriptor.go#DescriptorKind", reads}},
+			refuses: descriptorKindRefuses,
+		},
+		"Detector batch": {
+			cites: []versionCite{{"internal/detector/batch.go#BatchKind", reads}},
 		},
 		"Health answer": {
 			cites: []versionCite{{"cmd/" + brand.Gateway + "/health.go#healthSchema", writes}},
@@ -367,6 +380,23 @@ func versionSpecs() map[string]versionSpec {
 			},
 		},
 	}
+}
+
+// descriptorKindRefuses reads a descriptor whose every member but its kind
+// is one the reader takes, so a refusal is the kind's.
+func descriptorKindRefuses(v string) (bool, error) {
+	key := ed25519.NewKeyFromSeed(make([]byte, ed25519.SeedSize)).Public().(ed25519.PublicKey)
+	body, err := canon.Canonicalize(map[string]any{
+		"kind": v, "detector_id": "d", "public_key": base64.StdEncoding.EncodeToString(key),
+		"highest_source": "FINDING_SOURCE_MODEL", "tenant_id": "t", "project_id": "p", "serial": int64(1),
+		"rule_pack":  map[string]any{"pack_id": "r", "version": "1", "digest": "sha256:" + strings.Repeat("0", 64)},
+		"not_before": "2026-01-01T00:00:00Z", "expires_at": "2026-01-02T00:00:00Z",
+	})
+	if err != nil {
+		return false, err
+	}
+	_, err = detector.ReadDescriptor(body)
+	return err != nil, nil
 }
 
 func protoPackage(m interface {

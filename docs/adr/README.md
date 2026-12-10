@@ -108,4 +108,5 @@ request with `Status: proposed`, and set it to `accepted` when it merges.
 | [0097](0097-a-stateless-listener-ignores-a-clients-session-id.md) | A stateless listener ignores a client's session id |
 | [0098](0098-a-typescript-client-checks-the-digest-and-the-enforcement-api-with-no-dependency.md) | A TypeScript client checks the digest and the enforcement API with no dependency |
 | [0099](0099-process-ports-are-programs-held-to-published-suites.md) | Process ports are programs held to published suites |
+| [0100](0100-an-outside-detector-is-admitted-by-an-authority-signed-descriptor.md) | An outside detector is admitted by an authority-signed descriptor |
 | [0101](0101-a-held-call-is-announced-by-a-notice-and-a-signed-webhook.md) | A held call is announced by a notice and a signed webhook |

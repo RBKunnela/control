@@ -14,8 +14,10 @@ func wantPerm(t *testing.T, what string, got operators.Permission, state operato
 	if got.State() != state || got.Cause() != cause {
 		t.Errorf("%s = state %d cause %q, want state %d cause %q", what, got.State(), got.Cause(), state, cause)
 	}
-	if state != operators.PermPermitted && (got.Grant() != trust.Grant{} || got.RosterSerial() != 0) {
-		t.Errorf("%s carries grant %+v though not permitted", what, got.Grant())
+	if state != operators.PermPermitted && (got.Grant() != trust.Grant{} || got.RosterSerial() != 0 || got.RosterDigest() != "" ||
+		got.Issuer() != "" || got.Subject() != "" || got.KeyID() != "" || got.Act() != "") {
+		t.Errorf("%s carries grant %+v, digest %q, issuer %q, subject %q, key %q and act %q though not permitted", what, got.Grant(),
+			got.RosterDigest(), got.Issuer(), got.Subject(), got.KeyID(), got.Act())
 	}
 }
 
@@ -33,6 +35,15 @@ func TestTwoOperatorsEachActOnlyWhereTheirGrantsReach(t *testing.T) {
 	wantPerm(t, "alice on A", got, operators.PermPermitted, operators.CauseNone)
 	if got.Grant() != (trust.Grant{Tenant: "t1", Project: "A", Level: trust.LevelOperate}) || got.RosterSerial() != 1 {
 		t.Errorf("alice's permission = %+v at serial %d", got.Grant(), got.RosterSerial())
+	}
+	if got.KeyID() != alice.KeyID() || got.KeyID() == bob.KeyID() || got.Act() != operators.ActApprove {
+		t.Errorf("alice's permission is for key %q and act %q, want %q and %q", got.KeyID(), got.Act(), alice.KeyID(), operators.ActApprove)
+	}
+	if got.Issuer() != "roster/roster-a" || got.Subject() != "alice" {
+		t.Errorf("alice's permission is from %q for %q, want roster/roster-a and alice", got.Issuer(), got.Subject())
+	}
+	if want := digestOf(rosterBody(t, 1, standard())); got.RosterDigest() != want || alice.RosterDigest() != want {
+		t.Errorf("alice's permission is at %q beside her authentication at %q, want both at %q", got.RosterDigest(), alice.RosterDigest(), want)
 	}
 	wantPerm(t, "bob, who reads A, on A", z.Authorize(t.Context(), bob, approve("t1", "A")), operators.PermDenied, operators.CauseNoGrant)
 	wantPerm(t, "bob on B", z.Authorize(t.Context(), bob, approve("t1", "B")), operators.PermPermitted, operators.CauseNone)
@@ -81,8 +92,11 @@ func TestAKeyRevokedAfterItsAuthenticationPermitsNothing(t *testing.T) {
 	wantPerm(t, "alice's key removed", z.Authorize(t.Context(), alice, approve("t1", "A")), operators.PermDenied, operators.CauseRevoked)
 	got := z.Authorize(t.Context(), bob, approve("t1", "B"))
 	wantPerm(t, "the control, bob still in the roster", got, operators.PermPermitted, operators.CauseNone)
-	if got.RosterSerial() != 3 {
-		t.Errorf("bob's permission is from serial %d, want 3", got.RosterSerial())
+	if got.RosterSerial() != 3 || bob.RosterSerial() != 1 {
+		t.Errorf("bob's permission is from serial %d, want 3, beside his authentication from serial %d, want 1", got.RosterSerial(), bob.RosterSerial())
+	}
+	if want := digestOf(rosterBody(t, 3, []any{entry("bob", "bob", grant{"t1", "B", "operate"})})); got.RosterDigest() != want || bob.RosterDigest() == want {
+		t.Errorf("bob's permission is at %q, want %q, beside his authentication at %q", got.RosterDigest(), want, bob.RosterDigest())
 	}
 	w.write(t, 4, []any{entry("bob", "bob", grant{"t1", "B", "read"})})
 	wantPerm(t, "bob lowered to read after his answer", z.Authorize(t.Context(), bob, approve("t1", "B")), operators.PermDenied, operators.CauseNoGrant)
