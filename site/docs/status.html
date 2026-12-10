@@ -350,7 +350,7 @@ already holds a package doc and a test holds nothing that decides.</li>
 <td>typescript-client</td>
 <td>TypeScript client of the enforcement API and the digest</td>
 <td><code>experimental</code></td>
-<td>Computes <code>digest_v1</code>, the arguments hash and the approval binding, and admits, runs and closes one call over the plane's Unix socket, with no dependency. <a href="#typescript-client">details</a></td>
+<td>Without dependencies: computes <code>digest_v1</code>, the arguments hash and the approval binding; admits, runs and closes one enforcement call; reads notices; checks signed webhook posts; builds sensor lines. <a href="#typescript-client">details</a></td>
 </tr>
 <tr>
 <td>enforce-receiver</td>
@@ -1064,8 +1064,8 @@ entry point. The release workflow uploads the wheel and source archive to PyPI
 by trusted publishing, and its dry run to TestPyPI;
 <code>pip install guardana-control</code> installs it.</p>
 <h3 id="typescript-client">typescript-client</h3>
-<p><code>clients/typescript/</code> (outside the Go module, beside <code>clients/python/</code>, no dependencies; computes <code>digest_v1</code>, the arguments hash and the approval binding; over the plane's Unix socket, one call admits, runs the tool on <code>EXECUTE</code> with only authorized bytes, and closes with one <code>complete</code> or <code>abort</code>). <a href="/docs/adr/0098-a-typescript-client-checks-the-digest-and-the-enforcement-api-with-no-dependency">ADR-0098</a>.</p>
-<p><code>make check-typescript</code> runs every golden, number literal and refusal vector of <code>testdata/digest/</code>, every client case and answer vector of <code>testdata/enforce/</code>, and the fold-table pin on Node.js 24.19.0 (342 tests).</p>
+<p><code>clients/typescript/</code> (outside the Go module, beside <code>clients/python/</code>, no dependencies; computes <code>digest_v1</code>, the arguments hash and the approval binding; over the plane's Unix socket, one call admits, runs the tool on <code>EXECUTE</code> with only authorized bytes, and closes with one <code>complete</code> or <code>abort</code>). It also reads <code>notifier/v1alpha1</code> notice lines, naming the member a refusal names and refusing an unknown kind or source. <code>checkPost</code> checks one signed webhook post without keeping state: a secret of at least 32 bytes, <code>X-Notice-Timestamp</code> within 300 s of the caller's clock, one <code>v1=</code> HMAC-SHA256 signature compared in constant time, then the notice; the receiver drops a repeat by its notice id. The sensor module reads a source descriptor, derives the observation id the importer requires and builds <code>observation-records</code> lines from ended spans, refusing a line under the importer's reason names. <a href="/docs/adr/0098-a-typescript-client-checks-the-digest-and-the-enforcement-api-with-no-dependency">ADR-0098</a>.</p>
+<p>On Node.js 24.19.0, <code>make check-typescript</code> runs 466 tests: every golden, number literal and refusal vector of <code>testdata/digest/</code>; every client case and answer vector of <code>testdata/enforce/</code>; every case of the notifier (54) and sensor (41) suites through the TypeScript runners; and the fold-table pin with three Unicode 17.0.0 code point sets pinned from Go. The sensor and notifier ports are published with Go and TypeScript runners (<a href="/docs/adr/0099-process-ports-are-programs-held-to-published-suites">ADR-0099</a>).</p>
 <h3 id="enforce-receiver">enforce-receiver</h3>
 <ul>
 <li><code>adapters/enforce/</code> (<code>admit</code>, <code>complete</code> and <code>abort</code> on a Unix socket created
@@ -1465,8 +1465,8 @@ two events' times no event ties to one plane
 names each source not read, never heard or silent. <code>notify</code> gives its program
 only <code>PATH</code>, <code>HOME</code>, <code>LANG</code>, <code>LC_ALL</code>, <code>TMPDIR</code>, <code>USER</code> and each variable
 <code>--env</code> names. With <code>--format notice</code> or <code>--webhook</code> it sends
-<code>notifier/v1alpha1</code> notices instead, over a conformance suite that runs in Go
-only, so the port is unpublished (<a href="/docs/reference/notices">notices.md</a>).</p>
+<code>notifier/v1alpha1</code> notices instead; the port is published with conformance
+runners in Go and TypeScript (<a href="/docs/reference/notices">notices.md</a>).</p>
 <p><code>supervise</code> reads up to four egress sources declaring
 <code>CALLER_BASIS_AUTHENTICATED</code> and <code>TRUST_INDEPENDENT</code> and mapping a status. It
 joins by caller, tenant, project, status and the run's window. It counts

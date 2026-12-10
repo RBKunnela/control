@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # shellcheck source-path=SCRIPTDIR
 # The negative control of scripts/check-typescript.sh. It stages the script,
-# its pins, the client and the two fixture directories in a scratch tree,
+# its pins, the client and the fixture directories in a scratch tree,
 # requires the clean staged tree to pass, then plants one thing at a time and
 # requires the script to stop where the case says:
 #   node      another node version, and no node at all
 #   fixtures  a wrong expected digest, a fixture file deleted, a case
-#             directory gone and an empty vector file
+#             directory gone, an empty vector file, a wrong notice id in a
+#             port suite and a port suite gone
 #   runner    a vector no test runs, a skipped test, and a runner that exits
 #             0 without its verdict as the last line
 #   source    a symbolic link, a .js file, a declaration file, node_modules, a
@@ -50,7 +51,7 @@ stage() {
   cp "${root}/scripts/check-typescript.sh" "${root}/scripts/tool-versions.env" "${tmp}/tree/scripts/"
   cp -R "${root}/scripts/lib" "${tmp}/tree/scripts/lib"
   cp -R "${root}/clients/typescript" "${tmp}/tree/clients/typescript"
-  cp -R "${root}/testdata/digest" "${root}/testdata/enforce" "${tmp}/tree/testdata/"
+  cp -R "${root}/testdata/digest" "${root}/testdata/enforce" "${root}/testdata/ports" "${tmp}/tree/testdata/"
   find "${tmp}/tree/clients/typescript" -mindepth 1 -maxdepth 1 -name '.*' -exec rm -rf {} +
   tree="${tmp}/tree"
   project="${tree}/clients/typescript"
@@ -124,6 +125,12 @@ stops "${failing}" "a case directory gone"
 stage
 : >"${tree}/testdata/enforce/answers/vectors.jsonl"
 stops "${failing}" "an empty vector file"
+stage
+edit testdata/ports/notifier/cases.json 's/"notice_id": "ntc-501e5ce6/"notice_id": "ntc-601e5ce6/'
+stops "${failing}" "a wrong notice id in a port suite"
+stage
+rm "${tree}/testdata/ports/sensor/cases.json"
+stops "${failing}" "a port suite gone"
 
 stage
 edit clients/typescript/test/vectors.test.ts 's/for \(const v of all\) \{/for (const v of all) {\n  if (v.id === "admit-execute-plain") continue;/'

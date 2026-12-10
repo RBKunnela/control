@@ -4,7 +4,7 @@
 // an index that disagrees with the files, throws.
 
 import { readFileSync, readdirSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { type JsonValue, encodeUtf8, parseJsonBytes } from "../src/json.ts";
 
@@ -161,8 +161,44 @@ export function vectors(): Vector[] {
   });
 }
 
+// A process port's suite, named by its path from the repository root and
+// read from the fixture directory. A member outside the suite's format, a
+// suite of another port or format, a case of no rule or one id twice throws.
+export interface PortCase {
+  rule: string;
+  case: string;
+  control?: boolean;
+  [member: string]: unknown;
+}
+
+export function portCases(suite: string, port: string, keys: ReadonlySet<string>, free?: ReadonlySet<string>): PortCase[] {
+  const doc = plain(readDoc(join(testdata(), relative("testdata", suite))).value, keys, free) as {
+    port: unknown; format: unknown; cases: PortCase[];
+  };
+  if (doc.port !== port || doc.format !== "0.1" || !Array.isArray(doc.cases) || doc.cases.length === 0) {
+    throw new Error(`${suite} is of port ${String(doc.port)}, format ${String(doc.format)}, with no cases or none listed`);
+  }
+  const seen = new Set<string>();
+  for (const c of doc.cases) {
+    const id = `${c.rule}/${c.case}`;
+    if (typeof c.rule !== "string" || typeof c.case !== "string" || seen.has(id)) {
+      throw new Error(`${suite}: case ${id} lacks a rule or a name, or repeats an id`);
+    }
+    seen.add(id);
+  }
+  return doc.cases;
+}
+
+export const NOTIFIER_SUITE = "testdata/ports/notifier/cases.json";
+export const NOTIFIER_KEYS = new Set(["port", "format", "about", "cases", "rule", "case", "control", "notice", "signature",
+  "want", "hmac", "timestamp", "body", "header", "now", "refused", "key", "notice_id"]);
+export const SENSOR_SUITE = "testdata/ports/sensor/cases.json";
+export const SENSOR_KEYS = new Set(["port", "format", "about", "cases", "rule", "case", "control", "descriptor", "received",
+  "lines", "tail", "want", "line", "pad_to", "descriptor_refused", "records"]);
+
 // requiredTests names every test a run must pass: one per digest golden,
-// arguments hash and binding, one per literal, case and vector.
+// arguments hash and binding, one per literal, case and vector, and one per
+// case of each process port's suite.
 export function requiredTests(): string[] {
   const names: string[] = [];
   for (const f of digestFiles()) {
@@ -183,5 +219,8 @@ export function requiredTests(): string[] {
   for (const id of clientCases()) names.push(`case ${id}`);
   for (const v of vectors()) names.push(`vector ${v.id}`);
   names.push("the fold table hashes to the value internal/canon pins");
+  for (const c of portCases(NOTIFIER_SUITE, "notifier", NOTIFIER_KEYS)) names.push(`notifier ${c.rule}/${c.case}`);
+  for (const c of portCases(SENSOR_SUITE, "sensor", SENSOR_KEYS, new Set(["records"]))) names.push(`sensor ${c.rule}/${c.case}`);
+  names.push("the identifier and text rules refuse the code points Go refuses at Unicode 17.0.0");
   return names;
 }

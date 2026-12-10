@@ -96,9 +96,13 @@ sensor must write. It has 41 cases over 15 rules, each rule with a negative
 control. `go test ./internal/ingest/obsrecords/` runs the suite in Go. A Go
 test covers the 65536-line bound, whose input is too large for the suite.
 
-A runner in another language reads every case, imports its input,
-compares each record with `want.records` as a JSON value, and fails on an
-unknown rule and on any case it did not run.
+To check an importer in another language, read every case, import its input,
+and compare each record with `want.records` as a JSON value; fail on an
+unknown rule and on any case not run.
 
-`scripts/process-ports.txt` lists the sensor port with one Go runner. The
-port is unpublished. Publication requires runners in two languages.
+`scripts/process-ports.txt` lists the sensor port as published with Go and
+TypeScript runners. The TypeScript runner checks that each kept line matches
+the line the builder writes, Go's observation id included. For stage, run, text, dropped-content
+and record refusals, it checks the builder's reason. For other refusals, it
+checks that the builder never writes the line. It leaves the import report's
+byte count, first-line hash and times unchecked.

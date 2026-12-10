@@ -236,6 +236,38 @@ func stageProcessPorts(t *testing.T) fstest.MapFS {
 	return stage
 }
 
+// stageGoOnly stages what processPortProblems reads with every port
+// unpublished and read by its Go runner alone, the shape the planted cases
+// edit, and returns the sensor port's line as staged.
+func stageGoOnly(t *testing.T) (fstest.MapFS, string) {
+	t.Helper()
+	stage := stageProcessPorts(t)
+	var kept []string
+	for _, line := range strings.Split(strings.TrimSuffix(string(stage[processPortsFile].Data), "\n"), "\n") {
+		p := readProcessPorts([]byte(line))
+		if len(p) == 0 || len(p[0].runners) == 0 {
+			kept = append(kept, line)
+			continue
+		}
+		fields := []string{p[0].name, p[0].format, p[0].dir, "no"}
+		for _, rel := range p[0].runners {
+			if path.Ext(rel) == ".go" {
+				fields = append(fields, rel)
+			} else {
+				delete(stage, rel)
+				delete(stage, runnerLanguages[path.Ext(rel)].driver)
+			}
+		}
+		kept = append(kept, strings.Join(fields, " "))
+	}
+	stage[processPortsFile] = &fstest.MapFile{Data: []byte(strings.Join(kept, "\n") + "\n")}
+	lines := readProcessPorts(stage[processPortsFile].Data)
+	if len(lines) == 0 || lines[0].name != "sensor" {
+		t.Fatalf("%s does not list the sensor port first", processPortsFile)
+	}
+	return stage, strings.Join(lines[0].fields, " ")
+}
+
 // plantRunner writes a runner into the stage with the content given.
 func plantRunner(stage fstest.MapFS, rel, content string) {
 	stage[rel] = &fstest.MapFile{Data: []byte(content)}
@@ -251,13 +283,11 @@ func TestProcessPortProblemsRefuseEachPlantedDefect(t *testing.T) {
 		tsRunner = "clients/typescript/test/sensor.test.ts"
 		tsDriver = "clients/typescript/test/run.ts"
 	)
-	clean := stageProcessPorts(t)
+	clean, sensorLine := stageGoOnly(t)
 	if problems := processPortProblems(clean); len(problems) != 0 {
 		t.Fatalf("the staged copy is refused before any plant: %q", problems)
 	}
-	lines := readProcessPorts(clean[processPortsFile].Data)
-	sensorLine := strings.Join(lines[0].fields, " ")
-	if lines[0].name != "sensor" || !strings.HasSuffix(sensorLine, " testdata/ports/sensor no "+goRunner) {
+	if !strings.HasSuffix(sensorLine, " testdata/ports/sensor no "+goRunner) {
 		t.Fatalf("the first line %q is not the unpublished sensor port with its Go runner, which the plants edit", sensorLine)
 	}
 	published := strings.Replace(sensorLine, " no ", " yes ", 1)

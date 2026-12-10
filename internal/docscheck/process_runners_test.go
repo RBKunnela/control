@@ -318,8 +318,7 @@ func TestRunnerProblemsRefuseEachPlantedRunner(t *testing.T) {
 		inCode   = "in a quoted string outside a comment"
 	)
 	goWith := func(old, repl string) string { return strings.Replace(goRunnerNaming(suite), old, repl, 1) }
-	clean := stageProcessPorts(t)
-	sensorLine := strings.Join(readProcessPorts(clean[processPortsFile].Data)[0].fields, " ")
+	clean, sensorLine := stageGoOnly(t)
 	for name, c := range map[string]struct {
 		rel, content, want string
 		noDriver           bool

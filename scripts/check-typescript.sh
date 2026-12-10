@@ -2,7 +2,8 @@
 # shellcheck source-path=SCRIPTDIR
 # Runs the TypeScript client's tests for make quality: every digest golden,
 # number literal, arguments hash and binding of testdata/digest, and every
-# client case and answer vector of testdata/enforce, on the pinned Node.js.
+# client case and answer vector of testdata/enforce, and every case of the
+# port suites under testdata/ports the client runs, on the pinned Node.js.
 # Node runs the sources by stripping their types, so the client has no
 # package, no lockfile and no compiler; the script checks that Node is in
 # that mode, which refuses syntax that is not erasable.
@@ -119,7 +120,7 @@ last="$(tail -n 1 "${log}")"
 verdict="^run_tests: node ${NODE_VERSION//./\\.}: [1-9][0-9]* tests, 0 skipped, every required test ran\$"
 [[ "${last}" =~ ${verdict} ]] || die "the runner's last line is not its verdict: ${last}"
 
-written="$(cd "${root}" && find clients/typescript testdata/digest testdata/enforce -newer "${work}/before" -print)" ||
+written="$(cd "${root}" && find clients/typescript testdata/digest testdata/enforce testdata/ports -newer "${work}/before" -print)" ||
   die "listing the project failed"
 [[ -z "${written}" ]] || die "something was written into the tree during the checks: ${written//$'\n'/ }"
 

@@ -102,11 +102,11 @@ in the order timestamp, window, signature. Delivery is at least once: a
 receiver drops any `notice_id` it has seen.
 
 The [testdata/ports/notifier](../../testdata/ports/notifier/README.md) suite
-holds 50 cases in `testdata/ports/notifier/cases.json`: notice lines a reader
+holds 54 cases in `testdata/ports/notifier/cases.json`: notice lines a reader
 accepts or refuses (with the member it names), delivery keys and notice ids,
 and signed posts with the receiver's verdict. `go test ./internal/notify/`
-runs the suite in Go. The port is listed as unpublished in
-`scripts/process-ports.txt`.
+runs the suite in Go and `make check-typescript` runs it in TypeScript, so
+`scripts/process-ports.txt` lists the notifier port as published.
 
 ## Limits
 

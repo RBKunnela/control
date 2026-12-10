@@ -89,8 +89,8 @@ authority, an answer waiting in the plane's inbox leaves the record pending,
 so such a call may still be announced while the plane runs.
 
 A stopped plane makes `notify --held` exit `1` on every run. Root-only
-containers cannot use `--held`. A second consumer of the suite (a TypeScript
-receiver) is what lets the port be published.
+containers cannot use `--held`. The TypeScript receiver is the suite's second consumer, so the notifier port
+is published.
 
 ## Validation
 

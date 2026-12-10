@@ -215,8 +215,8 @@ retries, is still announced; receivers have <code>expires_at</code>. Under the <
 authority, an answer waiting in the plane's inbox leaves the record pending,
 so such a call may still be announced while the plane runs.</p>
 <p>A stopped plane makes <code>notify --held</code> exit <code>1</code> on every run. Root-only
-containers cannot use <code>--held</code>. A second consumer of the suite (a TypeScript
-receiver) is what lets the port be published.</p>
+containers cannot use <code>--held</code>. The TypeScript receiver is the suite's second consumer, so the notifier port
+is published.</p>
 <h2 id="validation">Validation</h2>
 <p>The Go runner <code>internal/notify/conformance_test.go</code> runs
 <code>testdata/ports/notifier/cases.json</code>. Tests cover each webhook rule, the
