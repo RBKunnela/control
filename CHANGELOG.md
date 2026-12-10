@@ -49,6 +49,13 @@ verify one.
   the last accepted batch sequence for one detector, tenant and project,
   holding a write lock from read to raise.
 
+- The reaction port (the route, lifts and the stop list it writes) has 183
+  conformance cases in `testdata/ports/reaction/`, with a negative control per
+  rule. `internal/reaction/conformance_test.go` runs them in Go and judges
+  signed cases through the roster's own voucher. `scripts/process-ports.txt`
+  lists the port as unpublished
+  ([ADR-0099](docs/adr/0099-process-ports-are-programs-held-to-published-suites.md)).
+
 ### Changed
 
 - The sensor and notifier ports are published with runners in Go and

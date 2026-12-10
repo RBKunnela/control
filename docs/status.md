@@ -1113,6 +1113,9 @@ writes a finding of a pruned segment again as new
   `cmd/guardana-control/`, the `reaction` keys, `doctor`, `/healthz` and
   `/metrics` in `cmd/guardana-gateway/`
 - `examples/refund-supervision/`
+- `testdata/ports/reaction/` (the reaction port's conformance suite, run in Go
+  by `internal/reaction/conformance_test.go`, listed unpublished in
+  `scripts/process-ports.txt`)
 - [reference/reaction.md](reference/reaction.md)
 - [ADR-0046](adr/0046-a-finding-stops-one-run-through-a-signed-route.md)
 - [ADR-0083](adr/0083-a-finding-may-stop-an-agent-or-a-principal.md)

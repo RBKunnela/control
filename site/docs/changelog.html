@@ -200,6 +200,14 @@ or whose <code>not_before</code> is not before <code>expires_at</code>.</p>
 the last accepted batch sequence for one detector, tenant and project,
 holding a write lock from read to raise.</p>
 </li>
+<li>
+<p>The reaction port (the route, lifts and the stop list it writes) has 183
+conformance cases in <code>testdata/ports/reaction/</code>, with a negative control per
+rule. <code>internal/reaction/conformance_test.go</code> runs them in Go and judges
+signed cases through the roster's own voucher. <code>scripts/process-ports.txt</code>
+lists the port as unpublished
+(<a href="/docs/adr/0099-process-ports-are-programs-held-to-published-suites">ADR-0099</a>).</p>
+</li>
 </ul>
 <h3 id="changed">Changed</h3>
 <ul>
