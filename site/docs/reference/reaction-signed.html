@@ -195,35 +195,33 @@ made against one list never verifies against a list carried or restored
 after it.</p>
 <p>A plane reads the route, header and each lift through its operator ports. Each
 document must carry the signature of an operator whose grant covers the act,
-tenant and project. If a port cannot answer, the read reports
-<code>operator ports unavailable</code> and leaves the document unjudged. On every list
-read, the plane rechecks the route, header and one lift per signing operator
-through its ports within one poll interval. Revoking any of those operators,
-withdrawing the route's admin grant or hitting a port timeout makes the stop
-state unknown until the ports answer again. A route refusal during that check
-reads as <code>a route no operator vouches for</code>. The plane's stop list floor, created
-by <code>stops floor init --tenant --project</code> and named by
-<code>reaction.stops_floor_dir</code>, applies to its tenant and project. It records the
-highest accepted header serial, that header's digest, and the accepted list
-prefix's length and SHA-256. Every read checks the floor, which rises under its
-lock whenever the prefix grows. The plane refuses lists below the floor's
-serial, at that serial with a different header digest, or above it with a
-<code>previous</code> that differs from the floor's head. At the floor's serial, truncating
-or changing accepted bytes breaks the chain and the plane refuses the list. The
-plane refuses the <code>reaction.route</code> and <code>reaction.stops</code> paths, the list and
-their directories if its account can write them. It also refuses route files,
-lists and their directories if its account owns them. Only <code>dev</code> permits one
-account for reading and writing. The stop writers' account owns the list and its
-directory. The directory has mode <code>2750</code> and only the plane's account belongs to
-its group, since opening the directory lets an account hold the writers' lock.
-<code>stops init --key</code> creates a list at mode <code>0640</code> in that group. <code>react</code> and
-<code>stops lift</code> append as the writers' account and preserve the mode. The plane
-reads the list through the group. Under <code>signed</code>, the plane refuses
-<code>reaction.public_key</code>, routes of kind <code>v1alpha1</code> or <code>v1alpha4</code>, and lists of
-version <code>1.0</code> or <code>4.0</code>. Version <code>0.17</code> signed the <code>reaction-route/v1alpha2</code>
-route, <code>2.0</code> list and <code>reaction-lift/v1alpha2</code> lift without <code>plane_id</code>. The
-plane refuses them at start and at every read, naming <code>route sign</code> or
-<code>stops init --carry</code>, and raises no floor.</p>
+tenant and project. If a port cannot answer, the read reports <code>operator ports unavailable</code> and leaves the document unjudged. On every list read, the plane
+rechecks the route, header and one lift per signing operator through its ports
+within one poll interval. The stop state becomes unknown if a signer's access is
+revoked or the route loses its admin grant. A port timeout also makes the stop
+state unknown until the ports respond. A route refusal during that check reads
+as <code>a route no operator vouches for</code>. The plane's stop list floor, created by
+<code>stops floor init --tenant --project</code> and named by <code>reaction.stops_floor_dir</code>,
+applies to its tenant and project. It records the highest accepted header
+serial, that header's digest, and the accepted list prefix's length and SHA-256.
+Every read checks the floor, which rises under its lock whenever the prefix
+grows. The plane refuses lists below the floor's serial, at that serial with a
+different header digest, or above it with a <code>previous</code> that differs from the
+floor's head. At the floor's serial, truncating or changing accepted bytes
+breaks the chain and the plane refuses the list. The plane refuses the
+<code>reaction.route</code> and <code>reaction.stops</code> paths, the list and their directories if
+its account can write them. It also refuses route files, lists and their
+directories if its account owns them. Only <code>dev</code> permits one account for reading
+and writing. The stop writers' account owns the list and its directory. The
+directory has mode <code>2750</code> and only the plane's account belongs to its group,
+since opening the directory lets an account hold the writers' lock. <code>stops init --key</code> creates a list at mode <code>0640</code> in that group. <code>react</code> and <code>stops lift</code>
+append as the writers' account and preserve the mode. The plane reads the list
+through the group. Under <code>signed</code>, the plane refuses <code>reaction.public_key</code>,
+routes of kind <code>v1alpha1</code> or <code>v1alpha4</code>, and lists of version <code>1.0</code> or <code>4.0</code>.
+Version <code>0.17</code> signed the <code>reaction-route/v1alpha2</code> route, <code>2.0</code> list and
+<code>reaction-lift/v1alpha2</code> lift without <code>plane_id</code>. The plane refuses them at
+start and at every read, naming <code>route sign</code> or <code>stops init --carry</code>, and raises
+no floor.</p>
 <p><code>route sign --key</code>, <code>stops init --key</code> and <code>stops lift --key</code> take the
 operator's key; <code>route sign</code> refuses a <code>v1alpha2</code> document, naming
 <code>reaction-route/v1alpha3</code> and <code>plane_id</code>, and <code>stops init</code>, <code>stops lift</code> and <code>stops list</code> take
@@ -268,20 +266,19 @@ subject that lasts as long, whichever run either was about.</p>
 agent and principal (under <code>token_file</code>, the token's principal), never the
 envelope or run record. A principal stop matches the id alone, never the type.
 <strong>On one plane an agent stop, or a principal stop without an authenticator,
-stops the plane</strong>. Matching calls, in any run, a later run or none, get
-<code>AGENT_OR_PRINCIPAL_STOPPED</code> (48, <code>DENY</code>). The tool listing is not stopped. A
-call already handed out, or being handed out, finishes under a stop of any
-scope.
-A call under a stop of its run and of its agent lists both codes,
-<code>RUN_STOPPED</code> first. An active stop of either scope whose subject the call
-does not name, as no enforcement API call names a principal, reads as an
-unknown stop state, <code>STOP_STATE_UNAVAILABLE</code>, never
-as no stop; a plane with a stop list refuses to start unless its listener
-names a tenant, a principal and an agent.</p>
+stops the plane</strong>. Every matching call gets <code>AGENT_OR_PRINCIPAL_STOPPED</code> (48,
+<code>DENY</code>), including calls in runs opened after the stop and calls without a run.
+The tool listing is not stopped. A call already handed out, or being handed out,
+finishes under a stop of any scope. A call under a stop of its run and of its
+agent lists both codes, <code>RUN_STOPPED</code> first. An active stop of either scope
+whose subject the call does not name, as no enforcement API call names a
+principal, reads as an unknown stop state, <code>STOP_STATE_UNAVAILABLE</code>, never as no
+stop; a plane with a stop list refuses to start unless its listener names a
+tenant, a principal and an agent.</p>
 <p><code>stops lift</code> takes exactly one of <code>--run</code>, <code>--agent</code> and <code>--principal</code>, the last
-two with <code>--public-key</code> (<code>v1alpha4</code>) or <code>--roster</code> (<code>signed</code>). A lift ends the
-stops of its scope and subject through its line alone: a lift of a run leaves a
-stop of its agent standing, and a lift of the agent ends that one.</p>
+two with <code>--public-key</code> (<code>v1alpha4</code>) or <code>--roster</code> (<code>signed</code>). A lift ends
+earlier stops with the same scope and subject. A run lift leaves the agent stop
+active. A lift for that agent ends the agent stop.</p>
 <p><code>doctor</code> names each rule that stops an agent or a principal, and each such
 stop that matches no call. <code>health.socket</code> lists each stop with its <code>scope</code> and <code>subject</code> and,
 under health schema <code>3</code>, names the stops that match no call by entry id in

@@ -7,8 +7,7 @@ covers: [internal/checkpointer/**, internal/checkpointkey/**, internal/checkpoin
 
 # Sign a plane's trail
 
-Use this to check whether sealed events changed, went missing or moved
-out of order
+Check for changed, missing or reordered sealed events
 ([ADR-0096](../adr/0096-the-trail-is-hash-linked-and-sealed-by-signed-checkpoints.md)).
 
 ## Prerequisites
@@ -33,7 +32,7 @@ seed line) and `checkpoint.pub` (the public key line). Keep `checkpoint.key`
 on the plane host. Give `checkpoint.pub` to whoever runs
 `trail verify --plane`.
 
-Use a key made only for checkpoints. The gateway refuses a PEM key from
+Use a checkpoint-only key. The gateway refuses a PEM key from
 `policy keygen`. The policy (`policy.key_id`, `policy.freshness_key_id` and
 pinned keys), trust root and roster must name neither the checkpoint key
 nor its negated twin, the other encoding the same seed can sign for.
@@ -47,7 +46,7 @@ guardana-control policy state init --kind checkpoint --plane-id <id> \
 
 The command refuses a plane ID that fails the configuration's `plane_id` rule.
 The plane never creates its floor and signs nothing without it. A build
-check verifies that the gateway binary omits both operator commands' code.
+check confirms the gateway binary omits both operator commands' code.
 
 ### 3. Configure the plane
 
@@ -60,8 +59,8 @@ evidence:
 ```
 
 `evidence.checkpoint_key` requires `plane_id` and
-`evidence.checkpoint_floor_dir`. Choose a floor directory that shares no
-path with `evidence.dir` or `approvals.hold_journal_dir`.
+`evidence.checkpoint_floor_dir`. Choose a floor directory that is not equal
+to, inside or a parent of `evidence.dir` or `approvals.hold_journal_dir`.
 `evidence.checkpoint_interval` is optional, defaults to `1m` and accepts
 `1s` to `1h`. Without the key, the gateway refuses the interval and floor
 settings.
@@ -72,18 +71,19 @@ settings.
 guardana-gateway doctor --config gateway.yaml
 ```
 
-The read-only `checkpoints` check follows `evidence`. It prints the key ID, plane, interval,
-floor sequence and the log's highest sequence. For absent logs, expect
+After `evidence`, the read-only `checkpoints` check prints the key ID, plane,
+interval, floor sequence and highest log sequence. For absent logs, expect
 `holds no checkpoint yet`. It fails on unusable keys, keys or twins named by
 the policy or trust root, missing or unreadable floors, or logs `run` cannot
 open. Causes include another plane, tenant or project binding (as after a
 `plane_id` change), damaged tails, non-checkpoint lines and unreadable prune
 records. `run` refuses log directories that are symlinks, allow group or other
 access, belong to another account, or contain stray names or a second name for
-`side.json`. The check and the start refuse a log holding the floor's
-sequence with another digest. The check reads without writing, locking or creating anything and
-checks the trust root like `run`. Only the plane asks the roster, at start and
-before each checkpoint.
+`side.json`. If the log holds the floor's sequence with another digest, the
+`checkpoints` check in `doctor` fails. `run` starts, signs nothing and reports
+`floor_unreadable` with `degraded` health.
+The check writes, locks and creates nothing. It checks the trust root like
+`run`. Only the plane asks the roster, at start and before each checkpoint.
 
 ### 5. Start the plane
 
@@ -91,10 +91,11 @@ before each checkpoint.
 guardana-gateway run --config gateway.yaml
 ```
 
-Signing runs off the decision path. A checkpoint is due at a clean stop
-or once an event has been written and the interval has passed. The plane
+Signing runs off the decision path. A checkpoint is due at a clean stop or
+once an event has been written and the interval has passed. The plane
 appends it to `checkpoints` under `evidence.dir`, then raises its floor.
-After restart it resumes from the highest sequence its log holds.
+On restart, it resumes from the higher of the floor sequence and the highest
+log sequence.
 At start, if the checkpoint log holds the floor's sequence with another
 digest, the plane signs nothing and reports `floor_unreadable`.
 
@@ -105,9 +106,9 @@ A clean stop's checkpoint reaches the collector before exit if the send
 finishes in time. Otherwise the exporter sends it at the next start.
 
 The collector keeps the first line byte for byte in `checkpoints` under
-its `--dir`. It accepts duplicates without writing them if their decoded
-envelopes match (payload type, payload, key ID and signature), regardless
-of JSON spacing or member order. It keeps a different payload or signature
+its `--dir`. It accepts duplicates without writing them when their decoded
+envelopes match (payload type, payload, key ID and signature), ignoring JSON
+spacing and member order. It keeps a different payload or signature
 for the same plane and sequence as a fork. A fork means the plane's key
 signed two checkpoints at the same sequence. `trail verify` reports it.
 The collector logs `checkpoint_duplicates=N` and warns with
@@ -115,12 +116,12 @@ The collector logs `checkpoint_duplicates=N` and warns with
 
 Before pruning the checkpoint log, `guardana-gateway prune` records each
 plane's highest removed sequence in `side.json` beside `segments.json`.
-For sequences it no longer holds, the collector accepts resends at or below
-the mark without writing them, even if they fork. It warns with
-`checkpoint_pruned_resends=N`. The plane's own checkpoint log refuses its
-sequences at or below the mark. The plane reports `append_failed`, keeps no
-checkpoint, leaves its floor unchanged and retries each interval. This
-happens only if pruning empties the log and the floor lags the mark.
+The collector accepts resends of removed sequences at or below the mark,
+even forks, without writing them. It warns with `checkpoint_pruned_resends=N`.
+The plane's checkpoint log refuses its sequences at or below the mark.
+The plane reports `append_failed`, keeps no checkpoint, leaves its floor
+unchanged and retries each interval. This requires pruning to empty the log
+and the floor to be below the mark.
 Recover with `state restore` from a backup whose `floor/checkpoint` is at or
 past the mark, or use a new `plane_id` and floor. Removing `side.json`
 makes the plane re-sign sequences the collector already holds. The
@@ -148,21 +149,22 @@ The `guardana.control.checkpoint-export` header (`0.1`) records `--after`
 {"type":"trailer","end_reached":<bool>,"next":<uint>}
 ```
 
-The reader rejects an export with a missing trailer or data after it.
-Both verifiers require `after: 0` and `end_reached: true`. A partial export
-gives exit `2`. Paging lets you read a larger log. Logs over 100000
-checkpoints cannot be verified whole.
+The reader rejects exports missing a trailer or containing data after it.
+Both verifiers require `after: 0` and `end_reached: true`. Partial exports
+give exit `2`. Paging lets you read larger logs. Logs over 100000 checkpoints
+cannot be verified.
 
 `trail verify` exits `0` for only `verified`, `pruned` or `filtered`
 requests with no chain fault. It exits `1` for `altered`, `truncated` or
-a chain fault, `3` when only `unsealed` remains, and `2` for usage or input
-errors. In `clients/python`, `python -m guardana_control.trail verify`
+a chain fault, `3` when `unsealed` requests remain without those faults, and
+`2` for usage or input errors.
+In `clients/python`, `python -m guardana_control.trail verify`
 takes the same flags.
 
 ## What the health causes mean
 
 Health reports `checkpoints` as `off`, `known` or `unknown`, with causes.
-While it is `unknown`, the plane reports `degraded` and keeps serving.
+With `unknown` integrity, the plane reports `degraded` and keeps serving.
 
 | Cause | What happened |
 | --- | --- |
@@ -183,27 +185,28 @@ network errors, timeouts and `5xx` responses. `export_stalled` clears on
 the next accepted send or when nothing remains to send. An idle log does
 not set it.
 
-`guardana_control_checkpoint_signing` reads `1` only while the plane
-signs, with the key and floor read, trust passing and no cause set.
-`guardana_control_checkpoint_integrity_unknown` reads `0` when integrity
-is known and `1` per cause with a `cause` label when it is unknown.
+`guardana_control_checkpoint_signing` reads `1` only while signing is active,
+with the key and floor read, trust passing and no cause set.
+`guardana_control_checkpoint_integrity_unknown` reads `0` for known integrity
+and `1` per cause, labeled `cause`, for unknown integrity.
 
 ## Back up and restore
 
 `state backup` copies `evidence.checkpoint_floor_dir` as `floor/checkpoint`.
 A restore only raises the floor and refuses one from another plane, tenant
-or project. State backups and backups of the trail log omit the separate
-checkpoint logs. Keep an export from `trail checkpoints`.
+or project. State and trail log backups omit the separate checkpoint logs.
+Keep an export from `trail checkpoints`.
 
-For a checkpoint log, `log backup` and `log restore` copy its prune record
-`side.json` and check it byte for byte. A restored collector still accepts
-resends of pruned sequences without writing them.
+`log backup` and `log restore` copy the checkpoint log's prune record,
+`side.json`, and check it byte for byte. Restored collectors accept resends
+of pruned sequences without writing them.
 
 ## What verification shows
 
-Anyone with `checkpoint.pub` can detect alteration, deletion or reordering
-of an event a checkpoint seals. Verification cannot detect events the
-plane never wrote or wrote falsely, events after the newest checkpoint,
-or removal of the newest checkpoints together with the events after them.
+With full exports and an uncompromised plane key, `checkpoint.pub` reveals
+alteration, deletion or reordering of unpruned events the exported
+checkpoints seal. Verification cannot detect events the plane never wrote
+or wrote falsely, events after the newest checkpoint, or removal of the newest
+checkpoints together with all events after the last remaining checkpoint.
 Someone who controls the plane host and its key can defeat the check.
 See [trail verification](../spec/trail-verification.md).

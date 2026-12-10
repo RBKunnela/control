@@ -29,10 +29,10 @@ trail, observation log or findings log ([status.md](../status.md)).
   segmentlog: a writer holds the log, or whether one does is unknown; stop it before a copy: "<dir>": recordlog: whether a writer holds the log is unknown
   ```
 
-- The running account must own the source and its files. The parent must
-  prevent replacement by another account. The writer's errors apply to
-  group or other writes, links, subdirectories, stray files and unlisted
-  sealed segments.
+- The running account must own the source and its files. The parent must prevent
+  replacement by another account. Both commands reject group or other write
+  permissions on the source directory or its files. They also reject links,
+  subdirectories, stray files and sealed segments missing from the manifest.
 - Choose an absent destination outside the source.
 
   ```text
@@ -112,18 +112,19 @@ the copy is in place at "<path>" and checked, but its parent was not synced: <ca
 
 ## What a restore does to cursors
 
-A cursor taken at the backup still reads. The export header keeps
-`pruned_before`. Resending a record the backup holds adds nothing; resending
-one the restore lost writes it once.
+A cursor from the time of the backup can resume if the restored log has the same
+line at the cursor's segment and offset. The export header keeps
+`pruned_before`. Resending a record the backup holds adds nothing; resending one
+the restore lost writes it once.
 
-Readers refuse a cursor taken after the backup. Past the end of a segment the
-restore sealed, trails report `the cursor is past the file's last newline`,
-observations `the cursor is past the end of what the export reads` and
-findings `the cursor is past the last committed write`. For a segment the
-restored log does not hold, or one that begins with another line, trails and
-observations report `the cursor is from another file` and findings
-`the cursor is of another log`. Start again from a cursor the restored log
-issues, or from none.
+Readers reject a cursor that points to a record the restore lost. Past the end
+of a segment the restore sealed, trails report `the cursor is past the file's
+last newline`, observations `the cursor is past the end of what the export
+reads` and findings `the cursor is past the last committed write`. For a segment
+the restored log does not hold, or one that begins with another line, trails and
+observations report `the cursor is from another file` and findings `the cursor
+is of another log`. Start again from a cursor the restored log issues, or from
+none.
 
 ## Verify
 
@@ -144,9 +145,9 @@ restoring to its name
   and last line digests, so a byte changed inside a sealed segment's middle
   line restores, and a line forged into a backup's live segment restores and
   is read as evidence. Keep backups where only the log's account writes.
-- A manifest of another tenant, project or log id put over a backup's
-  segments restores under that binding; readers and writers then refuse the
-  log at use.
+- If you replace a backup's manifest with one for a different tenant, project or
+  log ID, restore uses the replacement manifest's identifiers. Readers and
+  writers then reject the log.
 - A cursor still resumes where the restored log holds, at its segment and
   offset, a line byte for byte the one it read. Restore loses records written
   after the backup, and exports carry no gap marker.

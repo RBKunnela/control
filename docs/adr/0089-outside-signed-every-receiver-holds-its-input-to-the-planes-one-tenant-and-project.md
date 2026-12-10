@@ -19,6 +19,13 @@ first read it cannot serve. Outside `signed`, a `v1alpha1` route starts the
 plane with every call blocked with `STOP_STATE_UNAVAILABLE`. Under `signed`, a
 `v1alpha1` route file is refused as a wrong kind and the plane does not start.
 
+Corrected: Outside `signed`, a `reaction-route/v1alpha4` route requires a
+signature from the key under `reaction.public_key`, so write access to the
+route file is not the authority. Under `directory` and `memory`, write access
+to the approvals directory and the pause file is the authority for those
+inputs. `pause init --tenant --project` rewrites only a version `2` pause
+file as version `5`; no command rewrites a version `1` file.
+
 ## Context
 
 Under `approvals.authority: signed` each file or answer a plane accepts is

@@ -1202,16 +1202,15 @@ when it was opened, and holds no lock. The bytes after the last newline are a
 line a collector is still writing while one holds the file: the trailer counts
 them, `writer_held` is `true`, and the next export reads them once they end.
 Whether a writer holds the file is asked only when such bytes exist; for a
-directory of segments the export asks the directory's lock, `segments.lock`
-and the live segment's lock in order. Any held lock answers held. The
-export is refused if the path no longer names that directory or its lock
-cannot be asked. With none held, all locks must answer free, counting a
-missing live segment as free, or the export is refused.
-When none holds it they are a `partial_tail` gap. A gap
-takes a record like any other, so an export whose limit leaves no room for it
-ends with `end_reached` false and the next export writes it. A reader refuses
-an export whose trailer counts such bytes with `end_reached` true,
-`writer_held` false and no `partial_tail` gap.
+directory of segments the export asks the directory's lock, `segments.lock` and
+the live segment's lock in order. Any held lock answers held. The export is
+refused if the path no longer names that directory or its lock cannot be asked.
+If no lock is held, the export proceeds only if every lock check reports that
+the lock is free. A missing live segment counts as a free lock. When none holds
+it they are a `partial_tail` gap. A gap takes a record like any other, so an
+export whose limit leaves no room for it ends with `end_reached` false and the
+next export writes it. A reader refuses an export whose trailer counts such
+bytes with `end_reached` true, `writer_held` false and no `partial_tail` gap.
 
 `end_reached` is `true` when every whole line was read and the bytes after the
 last newline were reported.
@@ -1441,7 +1440,7 @@ given twice, a `null` and a value of another type are refused.
 | `tenant_id` | the one tenant whose runs, agents or principals the route may stop |
 | `project_id` | the one project whose runs, agents or principals the route may stop |
 | `lift_public_key` | the key every lift is signed with, one line of standard base64, as `policy.public_key` takes it |
-| `rules` | 1 to 256 rules, no two alike: each a `procedure_id`, `version` and `digest`, as a finding record names its procedure, a supervise `rule_id` and `rule_version`, a `scope` (`run`, `agent` or `principal`), and an `expires_seconds` from 60 to 2592000, optional for `run` and required for `agent` and `principal`, which are taken only for `REPEATED_DENIAL` version `2` |
+| `rules` | Give 1 to 256 distinct rules. Each rule names the finding's `procedure_id`, `version` and `digest`, the `supervise` rule's `rule_id` and `rule_version`, and a `scope` of `run`, `agent` or `principal`. When present, `expires_seconds` must be between 60 and 2592000. It is optional for `run` and required for `agent` and `principal`. Only `REPEATED_DENIAL` version `2` may use `agent` or `principal` scope. |
 
 The route's digest is `sha256:` and the lowercase hex SHA-256 of its RFC 8785
 canonical form. The signed route is a DSSE envelope as JSON, of at most

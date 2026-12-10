@@ -85,7 +85,9 @@ that error depends on whether the effect has happened:
 | `ACTION_FAILED` of a call that was not sent | the error is returned and counted as a failure before an effect; material calls go on |
 
 A request id stays open from its first event until the plane appends the
-closing record or handles a refused append. The plane immediately blocks
+closing record. A refused append releases the id when it returns on a call
+that was never held. If a held trail stays open, its request id remains
+reserved until the plane stops. The plane immediately blocks
 calls under open ids with verdict `INDETERMINATE` and reason
 `INVALID_FIELD_VALUE`. It writes nothing for those calls, including
 `ACTION_BLOCKED`. Chains under one id cannot interleave. A held request's
@@ -149,17 +151,21 @@ reserved and quarantined, what was truncated and the oldest unacknowledged
 cursor; a spool nobody opened answers `ErrClosed` rather than the zero value,
 so an empty answer never reads as a healthy, empty spool.
 
-The plane keeps its checkpoint log beside the spool, in `checkpoints`
-under `evidence.dir`. The exporter keeps its position in
+When configured to sign checkpoints, the plane keeps its checkpoint log in
+`checkpoints` inside `evidence.dir`, the spool directory.
+The exporter keeps its position in
 `checkpoints.cursor` in the spool directory. It writes the whole cursor
 to `checkpoints.cursor.tmp`, then renames it. It refuses a hard-linked
-cursor. The collector keeps its own log in `checkpoints` under `--dir`.
-It accepts duplicate resends without writing them. It compares decoded
-envelopes and keeps the first line, even if a resend uses different JSON
-spacing or member order. It keeps a different payload or signature for
-the same plane and sequence as a fork. If a sequence at or below that
-plane's prune mark is gone from the log, the collector accepts the resend
-without a write, even for a fork. See
+cursor. The collector keeps its checkpoint log in `checkpoints` under the
+path given to `guardana-gateway collect --dir`.
+It accepts duplicate resends without writing them. It compares the decoded
+DSSE envelope fields (payload type, payload, key id and signature) and keeps
+the first line when those fields match, even if the outer JSON differs. If
+any of those fields differ for the same plane and sequence, the collector
+appends a second line as a fork and keeps both lines. If a sequence at or
+below the mark `guardana-gateway prune` recorded for that plane is gone from
+the log, the collector accepts the resend without writing it, even for a
+fork. See
 [sign a plane's trail](../guides/sign-a-planes-trail.md).
 
 ## Why

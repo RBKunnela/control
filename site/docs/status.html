@@ -456,7 +456,7 @@ already holds a package doc and a test holds nothing that decides.</li>
 <td>observations</td>
 <td>Observations from sensors</td>
 <td><code>experimental</code></td>
-<td>Imports OpenTelemetry GenAI traces, egress proxy access logs, host process starts and records outside sensors write in the log's own form into a bounded segment log, keeping no content. <a href="#observations">details</a></td>
+<td>Imports OpenTelemetry GenAI traces, egress proxy access logs, host process starts and outside sensors' records into a bounded segment log, keeping no prompt, output or tool content. <a href="#observations">details</a></td>
 </tr>
 <tr>
 <td>coverage-map</td>
@@ -1537,12 +1537,12 @@ route reads only a signed runs directory. A carried stop of a rule no route
 may name any more stands only within what the new route grants
 (<a href="/docs/adr/0088-a-verdict-that-compares-two-events-times-is-at-most-suspected">ADR-0088</a>).</p>
 <p>For <code>REPEATED_DENIAL</code> only, a route may instead stop the agent or principal of
-the finding's run for the rule's lifetime. Only lifting the stop for that agent
-or principal ends it. On stdio and on MCP HTTP under <code>none</code>, the plane matches
-the stop against the listener's configured identity. A matching stop refuses
-every call with <code>AGENT_OR_PRINCIPAL_STOPPED</code>, including calls without a run and
-calls from later runs. Under <code>token_file</code>, a principal stop matches the call's
-authenticated principal. In that mode, a stop or pause naming
+the finding's run for the rule's lifetime. The stop ends when its lifetime
+expires or an operator lifts it. On stdio and on MCP HTTP under <code>none</code>, the
+plane matches the stop against the listener's configured identity. A matching
+stop refuses every call with <code>AGENT_OR_PRINCIPAL_STOPPED</code>, including calls
+without a run and calls from later runs. Under <code>token_file</code>, a principal stop
+matches the call's authenticated principal. In that mode, a stop or pause naming
 <code>listener.principal.id</code> prevents startup. Enforcement API calls carry no
 principal for stops or pauses. An active principal stop in the plane's tenant
 blocks every enforcement API call with <code>INDETERMINATE</code> and

@@ -25,17 +25,17 @@ Guardana Control puts your rules between an AI agent and its tools. Each call th
   signed policy before it runs (`experimental`).
 - Hold a risky call for a person. An approval covers one exact call, expires
   and works once (`implemented`).
-- Let the authorization service you already run veto calls over AuthZEN. It
-  can refuse a call and never widen what your policy allows (`experimental`).
-- Let a tool of your own ask before it acts, through the enforcement API or
-  a coding agent's hooks. Your client enforces the answer (`experimental`).
-- Check a recorded run against its procedure, and stop that run's later calls,
-  or its agent's or principal's, through a signed route (`experimental`).
+- Let your existing authorization service veto calls over AuthZEN without
+  widening what your policy allows (`experimental`).
+- Have your tool ask before acting via the enforcement API or a coding agent's
+  hooks. Your client enforces the answer (`experimental`).
+- Check a recorded run against its procedure, and stop later calls for that
+  run, agent or principal through a signed route (`experimental`).
 - Compare current and candidate policies on test cases and recorded evidence
   with kernel evaluation. Changed decisions are marked simulated, unjudged
   cases are counted apart, and no policy activates (`experimental`).
-- Read each decision with the policy version that made it, and see in the
-  coverage map which paths nobody observed (`experimental`).
+- See each decision's policy version and find unobserved paths in the coverage
+  map (`experimental`).
 
 [Status](docs/status.md) is the one inventory of what exists.
 
@@ -67,9 +67,9 @@ The demo needs no Go and no model key. On Linux or macOS:
    Approve it with the `approve_command` the gateway printed, then send the same
    call again: it runs once.
 
-[The tutorial](docs/get-started/try-the-demo.md) does the same with the
-trail of those calls, and [its follow-up](docs/get-started/try-the-rest-of-the-demo.md)
-goes on with a pause, the counters and the demo's scenarios.
+[The tutorial](docs/get-started/try-the-demo.md) repeats the demo with its call
+trail, and [its follow-up](docs/get-started/try-the-rest-of-the-demo.md) covers
+a pause, the counters and the demo's scenarios.
 
 ## How to use it
 
@@ -106,9 +106,9 @@ go install github.com/guardana/control/cmd/guardana-control@latest
 It is an AI agent supervision framework in alpha, not a security boundary: do
 not deploy it as one. It decides only the calls that go through it. The
 caller's principal comes from configuration or an MCP HTTP listener's token
-file, not a login. Only events a signed checkpoint
-seals are tamper-evident (`experimental`); an outside anchor is `planned`
-([B29](docs/backlog.md)).
+file, not a login. Tamper evidence covers only recorded events sealed by a
+signed checkpoint (`experimental`), with no outside anchor for checkpoints
+yet (`planned`, [B29](docs/backlog.md)).
 Supervision runs when you start it, and a stop refuses later calls without
 undoing what already ran. No model grants authority, and prompt and tool
 content capture is off by default.

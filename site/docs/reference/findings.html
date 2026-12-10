@@ -182,7 +182,8 @@ ends with a <code>SuperviseReport</code>. Readers take only writes a report clos
 <code>&lt;n&gt;</code> and refuses to prune while <code>supervise</code> holds the log. The duplicate index
 covers only remaining segments, so reruns write findings from pruned segments
 as new. If any segments were pruned, <code>react</code> prints <code>findings log: &lt;n&gt; segment(s) pruned, their findings not read</code> and exits <code>1</code>.</p>
-<p>A record is schema <code>0.2</code> exactly when it carries a member <code>0.1</code> lacks
+<p>A record is schema <code>0.2</code> exactly when it carries a member <code>0.2</code> added and none
+that <code>0.3</code> or <code>0.4</code> added
 (<a href="/docs/adr/0047-a-procedure-states-its-exceptions-resources-and-children">ADR-0047</a>):</p>
 <div class="tbl">
 <table>

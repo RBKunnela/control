@@ -295,10 +295,10 @@ U+2029 and every Unicode <code>Bidi_Control</code> rune as <code>\uXXXX</code> w
 lower-case hex.</li>
 <li>Write no line end.</li>
 </ol>
-<p>The encoder omits members at their proto3 defaults.
-<code>prevCheckpointDigest</code> is absent at sequence 1. <code>seals</code> is absent when
-empty. The message encoder emits <code>{}</code> for an empty <code>Checkpoint</code>.
-<code>uint64</code> values are decimal JSON strings, as in <code>&quot;sequence&quot;:&quot;2&quot;</code> and
+<p>The encoder omits members at their proto3 defaults. <code>prevCheckpointDigest</code> is
+absent at sequence 1. <code>seals</code> is absent when empty. The underlying encoder would
+emit <code>{}</code> for an empty <code>Checkpoint</code>. The writer rejects that message before
+encoding. <code>uint64</code> values are decimal JSON strings, as in <code>&quot;sequence&quot;:&quot;2&quot;</code> and
 <code>&quot;eventCount&quot;:&quot;18446744073709551615&quot;</code>.</p>
 <p><code>issuedAt</code> is RFC 3339 in UTC with <code>Z</code>. The fraction uses the shortest of
 0, 3, 6 or 9 digits that preserves its value. Examples include
@@ -766,7 +766,7 @@ the query is partial. Use the first verdict that applies.</p>
 </tr>
 <tr>
 <td><code>filtered</code></td>
-<td>The query explains it and anything is missing or pruned.</td>
+<td>The request has missing or pruned events, and the query is partial or its request filter omits this request.</td>
 </tr>
 <tr>
 <td><code>pruned</code></td>
@@ -914,8 +914,8 @@ counts. <code>writer_held</code> is a boolean.</li>
 <li>A line bound excludes the line's <code>\n</code>. The reader checks the event
 limit before parsing a record.</li>
 <li>Besides controls and runes the encoder escapes, identifiers exclude
-<code>White_Space</code>, <code>Other_Default_Ignorable_Code_Point</code> and
-<code>Variation_Selector</code>.</li>
+<code>Other_Default_Ignorable_Code_Point</code> and <code>Variation_Selector</code>, and
+<code>White_Space</code> at either end.</li>
 <li>Verification refuses small-order public keys in any encoding. The Go
 verifier reduces non-canonical encodings modulo <code>p</code> before matching
 seven encodings. Rejecting keys when <code>[8]A</code> equals the identity

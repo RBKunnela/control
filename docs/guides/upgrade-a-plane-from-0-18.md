@@ -11,18 +11,19 @@ covers: [internal/reaction/maystop.go, internal/reaction/permits.go, internal/re
 
 A plane ran 0.18 and is to run 0.19. No format changed its version ([format
 versions](../reference/versions.md)), but 0.19 refuses some routes, documents
-and settings 0.18 took. Every plane follows the first part in order, and the
-second under `approvals.authority: signed` before start. Use 0.19 binaries:
+and settings 0.18 took. Every plane follows the first part in order. A plane
+under `approvals.authority: signed` also follows the second before it starts.
+Use 0.19 binaries:
 0.20's `route sign` refuses the first part's `reaction-route/v1alpha1` route.
-On 0.17, first follow
-[upgrade a plane from 0.17](upgrade-a-plane-from-0-17.md) with them; for
-0.20, then follow [upgrade a plane from 0.19](upgrade-a-plane-from-0-19.md).
+For a plane on 0.17, follow
+[upgrade a plane from 0.17](upgrade-a-plane-from-0-17.md) with the 0.19
+binaries first. For 0.20, follow
+[upgrade a plane from 0.19](upgrade-a-plane-from-0-19.md) after this guide.
 
 ## Prerequisites
 
 - The plane is stopped.
-- Copies of its configuration, route and stop list directory are kept aside
-  for a roll back.
+- Keep copies of its configuration, route and stop list directory for rollback.
 - The paths below are examples; `route.json` is the document the route was
   signed from.
 
@@ -81,15 +82,14 @@ it: run that lift on the old list with the old route, which `stops lift`
 takes for that alone, then run 2c again. Point `react` at the new route and
 list; no plane reads the old one.
 
-The same evidence now gives these rules' findings rule version `2` and a new
-finding id, so `notify` delivers each alert among them once more, as a new
-record.
+For the same evidence, these rules' findings get rule version `2` and new
+finding IDs. `notify` delivers each alert once more as a new record.
 
 ### 3. Add the project to each procedure test case
 
-A `procedure test` cases document states `project` in `run` and in each run
-of `tree`: the project the run's record names. A document without it is
-refused with exit 2, naming the member
+Set `project` in `run` and each `tree` run to the project in that run's
+record. If `project` is missing, `procedure test` rejects the cases document
+with exit 2 and names the member
 ([test a procedure](test-a-procedure.md#2-write-a-case)):
 
 ```
@@ -101,12 +101,11 @@ A case that expects one of the three rules `CONFIRMED` now fails: expect
 
 ### 4. Name what notify's program reads
 
-`notify` gives the program only `PATH`, `HOME`, `LANG`, `LC_ALL`, `TMPDIR`
-and `USER` of its own environment. Name each other variable the program
-needs with `--env`; a
-name not set is refused with exit 2 before any program runs
-([findings](../reference/findings.md#notify)). A program that loses a
-variable may still exit 0, so check that the alert arrived.
+`notify` passes only `PATH`, `HOME`, `LANG`, `LC_ALL`, `TMPDIR` and `USER`
+from its environment by default. Name each other required variable with
+`--env`. An unset variable causes exit 2 before any program runs
+([findings](../reference/findings.md#notify)). A program may still exit 0
+without a variable, so check that the alert arrived.
 
 ```
 guardana-control notify --findings findings --state notify-state \
@@ -128,11 +127,11 @@ as `collect` prints it in `export.endpoint`.
 ### 6. Replace signed outputs on Linux or macOS
 
 `policy sign`, `route sign`, `operators roster sign`, `policy renew`,
-`supervise --view` and the signed pause writers replace an existing output by
+`supervise --view` and the signed pause writers replace existing output by
 swapping two names in one step. Outside Linux and macOS, or on a file system
 that cannot swap, such as some network file systems, they refuse to replace
-it; a first output is written as before. Keep those
-files on a local file system of Linux or macOS.
+it. First outputs are written as before. Keep these files on a local file system
+on Linux or macOS.
 
 ### 7. Send a result hash the plane takes
 
@@ -218,9 +217,9 @@ Then start the plane.
 ## Roll back
 
 Stop the plane and start the 0.18 binaries. 0.18 reads the route 0.19 signed
-and the list it carried, unless that list keeps a stop of one of the three
-rules: 0.18 refuses such a line and will not start on that list. In that case
-point `reaction.route` and `reaction.stops` back at the files you kept. Make a
+and the list it carried, unless the list keeps a stop from any of the three
+rules. 0.18 refuses such a line and cannot start. In that case, point
+`reaction.route` and `reaction.stops` back at the saved files. Make a
 new route floor with `policy state init --kind route --route-id <route_id>` in
 a new directory and name it in `reaction.floor_dir`: the old one holds the new
 route's serial. Under `signed` the stop list floor holds the carried list's

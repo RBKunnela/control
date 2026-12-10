@@ -163,15 +163,16 @@ value: dev reads none of them, and refuses one left set so that nobody
 believes it applies;</li>
 <li>a <code>--state</code> that exists;</li>
 <li>a policy document it cannot read or sign;</li>
-<li>a configuration that sets a key dev owns: <code>listener.address</code>,
-<code>health.address</code>, <code>policy.bundle_file</code>, <code>policy.key_id</code>,
-<code>policy.public_key</code>, <code>policy.statement_file</code>, <code>policy.state_dir</code>,
-<code>policy.freshness_key_id</code>, <code>policy.freshness_public_key</code>, <code>plane_id</code>,
-which dev sets to <code>dev</code>, <code>pause.file</code>,
-<code>pause.floor_dir</code>, <code>evidence.dir</code>, <code>export.endpoint</code>,
-<code>export.collector_uid</code>, <code>export.authorization_file</code>, every <code>approvals</code>, <code>trust</code> and <code>operators</code> key and every <code>runs</code> key, since
-dev serves local runs only, and with <code>--decision-point=silent</code> every <code>pdp</code>
-key;</li>
+<li>a configuration that sets <code>listener.address</code>, <code>health.address</code>,
+<code>policy.bundle_file</code>, <code>policy.key_id</code>, <code>policy.public_key</code>,
+<code>policy.statement_file</code>, <code>policy.state_dir</code>, <code>policy.freshness_key_id</code>,
+<code>policy.freshness_public_key</code>, <code>plane_id</code>, <code>pause.file</code>, <code>pause.floor_dir</code>,
+<code>evidence.dir</code>, <code>export.endpoint</code>, <code>export.collector_uid</code>,
+<code>export.headers.Authorization</code>, or <code>export.authorization_file</code>. <code>dev</code> sets
+<code>plane_id</code> to <code>dev</code> and serves only local runs. It also refuses configurations
+that set any <code>approvals</code>, <code>trust</code>, <code>operators</code>, or <code>runs</code> key. With
+<code>--decision-point=silent</code>, it also refuses configurations that set any <code>pdp</code>
+key.</li>
 <li>a <code>stdio</code> listener, and any address that is not an IP literal on the
 loopback, a host name included: its own listeners, every
 <code>upstreams[].endpoint</code>, and <code>pdp.identifier</code>, <code>pdp.evaluation_endpoint</code>

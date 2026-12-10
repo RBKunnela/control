@@ -7,10 +7,10 @@ covers: [internal/ingest/proclog/**, internal/observe/process.go, internal/obser
 
 # Host process events
 
-A source of kind `host-process-events` is a log of processes started on the
-agent's host, written as JSON lines by an independent process. Each line
-`observe import` accepts becomes one process observation. The kind is
-`experimental`. [status.md](../status.md) is the inventory and
+A `host-process-events` source is a JSON Lines log of processes started on the
+agent's host. Each line `observe import` accepts becomes one process
+observation. The kind is `experimental`. [status.md](../status.md) is the
+inventory and
 [ADR-0095](../adr/0095-process-events-from-the-agents-host-are-a-second-independent-sensor.md)
 the record.
 
@@ -80,12 +80,13 @@ text made only of whitespace and text over 256 bytes (`observe.MaxTextBytes`).
 
 ## What is never read
 
-The importer checks the whole line for valid UTF-8 and JSON. It decodes only
-the values the operator's mapping names and skips all other values,
-including unmapped arguments, environment and working directory. A command
-line mapped as the executable becomes the subject name, arguments included.
-The importer cannot tell it is a command line. A command line mapped
-to `user` is dropped when it holds whitespace or `=`.
+The importer checks the whole line for valid UTF-8 and JSON. It decodes only the
+values the operator's mapping names and skips all other values, including
+unmapped arguments, environment and working directory. If a command line is
+mapped to the executable field and passes path validation, the subject name
+includes the arguments. The importer cannot tell it is a command line. If a
+command line mapped to `user` contains whitespace or `=`, the importer drops the
+`user` value and keeps the line if it is otherwise valid.
 
 ## Refusals and drops
 
@@ -135,17 +136,18 @@ log already holds. [Observations](observations.md) describes the log.
 ## Trust
 
 An unsigned descriptor may declare `TRUST_INDEPENDENT`. The operator vouches
-that the agent can write neither the log nor the descriptor. Under this trust,
-`observe import` walks from `/`, following symbolic links and checking every
-directory it reaches. Group- or other-writable directories must be sticky.
-Each path entry there must belong to root, the directory's owner or the
-importing account, and an input file there with a second name is refused. The
-importer cannot identify the agent's account, so outside those directories an
-input the agent's account owns can pass. It refuses symbolic links at input
-names and rejects trailing separators and final `.` or `..` elements before
-opening anything. Checks use mode bits and owner ids and ignore access control
-lists. Group- or other-writable descriptors fail under any trust. `coverage`
-prints the trust as `independent (unsigned descriptor)`.
+that the agent can write neither the log nor the descriptor. With
+`TRUST_INDEPENDENT`, `observe import` starts at `/`. It follows symbolic links
+to directories and checks every directory it reaches. Group- or other-writable
+directories must be sticky. In a group- or other-writable directory, root, the
+directory's owner or the importing account must own each path entry. The
+importer refuses an input file in that directory if it has more than one hard
+link. The importer cannot identify the agent's account, so outside those
+directories an input the agent's account owns can pass. It refuses symbolic
+links at input names and rejects trailing separators and final `.` or `..`
+elements before opening anything. Checks use mode bits and owner ids and ignore
+access control lists. Group- or other-writable descriptors fail under any trust.
+`coverage` prints the trust as `independent (unsigned descriptor)`.
 
 ## Coverage
 

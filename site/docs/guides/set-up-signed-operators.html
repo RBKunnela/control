@@ -143,11 +143,11 @@
 </details>
 <main id="main" class="prose">
 <h1 id="set-up-signed-operators">Set up signed operators</h1>
-<p>Use this when a plane should take an approval, a pause, a run or a stop only
-from a person it can name by a key, not from whoever can write a directory.
-Under <code>approvals.authority: signed</code> a roster signed by a root key you pin names
-each operator. Why each piece is signed, and what a signature never proves, is
-on <a href="/docs/concepts/signed-operations">signed operations</a>. The roster and the
+<p>Require a named person's key for each approval, pause, run or stop.
+Directory write access alone does not qualify. With <code>approvals.authority: signed</code>,
+a roster signed by your pinned root key names each operator. See
+<a href="/docs/concepts/signed-operations">signed operations</a> for why each piece is
+signed and what signatures never prove. The roster and the
 approval authority are <code>experimental</code>
 (<a href="/docs/status#trust-roster">trust-roster</a>,
 <a href="/docs/status#approval-authority">approval-authority</a>). Nothing here is a
@@ -161,18 +161,16 @@ the plane's own account, which runs <code>guardana-gateway run</code> and is not
 <li>An operators' group holding each operator's account.</li>
 </ul>
 <h2 id="which-account-owns-what">Which account owns what</h2>
-<p><code>run</code> and <code>doctor</code> refuse a signed plane whose own account owns, or may
-write, the configuration, <code>trust.root_public_key</code>, <code>trust.roster</code>,
-<code>pause.file</code>, <code>reaction.route</code>, <code>reaction.stops</code>, the stop list in it or the
-runs directory's <code>records/</code>, or any directory on their paths; one where any of those entries
-is missing or carries an access control list (on Linux and macOS); one
-whose environment sets any of its keys; and one whose <code>approvals.inbox_dir</code>
-its own account does not own. Root's files of mode <code>0644</code> in root's
-directories of mode <code>0755</code> pass. A directory on a path, though not the
-entry the path ends at, passes although the plane's account may write it
-when it carries the sticky bit, as <code>/tmp</code> does: there only an entry's owner
-or the directory's can replace the entry, and the entry below is judged in
-turn.</p>
+<p><code>run</code> and <code>doctor</code> refuse a signed plane if its account owns or can write the
+configuration, <code>trust.root_public_key</code>, <code>trust.roster</code>, <code>pause.file</code>,
+<code>reaction.route</code>, <code>reaction.stops</code>, the stop list in it, the runs directory's
+<code>records/</code>, or any directory on these paths. They also refuse missing entries,
+access control lists on those entries (Linux and macOS), configuration keys
+set in the environment, or an <code>approvals.inbox_dir</code> the plane's account does
+not own. Root's <code>0644</code> files in root's <code>0755</code> directories pass. Writable parent
+directories with the sticky bit, such as <code>/tmp</code>, pass. Only the entry's owner
+or the directory's owner can replace the entry, and each entry below is
+checked in turn.</p>
 <div class="tbl">
 <table>
 <thead>
@@ -200,7 +198,7 @@ turn.</p>
 </tr>
 <tr>
 <td><code>export.authorization_file</code></td>
-<td>the plane's, mode <code>0600</code>, no access control list; one line, the <code>Authorization</code> header's value (<code>Bearer </code> and the credential)</td>
+<td>the plane's, mode <code>0600</code>, no access control list; one line holding the <code>Authorization</code> header value, <code>Bearer &lt;credential&gt;</code></td>
 </tr>
 <tr>
 <td>the pause file's directory</td>
@@ -225,11 +223,11 @@ directory's group rather than its writer's, as BSD and macOS do without it.</p>
 <pre><code>guardana-control policy keygen --out root    # the admin
 guardana-control policy keygen --out op      # each operator
 </code></pre>
-<p>Each prints <code>key_id</code> and <code>public_key</code>. A command refuses a private key file
-another account owns, or one the group or others have any permission on, so
-each key stays in its holder's account. The root and operator keys must
-differ from the policy, freshness and route keys: the plane refuses a root
-that is one of them, and a roster naming one of them or the root.
+<p>Each prints <code>key_id</code> and <code>public_key</code>. Commands refuse private key files
+owned by another account or with any group or other permissions, so each key
+stays in its holder's account. The plane refuses policy, freshness and route
+keys as root keys. It refuses rosters that name any of those keys or the root
+key.
 Copy <code>root/signing.pub</code> to <code>/etc/guardana/root.pub</code>.</p>
 <h3 id="2-sign-the-roster">2. Sign the roster</h3>
 <p>Write the source with one entry per operator key, <code>level</code> being <code>read</code>,
@@ -279,13 +277,14 @@ answer counts only from a roster operator granted <code>operate</code> for the c
 tenant and project; <code>--approver-id</code> is refused for a signed hold, and the
 command warns when run as the plane's account. The agent's identical retry
 then runs (<a href="/docs/concepts/approvals-and-the-held-call">approvals</a>). If the
-first name holds a file other than this account's verified answer for this
-approval, key and decision, the command files under the next free label, from
-<code>-2</code> through <code>-16</code>. Stderr gives both names and the taken file's owner UID.
-A file whose name holds a byte outside ASCII keeps every waiting call from
-running on an approval; without a valid rejection the call stays
-<code>INDETERMINATE</code>. <code>/healthz</code> counts it under <code>misnamed</code>, and inbox pruning
-never removes it, so remove it by hand.</p>
+default inbox filename is already taken by anything other than a verified
+answer from the caller's account for the same approval, key and decision, the
+command writes the answer with the next free suffix from <code>-2</code> through <code>-16</code>.
+The command writes both filenames and the existing file's owner UID to
+<code>stderr</code>. A file in <code>approvals.inbox_dir</code> with a non-ASCII byte in its name
+blocks approval of every waiting call. Without a valid rejection each waiting
+call stays <code>INDETERMINATE</code>. <code>/healthz</code> counts the file under <code>misnamed</code>, and
+inbox pruning never removes it, so remove it by hand.</p>
 <h3 id="5-pause-a-tool">5. Pause a tool</h3>
 <p>As the operator, who owns <code>/srv/pause</code>, and <code>floor init</code> as the plane:</p>
 <pre><code>guardana-control pause init --key op/signing.key --plane-id orders-eu-1 --tenant acme --project orders \
@@ -305,35 +304,36 @@ the pause directory's lock and on a lock of the file. Another program takes
 neither: its file can be swapped back, and a plane reading in that instant
 reads the refused one.</p>
 <h3 id="6-renew-and-revoke">6. Renew and revoke</h3>
-<p>Sign the roster again before <code>expires_at</code>, each time with a higher <code>serial</code>,
-and install it over the old one. The plane reads the roster file again each
-time it judges a signature and takes a higher serial. Once the roster it
-holds has expired and no newer one is in place, no operator's signature
-counts.</p>
+<p>Before <code>expires_at</code>, sign the roster with a higher <code>serial</code> and install it
+over the old one. The plane rereads the roster for each signature and accepts
+a higher serial. If its roster expires without a newer one in place, no
+operator signature counts.</p>
 <p>To revoke a key, leave its entry out and sign at the next serial. A plane that
 never reads the new roster, because it is not installed or is withheld, trusts
 the old one until it expires: a short <code>--valid-for</code> bounds how long a revoked
 key's signature still counts. Once the plane reads the new roster, an answer
-signed by an omitted key holds its call <code>INDETERMINATE</code> until a valid
-rejection, the hold's expiry or file removal. Under the sticky bit, only the
-file's owner, the plane's account or root can remove it.</p>
+file in <code>approvals.inbox_dir</code> signed by an omitted key cannot approve or
+reject. While that answer file stays in the inbox, a waiting call for its hold
+remains <code>INDETERMINATE</code> until a valid rejection or the hold's expiry. Because
+<code>approvals.inbox_dir</code> carries the sticky bit (<code>1770</code>), only the answer file's
+owner, the plane's account or root can remove that file.</p>
 <h2 id="verify">Verify</h2>
 <p><code>doctor</code> prints an <code>ok</code> line for <code>trust</code> naming the plane, its tenant, the
 roster's id and serial, how many keys it names and the floor's serial. A
 held request answered in step 4 runs on the agent's retry.</p>
-<p>The two-account job of continuous integration runs the cases
-<a href="https://github.com/guardana/control/blob/main/scripts/expected-runs.txt">scripts/expected-runs.txt</a> names: file
-ownership, a signed run, <code>react</code> under a signed route, the health and export
-sockets, a pause the operator rewrites that the plane's account reads through
-its group, and an answer an operator files from their own account that runs a
-held request. In that last case root is the plane, the test repeats the
-approve steps instead of running <code>approvals approve</code>, and the account outside
-the group is shown only failing to read the hold.</p>
+<p>The two-account continuous integration job runs the cases listed in
+<a href="https://github.com/guardana/control/blob/main/scripts/expected-runs.txt">scripts/expected-runs.txt</a>, covering file
+ownership, a signed run, <code>react</code> under a signed route, health and export
+sockets, an operator's pause rewrite that the plane's account reads through
+its group, and an answer from the operator's own account that runs a held
+request. The answer test uses root as the plane and repeats the approve steps
+instead of running <code>approvals approve</code>. It only shows the account outside the
+group failing to read the hold.</p>
 <h2 id="roll-back">Roll back</h2>
-<p>For a plane with no <code>runs.dir</code> and no route: set <code>approvals.authority: directory</code>, remove <code>plane_id</code>, <code>approvals.inbox_dir</code>, <code>pause.floor_dir</code> and the
-<code>trust</code> and <code>operators</code> keys, which every other authority refuses, give the
-plane a pause file made without <code>--key</code>, and restart. Under <code>directory</code>, write access to <code>approvals.dir</code> is the approval
-authority again.</p>
+<p>For a plane with no <code>runs.dir</code> and no route, set <code>approvals.authority: directory</code>. Remove <code>plane_id</code>, <code>approvals.inbox_dir</code>, <code>pause.floor_dir</code> and
+the <code>trust</code> and <code>operators</code> keys. Every other authority refuses those keys.
+Give the plane a pause file made without <code>--key</code> and restart. Under
+<code>directory</code>, write access to <code>approvals.dir</code> is the approval authority again.</p>
 <p class="src">Rendered from <a href="https://github.com/guardana/control/blob/main/docs/guides/set-up-signed-operators.md">docs/guides/set-up-signed-operators.md</a> on <code>main</code>. It describes the tree as it is now; a release's notes say what a tag holds. The latest release is v0.21.0, and <a href="https://github.com/guardana/control/tree/v0.21.0/docs">its documentation</a> is in its tag.</p>
 </main>
 <nav class="side" aria-label="Documentation">

@@ -151,20 +151,19 @@ and flow state is kept on disk
 It is <code>experimental</code>; <a href="/docs/status">status.md</a> is the inventory, and
 <a href="/docs/contracts#the-runs-directory">contracts.md</a> gives the file formats.</p>
 <h2 id="the-directory">The directory</h2>
-<p>The directory must be the operator's and writable by nobody else: one another
-user owns, a group- or world-writable one, one holding a link or a file that is
-not the directory's, and one changed since it was opened are refused. A link
-to it is followed; what it names is judged. <code>runs open</code> makes an empty
-directory a runs directory; <code>runs close</code>, <code>runs list</code> and a plane refuse one.
+<p>The operator must own the directory and be its only writer. Directories with
+group or world write access, links, files that are not the directory's or
+changes since opening are refused. A link to the directory is followed and
+its target checked. <code>runs open</code> initializes an empty directory for runs.
+<code>runs close</code>, <code>runs list</code> and a plane refuse empty directories.
 A record, state or lock file another user owns or a group or the world
 may write is refused when read; tokens naming it resolve as unreadable.
 A temporary file left by a crash while making the directory is ignored.
-Outside <code>signed</code>, write access to it is the authority to open and close runs: keep
-the directory beside the approvals directory and back it up with it.</p>
+Outside <code>signed</code>, write access authorizes opening and closing runs. Keep the
+directory beside the approvals directory and back them up together.</p>
 <p>A plane reads records by id and writes only a root run's state under the
 root's lock file. Several planes may share a directory because they never
-lock it. The <code>guardana-gateway</code> binary holds no code that writes
-a record.</p>
+lock it. The <code>guardana-gateway</code> binary has no code to write records.</p>
 <h2 id="runs-open">runs open</h2>
 <pre><code>guardana-control runs open --project orders --tenant acme --principal-type service --principal agent-runner --agent orders-assistant --ttl 8h &lt;dir&gt;
 </code></pre>
@@ -175,11 +174,13 @@ what its listener resolves: <code>listener.principal.tenant_id</code> or <code>t
 token's, and <code>listener.agent.id</code>. A token of another identity is refused, so two
 projects' planes sharing a directory and an identity never
 serve each other's runs. <code>--ttl</code> is a duration from <code>1m</code> to <code>720h</code>.</p>
-<p><code>--parent &lt;run id&gt;</code> opens a run under an open run of that project and
-tenant. They share the parent's root and flow state, because data moves between
-them in ways the plane does not see. A child ends no later than its parent:
-a <code>--ttl</code> past the parent's <code>expires_at</code> exits 1 naming both times. Closing a parent closes none of its
-children; under <code>signed</code>, see below.</p>
+<p><code>--parent &lt;run id&gt;</code> opens a run under an open run of that project and tenant.
+They share the parent's root and flow state, because data moves between them in
+ways the plane does not see. A child must expire by its parent's <code>expires_at</code>.
+If <code>--ttl</code> would make the child expire later, <code>runs open</code> prints both expiration
+times and exits <code>1</code>. In an unsigned directory, closing a parent leaves its
+children unchanged. See the signed directory section for the rule under
+<code>signed</code>.</p>
 <p>It prints four lines:</p>
 <pre><code>run_id: run-1fc2d3dc0e76763df08dbc2eb4cc6bdb
 root: run-1fc2d3dc0e76763df08dbc2eb4cc6bdb
@@ -187,8 +188,8 @@ expires_at: 2026-10-01T20:20:27.423572Z
 token: run-1fc2d3dc0e76763df08dbc2eb4cc6bdb.&lt;the secret, 43 characters&gt;
 </code></pre>
 <p>The token is the run id, a dot and a secret. The directory keeps only the
-secret's SHA-256, so this is the token's one copy; a lost token leaves a run
-to close and another to open.</p>
+secret's SHA-256, so this is the only copy of the token. If you lose it, close
+the run and open another.</p>
 <h2 id="runs-close-and-runs-list">runs close and runs list</h2>
 <p><code>runs close &lt;dir&gt; &lt;run-id&gt;</code> prints <code>closed &lt;run-id&gt;</code>. Closed runs, unknown runs and malformed ids each exit 1. A closed run's token is refused at the
 next request or message, and a call that passed the listener before the close
@@ -205,13 +206,13 @@ whose runs all expired before the RFC 3339 cutoff (now or earlier), printing
 <code>pruned &lt;root&gt;</code> per tree. It refuses an archive path at or under the runs
 directory, through any link or mount, or one whose place it cannot judge, and
 changes nothing. Before removing trees, it creates and syncs a new owner-only
-archive directory. Unsigned archives hold each tree's records and state.
-Signed archives hold only <code>records/</code> (marker and records), which <code>runs list</code>
-reads and no plane opens. A tree whose root is live stays, whatever its
-children. For an expired root, prune keeps the tree when a run under it
-expires after the cutoff, a plane holds its state lock or a file of it cannot
-be read, names it on stderr and exits 1. A record that does not decode refuses
-the whole prune.</p>
+archive directory. Unsigned archives hold each tree's records and state. Signed
+archives hold only <code>records/</code> (marker and records), which <code>runs list</code> reads and
+no plane opens. A tree whose root is live stays, whatever its children.
+For an expired root, <code>runs prune</code> keeps the tree, names it on <code>stderr</code> and exits
+<code>1</code> if any run in it expires at or after the cutoff, a plane holds the root's
+state lock or any file in the tree is unreadable. An undecodable record aborts
+the entire prune.</p>
 <p><code>runs check-token</code> answers <a href="/docs/guides/watch-an-egress-proxy">egress proxy authentication</a>
 requests, reading this directory as a plane does and writing nothing.</p>
 <p>No command repeats a token, or a value given as a run id that is not one.</p>
@@ -279,9 +280,9 @@ run.</p>
 directory with a <code>1.0</code> record. Reopen every run with <code>runs open --project</code> in
 a new, empty directory and point <code>runs.dir</code> there. Remove the old directory
 once no plane names it.</p>
-<p>A reopened run starts with clean flow state; what an agent took in under
-the old run goes unmarked. End each agent's task and start a new one under
-the new run, never handing an agent a new token mid-task.</p>
+<p>A reopened run starts with empty flow state and no marks for data the agent
+received under the old run. End each agent's task and start a new
+one under the new run, never handing an agent a new token mid-task.</p>
 <p class="src">Rendered from <a href="https://github.com/guardana/control/blob/main/docs/reference/runs.md">docs/reference/runs.md</a> on <code>main</code>. It describes the tree as it is now; a release's notes say what a tag holds. The latest release is v0.21.0, and <a href="https://github.com/guardana/control/tree/v0.21.0/docs">its documentation</a> is in its tag.</p>
 </main>
 <nav class="side" aria-label="Documentation">

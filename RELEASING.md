@@ -1,28 +1,27 @@
 # Releasing
 
-`.github/workflows/release.yml` builds, signs and publishes every release;
-no asset is uploaded from a laptop. Until 1.0 a release follows every one to
-three changes, each after someone who did not write them reviews all
-changes since the previous release; from 1.0, every Monday, an
-urgent fix out of turn
+`.github/workflows/release.yml` builds, signs and publishes every release.
+Laptops upload no assets. Before `1.0`, release every one to three changes.
+From `1.0`, release Mondays, with urgent fixes out of turn. Each release
+requires a non-author to review all changes since the last release
 ([ADR-0052](docs/adr/0052-a-change-is-gated-on-its-pull-request.md)).
 
 ## Cutting a release
 
-1. Reconcile `docs/status.md` with the candidate's exercised commands and
-   tests. Move built work from `planned`; promote `experimental` only when
-   documented readiness, compatibility and security checks pass. Record the
-   proof and remaining limits.
-2. Update `README.md`, `site/index.html` and affected pages to that
-   inventory. Remove delivered roadmap/backlog tasks; keep incomplete ones
-   `planned`. Regenerate with `make docs-gen`.
-3. Add the `## [X.Y.Z] - YYYY-MM-DD` section to `CHANGELOG.md`.
-   `scripts/release-notes.sh vX.Y.Z` prints it; the workflow refuses
-   missing, undated or empty notes. Set its Python spelling (`1.2.3rc1`) in
-   `clients/python/pyproject.toml` and run `uv lock` there.
-4. Gate the commit cold with `scripts/gate-commit.sh`; on it run
-   `make release-snapshot` and `make check-demo-archive`. The admin pushes to
-   `main`, awaiting green CI and Security.
+1. Match `docs/status.md` to candidate command and test runs. Move built
+   work from `planned`. Promote `experimental` only after documented
+   readiness, compatibility and security checks pass. Record proof and
+   remaining limits.
+2. Update `README.md`, `site/index.html` and affected pages to match.
+   Remove delivered roadmap/backlog tasks. Keep unfinished tasks `planned`.
+   Run `make docs-gen`.
+3. Add `## [X.Y.Z] - YYYY-MM-DD` to `CHANGELOG.md` from
+   `scripts/release-notes.sh vX.Y.Z`. Missing, undated or empty notes block
+   release. Use Python's `1.2.3rc1` format in `clients/python/pyproject.toml`
+   and run `uv lock` there.
+4. Run `scripts/gate-commit.sh` on the commit's export with empty caches.
+   Run `make release-snapshot` and `make check-demo-archive` on that commit.
+   The admin pushes to `main`. Tag after CI and Security pass.
 5. Tag the commit and push:
 
    ```sh
@@ -31,59 +30,61 @@ urgent fix out of turn
    git push origin "v${version}"
    ```
 
-6. Approve the Release run (`release`), then its upload job (`pypi`), in
-   Review deployments; only a maintainer or admin may push a `v*` tag or
-   approve.
+6. In Review deployments, approve Release (`release`), then upload (`pypi`).
+   Only maintainers or admins may push `v*` tags or approve.
 7. After publication, set `"released"` in `docs/docs.json`, regenerate and
-   open a pull request; verify the live version, labels and links. The
-   website names it only then.
+   open a pull request. Verify live version, labels and links. The website
+   names it only then.
 
-A version is `X.Y.Z`; a suffix like `-rc.1` marks a preview.
+Use `X.Y.Z`, with preview suffixes like `-rc.1`.
 
 ## What the workflow does
 
-1. Drafts the release (`scripts/draft-release.sh`), refusing an existing release.
+1. Drafts with `scripts/draft-release.sh` if no release exists.
 2. Builds `guardana-gateway` and `guardana-control` for Linux and macOS on
-   amd64 and arm64: per platform an archive of both and a demo archive with
-   the server, each with a CycloneDX bill of materials, in `checksums.txt`.
-3. Cosign signs checksums keylessly; the certificate names this workflow and tag.
-4. Pushes `ghcr.io/guardana/control-gateway`: the gateway alone, nonroot,
-   linux/amd64 and linux/arm64, under `sha-<commit>`; uploads into the draft.
-5. Scans every archive and image binary with `govulncheck -mode=binary`
+   amd64 and arm64. `checksums.txt` lists each platform's combined archive
+   and demo archive with the server. Both have CycloneDX bills of materials.
+3. Cosign signs checksums keylessly. Its certificate names the workflow and
+   tag.
+4. Pushes only the nonroot gateway to `ghcr.io/guardana/control-gateway`
+   as `sha-<commit>` for linux/amd64 and linux/arm64. Uploads to the draft.
+5. Scans all archive and image binaries with `govulncheck -mode=binary`
    (`scripts/scan-binaries.sh`).
-6. Runs the demo without Go on `PATH`, attests every file, signs and attests
+6. Runs the demo without Go on `PATH`. Attests all files. Signs and attests
    the image.
-7. Verifies downloads and image, adds the image's version tag, publishes the
-   draft with its digest.
-8. Builds and attests the Python client's files; after publication a
-   separate job, re-runnable alone, uploads them to PyPI and reads them back.
+7. Verifies downloads and image. Adds its version tag. Publishes the draft
+   with the image digest.
+8. Builds and attests Python client files. After publication, a separately
+   rerunnable job uploads and rereads them on PyPI.
 
-A known-vulnerable symbol, called or not, or an unavailable scan stops release.
-Only `main`'s head, covered by CI, Security and newest CodeQL analysis,
-may release; the image tag and Publish recheck that, the upload only the
-commit's runs. Before Publish, failure leaves at most a draft and
-staging/version image tags: delete them, fix the cause, release the next
-version. Publish names the tag, requires exactly the verified files and
-rereads both; failure leaves a public release and names recovery steps.
+Known-vulnerable symbols, even unused, and unavailable scans block release.
+Release requires `main`'s head to pass CI, Security and the newest CodeQL
+analysis. Image tagging and Publish recheck this.
+Package upload checks only the tagged commit's runs.
+Pre-Publish failures leave at most a draft and staging/version image tags.
+Delete them, fix the cause and release the next version. Publish specifies
+the tag and requires one draft with exactly the verified files.
+Failed checks keep it in draft. Publish reads back published files, tag and
+notes. On mismatch, the release stays public. Publish prints steps for
+withdrawal and the next release or manual note fixes.
 
 ## A dry run
 
-Run the workflow from `main` with the intended tag. It checks the gate and notes,
-builds and scans unsigned `0.0.0-snapshot.<commit>` archives and image, runs
-the image and demo there, and publishes only the Python client, to TestPyPI
-as `X.Y.Z.dev<run>`.
+Run from `main` with the intended tag to check gate and notes, build and scan
+unsigned `0.0.0-snapshot.<commit>` archives and image, run the image and demo,
+and publish only the Python client to TestPyPI as `X.Y.Z.dev<run>`.
 `make release-snapshot` and `make scan-binaries` build and scan locally with
-Docker, checking neither gate nor notes.
+Docker, skipping gate and notes.
 
 ## A tag never moves
 
-Never delete, move or reuse a published tag or replace release files.
-Name a broken release in the next version's changelog.
+Never delete, move or reuse published tags or replace release files.
+Name broken releases in the next version's changelog.
 
 ## Checking a download
 
-Download the archive, `checksums.txt` and `checksums.txt.sigstore.json`;
-for `v0.1.0-alpha`:
+For `v0.1.0-alpha`, download the archive, `checksums.txt` and
+`checksums.txt.sigstore.json`.
 
 ```sh
 sha256sum --ignore-missing -c checksums.txt
@@ -99,14 +100,13 @@ gh attestation verify guardana-control_0.1.0-alpha_linux_amd64.tar.gz \
   --source-ref refs/tags/v0.1.0-alpha --deny-self-hosted-runners
 ```
 
-On macOS use `shasum -a 256 --ignore-missing -c checksums.txt`. Signature
-and attestation bind the archive to the workflow and tag.
+On macOS, use `shasum -a 256 --ignore-missing -c checksums.txt`.
+Signature and attestation bind the archive to the workflow and tag.
 
 ## Checking the image
 
-Writers can overwrite registry tags or the notes. Check the notes' digest
-with cosign v3 or later; it signs the index, not each platform's image. For
-`vX.Y.Z`:
+Writers can overwrite registry tags or release notes. Verify the `vX.Y.Z`
+notes' digest with cosign v3 or later. It signs only the index.
 
 ```sh
 tag=vX.Y.Z

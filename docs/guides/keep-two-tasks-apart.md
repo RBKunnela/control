@@ -51,17 +51,17 @@ guardana-control runs open --project orders --tenant acme --principal-type servi
   --principal agent-runner --agent orders-assistant --ttl 8h /var/lib/guardana/runs
 ```
 
-The project is your plane's `project_id`, and the identity is your listener's:
-`listener.principal.tenant_id`, or `tenant_id` when it is unset,
-`listener.principal.type`, `listener.principal.id` and `listener.agent.id`.
-Under `token_file` the principal is the one the caller's bearer token names
-([authenticate the callers](authenticate-mcp-callers.md)). The command prints
-`run_id`,
-`root`, `expires_at` and `token`; the token is printed this once. A task that
-spawns another opens the child with `--parent <run id>`, so the two share what
-they take in; the child expires no later than its parent, and closing the
-parent leaves it open. Under `signed` a child whose first call comes after
-its parent's close is refused ([reference/runs.md](../reference/runs.md)).
+Use your plane's `project_id` for the project and `listener.agent.id` for the
+agent. For the listener principal, use `listener.principal.type` and
+`listener.principal.id`. Use `listener.principal.tenant_id` for the tenant. If
+`listener.principal.tenant_id` is unset, use `tenant_id`. Under `token_file` the
+principal is the one the caller's bearer token names ([authenticate the
+callers](authenticate-mcp-callers.md)). The command prints `run_id`, `root`,
+`expires_at` and `token`; the token is printed this once. A task that spawns
+another opens the child with `--parent <run id>`, so the two share what they
+take in; the child expires no later than its parent, and closing the parent
+leaves it open. Under `signed` a child whose first call comes after its parent's
+close is refused ([reference/runs.md](../reference/runs.md)).
 
 ### 3. Point the plane at it
 

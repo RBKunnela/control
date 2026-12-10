@@ -3,6 +3,12 @@
 Status: accepted
 Date: 2026-12-03
 
+Corrected: The join returns one of five answers: attributed, outside the
+window, unknown run, naming no run, or unattributed. The tests cover all five.
+A finding based on an attributed connection is at most `suspected`. On a
+signed layout, the plane records what it takes in `state/`. On any layout, it
+blocks a call if it cannot write the root run's state.
+
 ## Context
 
 ADR-0069 added the `egress-access-log` importer. Item 7 says a connection

@@ -230,7 +230,9 @@ that error depends on whether the effect has happened:</p>
 </table>
 </div>
 <p>A request id stays open from its first event until the plane appends the
-closing record or handles a refused append. The plane immediately blocks
+closing record. A refused append releases the id when it returns on a call
+that was never held. If a held trail stays open, its request id remains
+reserved until the plane stops. The plane immediately blocks
 calls under open ids with verdict <code>INDETERMINATE</code> and reason
 <code>INVALID_FIELD_VALUE</code>. It writes nothing for those calls, including
 <code>ACTION_BLOCKED</code>. Chains under one id cannot interleave. A held request's
@@ -285,17 +287,21 @@ is, so the exporter stops rather than skip the segment.</p>
 reserved and quarantined, what was truncated and the oldest unacknowledged
 cursor; a spool nobody opened answers <code>ErrClosed</code> rather than the zero value,
 so an empty answer never reads as a healthy, empty spool.</p>
-<p>The plane keeps its checkpoint log beside the spool, in <code>checkpoints</code>
-under <code>evidence.dir</code>. The exporter keeps its position in
+<p>When configured to sign checkpoints, the plane keeps its checkpoint log in
+<code>checkpoints</code> inside <code>evidence.dir</code>, the spool directory.
+The exporter keeps its position in
 <code>checkpoints.cursor</code> in the spool directory. It writes the whole cursor
 to <code>checkpoints.cursor.tmp</code>, then renames it. It refuses a hard-linked
-cursor. The collector keeps its own log in <code>checkpoints</code> under <code>--dir</code>.
-It accepts duplicate resends without writing them. It compares decoded
-envelopes and keeps the first line, even if a resend uses different JSON
-spacing or member order. It keeps a different payload or signature for
-the same plane and sequence as a fork. If a sequence at or below that
-plane's prune mark is gone from the log, the collector accepts the resend
-without a write, even for a fork. See
+cursor. The collector keeps its checkpoint log in <code>checkpoints</code> under the
+path given to <code>guardana-gateway collect --dir</code>.
+It accepts duplicate resends without writing them. It compares the decoded
+DSSE envelope fields (payload type, payload, key id and signature) and keeps
+the first line when those fields match, even if the outer JSON differs. If
+any of those fields differ for the same plane and sequence, the collector
+appends a second line as a fork and keeps both lines. If a sequence at or
+below the mark <code>guardana-gateway prune</code> recorded for that plane is gone from
+the log, the collector accepts the resend without writing it, even for a
+fork. See
 <a href="/docs/guides/sign-a-planes-trail">sign a plane's trail</a>.</p>
 <h2 id="why">Why</h2>
 <ul>

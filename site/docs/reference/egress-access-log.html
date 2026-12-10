@@ -342,20 +342,19 @@ importer reads a caller as an address, since the codec's tree may not import
 <code>net/netip</code>. Bytes after the last newline are not
 a line: the proxy may still be writing them, so they are neither read nor
 refused, and the next import reads them.</p>
-<p>A refused line names no run, so the report sets <code>every_run_doubted</code>. An
-admitted source's refused line puts the run in doubt. <code>supervise</code> refuses one
-without authenticated callers, independent trust or a mapped status
+<p>A refused line names no run, so the report sets <code>every_run_doubted</code>. A refused
+line from a source <code>supervise</code> admits puts the run in doubt. <code>supervise</code>
+requires authenticated callers, independent trust and a mapped status
 (<a href="/docs/reference/supervision#what-belongs-to-the-run">supervision</a>). <code>coverage</code> prints a
-row for every source whose reports count a refusal, and one for every source
-given that is not live, and exits 1 on either. It refuses a log holding this
-kind's records that no descriptor of this kind given with that log names
+row per source whose reports count a refusal and per supplied source that is
+not live. It exits 1 in either case. It refuses logs containing this kind's
+records unless an accompanying descriptor of this kind names them
 (<a href="/docs/reference/coverage">coverage</a>).</p>
-<p>Importing a log again refuses its bad line again and writes another report
-counting it, so a log that still holds one exits 1 on every import, and the
-reports keep <code>coverage</code> at 1 until a new observation log starts
-(<a href="/docs/reference/observations">observations</a>). An input is read whole, up to 256 MiB,
-before a line is mapped, and the import holds every observation it made in
-memory until it writes them.</p>
+<p>Each import of a log with a bad line refuses it, counts it in a new report and
+exits 1. These reports keep <code>coverage</code> at 1 until a new observation log starts
+(<a href="/docs/reference/observations">observations</a>). The importer reads the whole input, up to
+256 MiB, before mapping any line and holds all observations in memory until
+it writes them.</p>
 <h2 id="identity-and-the-log">Identity and the log</h2>
 <p>An observation's id is <code>obs-</code> and the first 32 hex digits of SHA-256 under
 the domain <code>observation-id:connection:1</code>, over the tenant, project, source,
@@ -372,16 +371,16 @@ of the records the log already holds for its source, tenant and project.</p>
 <p>This kind may declare <code>TRUST_INDEPENDENT</code> with an unsigned descriptor. The
 operator alone vouches that the agent can write neither the log nor the
 descriptor. Under this trust, <code>observe import</code> walks from <code>/</code>, following
-symbolic links and checking every directory it reaches. Group- or
-other-writable directories must be sticky. Each path entry there must belong
-to root, the directory's owner or the importing account, and an input file
-there with a second name is refused. Outside those directories, an input the
-agent's account owns can pass, since the importer cannot identify that
-account. It refuses symbolic links at input names
-and rejects trailing separators and final <code>.</code> or <code>..</code> elements before opening
-anything. Checks use mode bits and owner ids and ignore ACLs. Group- or
-other-writable descriptors always fail. <code>coverage</code> prints the trust as
-<code>independent (unsigned descriptor)</code>.</p>
+symbolic links and checking every directory. Group- or other-writable
+directories must be sticky. Each path entry there must belong to root, the
+directory's owner, or the importing account. Input files there must have
+exactly one hard link. Elsewhere, agent-owned inputs can pass because the
+importer cannot identify the agent's account. Before opening anything, the
+importer rejects input paths with trailing separators or final <code>.</code> or <code>..</code>
+components. It rejects symbolic links as final path components. It checks mode
+bits and owner IDs and ignores access control lists. Group- or other-writable
+descriptors always fail.
+<code>coverage</code> prints the trust as <code>independent (unsigned descriptor)</code>.</p>
 <p>A forged line can make a destination look observed, and deleting its lines can
 make it look not observed, never covered. A line is the proxy's account of a
 request, not proof that a connection succeeded. No procedure rule reads a

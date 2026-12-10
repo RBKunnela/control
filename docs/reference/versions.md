@@ -90,16 +90,16 @@ format 0.18 writes under `signed`
   plane, says `plane not checked`. 0.17 restores `0.2` only where it names no
   plane, outside `signed`.
 - Route: `reaction-route/v1alpha3`, naming `plane_id`, under `signed`;
-  `v1alpha4` elsewhere. A `v1alpha2` route names no plane: the plane, `react`,
-  `stops lift` and `stops list` refuse it, naming `route sign`, which refuses
-  a `v1alpha2` document; `stops init --carry` reads one only as the route the
-  list it carries was judged under.
+  `v1alpha4` elsewhere. A `v1alpha2` route has no `plane_id`. The plane,
+  `react`, `stops lift` and `stops list` reject it and suggest `route sign`.
+  That command also rejects `v1alpha2`. Only `stops init --carry` reads
+  `v1alpha2`, as the route used to judge the old list.
 - Stop list: `3.0` under `signed`, whose header `reaction-list-header/3.0`
   names `plane_id`; `4.0` elsewhere. A `2.0` list is refused, naming `stops
   init --carry`, which alone reads it and carries it into `3.0`.
 - Lift: `reaction-lift/v1alpha3`, naming `plane_id`, scope and subject, under
-  `signed`; `reaction-lift/v1alpha4` elsewhere. A `v1alpha2` lift is read only
-  by a carry.
+  `signed`; `reaction-lift/v1alpha4` elsewhere. Only `stops init --carry` reads
+  a `v1alpha2` lift.
 - Health answer: schema `3` under every authority. Under `stops`,
   `health.socket` names `unheld_entries` and `unread_entries` where 0.17's
   schema `2` named `unheld_runs` and `unread_runs`.
@@ -164,20 +164,20 @@ See [Upgrade a plane from 0.20](../guides/upgrade-a-plane-from-0-20.md).
   cursors by `log_id` and segment. Cursors for pruned segments are refused as
   expired. Single-file cursors use the header's `log_id` or, without a header,
   the first line. The trailer's `identity` names the key type.
-- **Observation records and the source descriptor.** Readers refuse `0.x`
-  minors outside their tables without fallback. Records are `0.4` exactly
-  when they carry a process or are import reports naming kind
-  `host-process-events`. Otherwise, they are `0.3` exactly when they carry a
-  connection, refusals by reason, callers dropped or their source's kind.
-  Other import reports are `0.2` exactly when they name runs in doubt
-  or set `every_run_doubted`. Descriptors are `0.2` exactly for egress access
-  log mappings and `0.3` exactly for host process event mappings. Each
-  `0.1` descriptor keeps its digest. 0.14's `observe import` and `coverage`
-  refuse logs with `0.3` lines as damaged. 0.20 refuses logs with
-  `0.4` lines as damaged and `0.3` descriptors as unknown versions.
-  Observation exports preserve each record's log line regardless of export
-  version, so readers meet `0.2` to `0.4` lines. Earlier exports count
-  unsupported log lines as `unsupported_version` gaps.
+- **Observation records and the source descriptor.** Readers refuse `0.x` minors
+  outside their tables without fallback. Records are `0.4` exactly when they
+  carry a process or are import reports naming kind `host-process-events`.
+  Otherwise, they are `0.3` exactly when they carry a connection, refusals by
+  reason, callers dropped or their source's kind. Other import reports are `0.2`
+  exactly when they name runs in doubt or set `every_run_doubted`. Descriptors
+  are `0.2` exactly for egress access log mappings and `0.3` exactly for host
+  process event mappings. Each `0.1` descriptor keeps its digest. 0.14's
+  `observe import` and `coverage` refuse logs with `0.3` lines as damaged. 0.20
+  refuses logs with `0.4` lines as damaged and `0.3` descriptors as unknown
+  versions. Observation exports preserve each record's log line regardless of
+  export version, so readers meet `0.2` to `0.4` lines. When an older release
+  exports a log, it counts each line whose record version it cannot read as an
+  `unsupported_version` gap.
 
 `internal/docscheck/versions_test.go` checks the table against code constants
 and readers. It fails on code version changes, missing formats, or unlisted

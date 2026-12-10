@@ -179,10 +179,10 @@ waiting for the lock. If the record is present but was not read, coverage
 writes one line to standard error naming the run id and reason without changing
 the exit status.</p>
 <p>The window starts at <code>opened_at</code> and ends at <code>expires_at</code> or, if earlier,
-<code>closed_at</code>. With a known status, a matching connection is attributed from
-the start up to but excluding the end. One before the start or at or after
-the end counts as outside the window. A missing time, unknown status or
-malformed window counts as of unknown run.</p>
+<code>closed_at</code>. With a known status, a matching connection is attributed from the
+start up to but excluding the end. One before the start or at or after the end
+counts as outside the window. Coverage counts the connection as <code>of unknown run</code>
+if its time is missing, its status is unknown, or the run window is malformed.</p>
 <h2 id="output-and-exit-status">Output and exit status</h2>
 <p>Coverage prints the egress rows after the other rows and before
 <code>undeclared paths: unknown</code>. It prints one row per run and joined source,
@@ -194,11 +194,10 @@ egress of runs: 3 more rows not printed
 egress by squid not of a run: 2 unattributed, 1 naming no run; no plane decides egress
 egress by envoy: not joined: does not declare CALLER_BASIS_AUTHENTICATED; no plane decides egress
 </code></pre>
-<p>Coverage exits 1 if a run row counts a connection of unknown run, a joined
-source counts one naming no run, or run rows were cut. An unknown never
-reads as no egress. Otherwise the usual
-<a href="/docs/reference/coverage#output-and-exit-status">coverage exit status</a> applies.
-No plane decides egress.</p>
+<p>Coverage exits with <code>1</code> if a run row counts a connection as <code>of unknown run</code>, a
+joined source counts a connection as <code>naming no run</code>, or coverage omits run
+rows. An unknown never reads as no egress. Otherwise the usual <a href="/docs/reference/coverage#output-and-exit-status">coverage exit
+status</a> applies. No plane decides egress.</p>
 <p class="src">Rendered from <a href="https://github.com/guardana/control/blob/main/docs/reference/coverage-runs.md">docs/reference/coverage-runs.md</a> on <code>main</code>. It describes the tree as it is now; a release's notes say what a tag holds. The latest release is v0.21.0, and <a href="https://github.com/guardana/control/tree/v0.21.0/docs">its documentation</a> is in its tag.</p>
 </main>
 <nav class="side" aria-label="Documentation">

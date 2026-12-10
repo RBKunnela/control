@@ -32,15 +32,16 @@ Before it creates or binds anything, dev refuses, with status 1:
   believes it applies;
 - a `--state` that exists;
 - a policy document it cannot read or sign;
-- a configuration that sets a key dev owns: `listener.address`,
-  `health.address`, `policy.bundle_file`, `policy.key_id`,
-  `policy.public_key`, `policy.statement_file`, `policy.state_dir`,
-  `policy.freshness_key_id`, `policy.freshness_public_key`, `plane_id`,
-  which dev sets to `dev`, `pause.file`,
-  `pause.floor_dir`, `evidence.dir`, `export.endpoint`,
-  `export.collector_uid`, `export.authorization_file`, every `approvals`, `trust` and `operators` key and every `runs` key, since
-  dev serves local runs only, and with `--decision-point=silent` every `pdp`
-  key;
+- a configuration that sets `listener.address`, `health.address`,
+  `policy.bundle_file`, `policy.key_id`, `policy.public_key`,
+  `policy.statement_file`, `policy.state_dir`, `policy.freshness_key_id`,
+  `policy.freshness_public_key`, `plane_id`, `pause.file`, `pause.floor_dir`,
+  `evidence.dir`, `export.endpoint`, `export.collector_uid`,
+  `export.headers.Authorization`, or `export.authorization_file`. `dev` sets
+  `plane_id` to `dev` and serves only local runs. It also refuses configurations
+  that set any `approvals`, `trust`, `operators`, or `runs` key. With
+  `--decision-point=silent`, it also refuses configurations that set any `pdp`
+  key.
 - a `stdio` listener, and any address that is not an IP literal on the
   loopback, a host name included: its own listeners, every
   `upstreams[].endpoint`, and `pdp.identifier`, `pdp.evaluation_endpoint`

@@ -145,6 +145,11 @@
 <h1 id="adr-0094-an-egress-connection-names-its-run-through-the-proxys-authentication">ADR-0094: An egress connection names its run through the proxy's authentication</h1>
 <p>Status: accepted
 Date: 2026-12-03</p>
+<p>Corrected: The join returns one of five answers: attributed, outside the
+window, unknown run, naming no run, or unattributed. The tests cover all five.
+A finding based on an attributed connection is at most <code>suspected</code>. On a
+signed layout, the plane records what it takes in <code>state/</code>. On any layout, it
+blocks a call if it cannot write the root run's state.</p>
 <h2 id="context">Context</h2>
 <p>ADR-0069 added the <code>egress-access-log</code> importer. Item 7 says a connection
 names no run. The importer keeps the caller for a later join, with the

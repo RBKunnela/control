@@ -143,10 +143,10 @@
 </details>
 <main id="main" class="prose">
 <h1 id="host-process-events">Host process events</h1>
-<p>A source of kind <code>host-process-events</code> is a log of processes started on the
-agent's host, written as JSON lines by an independent process. Each line
-<code>observe import</code> accepts becomes one process observation. The kind is
-<code>experimental</code>. <a href="/docs/status">status.md</a> is the inventory and
+<p>A <code>host-process-events</code> source is a JSON Lines log of processes started on the
+agent's host. Each line <code>observe import</code> accepts becomes one process
+observation. The kind is <code>experimental</code>. <a href="/docs/status">status.md</a> is the
+inventory and
 <a href="/docs/adr/0095-process-events-from-the-agents-host-are-a-second-independent-sensor">ADR-0095</a>
 the record.</p>
 <h2 id="the-descriptor">The descriptor</h2>
@@ -272,12 +272,13 @@ control and format characters, private-use characters, line and paragraph
 separators, noncharacters and <code>U+FFFD</code>. <code>observe.CopyableText</code> also refuses
 text made only of whitespace and text over 256 bytes (<code>observe.MaxTextBytes</code>).</p>
 <h2 id="what-is-never-read">What is never read</h2>
-<p>The importer checks the whole line for valid UTF-8 and JSON. It decodes only
-the values the operator's mapping names and skips all other values,
-including unmapped arguments, environment and working directory. A command
-line mapped as the executable becomes the subject name, arguments included.
-The importer cannot tell it is a command line. A command line mapped
-to <code>user</code> is dropped when it holds whitespace or <code>=</code>.</p>
+<p>The importer checks the whole line for valid UTF-8 and JSON. It decodes only the
+values the operator's mapping names and skips all other values, including
+unmapped arguments, environment and working directory. If a command line is
+mapped to the executable field and passes path validation, the subject name
+includes the arguments. The importer cannot tell it is a command line. If a
+command line mapped to <code>user</code> contains whitespace or <code>=</code>, the importer drops the
+<code>user</code> value and keeps the line if it is otherwise valid.</p>
 <h2 id="refusals-and-drops">Refusals and drops</h2>
 <p>A refused line becomes no observation. It is counted in <code>refused</code>, and under
 its reason in the report's <code>refused_by</code>. <code>observe import</code> prints <code>lines_read</code>,
@@ -357,17 +358,18 @@ refuses a write that changes the kind for a source, tenant and project the
 log already holds. <a href="/docs/reference/observations">Observations</a> describes the log.</p>
 <h2 id="trust">Trust</h2>
 <p>An unsigned descriptor may declare <code>TRUST_INDEPENDENT</code>. The operator vouches
-that the agent can write neither the log nor the descriptor. Under this trust,
-<code>observe import</code> walks from <code>/</code>, following symbolic links and checking every
-directory it reaches. Group- or other-writable directories must be sticky.
-Each path entry there must belong to root, the directory's owner or the
-importing account, and an input file there with a second name is refused. The
-importer cannot identify the agent's account, so outside those directories an
-input the agent's account owns can pass. It refuses symbolic links at input
-names and rejects trailing separators and final <code>.</code> or <code>..</code> elements before
-opening anything. Checks use mode bits and owner ids and ignore access control
-lists. Group- or other-writable descriptors fail under any trust. <code>coverage</code>
-prints the trust as <code>independent (unsigned descriptor)</code>.</p>
+that the agent can write neither the log nor the descriptor. With
+<code>TRUST_INDEPENDENT</code>, <code>observe import</code> starts at <code>/</code>. It follows symbolic links
+to directories and checks every directory it reaches. Group- or other-writable
+directories must be sticky. In a group- or other-writable directory, root, the
+directory's owner or the importing account must own each path entry. The
+importer refuses an input file in that directory if it has more than one hard
+link. The importer cannot identify the agent's account, so outside those
+directories an input the agent's account owns can pass. It refuses symbolic
+links at input names and rejects trailing separators and final <code>.</code> or <code>..</code>
+elements before opening anything. Checks use mode bits and owner ids and ignore
+access control lists. Group- or other-writable descriptors fail under any trust.
+<code>coverage</code> prints the trust as <code>independent (unsigned descriptor)</code>.</p>
 <h2 id="coverage">Coverage</h2>
 <p>A <code>process</code> path is observed when a live <code>host-process-events</code> source named
 by the path holds its own <code>SUBJECT_KIND_PROCESS</code> observation whose subject

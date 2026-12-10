@@ -9,8 +9,8 @@ covers: [internal/supervise/**, cmd/guardana-control/supervise*.go]
 
 `guardana-control supervise` checks an opened run against its procedure using
 plane evidence and runtime reports, and appends findings to a log.
-`guardana-control notify` delivers each alert it reads from that log to a
-program the operator chooses, at least once. Both commands are `experimental`.
+`guardana-control notify` delivers each alert read from that log at least once
+to an operator-chosen program. Both commands are `experimental`.
 Neither decides a call, and no plane reads what they write
 ([ADR-0045](../adr/0045-one-run-is-supervised-against-its-procedure.md)).
 `react` turns a confirmed finding into a stop a plane reads
@@ -28,11 +28,11 @@ guardana-control supervise --procedure <file> --runs <dir> --run <run-id> --find
 
 ## The procedure
 
-The procedure is a strict JSON document of at most 64 KiB. `supervise` refuses
-an unknown or repeated member, a cycle in the order or an unknown step. Every
-finding records the procedure's digest. `supervise` checks only the segments
-still in the findings log. It refuses a procedure if those segments contain the
-same id and version under another digest.
+The procedure is a strict JSON document up to 64 KiB. `supervise` rejects
+unknown or repeated members, order cycles or unknown steps. Every
+finding records the procedure's digest. `supervise` checks only retained
+findings log segments for id and version reuse. It rejects a procedure if
+those segments record its id and version with a different digest.
 
 | Member | Meaning |
 | --- | --- |
@@ -126,29 +126,29 @@ written under its record's project, and exits `1`.
 An order is untold, its finding `INDETERMINATE`, when a proposal or a failure
 has no time, or between two of one instant. A retry continues nothing, though
 each denial of it counts toward `REPEATED_DENIAL`; an approved call, no
-retry, belongs to the step it held. Plane calls order by the plane's times, never by place in
-an export. No event names its plane, so the deadline and the retries are
+retry, belongs to the step it held. Plane call order uses the plane's times
+and ignores export position. No event names its plane, so the deadline and the retries are
 `SUSPECTED` at most ([ADR-0088](../adr/0088-a-verdict-that-compares-two-events-times-is-at-most-suspected.md)).
 
 ## The verdict
 
-The weakest of what a finding rests on. Plane events in an unbroken chain can
-make it `CONFIRMED`; an observation makes it `SUSPECTED`; a record in doubt,
-`INDETERMINATE`, as are a silent source's observations. A request with
+A finding's weakest evidence sets its verdict. An unbroken chain of plane
+events can yield `CONFIRMED`. An observation yields `SUSPECTED`. A doubtful
+record or a silent source's observation yields `INDETERMINATE`. A request with
 conflicting copies, a broken chain or events of two runs leaves all rules
-unchecked. An unended request leaves the rules about how a call ends unchecked
-unless the request is held on an open run. `supervise` keeps findings and leaves
+unchecked. An unfinished request leaves rules about call endings unchecked
+unless held on an open run. `supervise` keeps findings and leaves
 `STEP_OUTSIDE_PROCEDURE` and `DENIED_ACTION_RETRIED_AROUND` unchecked if an
 observation has two contents, a source doubts a judged run, a join is cut short,
-a source is sampled, silent, unheard or unread, or a write is unclosed. An
-observation log with pruned segments also puts its source in doubt and leaves
-both rules unchecked. `supervise` exits `1`. The pruning doubt line gives a segment count
-only when it names one source. The doubt lasts until a new log starts
-([observations](observations.md#the-log)). The step rules rest on something not
-seen: `SUSPECTED` at most, `INDETERMINATE` while a `--source` is absent, never
-heard or silent, and checked only on a closed run whose exports are whole. Under
-`0.2` a finding confirms on its own run's events; one needing another run's is
-`SUSPECTED` at most.
+a source is sampled, silent, unheard or unread, or a write is unclosed. Pruned
+observation log segments put their source in doubt and leave both rules
+unchecked. `supervise` exits `1`. The pruning doubt line gives a
+segment count only when it names one source. The doubt lasts until a new log
+starts ([observations](observations.md#the-log)). The step rules rest on
+something not seen: `SUSPECTED` at most, `INDETERMINATE` while a `--source` is
+absent, never heard or silent, and checked only on a closed run whose exports
+are whole. Under `0.2`, `CONFIRMED` findings rely solely on their own run's
+events. Findings needing another run's events are at most `SUSPECTED`.
 
 ## Output and exit status
 

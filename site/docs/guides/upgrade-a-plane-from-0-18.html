@@ -146,17 +146,18 @@
 <h2 id="when-to-use-this">When to use this</h2>
 <p>A plane ran 0.18 and is to run 0.19. No format changed its version (<a href="/docs/reference/versions">format
 versions</a>), but 0.19 refuses some routes, documents
-and settings 0.18 took. Every plane follows the first part in order, and the
-second under <code>approvals.authority: signed</code> before start. Use 0.19 binaries:
+and settings 0.18 took. Every plane follows the first part in order. A plane
+under <code>approvals.authority: signed</code> also follows the second before it starts.
+Use 0.19 binaries:
 0.20's <code>route sign</code> refuses the first part's <code>reaction-route/v1alpha1</code> route.
-On 0.17, first follow
-<a href="/docs/guides/upgrade-a-plane-from-0-17">upgrade a plane from 0.17</a> with them; for
-0.20, then follow <a href="/docs/guides/upgrade-a-plane-from-0-19">upgrade a plane from 0.19</a>.</p>
+For a plane on 0.17, follow
+<a href="/docs/guides/upgrade-a-plane-from-0-17">upgrade a plane from 0.17</a> with the 0.19
+binaries first. For 0.20, follow
+<a href="/docs/guides/upgrade-a-plane-from-0-19">upgrade a plane from 0.19</a> after this guide.</p>
 <h2 id="prerequisites">Prerequisites</h2>
 <ul>
 <li>The plane is stopped.</li>
-<li>Copies of its configuration, route and stop list directory are kept aside
-for a roll back.</li>
+<li>Keep copies of its configuration, route and stop list directory for rollback.</li>
 <li>The paths below are examples; <code>route.json</code> is the document the route was
 signed from.</li>
 </ul>
@@ -205,25 +206,23 @@ refused, naming the stop and the <code>stops lift</code> that ends
 it: run that lift on the old list with the old route, which <code>stops lift</code>
 takes for that alone, then run 2c again. Point <code>react</code> at the new route and
 list; no plane reads the old one.</p>
-<p>The same evidence now gives these rules' findings rule version <code>2</code> and a new
-finding id, so <code>notify</code> delivers each alert among them once more, as a new
-record.</p>
+<p>For the same evidence, these rules' findings get rule version <code>2</code> and new
+finding IDs. <code>notify</code> delivers each alert once more as a new record.</p>
 <h3 id="3-add-the-project-to-each-procedure-test-case">3. Add the project to each procedure test case</h3>
-<p>A <code>procedure test</code> cases document states <code>project</code> in <code>run</code> and in each run
-of <code>tree</code>: the project the run's record names. A document without it is
-refused with exit 2, naming the member
+<p>Set <code>project</code> in <code>run</code> and each <code>tree</code> run to the project in that run's
+record. If <code>project</code> is missing, <code>procedure test</code> rejects the cases document
+with exit 2 and names the member
 (<a href="/docs/guides/test-a-procedure#2-write-a-case">test a procedure</a>):</p>
 <pre><code>&#34;run&#34;: {&#34;id&#34;: &#34;run-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&#34;, &#34;tenant&#34;: &#34;acme&#34;, &#34;project&#34;: &#34;refunds&#34;, &#34;parent&#34;: &#34;&#34;, &#34;closed&#34;: false}
 </code></pre>
 <p>A case that expects one of the three rules <code>CONFIRMED</code> now fails: expect
 <code>SUSPECTED</code>.</p>
 <h3 id="4-name-what-notifys-program-reads">4. Name what notify's program reads</h3>
-<p><code>notify</code> gives the program only <code>PATH</code>, <code>HOME</code>, <code>LANG</code>, <code>LC_ALL</code>, <code>TMPDIR</code>
-and <code>USER</code> of its own environment. Name each other variable the program
-needs with <code>--env</code>; a
-name not set is refused with exit 2 before any program runs
-(<a href="/docs/reference/findings#notify">findings</a>). A program that loses a
-variable may still exit 0, so check that the alert arrived.</p>
+<p><code>notify</code> passes only <code>PATH</code>, <code>HOME</code>, <code>LANG</code>, <code>LC_ALL</code>, <code>TMPDIR</code> and <code>USER</code>
+from its environment by default. Name each other required variable with
+<code>--env</code>. An unset variable causes exit 2 before any program runs
+(<a href="/docs/reference/findings#notify">findings</a>). A program may still exit 0
+without a variable, so check that the alert arrived.</p>
 <pre><code>guardana-control notify --findings findings --state notify-state \
   --env WEBHOOK_TOKEN --env HTTPS_PROXY -- ./post-alert
 </code></pre>
@@ -238,11 +237,11 @@ or root owns.</p>
 as <code>collect</code> prints it in <code>export.endpoint</code>.</p>
 <h3 id="6-replace-signed-outputs-on-linux-or-macos">6. Replace signed outputs on Linux or macOS</h3>
 <p><code>policy sign</code>, <code>route sign</code>, <code>operators roster sign</code>, <code>policy renew</code>,
-<code>supervise --view</code> and the signed pause writers replace an existing output by
+<code>supervise --view</code> and the signed pause writers replace existing output by
 swapping two names in one step. Outside Linux and macOS, or on a file system
 that cannot swap, such as some network file systems, they refuse to replace
-it; a first output is written as before. Keep those
-files on a local file system of Linux or macOS.</p>
+it. First outputs are written as before. Keep these files on a local file system
+on Linux or macOS.</p>
 <h3 id="7-send-a-result-hash-the-plane-takes">7. Send a result hash the plane takes</h3>
 <p>Send a <code>complete</code>'s <code>resultHash</code> as <code>sha256:</code> and 64 lower-case hex digits, or
 none: a plane serving the enforcement API refuses any other form as malformed.
@@ -309,9 +308,9 @@ any you do not keep.</li>
 </ul>
 <h2 id="roll-back">Roll back</h2>
 <p>Stop the plane and start the 0.18 binaries. 0.18 reads the route 0.19 signed
-and the list it carried, unless that list keeps a stop of one of the three
-rules: 0.18 refuses such a line and will not start on that list. In that case
-point <code>reaction.route</code> and <code>reaction.stops</code> back at the files you kept. Make a
+and the list it carried, unless the list keeps a stop from any of the three
+rules. 0.18 refuses such a line and cannot start. In that case, point
+<code>reaction.route</code> and <code>reaction.stops</code> back at the saved files. Make a
 new route floor with <code>policy state init --kind route --route-id &lt;route_id&gt;</code> in
 a new directory and name it in <code>reaction.floor_dir</code>: the old one holds the new
 route's serial. Under <code>signed</code> the stop list floor holds the carried list's

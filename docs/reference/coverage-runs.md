@@ -55,10 +55,10 @@ writes one line to standard error naming the run id and reason without changing
 the exit status.
 
 The window starts at `opened_at` and ends at `expires_at` or, if earlier,
-`closed_at`. With a known status, a matching connection is attributed from
-the start up to but excluding the end. One before the start or at or after
-the end counts as outside the window. A missing time, unknown status or
-malformed window counts as of unknown run.
+`closed_at`. With a known status, a matching connection is attributed from the
+start up to but excluding the end. One before the start or at or after the end
+counts as outside the window. Coverage counts the connection as `of unknown run`
+if its time is missing, its status is unknown, or the run window is malformed.
 
 ## Output and exit status
 
@@ -75,8 +75,7 @@ egress by squid not of a run: 2 unattributed, 1 naming no run; no plane decides 
 egress by envoy: not joined: does not declare CALLER_BASIS_AUTHENTICATED; no plane decides egress
 ```
 
-Coverage exits 1 if a run row counts a connection of unknown run, a joined
-source counts one naming no run, or run rows were cut. An unknown never
-reads as no egress. Otherwise the usual
-[coverage exit status](coverage.md#output-and-exit-status) applies.
-No plane decides egress.
+Coverage exits with `1` if a run row counts a connection as `of unknown run`, a
+joined source counts a connection as `naming no run`, or coverage omits run
+rows. An unknown never reads as no egress. Otherwise the usual [coverage exit
+status](coverage.md#output-and-exit-status) applies. No plane decides egress.

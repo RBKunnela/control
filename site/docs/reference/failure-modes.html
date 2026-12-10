@@ -143,8 +143,8 @@
 </details>
 <main id="main" class="prose">
 <h1 id="failure-modes">Failure modes</h1>
-<p>Rows give call outcomes, reason codes, agent responses, automatic recovery
-and the tests that reproduce failures. Sections describe the trail.
+<p>Rows list call outcomes, reason codes, agent responses, automatic recovery
+and tests that reproduce failures. Sections describe the trail.
 The <code>chaos_</code> tests in <code>cmd/guardana-gateway/</code> run the built binary in
 <code>ENFORCE</code> against real listener, file and child process failures. Nothing
 here is a security boundary (<a href="/docs/status">status</a>).</p>
@@ -165,66 +165,65 @@ here is a security boundary (<a href="/docs/status">status</a>).</p>
 <li><p class="rt">Plane killed with calls held</p><dl><dt>The call</dt><dd>never runs</dd><dt>Reason code</dt><dd><code>APPROVAL_NOT_RESUMED</code>, <code>APPROVAL_REJECTED</code>, <code>APPROVAL_EXPIRED</code> or <code>APPROVAL_STATE_UNKNOWN</code> on the closing record</dd><dt>The agent gets</dt><dd><code>APPROVAL_PENDING</code>, before the kill</dd><dt>Recovers by itself</dt><dd>at the next start, with a hold journal</dd><dt>Test</dt><dd><code>TestAnApproverOutsideThePlaneAnswersAndALostHoldIsClosed</code>, <code>TestTheLostHoldCodesTellTheFourAnswersApart</code></dd></dl></li>
 </ul>
 <p><code>APPROVAL_NOT_RESUMED</code>, <code>APPROVAL_REJECTED</code> and <code>APPROVAL_EXPIRED</code> are
-<code>DENY</code>; every other code in the table, <code>APPROVAL_STATE_UNKNOWN</code> included, is
-<code>INDETERMINATE</code> (<a href="/docs/reference/reason-codes">reason codes</a>). A blocked <code>tools/call</code> is
-a tool result with <code>isError: true</code>; a blocked <code>resources/read</code> or
-<code>prompts/get</code>, whose results cannot say <code>isError</code>, is a JSON-RPC error with
-the adapter's code.</p>
+<code>DENY</code>. All other table codes, including <code>APPROVAL_STATE_UNKNOWN</code>, are
+<code>INDETERMINATE</code> (<a href="/docs/reference/reason-codes">reason codes</a>). Blocked <code>tools/call</code>
+returns a tool result with <code>isError: true</code>. Since <code>resources/read</code> and
+<code>prompts/get</code> results lack <code>isError</code>, blocked calls return a JSON-RPC error
+with the adapter's code.</p>
 <h2 id="collector-gone-then-back">Collector gone, then back</h2>
-<p>The exporter retries with backoff growing to <code>export.max_backoff</code>. Records
-stay in the spool (<code>/healthz</code>: <code>spool.unacknowledged</code>). The backlog blocks
-calls only when the spool fills. When the collector answers again, accepted
-records arrive at least once. The collector identifies copies by <code>event_id</code>.
+<p>The exporter retries with backoff up to <code>export.max_backoff</code>. Records stay in
+the spool (<code>/healthz</code>: <code>spool.unacknowledged</code>). The backlog blocks calls only
+when the spool fills. Once the collector responds again, accepted records
+arrive at least once. The collector identifies copies by <code>event_id</code>.
 Three consecutive refusals with <code>400</code>, <code>413</code> or <code>422</code> send a record to
 <code>quarantine.log</code>.</p>
 <h2 id="spool-full">Spool full</h2>
-<p>A record that would push disk bytes plus reservations past
-<code>evidence.max_bytes</code> blocks the call before it runs, including reads unless
-<code>evidence.on_unwritable</code> is <code>allow_reads</code>. The block goes unrecorded because
-its record failed. A running call's closing record uses its <code>ACTION_STARTED</code>
-reservation. Bytes beyond it get the same check as any record
+<p>The spool counts disk and reserved bytes toward <code>evidence.max_bytes</code>. If the
+next record would exceed the limit, the plane blocks the call before it runs
+and cannot write the block's record. Reads can run if <code>evidence.on_unwritable</code>
+is <code>allow_reads</code>. A running call's closing record uses its <code>ACTION_STARTED</code>
+reservation. Excess bytes get the same check as any record
 (<code>TestAClosingRecordWritesOnAFullSpool</code>).</p>
 <h2 id="decision-point-silent-wrong-or-gone">Decision point silent, wrong or gone</h2>
-<p>The plane asks only if the answer would change the decision. A failure
-blocks only calls under a veto rule, whose trail ends at <code>ACTION_BLOCKED</code>
-with the code. Exceeding <code>pdp.timeout</code> gives <code>PDP_TIMEOUT</code>. An answer other
-than plain allow or deny (such as two <code>decision</code> members or a string for a
-boolean) gives <code>PDP_ANSWER_REFUSED</code>. No listener, a <code>500</code> or exceeding
-<code>pdp.max_in_flight</code> gives <code>PDP_UNAVAILABLE</code>. A well-formed <code>false</code> gives
-<code>PDP_DENY</code>. A forged <code>true</code> is read as allow
-(<a href="/docs/concepts/threat-model">threat model</a>).</p>
+<p>The plane asks only if the answer would change the decision. A decision point
+failure blocks only calls under a veto rule. Their trails end with
+<code>ACTION_BLOCKED</code> and the reason code. Exceeding <code>pdp.timeout</code> gives
+<code>PDP_TIMEOUT</code>. Answers outside plain allow or deny (such as two <code>decision</code>
+members or a string for a boolean) give <code>PDP_ANSWER_REFUSED</code>. The plane returns
+<code>PDP_UNAVAILABLE</code> if no process is listening, the decision point returns <code>500</code>
+or the plane has reached <code>pdp.max_in_flight</code>. A well-formed <code>false</code> gives
+<code>PDP_DENY</code>. A forged <code>true</code> is read as allow (<a href="/docs/concepts/threat-model">threat
+model</a>).</p>
 <h2 id="an-upstream-that-dies-mid-call">An upstream that dies mid-call</h2>
-<p>The agent gets a JSON-RPC error, never a result; the call is not resent, and
-its trail ends <code>ACTION_FAILED</code> with an <code>UNKNOWN</code> result and
-<code>tool_protocol_status: error</code>, never <code>ACTION_COMPLETED</code>.</p>
+<p>The agent gets only a JSON-RPC error. The call is sent once. Its trail ends
+with <code>ACTION_FAILED</code>, an <code>UNKNOWN</code> result and <code>tool_protocol_status: error</code>.
+It never reaches <code>ACTION_COMPLETED</code>.</p>
 <ul>
-<li>A <code>stdio</code> upstream that exits during a call is not
-started again: every later call to it ends that way until
-the plane restarts. Other upstreams run.</li>
-<li>An HTTP upstream that closes the connection after reading the call leaves that call's outcome unknown; the next
-call to it is sent and answered.</li>
+<li>A <code>stdio</code> upstream that exits mid-call stays down until the plane restarts.
+Later calls to it fail the same way until then. Other upstreams run.</li>
+<li>If an HTTP upstream closes the connection after reading a call, that call's
+outcome stays unknown. The next call to it is sent and answered.</li>
 </ul>
-<p>An upstream that answers nothing within <code>upstream.call_timeout</code> is closed
-with a <code>TIMEOUT</code> result (<code>TestUpstreamTimeoutIsRecordedAsOne</code>). A <code>stdio</code>
-upstream that stops reading its input can hold a call's write, and a call
-queued behind it, past that bound; each closes <code>TIMEOUT</code> or unknown, never
-as not sent.</p>
+<p>An upstream silent for <code>upstream.call_timeout</code> is closed with a <code>TIMEOUT</code>
+result (<code>TestUpstreamTimeoutIsRecordedAsOne</code>). A <code>stdio</code> upstream that stops
+reading can stall a call's write and a call queued behind it past that limit.
+Both close as <code>TIMEOUT</code> or unknown, never as unsent.</p>
 <h2 id="pause-file-unreadable">Pause file unreadable</h2>
-<p>At start, a pause file that is missing, garbled, too large, a link, a
-directory, writable by the group or others, or under <code>signed</code> not a
-permitted operator's, below the floor or the plane's own, refuses the start,
-naming <code>pause.file</code> and the cause (<code>TestAStartIsRefusedOnEveryUnknownCause</code>).
-While the plane runs, a read meeting one blocks every call until a read
-finds a whole file, as does one older than three intervals. <code>/healthz</code> answers <code>503</code>
-with <code>pause.state: unknown</code> and the cause
-(<code>TestHealthAnswers503OnEveryUnknownState</code>), and the trail of each call ends
-<code>ACTION_BLOCKED</code> with the code.</p>
+<p>Startup fails if the pause file is missing, garbled, oversized, a link, a
+directory, or writable by the group or others. Under <code>signed</code>, files from
+unpermitted operators, below the floor or belonging to the plane also fail.
+The plane reports <code>pause.file</code> and the cause
+(<code>TestAStartIsRefusedOnEveryUnknownCause</code>). These conditions or a read older
+than three intervals block every call until the running plane reads a whole
+file. <code>/healthz</code> returns <code>503</code> with <code>pause.state: unknown</code> and the cause
+(<code>TestHealthAnswers503OnEveryUnknownState</code>). Each call's trail ends with
+<code>ACTION_BLOCKED</code> and the code.</p>
 <h2 id="stop-list-unknown">Stop list unknown</h2>
-<p>At start, a stop list the plane cannot serve refuses the start, naming
-<code>reaction.stops</code> and the cause
-(<code>TestAStopListThatCannotBeServedRefusesTheStart</code>). While the plane runs, a
-read every <code>reaction.poll_interval</code> that is not whole, or does not extend the
-bytes accepted before, blocks every call until one does. <code>/healthz</code> answers
+<p>If the plane cannot serve the stop list, startup fails with <code>reaction.stops</code>
+and the cause (<code>TestAStopListThatCannotBeServedRefusesTheStart</code>). The running
+plane reads every <code>reaction.poll_interval</code>. A failed or partial read, or one
+that fails to extend the accepted bytes, blocks all calls until a whole read
+extends them. <code>/healthz</code> answers
 <code>503</code> with <code>stops.state: unknown</code> and one cause, which <code>/metrics</code> counts:
 <code>missing</code>, <code>unreadable</code>, <code>a link</code>, <code>writable by others</code>, <code>owned by another account</code>, <code>never read</code>, <code>too large</code>, <code>malformed</code>, <code>another route</code>, <code>header changed</code>, <code>shrunk</code>, <code>rewritten</code>, <code>a stop the route does not permit</code>, <code>a line dated ahead</code>, <code>a lift that does not verify</code>, <code>clock unusable</code>, <code>stale</code>,
 <code>read ahead</code>; under <code>signed</code> also <code>another format version</code>, <code>a header that does not verify</code>, <code>another plane's</code>, <code>operator ports unavailable</code>, <code>owned by the plane's account</code>, <code>below its floor</code>, <code>forked at its floor</code>, <code>a broken chain</code> or <code>floor unusable</code>. Each call's trail ends
@@ -232,48 +231,47 @@ bytes accepted before, blocks every call until one does. <code>/healthz</code> a
 until <code>stops init --carry</code> copies its unlifted stops to a new list and the
 plane restarts (<a href="/docs/reference/reaction">reaction.md</a>).</p>
 <h2 id="a-policy-that-is-not-confirmed">A policy that is not confirmed</h2>
-<p>Every poll rereads the bundle and the statement, and logs and counts a
-refusal by cause in
+<p>Each poll rereads the bundle and statement, logging and counting refusals
+by cause in
 <code>guardana_control_policy_refresh_refused_total</code>: <code>bundle_unreadable</code>,
 <code>bundle_invalid</code>, <code>bundle_id</code>, <code>bundle_budget</code>, <code>rollback</code>, <code>serial_reused</code>,
 <code>statement_missing</code>, <code>statement_unreadable</code>, <code>statement_invalid</code>,
 <code>statement_unbound</code>, <code>statement_future</code>, <code>statement_expired</code>, <code>below_floor</code>,
 <code>clock_behind_floor</code>, <code>clock_back</code>, <code>withdrawn</code>, <code>floor</code> or <code>unknown</code>. A
-floor restored below the confirmed statement counts under <code>floor</code>. The
-bundle in use keeps its confirmation, but a refused bundle file stops
-renewals, since each poll pairs statement and file, so the plane turns stale
-when the last budget ends. Then each <code>POLICY_DECIDED</code> carries
-<code>policy_freshness</code> <code>STALE</code> and, unless its input was refused, <code>POLICY_STALE</code>;
-<code>/healthz</code> answers <code>&quot;status&quot;:&quot;degraded&quot;</code>.</p>
+floor restored below the confirmed statement counts under <code>floor</code>. Each poll
+pairs the statement with the bundle file. A refused file stops renewals. The
+active bundle stays confirmed until the last budget ends and the plane turns
+stale. Each <code>POLICY_DECIDED</code> then carries <code>policy_freshness</code> <code>STALE</code> plus
+<code>POLICY_STALE</code> if its input was accepted. <code>/healthz</code> returns
+<code>&quot;status&quot;:&quot;degraded&quot;</code>.</p>
 <h2 id="a-clock-that-cannot-be-read-as-now">A clock that cannot be read as now</h2>
-<p>The kernel judges no expiry and no bundle's age by a reading before 1970,
-after 9999-12-31, or behind the
-<a href="/docs/concepts/glossary">verified time</a>. It decides
-<code>INDETERMINATE</code> with <code>POLICY_STALE</code> alone, and <code>policy.fail_open_read</code> opens
-no read: a wrong clock is no missing policy. A hop's unsigned <code>issued_at</code>
-is not compared.</p>
-<p>Outside 1970 to 9999 the kernel's decision has no <code>decided_at</code>, though the
-plane's records carry the reading. The spool refuses a record dated before
-year 1 or after 9999, which blocks the call with <code>EVIDENCE_UNAVAILABLE</code>
-unless <code>evidence.on_unwritable: allow_reads</code> lets a read go on unrecorded.</p>
+<p>The kernel judges no expiry and no bundle's age by a reading before 1970, after
+9999-12-31, or behind the <a href="/docs/concepts/glossary">verified time</a>. It returns
+<code>INDETERMINATE</code> with <code>POLICY_STALE</code> alone. It treats clock errors separately
+from missing policy and blocks reads even with <code>policy.fail_open_read</code>. It
+ignores a hop's unsigned <code>issued_at</code> in comparisons.</p>
+<p>Outside 1970 to 9999, the kernel omits <code>decided_at</code>, but plane records carry
+the reading. The spool refuses records dated before year 1 or after 9999 and
+blocks calls with <code>EVIDENCE_UNAVAILABLE</code>. With
+<code>evidence.on_unwritable: allow_reads</code>, reads can run unrecorded.</p>
 <p>Before handing out an approved or run-bound call, a reading outside 1970
 to 9999, or behind one the call took before, the verified time or the
 approval's <code>requested_at</code>, blocks it as lapsed: <code>APPROVAL_EXPIRED</code> or <code>EVIDENCE_UNAVAILABLE</code>.</p>
 <h2 id="plane-killed-with-calls-held">Plane killed with calls held</h2>
-<p>A held call's trail stands at <code>APPROVAL_REQUESTED</code> while no plane runs, and
-an approver can still answer its record. With <code>approvals.hold_journal_dir</code>,
-the next <code>run</code> closes it: the answer, then <code>ACTION_BLOCKED</code> with
-<code>APPROVAL_NOT_RESUMED</code> for an approval, <code>APPROVAL_REJECTED</code> for a rejection,
-or <code>APPROVAL_EXPIRED</code> when nobody answered or the approval expired. A store
-that cannot be read, a record lost before its approval expired, and one that
-fails its checks (no approver, a state no answer has) give <code>INDETERMINATE</code>
-<code>APPROVAL_STATE_UNKNOWN</code>. So does a crash between journalling a hold and filing its record, followed by a
-restart before the expiry, since a record never filed looks like one
-deleted. The call never runs; <code>run</code> prints <code>lost holds:</code> with the count.
-What the bounded reconciliation cannot settle stays open: a journal it cannot
-read, or one past its bound, sets
-<code>guardana_control_pipeline_reconcile_incomplete</code> to 1, and each entry it
-cannot settle counts in <code>guardana_control_pipeline_holds_unmeasured_total</code>.
+<p>While the plane is down, a held call's trail stays at <code>APPROVAL_REQUESTED</code>.
+An approver can still answer its record. With <code>approvals.hold_journal_dir</code>,
+the next <code>run</code> records the answer, then closes the trail with <code>ACTION_BLOCKED</code>
+and <code>APPROVAL_NOT_RESUMED</code> for approval, <code>APPROVAL_REJECTED</code> for rejection
+or <code>APPROVAL_EXPIRED</code> for no answer or expired approval. An unreadable store,
+a record lost before approval expiry or a record that fails validation (missing
+approver or invalid answer state) gives <code>INDETERMINATE</code> and
+<code>APPROVAL_STATE_UNKNOWN</code>. So does restarting before expiry after a crash
+between journalling the hold and filing its record, since unfiled and deleted
+records look alike. The call never runs. <code>run</code> prints <code>lost holds:</code> with the
+count. Entries that reconciliation cannot settle stay open and count in
+<code>guardana_control_pipeline_holds_unmeasured_total</code>. An unreadable journal or
+one beyond the reconciliation limit sets
+<code>guardana_control_pipeline_reconcile_incomplete</code> to 1.
 Without a hold journal the trail is never closed, as <code>/healthz</code> says under
 <code>approvals.limits</code>.</p>
 <p class="src">Rendered from <a href="https://github.com/guardana/control/blob/main/docs/reference/failure-modes.md">docs/reference/failure-modes.md</a> on <code>main</code>. It describes the tree as it is now; a release's notes say what a tag holds. The latest release is v0.21.0, and <a href="https://github.com/guardana/control/tree/v0.21.0/docs">its documentation</a> is in its tag.</p>

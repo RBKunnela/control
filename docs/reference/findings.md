@@ -55,7 +55,8 @@ covers only remaining segments, so reruns write findings from pruned segments
 as new. If any segments were pruned, `react` prints `findings log: <n>
 segment(s) pruned, their findings not read` and exits `1`.
 
-A record is schema `0.2` exactly when it carries a member `0.1` lacks
+A record is schema `0.2` exactly when it carries a member `0.2` added and none
+that `0.3` or `0.4` added
 ([ADR-0047](../adr/0047-a-procedure-states-its-exceptions-resources-and-children.md)):
 
 | Member | In `0.2` |

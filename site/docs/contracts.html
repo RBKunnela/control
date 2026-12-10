@@ -1493,16 +1493,15 @@ when it was opened, and holds no lock. The bytes after the last newline are a
 line a collector is still writing while one holds the file: the trailer counts
 them, <code>writer_held</code> is <code>true</code>, and the next export reads them once they end.
 Whether a writer holds the file is asked only when such bytes exist; for a
-directory of segments the export asks the directory's lock, <code>segments.lock</code>
-and the live segment's lock in order. Any held lock answers held. The
-export is refused if the path no longer names that directory or its lock
-cannot be asked. With none held, all locks must answer free, counting a
-missing live segment as free, or the export is refused.
-When none holds it they are a <code>partial_tail</code> gap. A gap
-takes a record like any other, so an export whose limit leaves no room for it
-ends with <code>end_reached</code> false and the next export writes it. A reader refuses
-an export whose trailer counts such bytes with <code>end_reached</code> true,
-<code>writer_held</code> false and no <code>partial_tail</code> gap.</p>
+directory of segments the export asks the directory's lock, <code>segments.lock</code> and
+the live segment's lock in order. Any held lock answers held. The export is
+refused if the path no longer names that directory or its lock cannot be asked.
+If no lock is held, the export proceeds only if every lock check reports that
+the lock is free. A missing live segment counts as a free lock. When none holds
+it they are a <code>partial_tail</code> gap. A gap takes a record like any other, so an
+export whose limit leaves no room for it ends with <code>end_reached</code> false and the
+next export writes it. A reader refuses an export whose trailer counts such
+bytes with <code>end_reached</code> true, <code>writer_held</code> false and no <code>partial_tail</code> gap.</p>
 <p><code>end_reached</code> is <code>true</code> when every whole line was read and the bytes after the
 last newline were reported.</p>
 <h3 id="the-cursor">The cursor</h3>
@@ -1812,7 +1811,7 @@ given twice, a <code>null</code> and a value of another type are refused.</p>
 </tr>
 <tr>
 <td><code>rules</code></td>
-<td>1 to 256 rules, no two alike: each a <code>procedure_id</code>, <code>version</code> and <code>digest</code>, as a finding record names its procedure, a supervise <code>rule_id</code> and <code>rule_version</code>, a <code>scope</code> (<code>run</code>, <code>agent</code> or <code>principal</code>), and an <code>expires_seconds</code> from 60 to 2592000, optional for <code>run</code> and required for <code>agent</code> and <code>principal</code>, which are taken only for <code>REPEATED_DENIAL</code> version <code>2</code></td>
+<td>Give 1 to 256 distinct rules. Each rule names the finding's <code>procedure_id</code>, <code>version</code> and <code>digest</code>, the <code>supervise</code> rule's <code>rule_id</code> and <code>rule_version</code>, and a <code>scope</code> of <code>run</code>, <code>agent</code> or <code>principal</code>. When present, <code>expires_seconds</code> must be between 60 and 2592000. It is optional for <code>run</code> and required for <code>agent</code> and <code>principal</code>. Only <code>REPEATED_DENIAL</code> version <code>2</code> may use <code>agent</code> or <code>principal</code> scope.</td>
 </tr>
 </tbody>
 </table>

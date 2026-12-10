@@ -145,8 +145,8 @@
 <h1 id="supervision">Supervision</h1>
 <p><code>guardana-control supervise</code> checks an opened run against its procedure using
 plane evidence and runtime reports, and appends findings to a log.
-<code>guardana-control notify</code> delivers each alert it reads from that log to a
-program the operator chooses, at least once. Both commands are <code>experimental</code>.
+<code>guardana-control notify</code> delivers each alert read from that log at least once
+to an operator-chosen program. Both commands are <code>experimental</code>.
 Neither decides a call, and no plane reads what they write
 (<a href="/docs/adr/0045-one-run-is-supervised-against-its-procedure">ADR-0045</a>).
 <code>react</code> turns a confirmed finding into a stop a plane reads
@@ -159,11 +159,11 @@ Neither decides a call, and no plane reads what they write
     [--roster &lt;file&gt; --root-key &lt;file&gt; --tenant &lt;t&gt; --project &lt;p&gt;]
 </code></pre>
 <h2 id="the-procedure">The procedure</h2>
-<p>The procedure is a strict JSON document of at most 64 KiB. <code>supervise</code> refuses
-an unknown or repeated member, a cycle in the order or an unknown step. Every
-finding records the procedure's digest. <code>supervise</code> checks only the segments
-still in the findings log. It refuses a procedure if those segments contain the
-same id and version under another digest.</p>
+<p>The procedure is a strict JSON document up to 64 KiB. <code>supervise</code> rejects
+unknown or repeated members, order cycles or unknown steps. Every
+finding records the procedure's digest. <code>supervise</code> checks only retained
+findings log segments for id and version reuse. It rejects a procedure if
+those segments record its id and version with a different digest.</p>
 <div class="tbl">
 <table>
 <thead>
@@ -328,27 +328,27 @@ written under its record's project, and exits <code>1</code>.</p>
 <p>An order is untold, its finding <code>INDETERMINATE</code>, when a proposal or a failure
 has no time, or between two of one instant. A retry continues nothing, though
 each denial of it counts toward <code>REPEATED_DENIAL</code>; an approved call, no
-retry, belongs to the step it held. Plane calls order by the plane's times, never by place in
-an export. No event names its plane, so the deadline and the retries are
+retry, belongs to the step it held. Plane call order uses the plane's times
+and ignores export position. No event names its plane, so the deadline and the retries are
 <code>SUSPECTED</code> at most (<a href="/docs/adr/0088-a-verdict-that-compares-two-events-times-is-at-most-suspected">ADR-0088</a>).</p>
 <h2 id="the-verdict">The verdict</h2>
-<p>The weakest of what a finding rests on. Plane events in an unbroken chain can
-make it <code>CONFIRMED</code>; an observation makes it <code>SUSPECTED</code>; a record in doubt,
-<code>INDETERMINATE</code>, as are a silent source's observations. A request with
+<p>A finding's weakest evidence sets its verdict. An unbroken chain of plane
+events can yield <code>CONFIRMED</code>. An observation yields <code>SUSPECTED</code>. A doubtful
+record or a silent source's observation yields <code>INDETERMINATE</code>. A request with
 conflicting copies, a broken chain or events of two runs leaves all rules
-unchecked. An unended request leaves the rules about how a call ends unchecked
-unless the request is held on an open run. <code>supervise</code> keeps findings and leaves
+unchecked. An unfinished request leaves rules about call endings unchecked
+unless held on an open run. <code>supervise</code> keeps findings and leaves
 <code>STEP_OUTSIDE_PROCEDURE</code> and <code>DENIED_ACTION_RETRIED_AROUND</code> unchecked if an
 observation has two contents, a source doubts a judged run, a join is cut short,
-a source is sampled, silent, unheard or unread, or a write is unclosed. An
-observation log with pruned segments also puts its source in doubt and leaves
-both rules unchecked. <code>supervise</code> exits <code>1</code>. The pruning doubt line gives a segment count
-only when it names one source. The doubt lasts until a new log starts
-(<a href="/docs/reference/observations#the-log">observations</a>). The step rules rest on something not
-seen: <code>SUSPECTED</code> at most, <code>INDETERMINATE</code> while a <code>--source</code> is absent, never
-heard or silent, and checked only on a closed run whose exports are whole. Under
-<code>0.2</code> a finding confirms on its own run's events; one needing another run's is
-<code>SUSPECTED</code> at most.</p>
+a source is sampled, silent, unheard or unread, or a write is unclosed. Pruned
+observation log segments put their source in doubt and leave both rules
+unchecked. <code>supervise</code> exits <code>1</code>. The pruning doubt line gives a
+segment count only when it names one source. The doubt lasts until a new log
+starts (<a href="/docs/reference/observations#the-log">observations</a>). The step rules rest on
+something not seen: <code>SUSPECTED</code> at most, <code>INDETERMINATE</code> while a <code>--source</code> is
+absent, never heard or silent, and checked only on a closed run whose exports
+are whole. Under <code>0.2</code>, <code>CONFIRMED</code> findings rely solely on their own run's
+events. Findings needing another run's events are at most <code>SUSPECTED</code>.</p>
 <h2 id="output-and-exit-status">Output and exit status</h2>
 <p>After the run's line come, under <code>0.2</code>, its children mode and a <code>tree:</code> line
 per run. Each source with pruned segments gets

@@ -107,18 +107,16 @@ this order: `PAUSED`, `RUN_STOPPED`, `AGENT_OR_PRINCIPAL_STOPPED`, `EXECUTED_ARG
 `PAUSE_STATE_UNAVAILABLE`, `STOP_STATE_UNAVAILABLE`, `EVIDENCE_UNAVAILABLE` (once, for a sink halt, a
 run or both), `ACTION_UNCLASSIFIED`. The block's verdict is `DENY` when any of
 them denies, and its first code is the one the block counters count. A forged
-flow tag is a refusal of the call itself, which the kernel decides without
-asking anyone. The kernel still decides such a
-call, and `POLICY_DECIDED` records that decision, but an external decision
-point is not asked: the question would leave the plane for nothing, during
-the incident the pause or the halt stands for
-([ADR-0019](../adr/0019-an-operator-can-pause-calls.md)). The plane names
-these causes once, before any question leaves it, and blocks on them whatever
-changes after. With none it asks, then takes the pause and stop states, the
-installed policy and its clock again and names the causes once more, so a
-pause, a stop or a halt that comes while the ask waits blocks that call. The pause and stop states, the installed
-policy and the clock are taken once more, and the halts judged again, right
-before each step that cannot be undone, as the next section says.
+flow tag makes the kernel refuse the call without an external ask. For calls
+blocked by these causes, the kernel still decides and `POLICY_DECIDED` records
+its decision. The plane skips the external ask to keep the question inside
+the plane during the incident
+([ADR-0019](../adr/0019-an-operator-can-pause-calls.md)). It names the causes
+once before asking and blocks on them regardless of later changes. If none
+apply, it asks, then rereads the pause and stop states, installed policy and
+clock to check for causes again. A pause, stop or halt that arrives during
+the ask blocks the call. Before each irreversible step, the plane rereads
+those inputs and checks the halts again.
 
 ## Pausing calls
 
@@ -154,40 +152,41 @@ reads included, and whatever the policy decided. A file holds at most 64
 entries; a full one refuses another, a global one included, until an entry is
 removed.
 
-An entry that pauses less than it names is never silent. The `coverage`
-member of `/healthz`'s `pause` says, per entry id, whether it covers `all`,
-`some` or `none` of the plane's calls, and `doctor` counts them. An agent entry
-covers all or none; a principal entry too, but `some` or `none` under
-`token_file` and all on the enforcement API. A run entry covers all on a plane
-without `runs.dir`. On one
-with it, it covers some while its run is the plane's project's, unexpired and
-open, or a closed root whose runs stay open; otherwise none, and
-`coverage_causes` says why. An entry naming an upstream the configuration lacks, or a tool
-its upstream does not list, is `none`: it pauses only calls that carry no
-provider, which are calls to names no upstream lists. `doctor`, the
-`unlisted_only` member and the plane's log name every such entry; a tool is
-judged once the upstreams have answered. The log names them at warn at start
-and with each change of the file.
+In `/healthz`'s `pause`, `coverage` reports `all`, `some` or `none` of the
+plane's calls per entry id. `doctor` counts the entries. Agent entries cover
+`all` or `none`. With `token_file`, principal entries cover `some` or `none`.
+Without it, they cover `all` on the enforcement API and `all` or `none`
+elsewhere. Run entries cover all calls on planes without `runs.dir`. With
+`runs.dir`, they cover some calls while the run belongs to the plane's
+project, is unexpired and is either open or a closed root whose runs stay
+open. Otherwise, they cover none and `coverage_causes` explains why. An
+entry for an unconfigured upstream or an unlisted tool on that upstream is
+`none`. It pauses only calls with no provider, meaning no upstream lists
+their names. `doctor`, `unlisted_only` and the plane's log identify these
+entries. The plane checks tools after the upstreams answer. It logs each
+entry at warn on startup and on every file change.
 
 The plane reads the file every `pause.poll_interval` into a snapshot, and once
 more before it listens, since a slow start can outlast the first read. A call
-takes the snapshot, reads the clock judging its age, and decides under it; when
-the decision point is asked it takes both again and decides everything after the
-ask, the rewritten call's second decision included, under that one. It takes
-both again before a resume consumes an approval and before handing out an
-execution, since the approvals store or a sink that syncs can outlast a
-snapshot; a state that covers the call or cannot be read blocks it there. A file
-that is missing, a link, writable by the group or others, in a directory they
-may write or whose own name is a link, owned, or in a directory owned, by
-another account than the plane's outside `signed`, too large, malformed, of an
-unknown version (`1` and `2` included) or of another tenant or project than the
-plane's, and a snapshot older than three intervals or ahead of the plane's
-clock, are all an unknown state: every call is blocked with
-`PAUSE_STATE_UNAVAILABLE` and `/healthz` answers 503 naming the cause. The same
-checks at start refuse the start, and the commands refuse a directory another
-account owns, so run them as the file's owner. Deleting the file therefore
-blocks everything; it never lifts a pause. A plane without `pause.file` is
-disabled and says so.
+takes the snapshot, checks its age against the clock and decides under it.
+After the ask returns, it rereads the pause and stop states, installed policy
+and clock for all later steps. This includes the rewritten call's second
+decision, which still uses the original policy snapshot. It rereads those
+inputs before a resume consumes an approval and before handing out an
+execution because the approvals store or a syncing sink can outlast a
+snapshot. A state that covers the call or cannot be read blocks it at either
+step. The state is unknown if the file is missing, a link, too large,
+malformed, of an unknown version (`1` and `2` included), or for another
+tenant or project. The state is also unknown if the directory's name is a
+link, the group or others may write the file or its directory, or, outside
+`approvals.authority: signed`, either belongs to an account other than the
+plane's. A snapshot older than three intervals or ahead of the plane's clock
+also makes the state unknown. An unknown state blocks every call with
+`PAUSE_STATE_UNAVAILABLE` and `/healthz` answers `503` naming the cause. The
+same checks at startup refuse the start. The `pause` commands check ownership of the
+file and directory. Run them as the account that owns both. Deleting the
+file blocks every call and never lifts a pause. Without `pause.file`, the
+plane reports that pausing is disabled.
 
 Under `approvals.authority: signed` the file is version 4, which an operator
 signs from their own account: `pause init --key <k> --plane-id <id> --tenant <t> --project <p>`

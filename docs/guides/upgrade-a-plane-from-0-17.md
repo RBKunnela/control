@@ -37,9 +37,10 @@ both binaries and start it. Three things it answers differ.
   counts `active`, `unheld` and `unread` are unchanged.
 - `state backup` writes manifest `0.2`. Under `directory` it names no plane,
   so 0.17 restores it, and 0.18 restores a `0.1` backup.
-- `stops lift` takes exactly one of `--run`, `--agent` and `--principal` (the
-  last two with `--public-key` for a `v1alpha4` route or `--roster` under
-  `signed`), so a 0.17 lift with `--run` still runs as before.
+- In 0.18 and 0.19, `stops lift` takes exactly one of `--run`, `--agent` and
+  `--principal`, the last two only under `signed`. A 0.17 lift with `--run`
+  runs as before under `directory` or `memory`. Under `signed`, it uses the
+  new route and carried stop list.
 
 To go back under `directory` or `memory`, start the 0.17 binaries on the
 same files; a signed plane goes back as its [roll back](#roll-back) says.

@@ -248,7 +248,15 @@ guardana-control policy renew --key ../../keys/freshness/signing.key --bundle st
     --bundle-public-key ../../keys/bundle/signing.pub --floor ../../keys/signer-floors --out state/policy.statement
 guardana-control policy state init --kind plane --bundle-id refund-supervision state/floors
 </code></pre>
-<p>In <code>plane.yaml</code>, fill in the bundle and freshness key IDs and public keys. Replace <code>/absolute/path/to/collect.sock</code> with the full path to <code>$WORK/examples/refund-supervision/state/collect.sock</code>. In this guide the collector runs as the plane's own account because it makes its socket in the plane's <code>state/</code> directory (mode <code>0700</code>), reads its credential there and writes its trail under <code>trail/</code>. Set <code>COLLECTOR_UID_FROM_ID</code> to what <code>id -u</code> prints in that account. A collector under another account needs its own directory for its socket, credential and trail. Create the credential:</p>
+<p>In <code>plane.yaml</code>, fill in the bundle and freshness key IDs and public keys.
+Replace <code>/absolute/path/to/collect.sock</code> with the full path to
+<code>$WORK/examples/refund-supervision/state/collect.sock</code>. In this guide the
+collector runs as the plane's own account because it makes its socket in the
+plane's <code>state/</code> directory (mode <code>0700</code>), reads its credential there and writes
+its trail under <code>trail/</code>. Run <code>id -u</code> as the collector account. Set
+<code>COLLECTOR_UID_FROM_ID</code> to the number it prints. If the collector runs under a
+different account from the plane, give it a separate directory for its socket,
+credential and trail. Create the credential:</p>
 <pre><code class="language-sh">(umask 077 &amp;&amp; od -An -N32 -tx1 /dev/urandom | tr -d &#39; \n&#39; &gt; state/collector.credential)
 </code></pre>
 <p>In <code>route.json</code>, replace <code>LIFT_PUBLIC_KEY_FROM_KEYGEN</code> with the <code>keys/lift</code> public key. For stops (<code>experimental</code>), sign the route and initialize its floor and stop list.</p>

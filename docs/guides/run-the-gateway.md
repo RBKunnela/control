@@ -24,8 +24,7 @@ Nothing here is a security boundary yet.
 - `guardana-control` where the policy is signed and on the plane's host, and a
   policy document ([write-and-test-a-policy.md](write-and-test-a-policy.md)).
 - An OpenTelemetry collector taking OTLP/HTTP JSON logs on a unix socket or
-  over `https`: undrained evidence fills the spool, and material calls then
-  block.
+  over `https`. Undrained evidence fills the spool and blocks material calls.
 - To hold calls for a person: two directories the gateway does not create,
   for the approval records and the hold journal, neither the spool's nor
   inside the other.
@@ -47,8 +46,8 @@ guardana-control policy renew --key freshness/signing.key --bundle orders.bundle
 ```
 
 Copy `orders.bundle` and `orders.statement` beside the plane's
-configuration. There, as the plane's user, make the spool and the floor
-directory, which keeps the highest serial the plane accepted:
+configuration. As the plane's user, create the spool and floor directories
+there. The floor keeps the highest serial the plane accepted:
 
 ```
 mkdir -m 700 spool
@@ -56,13 +55,13 @@ guardana-control policy state init --kind plane --bundle-id orders-policy floors
 ```
 
 `--bundle-id` is the document's `id`. Keep `floors` on a disk that outlives
-the plane: a floor made anew takes any older bundle.
+the plane. A new floor accepts any older bundle.
 
 ### 2. Write a configuration
 
-Every path key resolves against its directory; upstream `args` pass as
-written. Every key has an environment variable under `GUARDANA_CONTROL_`, which wins
-over the file. An unknown key is refused.
+Path keys resolve relative to their directory. Upstream `args` pass as
+written. Each key has a `GUARDANA_CONTROL_` environment variable that
+overrides the file. The plane rejects unknown keys.
 [configuration.md](../reference/configuration.md) lists every key and variable. The plane
 refuses the file if it, or a directory or link above it, belongs to an
 account but its own or root, or another account may write it, save a sticky
@@ -115,9 +114,9 @@ upstreams:
   #     - FILES_ROOT
 ```
 
-Every request on the listener is made by the principal configured here, unless
-you [authenticate its callers](authenticate-mcp-callers.md) with a token file
-([status.md](../status.md)).
+By default, the listener treats every request as coming from the principal
+configured here. With [token-file authentication](authenticate-mcp-callers.md),
+it uses the authenticated caller's principal. See [status](../status.md).
 
 A statement confirms its bundle from its `issuedAt` for the smaller of
 `policy.max_stale` and the document's `maxStaleSeconds`. Without one, only
@@ -132,12 +131,12 @@ more often than that budget less twice the poll interval.
 guardana-gateway doctor --config gateway.yaml
 ```
 
-`doctor` prints every key and its source, credentials excepted, then one
-line per check, up to the first it cannot make. The `policy` line
+`doctor` prints every key and its source, except credentials, then one line
+per check through the first it cannot make. The `policy` line
 fails for a statement missing, expired, dated ahead or naming another bundle,
 or a bundle below its floor, which it never raises; like `run`'s first
-line, it names `policy.fail_open_read`. An unclassified tool is
-printed with its fingerprint for step 5. `doctor` writes nothing; access(2)
+line, it names `policy.fail_open_read`. It prints unclassified tools and
+their fingerprints for step 5. `doctor` writes nothing; access(2)
 misses MAC path rules, FUSE without `default_permissions`, full disks and
 setuid.
 
@@ -152,9 +151,9 @@ calls run as proposed, showing which tools exist.
 
 ### 5. Classify the tools
 
-A call to a tool the manifest does not classify is blocked with
-`ACTION_UNCLASSIFIED` in every mode but `OBSERVE`, so classify each one the
-agent needs. Take the fingerprint from `doctor` and add an override:
+Outside `OBSERVE`, calls to tools the manifest leaves unclassified are
+blocked with `ACTION_UNCLASSIFIED`. For each tool the agent needs, use its
+fingerprint from `doctor` to add an override:
 
 ```yaml
 overrides:
@@ -176,18 +175,18 @@ curl -s http://127.0.0.1:8081/healthz | jq     # schema 3: counts, no run or sto
 curl -s --unix-socket /run/guardana/health.sock http://plane/healthz | jq   # with health.socket: the runs and stops too, to this account alone
 ```
 
-`policy.freshness` is `confirmed`, `unconfirmed` or `expired`, beside expiry
-and poll counts. Unconfirmed policy or unknown checkpoint integrity yields
-`"status":"degraded"` (`200`)
-([sign a plane's trail](sign-a-planes-trail.md#what-the-health-causes-mean)).
-A halt or unknown pause or stop state yields `503`. Pause or `LOCKDOWN`
-alone yields `200`.
+The health response shows the policy's expiry and poll counts. It reports
+`policy.freshness` as `confirmed`, `unconfirmed` or `expired`. Policy freshness
+of `unconfirmed` or `expired`, a stop list near its bound, or unknown checkpoint
+integrity yields `"status":"degraded"` (`200`) ([sign a plane's
+trail](sign-a-planes-trail.md#what-the-health-causes-mean)). A halt or unknown
+pause or stop state yields `503`. Pause or `LOCKDOWN` alone yields `200`.
 
 ### 7. Move to ENFORCE
 
-Run `doctor` again with `GUARDANA_CONTROL_MODE=ENFORCE`: outside `OBSERVE` an
-unclassified tool is not a pass, which shows whether the overrides are
-complete. Then change the mode and restart.
+Run `doctor` again with `GUARDANA_CONTROL_MODE=ENFORCE` to check the
+overrides. Outside `OBSERVE`, unclassified tools fail the check. Then change
+the mode and restart.
 
 | Mode | What the plane does with the kernel's decision |
 | --- | --- |
@@ -206,7 +205,7 @@ approvals:
   hold_journal_dir: /var/lib/guardana/holds
 ```
 
-Under `directory`, whoever writes `approvals.dir` approves, by a claim
+With `directory`, anyone who can write to `approvals.dir` can approve by claim
 ([reference/cli.md](../reference/cli.md)). A lost hold never runs; the next
 start closes its trail
 ([concepts/approvals-and-the-held-call.md](../concepts/approvals-and-the-held-call.md)).
@@ -244,10 +243,10 @@ pause:
 
 ## Verify
 
-- `doctor` prints `ok policy` and `ok upstreams ... 0 unclassified` in the
-  mode you will run.
-- A denied call comes back to the agent as a tool result with `isError: true`
-  and its `reason_codes`, and the upstream never sees it.
+- `doctor` prints `ok policy` and `ok upstreams ... 0 unclassified` in your
+  run mode.
+- The agent receives a denied call's tool result with `isError: true` and
+  `reason_codes`. The upstream never sees the call.
 - `/healthz` reports `"freshness":"confirmed"`, `"halted": false` and a spool
   depth that falls as the collector acknowledges records.
 
@@ -256,23 +255,23 @@ pause:
 `"halted": true` and `503` mean the plane takes no material call. The `halt`
 object says which rule stopped it:
 
-- `executed_args_mismatch`: something sent bytes that were not the authorized
-  ones. It stands until a restart. Read the trail's
-  `ACTION_FAILED` record before restarting; it names the digest of what was
-  sent.
-- `evidence_unwritable`: a closing record could not be written. It lifts when an
-  append succeeds: give the spool room or let the collector drain it, and
-  watch the depth. The two flags are set apart, so both can read `true`;
-  `pipeline.sink_failures_after_effect` counts what happened.
+- `executed_args_mismatch` means unauthorized bytes were sent. The halt lasts
+  until restart. Before restarting, read the trail's `ACTION_FAILED` record
+  for the digest of the bytes sent.
+- `evidence_unwritable` means a closing record could not be written. A
+  successful append clears the halt. Free spool space or let the collector
+  drain it, and watch the depth. Both flags are set independently and can
+  read `true` together. `pipeline.sink_failures_after_effect` counts these
+  failures.
 
 ## Roll back
 
-To change the policy, sign it with a higher `serial`, renew for it, and copy
-the statement before the bundle: the plane installs the bundle at the poll
-that finds both, and refuses to start on a lower serial.
+To change policy, sign it with a higher `serial`, renew its statement, and
+copy the statement before the bundle. The plane installs the bundle when a
+poll finds both and refuses to start on a lower serial.
 
-Set `mode: OBSERVE` and restart: the policy blocks nothing and the trail keeps
-recording; a pause, a mismatch halt or unwritable evidence can still block a
-call. To stop enforcing altogether, point the agent back at the server and
-stop the gateway; the spool keeps its records, and the exporter drains them on
-the next run from the collector's last acknowledgement.
+Set `mode: OBSERVE` and restart. The policy blocks nothing and recording
+continues. A pause, mismatch halt or unwritable evidence can still block
+calls. To stop enforcement, point the agent back at the server and stop the
+gateway. The spool keeps its records. On the next run, the exporter drains
+it from the collector's last acknowledgement.

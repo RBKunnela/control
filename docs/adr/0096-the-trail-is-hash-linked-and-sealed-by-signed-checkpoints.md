@@ -3,6 +3,19 @@
 Status: accepted
 Date: 2026-12-03
 
+Corrected: Within this record's claim, a verifier detects the deletion of a sealed
+request that neither the export query nor pruning explains. Such a deletion
+exits `0` as `filtered` or `pruned`. `pruned_before` is unsigned. Operators
+enable checkpoints by making the floor with `policy state init --kind
+checkpoint`, setting `plane_id`, `evidence.checkpoint_key` and
+`evidence.checkpoint_floor_dir`, and running a collector of this release. For
+a plane and sequence the collector already holds, a differing checkpoint
+envelope, a different key id included, makes it write the new line beside the
+first and warn.
+`prev_event_digest` is empty at chain start or contains `sha256:` followed by
+64 lowercase hex digits. The Python verifier agrees with the Go verifier on
+every shared case and checks only part of the event schema.
+
 ## Context
 
 ADR-0004 planned a hash chain and signed checkpoints and forbade calling the

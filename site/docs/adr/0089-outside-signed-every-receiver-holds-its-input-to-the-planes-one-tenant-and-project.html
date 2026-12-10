@@ -159,6 +159,12 @@ refuses to start, naming <code>stops init</code>, since it never starts on a lis
 first read it cannot serve. Outside <code>signed</code>, a <code>v1alpha1</code> route starts the
 plane with every call blocked with <code>STOP_STATE_UNAVAILABLE</code>. Under <code>signed</code>, a
 <code>v1alpha1</code> route file is refused as a wrong kind and the plane does not start.</p>
+<p>Corrected: Outside <code>signed</code>, a <code>reaction-route/v1alpha4</code> route requires a
+signature from the key under <code>reaction.public_key</code>, so write access to the
+route file is not the authority. Under <code>directory</code> and <code>memory</code>, write access
+to the approvals directory and the pause file is the authority for those
+inputs. <code>pause init --tenant --project</code> rewrites only a version <code>2</code> pause
+file as version <code>5</code>; no command rewrites a version <code>1</code> file.</p>
 <h2 id="context">Context</h2>
 <p>Under <code>approvals.authority: signed</code> each file or answer a plane accepts is
 held to the plane's tenant and project (contracts.md &quot;Signed files and their

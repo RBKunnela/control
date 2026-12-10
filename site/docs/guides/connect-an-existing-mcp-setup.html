@@ -198,14 +198,15 @@ denies deletes in <code>prod</code> and a confidential message out after untrust
 <code>freshness</code>, <code>signer-floors</code> and your copy of the bundle off the machine that
 runs the plane once you sign for real.</p>
 <h3 id="3-fill-in-the-profile">3. Fill in the profile</h3>
-<p>In <code>plane.yaml</code>, replace <code>BUNDLE_KEY_ID_FROM_KEYGEN</code> and <code>BUNDLE_PUBLIC_KEY_FROM_KEYGEN</code>
-with the two lines the first <code>keygen</code> printed,
-<code>FRESHNESS_KEY_ID_FROM_KEYGEN</code> and <code>FRESHNESS_PUBLIC_KEY_FROM_KEYGEN</code> with
-the second's, <code>/absolute/path/to/collect.sock</code> with the absolute
-path of <code>collect.sock</code> in this directory, <code>COLLECTOR_UID_FROM_ID</code> with what
-<code>id -u</code> prints, and the server's one argument with the absolute path of the
-directory it may touch. Nothing else needs to change for this server.
-The credential is any 32 to 512 printable bytes with no space:</p>
+<p>In <code>plane.yaml</code>, replace <code>BUNDLE_KEY_ID_FROM_KEYGEN</code> and
+<code>BUNDLE_PUBLIC_KEY_FROM_KEYGEN</code> with the two lines from the first <code>keygen</code> run.
+Replace <code>FRESHNESS_KEY_ID_FROM_KEYGEN</code> and <code>FRESHNESS_PUBLIC_KEY_FROM_KEYGEN</code>
+with the two lines from the second run. Replace <code>/absolute/path/to/collect.sock</code>
+with the absolute path to <code>collect.sock</code> in this directory. Replace
+<code>COLLECTOR_UID_FROM_ID</code> with the output of <code>id -u</code>. Set the server's only
+argument to the absolute path of the directory it may access. Nothing else needs
+to change for this server. The credential is any 32 to 512 printable bytes with
+no space:</p>
 <pre><code>(umask 077 &amp;&amp; od -An -N32 -tx1 /dev/urandom | tr -d &#39; \n&#39; &gt; collector.credential)
 </code></pre>
 <p>The plane takes the collector's credential from the environment variable
@@ -263,13 +264,14 @@ clients:</p>
   }
 }
 </code></pre>
-<p>A client that can only start servers as commands starts the plane instead,
-with <code>listener.kind: stdio</code> and no <code>listener.address</code> in the profile. The client
-must start it with <code>GUARDANA_CONTROL_EXPORT_HEADERS_AUTHORIZATION</code> in its
-environment; most clients take an <code>env</code> object beside <code>command</code> and <code>args</code>.
-This puts the credential in the client's configuration file, so use the client's
-file in your home directory, never a project file kept in a repository or shared
-with others, and make it readable by you alone with <code>chmod 600</code>:</p>
+<p>If your client can only launch servers as commands, configure it to launch the
+plane. Set <code>listener.kind</code> to <code>stdio</code> and remove <code>listener.address</code> from the
+profile. The client must start it with
+<code>GUARDANA_CONTROL_EXPORT_HEADERS_AUTHORIZATION</code> in its environment; most clients
+take an <code>env</code> object beside <code>command</code> and <code>args</code>. This puts the credential in
+the client's configuration file, so use the client's file in your home
+directory, never a project file kept in a repository or shared with others, and
+make it readable by you alone with <code>chmod 600</code>:</p>
 <pre><code class="language-json">{
   &#34;mcpServers&#34;: {
     &#34;files&#34;: {
@@ -305,11 +307,12 @@ the approval ended, and how the call ended
 (<a href="/docs/guides/read-the-evidence-from-a-program">read-the-evidence-from-a-program.md</a>).</p>
 <h2 id="what-this-covers-and-what-it-assumes">What this covers and what it assumes</h2>
 <ul>
-<li>Every call is made by the listener's configured principal, <code>me</code>, for the
-agent <code>my-client</code>: this setup keeps <code>listener.authenticator.kind</code> at <code>none</code>,
-so the listener authenticates nobody, and any process on the machine that
-reaches <code>127.0.0.1:8080</code> acts as that principal. A token file names each
-caller instead (<a href="/docs/guides/authenticate-mcp-callers">authenticate the callers of an MCP listener</a>).</li>
+<li>With <code>listener.authenticator.kind</code> set to <code>none</code>, the listener accepts calls
+without authenticating the caller. It treats every call as coming from
+principal <code>me</code> for agent <code>my-client</code>. Any process that can reach the HTTP
+listener at <code>127.0.0.1:8080</code> can call it as <code>me</code>. A token file names each
+caller instead (<a href="/docs/guides/authenticate-mcp-callers">authenticate the callers of an MCP
+listener</a>).</li>
 <li>Tool calls are decided. Resources and prompts are decided too but route only
 when one upstream is configured; sampling, roots, elicitation and the
 server's own progress never reach the client

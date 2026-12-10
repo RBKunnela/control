@@ -88,10 +88,10 @@ The checkpoint writer checks the rules above before encoding the message.
    lower-case hex.
 5. Write no line end.
 
-The encoder omits members at their proto3 defaults.
-`prevCheckpointDigest` is absent at sequence 1. `seals` is absent when
-empty. The message encoder emits `{}` for an empty `Checkpoint`.
-`uint64` values are decimal JSON strings, as in `"sequence":"2"` and
+The encoder omits members at their proto3 defaults. `prevCheckpointDigest` is
+absent at sequence 1. `seals` is absent when empty. The underlying encoder would
+emit `{}` for an empty `Checkpoint`. The writer rejects that message before
+encoding. `uint64` values are decimal JSON strings, as in `"sequence":"2"` and
 `"eventCount":"18446744073709551615"`.
 
 `issuedAt` is RFC 3339 in UTC with `Z`. The fraction uses the shortest of
@@ -538,7 +538,7 @@ plane with faults, in plane order.
     | `altered` | A line check or walk found alteration. |
     | `truncated` | The query leaves any missing event unexplained. |
     | `unsealed` | `tail` is above 0. |
-    | `filtered` | The query explains it and anything is missing or pruned. |
+    | `filtered` | The request has missing or pruned events, and the query is partial or its request filter omits this request. |
     | `pruned` | Anything is pruned. |
     | `verified` | None of the preceding conditions holds. |
 
@@ -629,8 +629,8 @@ differs.
 - A line bound excludes the line's `\n`. The reader checks the event
   limit before parsing a record.
 - Besides controls and runes the encoder escapes, identifiers exclude
-  `White_Space`, `Other_Default_Ignorable_Code_Point` and
-  `Variation_Selector`.
+  `Other_Default_Ignorable_Code_Point` and `Variation_Selector`, and
+  `White_Space` at either end.
 - Verification refuses small-order public keys in any encoding. The Go
   verifier reduces non-canonical encodings modulo `p` before matching
   seven encodings. Rejecting keys when `[8]A` equals the identity

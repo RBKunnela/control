@@ -144,153 +144,150 @@
 <main id="main" class="prose">
 <h1 id="upgrade-a-plane-from-020">Upgrade a plane from 0.20</h1>
 <h2 id="when-to-use-this">When to use this</h2>
-<p>Follow these steps in order to upgrade a plane from 0.20 to 0.21. For a plane
-on 0.19, first follow <a href="/docs/guides/upgrade-a-plane-from-0-19">Upgrade a plane from 0.19</a>
-with the 0.20 binaries. See <a href="/docs/reference/versions">format versions</a> and
-the <a href="/docs/changelog">CHANGELOG</a>.</p>
+<p>From 0.19, first follow <a href="/docs/guides/upgrade-a-plane-from-0-19">Upgrade a plane from 0.19</a>
+with the 0.20 binaries. See <a href="/docs/reference/versions">format versions</a> and the
+<a href="/docs/changelog">CHANGELOG</a>.</p>
 <h2 id="prerequisites">Prerequisites</h2>
 <ul>
-<li>Stop the plane and copy <code>gateway.yaml</code>. 0.21 appends to the same
-observation and findings logs. For rollback, first copy each log with
-the 0.20 binary's <code>guardana-gateway log backup</code>. See
+<li>Stop the plane, collector and any <code>observe import</code> or <code>supervise</code> writing
+the logs. Copy <code>gateway.yaml</code>. Use 0.20's <code>guardana-gateway log backup</code> for the
+collector trail and the observation and findings logs. 0.21 appends to
+the same logs. See
 <a href="/docs/guides/back-up-and-restore-a-log">back up and restore a log</a>.</li>
-<li>Upgrade every <code>guardana-gateway</code> and <code>guardana-control</code> binary together,
-including the collector. A 0.20 <code>react</code>, <code>notify</code> or <code>findings export</code>
-refuses a findings log with a 0.21 egress report as damaged. The 0.20
-<code>observe import</code> and <code>coverage</code> commands refuse an observation log with
-a process record as damaged. They refuse a process source's descriptor
-as an unknown version.</li>
+<li>Upgrade the collector first, then every other <code>guardana-gateway</code> and
+<code>guardana-control</code> binary together. In 0.20, <code>react</code>, <code>notify</code> and
+<code>findings export</code> refuse findings logs with an egress report as damaged.
+<code>observe import</code> and <code>coverage</code> refuse observation logs with process
+records as damaged. They reject process source descriptors with a parse
+error naming the unknown field <code>host_process_events</code>. For logs with
+process records, <code>observe export</code> reports gaps, exports the remaining
+records and exits <code>1</code>.</li>
 </ul>
 <h2 id="every-plane">Every plane</h2>
 <h3 id="1-upgrade-the-collector-first">1. Upgrade the collector first</h3>
-<p>A 0.20 collector refuses checkpoint records. A plane that signs needs a 0.21
-collector to receive them.</p>
-<p>The 0.21 collector returns <code>400</code> if an evidence record contains an argument
-or result preview, a redaction profile, a JSON null, a carriage return or
-a raw character the encoder escapes. It also returns <code>400</code> if the bytes
-differ from the plane's encoding of the decoded event. Refusals quote no
-content. The plane clears previews and redaction profiles before writing
-evidence. Only another program sending evidence to <code>collect</code> can trigger
-the preview rejection.</p>
-<p>The plane retries a refused record, then quarantines and counts it. The
-next event links to the missing line.</p>
+<p>A 0.20 collector refuses checkpoints. Signing requires a 0.21 collector.</p>
+<p>The 0.21 collector returns <code>400</code> for argument or result previews, redaction
+profiles, JSON nulls and carriage returns. It returns <code>400</code> for raw
+characters the encoder escapes or any mismatch with the plane's encoding
+of the decoded event. Refusals quote no content. The plane clears
+previews and redaction profiles before writing evidence. Only another
+program sending to <code>collect</code> can trigger preview rejection.</p>
+<p>The plane retries, then quarantines and counts refused records. The next
+event still links to that record's line, which is missing at the collector.</p>
 <h3 id="2-give-each-call-its-own-request-id">2. Give each call its own request id</h3>
-<p>If a request id already has an open trail, the plane refuses the new call
-before writing anything. It returns <code>INDETERMINATE</code> with reason
-<code>INVALID_FIELD_VALUE</code>. A trail stays open from its first event to its
-closing record. A held trail left unclosed reserves its id until the plane
-stops and counts in <code>held_trails_left_open</code>.</p>
-<p>Check that agents and clients never reuse a request id while its trail is
-still open.</p>
+<p>Reusing an open trail's id returns <code>INDETERMINATE</code> with reason
+<code>INVALID_FIELD_VALUE</code> before any write. A trail stays open from first event
+to closing record. A held trail left unclosed counts in
+<code>held_trails_left_open</code> and reserves its id until the plane stops.</p>
 <h3 id="3-check-paths-read-under-trust_independent">3. Check paths read under <code>TRUST_INDEPENDENT</code></h3>
-<p>Under <code>TRUST_INDEPENDENT</code>, <code>observe import</code> walks egress and process input
-paths from <code>/</code>. It follows symbolic links and checks each directory. A
-directory writable by the group or others, such as a group-writable
-<code>/var/log</code>, must have the sticky bit set. Each entry in it must belong to
-root, the directory's owner or the importing account.</p>
-<p>In a directory writable by the group or others, the importer refuses an
-input file with a second name. It also refuses
-an input name that is a symbolic link, ends in a separator or has a final
-<code>.</code> or <code>..</code> element. Mode-bit and owner checks ignore access control lists.
-On failure, standard error names the resolved directory and its mode, or
-both owner ids.</p>
-<p>Run each affected import once by hand after the upgrade.</p>
+<p><code>observe import</code> walks egress and process input paths from <code>/</code>. It follows
+symbolic links and checks each directory. A group- or world-writable
+directory, such as a group-writable <code>/var/log</code>, needs the sticky bit.
+Each path entry there must belong to root, the directory's owner or the
+importing account.</p>
+<p>There, the importer refuses files with a second name. It also refuses
+input names that are symbolic links or end in a separator or a <code>.</code> or <code>..</code>
+path element. Mode and owner checks ignore access control lists. Standard
+error names the resolved directory and mode or both owner ids.</p>
+<p>Rerun affected imports by hand after upgrading.</p>
 <pre><code class="language-sh">guardana-control observe import --source source.json --log observations input.jsonl
 </code></pre>
 <h3 id="4-rewrite-process-paths-in-coverage-inventories">4. Rewrite <code>process</code> paths in coverage inventories</h3>
-<p>Set each <code>process</code> path's <code>name</code> to an absolute, clean path to an executable.
-Repeat that name in each source and leave <code>server_address</code> unset. <code>coverage</code>
-refuses inventories that fail these rules.</p>
-<p>Only a process observation of that executable from a live source counts
-toward the path. Pass the descriptor for each process source whose records
-are in the log. Otherwise, <code>coverage</code> refuses the log. See
-<a href="/docs/reference/host-process-events"><code>host-process-events</code></a>.</p>
-<p><code>coverage</code> exits <code>1</code> on any of these new rows.</p>
+<p>Set each <code>process</code> path's <code>name</code> to an absolute, clean executable path.
+Repeat it in each source and omit <code>server_address</code>. <code>coverage</code> enforces
+these rules.</p>
+<p>Only observations of that executable from a live process source count.
+<code>coverage</code> requires descriptors for every process source in the log.
+See <a href="/docs/reference/host-process-events"><code>host-process-events</code></a>.</p>
+<p>These rows make <code>coverage</code> exit <code>1</code>.</p>
 <ul>
-<li>A process source whose import refused a line.</li>
-<li>An executable that a process source observed and no <code>process</code> path declares.
-<code>coverage</code> prints up to 256 such executables and counts the rest.</li>
-<li><code>unseen process by</code> for a process source never heard, past its heartbeat
-or heard in the future.</li>
+<li>A process source with a refused input line.</li>
+<li>An observed executable with no <code>process</code> path. <code>coverage</code> prints up to 256
+and counts the rest.</li>
+<li><code>unseen process by</code> for a source never heard, past its heartbeat or heard
+in the future.</li>
 </ul>
 <h3 id="5-split-large-run-trees">5. Split large run trees</h3>
-<p>Under <code>inherit</code>, <code>supervise</code> reads at most 190 runs per tree, including the
-root, down from 400. Under <code>separate</code>, it reads the run and at most 189
-children. <code>supervise</code> refuses larger trees and reports
+<p><code>supervise</code> under <code>inherit</code> reads up to 190 runs per tree including the
+root, down from 400. Under <code>separate</code>, it reads the run and up to 189
+children. Larger trees give
 <code>runs: the tree holds more runs than its bound: more than 190</code>.</p>
 <h3 id="6-move-the-collector-credential-into-a-file-optional">6. Move the collector credential into a file (optional)</h3>
 <p>Set <code>export.authorization_file</code> or <code>GUARDANA_CONTROL_EXPORT_AUTHORIZATION_FILE</code>
-to the path of a file containing the <code>Authorization</code> header value the plane
-sends to the collector. <code>run</code> and <code>doctor</code> read the file at startup.</p>
+to a file containing the <code>Authorization</code> header value. <code>run</code> and <code>doctor</code>
+read it at startup.</p>
 <pre><code class="language-yaml">export:
   authorization_file: /srv/plane/collector.authorization
 </code></pre>
 <p>Use a regular file with one name, owned by root or the plane's account.
-The file must have no group or other permission bits and no access control
-list. <code>run</code> and <code>doctor</code> refuse symbolic links. Write one nonblank printable
-ASCII line of at most 8 KiB. The reader removes one trailing newline.</p>
-<p><code>run</code> and <code>doctor</code> refuse a path starting with an authentication scheme
-such as <code>Bearer </code>. They also refuse <code>export.authorization_file</code> alongside
-an <code>Authorization</code> header from <code>export.headers</code> or its environment variable.</p>
-<p>The file works under every <code>approvals.authority</code>. On a signed plane with a
-root-owned configuration file of mode <code>0644</code> and no key set in the
-environment, move the credential from <code>export.headers</code> to this file and
-replace it with a new one.</p>
-<p><code>doctor</code> warns if the file is unset and the header is absent or blank. The
-verdict and exit status stay the same. At startup, <code>run</code> warns on standard
-error for each <code>export.headers</code> key set in a configuration file readable by
-the group or others. The warning names the key, file and mode. Refusals
-and warnings omit the value.</p>
+Allow no group or other permissions or access control list. Write one
+nonblank printable ASCII line, up to 8 KiB. The reader strips one trailing
+newline.</p>
+<p><code>run</code> and <code>doctor</code> refuse symbolic links, paths with a scheme prefix
+such as <code>Bearer </code>, and a file alongside an <code>Authorization</code> header from
+<code>export.headers</code> or its environment variable.</p>
+<p>The file works under every <code>approvals.authority</code>. On a signed plane with
+a root-owned <code>0644</code> config and no key in the environment, move the
+<code>export.headers</code> credential to the file and rotate it.</p>
+<p>Without a file or nonblank header, <code>doctor</code> warns and keeps its verdict
+and exit status. At startup, <code>run</code> warns on standard error for each
+<code>export.headers</code> key in a group- or world-readable config, naming the key,
+file and mode. Warnings and refusals omit values.</p>
 <h3 id="7-update-scripts">7. Update scripts</h3>
 <ul>
-<li><code>guardana-gateway scenario</code> and the approval page served by <code>dev</code> drop
-environment variables with names starting with <code>GUARDANA_CONTROL_</code>,
-regardless of case, when they run <code>guardana-control</code>.</li>
-<li>The health answer stays at schema <code>3</code> and gains <code>seal_failures</code>,
-<code>seal_failures_after_effect</code>, <code>seal_failures_abandoned</code> and <code>checkpoints</code>.
-<code>/metrics</code> gains <code>guardana_control_pipeline_seal_failures_total</code>,
+<li><code>guardana-gateway scenario</code> and the <code>dev</code> approval page drop variables
+starting with <code>GUARDANA_CONTROL_</code>, regardless of case, when running
+<code>guardana-control</code>.</li>
+<li>Health schema <code>3</code> gains <code>seal_failures</code>, <code>seal_failures_after_effect</code>,
+<code>seal_failures_abandoned</code> and <code>checkpoints</code>. <code>/metrics</code> gains
+<code>guardana_control_pipeline_seal_failures_total</code>,
 <code>guardana_control_pipeline_seal_failures_after_effect_total</code> and
-<code>guardana_control_pipeline_seal_failures_abandoned_total</code>. If the plane
-cannot seal an event, it handles the failure as a refused append and
-halts material calls.</li>
-<li>A <code>SuperviseReport</code> carrying <code>egress</code> is finding schema <code>0.3</code>.</li>
+<code>guardana_control_pipeline_seal_failures_abandoned_total</code>. A seal failure
+counts as a refused append and halts material calls.</li>
+<li>A <code>SuperviseReport</code> with <code>egress</code> is finding schema <code>0.3</code>.</li>
 </ul>
 <h3 id="8-sign-the-planes-trail-optional">8. Sign the plane's trail (optional)</h3>
-<p>With <code>plane_id</code>, a checkpoint key and a checkpoint floor, the plane signs
-checkpoints over its trail. A 0.21 collector receives them. Use
-<code>guardana-gateway trail verify</code>
-to check exports against the checkpoints. See
+<p>Set <code>plane_id</code>, a checkpoint key and a checkpoint floor. In
+<code>guardana-gateway trail verify</code>, pre-signing requests read <code>unsealed</code>. See
 <a href="/docs/guides/sign-a-planes-trail">Sign a plane's trail</a>.</p>
 <h3 id="9-start-the-plane">9. Start the plane</h3>
 <pre><code class="language-sh">guardana-gateway doctor --config gateway.yaml
 guardana-gateway run --config gateway.yaml
 </code></pre>
+<p>At each start, 0.21 closes open holds as lost (<code>APPROVAL_EXPIRED</code>), including holds from 0.20.</p>
 <h2 id="verify">Verify</h2>
-<p>Check that <code>doctor</code> exits <code>0</code> and every check line reads <code>ok</code>. The health
-answer should show schema <code>3</code> and seal failure counts of <code>0</code>. With signing on,
-<code>checkpoints.integrity</code> reads <code>known</code>.</p>
+<p>Check that <code>doctor</code> exits <code>0</code> and checks read <code>ok</code>, apart from the warning
+if no collector credential is set. Health shows schema <code>3</code> and zero seal
+failures. With signing on, <code>checkpoints.integrity</code> reads <code>known</code>.
+<code>trail verify</code> exits <code>3</code> for a whole export with pre-signing requests.
+For exit <code>0</code>, verify an export of signed requests only.</p>
 <h2 id="roll-back">Roll back</h2>
-<p>Before stopping the plane, close every held request or let it expire.
-0.21 writes hold journal <code>1.1</code>, which 0.20 refuses. If a request is still
-held in a <code>1.1</code> entry, the lost-hold close leaves it open at
-<code>APPROVAL_REQUESTED</code>. The request never runs.</p>
-<p>0.20 refuses unknown configuration keys and variables. Remove
-<code>export.authorization_file</code> and every <code>evidence.checkpoint_*</code> key. Unset
+<p>Close every held request or let it expire before stopping 0.21. If a hold
+remains open, restart 0.21 to close it as lost, then stop. With an open
+hold in a <code>1.1</code> journal entry, 0.20 starts and reports the entry unreadable.
+Health stays <code>ok</code> and shows <code>holds_unmeasured: 1</code> and
+<code>reconcile_incomplete: true</code>. The request stays at <code>APPROVAL_REQUESTED</code>.
+A retry gets a new hold.</p>
+<p>Remove <code>export.authorization_file</code> and every <code>evidence.checkpoint_*</code> key.
+Remove <code>plane_id</code> unless <code>approvals.authority</code> is <code>signed</code>. Unset
 <code>GUARDANA_CONTROL_EXPORT_AUTHORIZATION_FILE</code> and every
 <code>GUARDANA_CONTROL_EVIDENCE_CHECKPOINT_*</code> variable. Put the credential back
 in <code>export.headers</code> or its environment variable.</p>
-<p>The 0.21 collector makes a <code>checkpoints</code> directory in its log directory
-at every start. A 0.20 <code>collect</code> refuses a log directory with a name it
-does not write. Move <code>checkpoints</code> out before starting 0.20 <code>collect</code>.
-Keep it to verify the trail.</p>
-<p>If the plane signed checkpoints, move <code>checkpoints</code> and <code>checkpoints.cursor</code>
-out of <code>evidence.dir</code>. The 0.20 spool refuses them.</p>
-<p>A 0.20 collector refuses checkpoints, and a 0.21 plane quarantines them and
-reports <code>collector_refused</code>.</p>
-<p>Restore the copies from the prerequisites with 0.20's <code>log restore</code> and
-point 0.20 commands at them. A 0.20 reader refuses an observation log as
-damaged if it contains a process record. It also refuses a findings log as
-damaged if it contains an egress report.</p>
+<p>Stop the 0.21 plane before rolling the collector back. Otherwise the collector
+refuses checkpoints. The plane quarantines them, reports
+<code>collector_refused</code> and never resends them.</p>
+<p>0.21 <code>collect</code> creates <code>checkpoints</code> in its log directory at startup.
+Move it out before 0.20 <code>collect</code>, <code>trail</code> or <code>trail export</code> reads the 0.21
+trail.</p>
+<p>Move the plane's <code>checkpoints</code> and <code>checkpoints.cursor</code> together out of
+<code>evidence.dir</code> if present. The 0.20 spool refuses them. Keep both copies named
+<code>checkpoints</code>. Pass the copy's parent directory to <code>trail checkpoints</code>.
+After any <code>collector_refused</code>, verify from the plane's copy. The collector's
+copy can miss quarantined checkpoints. Verification then reports a gap and
+exits <code>1</code>.</p>
+<p>Restore only the observation and findings logs from backup with 0.20's
+<code>log restore</code>. Point 0.20 commands at those logs. Restoring the trail backup
+drops every event written under 0.21.</p>
 <p class="src">Rendered from <a href="https://github.com/guardana/control/blob/main/docs/guides/upgrade-a-plane-from-0-20.md">docs/guides/upgrade-a-plane-from-0-20.md</a> on <code>main</code>. It describes the tree as it is now; a release's notes say what a tag holds. The latest release is v0.21.0, and <a href="https://github.com/guardana/control/tree/v0.21.0/docs">its documentation</a> is in its tag.</p>
 </main>
 <nav class="side" aria-label="Documentation">

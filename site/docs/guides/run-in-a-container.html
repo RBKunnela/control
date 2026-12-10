@@ -174,10 +174,10 @@ which is mounted read-only.</li>
 <li>Upstream addresses the container can reach. A <code>command</code> upstream has
 nothing to run in this image.</li>
 <li>The collector at an <code>https</code> endpoint, which reaches it off the host. An
-<code>http</code> endpoint is refused, since plaintext export was removed in 0.17; a
-<code>unix:///path</code> one needs the collector's socket mounted into the
-container and its account named by <code>export.collector_uid</code>. Remove
-<code>export.collector_uid</code> for an <code>https</code> endpoint: the plane refuses it there.</li>
+<code>http</code> endpoint is refused; a <code>unix:///path</code> one needs the collector's
+socket mounted into the container and its account named by
+<code>export.collector_uid</code>. Remove <code>export.collector_uid</code> for an <code>https</code>
+endpoint: the plane refuses it there.</li>
 <li><code>policy.state_dir: /var/lib/guardana/floors</code>, a volume that outlives the
 container, beside the spool and the approvals directory. Make it on the
 host with <code>guardana-control policy state init --kind plane --bundle-id &lt;bundle id&gt; floors</code>, then <code>chown -R 65532 floors</code>: the plane refuses a floor directory another user
@@ -211,8 +211,9 @@ credential but a run token under <code>runs.dir</code>, so anyone who reaches th
 calls tools as the configured principal; under <code>token_file</code>, each caller
 presents a bearer token (<a href="/docs/guides/authenticate-mcp-callers">authenticate the
 callers</a>). The listener has no TLS setting. If
-you publish it beyond the host's loopback, put something in front of it that
-terminates TLS and, under <code>none</code>, authenticates callers.</p>
+you expose the listener beyond the host's loopback interface, put it behind a
+proxy that terminates TLS. If <code>listener.authenticator.kind</code> is <code>none</code>,
+configure the proxy to authenticate callers too.</p>
 </li>
 </ol>
 <h2 id="verify">Verify</h2>

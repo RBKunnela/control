@@ -22,14 +22,15 @@ part, what the plane does when a part it depends on fails. The gateway is
 **Symptom.** The answer is marked `blocked`, `isError: true`, its text the
 reason codes, though `OBSERVE` enforces nothing the policy decides.
 
-**Cause.** What the plane refuses on its own account it refuses in every
-mode: an operator's pause (`PAUSED`), a stopped run (`RUN_STOPPED`) or a
-stopped agent or principal (`AGENT_OR_PRINCIPAL_STOPPED`), a pause
-file or stop list it cannot read (`PAUSE_STATE_UNAVAILABLE`,
-`STOP_STATE_UNAVAILABLE`), on the enforcement API any active principal stop of
-the plane's tenant (`STOP_STATE_UNAVAILABLE`), a halt after unauthorized bytes ran
-(`EXECUTED_ARGS_MISMATCH`), evidence it cannot keep (`EVIDENCE_UNAVAILABLE`),
-and a call the adapter could not translate. The full table is on
+**Cause.** In every mode, the plane refuses calls when an operator has
+paused it (`PAUSED`), when the run is stopped (`RUN_STOPPED`), or when the
+agent or principal is stopped (`AGENT_OR_PRINCIPAL_STOPPED`). It also refuses
+calls when it cannot read the pause file (`PAUSE_STATE_UNAVAILABLE`) or stop
+list (`STOP_STATE_UNAVAILABLE`), when it has halted after unauthorized bytes
+ran (`EXECUTED_ARGS_MISMATCH`), when it cannot keep evidence
+(`EVIDENCE_UNAVAILABLE`), or when the adapter could not translate the call.
+On the enforcement API, it also refuses calls with `STOP_STATE_UNAVAILABLE`
+while the plane's tenant has an active principal stop. The full table is on
 [enforcement modes](../concepts/enforcement-modes.md#what-the-enforcement-point-blocks-in-every-mode).
 
 **Show it.**
@@ -65,8 +66,8 @@ under the same policy bundle, before it expires
   `APPROVAL_ALREADY_USED` until the approval expires.
 - Under `signed`, the answer counts only from a roster operator granted the
   call's tenant and project ([set up signed operators](set-up-signed-operators.md)).
-- Under `approvals.authority` `directory` or `memory`, an answer counts only
-  when it names the hold's tenant, project and authority `directory`.
+- Under `approvals.authority: directory` or `memory`, an answer counts only
+  when it names the hold's tenant and project and sets authority to `directory`.
   Otherwise it is read as another hold's
   (`guardana_control_pipeline_answers_refused_total`, `cause="other_hold"`,
   [metrics](../reference/metrics.md)). The retry is blocked `INDETERMINATE`
@@ -86,9 +87,10 @@ event.
 **Cause.** When `checkpoints` reads `unknown`, health reports degraded and
 the plane still serves calls ([what the health causes
 mean](sign-a-planes-trail.md#what-the-health-causes-mean)). Health also
-reports degraded when `policy.freshness` is `unconfirmed` or `expired`,
-blocking material calls with `POLICY_STALE` outside `OBSERVE`, or when the
-stop list has passed nine tenths of a bound (`stops.degraded`). At that
+reports degraded when `policy.freshness` is `unconfirmed` or `expired`, or
+when the stop list has passed nine tenths of a bound (`stops.degraded`).
+Outside `OBSERVE`, the plane blocks material calls with `POLICY_STALE` when
+the policy is `unconfirmed` or `expired`. At that
 bound, no more stops can be written. A halt, a spool that cannot answer, or
 an unknown pause or stop state answers `503` instead.
 
@@ -115,15 +117,20 @@ refuse `export.authorization_file`.
 **Cause.** A call reused a request id whose trail is still open. An id stays
 open from its first event to its closing record.
 
-On an egress or process input path, a directory writable by its group or by
-others may lack the sticky bit or contain an entry owned by someone other
-than root, the directory owner or the importing account. In a directory writable by the group or others, the input file may have a second name.
+Under `TRUST_INDEPENDENT`, `observe import` exits `2` when a directory
+writable by its group or others on an egress or process input path lacks the
+sticky bit. It also exits `2` when that directory contains an entry owned by
+someone other than root, the directory owner or the importing account.
+`observe import` also exits `2` when the input file has more than one name in
+a directory writable by its group or others.
 
-A `process` path's `name` must be an absolute, clean path to an executable.
+In a `coverage` inventory, a `process` path's `name` must be an absolute,
+clean path to an executable.
 Each source must repeat that name and omit `server_address`.
 
-The authorization file may be a symbolic link, have more than one name,
-or have group or other permission bits or an access control list. Setting
+`run` and `doctor` refuse `export.authorization_file` when it is a symbolic
+link, has more than one name, or carries group or other permission bits or
+an access control list. Setting
 an `Authorization` header alongside the file also causes refusal.
 
 **Show it.**
@@ -132,8 +139,9 @@ an `Authorization` header alongside the file also causes refusal.
 guardana-gateway doctor --config gateway.yaml
 ```
 
-The importer's standard error names the resolved directory and its mode, or
-both owner ids. See [upgrade a plane from 0.20](upgrade-a-plane-from-0-20.md)
+`doctor` checks `export.authorization_file`. `observe import` writes the
+resolved directory and its mode, or both owner ids, to standard error.
+See [upgrade a plane from 0.20](upgrade-a-plane-from-0-20.md)
 for every step.
 
 ## A signed plane will not start

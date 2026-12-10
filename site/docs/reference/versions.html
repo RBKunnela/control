@@ -491,15 +491,15 @@ any <code>0.x</code> is read, and a signed restore of a <code>0.1</code> manifes
 plane, says <code>plane not checked</code>. 0.17 restores <code>0.2</code> only where it names no
 plane, outside <code>signed</code>.</li>
 <li>Route: <code>reaction-route/v1alpha3</code>, naming <code>plane_id</code>, under <code>signed</code>;
-<code>v1alpha4</code> elsewhere. A <code>v1alpha2</code> route names no plane: the plane, <code>react</code>,
-<code>stops lift</code> and <code>stops list</code> refuse it, naming <code>route sign</code>, which refuses
-a <code>v1alpha2</code> document; <code>stops init --carry</code> reads one only as the route the
-list it carries was judged under.</li>
+<code>v1alpha4</code> elsewhere. A <code>v1alpha2</code> route has no <code>plane_id</code>. The plane,
+<code>react</code>, <code>stops lift</code> and <code>stops list</code> reject it and suggest <code>route sign</code>.
+That command also rejects <code>v1alpha2</code>. Only <code>stops init --carry</code> reads
+<code>v1alpha2</code>, as the route used to judge the old list.</li>
 <li>Stop list: <code>3.0</code> under <code>signed</code>, whose header <code>reaction-list-header/3.0</code>
 names <code>plane_id</code>; <code>4.0</code> elsewhere. A <code>2.0</code> list is refused, naming <code>stops init --carry</code>, which alone reads it and carries it into <code>3.0</code>.</li>
 <li>Lift: <code>reaction-lift/v1alpha3</code>, naming <code>plane_id</code>, scope and subject, under
-<code>signed</code>; <code>reaction-lift/v1alpha4</code> elsewhere. A <code>v1alpha2</code> lift is read only
-by a carry.</li>
+<code>signed</code>; <code>reaction-lift/v1alpha4</code> elsewhere. Only <code>stops init --carry</code> reads
+a <code>v1alpha2</code> lift.</li>
 <li>Health answer: schema <code>3</code> under every authority. Under <code>stops</code>,
 <code>health.socket</code> names <code>unheld_entries</code> and <code>unread_entries</code> where 0.17's
 schema <code>2</code> named <code>unheld_runs</code> and <code>unread_runs</code>.</li>
@@ -562,20 +562,20 @@ line. Examples include schema <code>0.1</code>-only readers and readers without
 cursors by <code>log_id</code> and segment. Cursors for pruned segments are refused as
 expired. Single-file cursors use the header's <code>log_id</code> or, without a header,
 the first line. The trailer's <code>identity</code> names the key type.</li>
-<li><strong>Observation records and the source descriptor.</strong> Readers refuse <code>0.x</code>
-minors outside their tables without fallback. Records are <code>0.4</code> exactly
-when they carry a process or are import reports naming kind
-<code>host-process-events</code>. Otherwise, they are <code>0.3</code> exactly when they carry a
-connection, refusals by reason, callers dropped or their source's kind.
-Other import reports are <code>0.2</code> exactly when they name runs in doubt
-or set <code>every_run_doubted</code>. Descriptors are <code>0.2</code> exactly for egress access
-log mappings and <code>0.3</code> exactly for host process event mappings. Each
-<code>0.1</code> descriptor keeps its digest. 0.14's <code>observe import</code> and <code>coverage</code>
-refuse logs with <code>0.3</code> lines as damaged. 0.20 refuses logs with
-<code>0.4</code> lines as damaged and <code>0.3</code> descriptors as unknown versions.
-Observation exports preserve each record's log line regardless of export
-version, so readers meet <code>0.2</code> to <code>0.4</code> lines. Earlier exports count
-unsupported log lines as <code>unsupported_version</code> gaps.</li>
+<li><strong>Observation records and the source descriptor.</strong> Readers refuse <code>0.x</code> minors
+outside their tables without fallback. Records are <code>0.4</code> exactly when they
+carry a process or are import reports naming kind <code>host-process-events</code>.
+Otherwise, they are <code>0.3</code> exactly when they carry a connection, refusals by
+reason, callers dropped or their source's kind. Other import reports are <code>0.2</code>
+exactly when they name runs in doubt or set <code>every_run_doubted</code>. Descriptors
+are <code>0.2</code> exactly for egress access log mappings and <code>0.3</code> exactly for host
+process event mappings. Each <code>0.1</code> descriptor keeps its digest. 0.14's
+<code>observe import</code> and <code>coverage</code> refuse logs with <code>0.3</code> lines as damaged. 0.20
+refuses logs with <code>0.4</code> lines as damaged and <code>0.3</code> descriptors as unknown
+versions. Observation exports preserve each record's log line regardless of
+export version, so readers meet <code>0.2</code> to <code>0.4</code> lines. When an older release
+exports a log, it counts each line whose record version it cannot read as an
+<code>unsupported_version</code> gap.</li>
 </ul>
 <p><code>internal/docscheck/versions_test.go</code> checks the table against code constants
 and readers. It fails on code version changes, missing formats, or unlisted

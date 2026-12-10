@@ -150,6 +150,13 @@ observations are stored and <a href="/docs/adr/0078-a-restore-only-raises">ADR-0
 backup holds. Builds on
 <a href="/docs/adr/0072-the-collector-keeps-bounded-segments-of-one-project-behind-a-credential">ADR-0072</a>
 and <a href="/docs/adr/0091-the-record-log-port-moves-to-its-consumers-with-a-read-interface">ADR-0091</a>.</p>
+<p>Corrected: Beside <code>prune</code> and <code>trail segments</code>, <code>guardana-gateway log backup</code>
+and <code>log restore</code> accept a log of any kind. No built-in command deduplicates
+across an old file and the new log. A reader of both deduplicates observations
+by id and findings by id and verdict. The 1 GiB budget is not new; automatic
+sealing is. ADR-0078 is amended for log backup and restore. The contents of
+<code>state backup</code> stay the same. The resumed-export test checks that the resumed
+exports together write every record exactly once.</p>
 <h2 id="context">Context</h2>
 <p><code>observe import</code> appends to one file, <code>observations.jsonl</code>, and <code>supervise</code> to
 one file, <code>findings.jsonl</code>. Each is bounded at 1 GiB, after which writes are

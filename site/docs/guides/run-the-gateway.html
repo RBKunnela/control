@@ -157,8 +157,7 @@ Nothing here is a security boundary yet.</p>
 <li><code>guardana-control</code> where the policy is signed and on the plane's host, and a
 policy document (<a href="/docs/guides/write-and-test-a-policy">write-and-test-a-policy.md</a>).</li>
 <li>An OpenTelemetry collector taking OTLP/HTTP JSON logs on a unix socket or
-over <code>https</code>: undrained evidence fills the spool, and material calls then
-block.</li>
+over <code>https</code>. Undrained evidence fills the spool and blocks material calls.</li>
 <li>To hold calls for a person: two directories the gateway does not create,
 for the approval records and the hold journal, neither the spool's nor
 inside the other.</li>
@@ -175,17 +174,17 @@ guardana-control policy renew --key freshness/signing.key --bundle orders.bundle
     --bundle-public-key keys/signing.pub --floor signer-floors --out orders.statement
 </code></pre>
 <p>Copy <code>orders.bundle</code> and <code>orders.statement</code> beside the plane's
-configuration. There, as the plane's user, make the spool and the floor
-directory, which keeps the highest serial the plane accepted:</p>
+configuration. As the plane's user, create the spool and floor directories
+there. The floor keeps the highest serial the plane accepted:</p>
 <pre><code>mkdir -m 700 spool
 guardana-control policy state init --kind plane --bundle-id orders-policy floors
 </code></pre>
 <p><code>--bundle-id</code> is the document's <code>id</code>. Keep <code>floors</code> on a disk that outlives
-the plane: a floor made anew takes any older bundle.</p>
+the plane. A new floor accepts any older bundle.</p>
 <h3 id="2-write-a-configuration">2. Write a configuration</h3>
-<p>Every path key resolves against its directory; upstream <code>args</code> pass as
-written. Every key has an environment variable under <code>GUARDANA_CONTROL_</code>, which wins
-over the file. An unknown key is refused.
+<p>Path keys resolve relative to their directory. Upstream <code>args</code> pass as
+written. Each key has a <code>GUARDANA_CONTROL_</code> environment variable that
+overrides the file. The plane rejects unknown keys.
 <a href="/docs/reference/configuration">configuration.md</a> lists every key and variable. The plane
 refuses the file if it, or a directory or link above it, belongs to an
 account but its own or root, or another account may write it, save a sticky
@@ -235,9 +234,9 @@ upstreams:
   #   env:
   #     - FILES_ROOT
 </code></pre>
-<p>Every request on the listener is made by the principal configured here, unless
-you <a href="/docs/guides/authenticate-mcp-callers">authenticate its callers</a> with a token file
-(<a href="/docs/status">status.md</a>).</p>
+<p>By default, the listener treats every request as coming from the principal
+configured here. With <a href="/docs/guides/authenticate-mcp-callers">token-file authentication</a>,
+it uses the authenticated caller's principal. See <a href="/docs/status">status</a>.</p>
 <p>A statement confirms its bundle from its <code>issuedAt</code> for the smaller of
 <code>policy.max_stale</code> and the document's <code>maxStaleSeconds</code>. Without one, only
 the floor's own bundle, or any while the floor has no serial, starts, with every
@@ -247,12 +246,12 @@ more often than that budget less twice the poll interval.</p>
 <h3 id="3-check-the-configuration-before-serving">3. Check the configuration before serving</h3>
 <pre><code>guardana-gateway doctor --config gateway.yaml
 </code></pre>
-<p><code>doctor</code> prints every key and its source, credentials excepted, then one
-line per check, up to the first it cannot make. The <code>policy</code> line
+<p><code>doctor</code> prints every key and its source, except credentials, then one line
+per check through the first it cannot make. The <code>policy</code> line
 fails for a statement missing, expired, dated ahead or naming another bundle,
 or a bundle below its floor, which it never raises; like <code>run</code>'s first
-line, it names <code>policy.fail_open_read</code>. An unclassified tool is
-printed with its fingerprint for step 5. <code>doctor</code> writes nothing; access(2)
+line, it names <code>policy.fail_open_read</code>. It prints unclassified tools and
+their fingerprints for step 5. <code>doctor</code> writes nothing; access(2)
 misses MAC path rules, FUSE without <code>default_permissions</code>, full disks and
 setuid.</p>
 <h3 id="4-run-in-observe">4. Run in OBSERVE</h3>
@@ -261,9 +260,9 @@ setuid.</p>
 <p>Point the agent at <code>http://127.0.0.1:8080</code>, not the server. In <code>OBSERVE</code>
 calls run as proposed, showing which tools exist.</p>
 <h3 id="5-classify-the-tools">5. Classify the tools</h3>
-<p>A call to a tool the manifest does not classify is blocked with
-<code>ACTION_UNCLASSIFIED</code> in every mode but <code>OBSERVE</code>, so classify each one the
-agent needs. Take the fingerprint from <code>doctor</code> and add an override:</p>
+<p>Outside <code>OBSERVE</code>, calls to tools the manifest leaves unclassified are
+blocked with <code>ACTION_UNCLASSIFIED</code>. For each tool the agent needs, use its
+fingerprint from <code>doctor</code> to add an override:</p>
 <pre><code class="language-yaml">overrides:
   - upstream: orders
     tool: read_order
@@ -278,16 +277,16 @@ schema changes is unclassified again until reviewed.</p>
 <pre><code>curl -s http://127.0.0.1:8081/healthz | jq     # schema 3: counts, no run or stop ids
 curl -s --unix-socket /run/guardana/health.sock http://plane/healthz | jq   # with health.socket: the runs and stops too, to this account alone
 </code></pre>
-<p><code>policy.freshness</code> is <code>confirmed</code>, <code>unconfirmed</code> or <code>expired</code>, beside expiry
-and poll counts. Unconfirmed policy or unknown checkpoint integrity yields
-<code>&quot;status&quot;:&quot;degraded&quot;</code> (<code>200</code>)
-(<a href="/docs/guides/sign-a-planes-trail#what-the-health-causes-mean">sign a plane's trail</a>).
-A halt or unknown pause or stop state yields <code>503</code>. Pause or <code>LOCKDOWN</code>
-alone yields <code>200</code>.</p>
+<p>The health response shows the policy's expiry and poll counts. It reports
+<code>policy.freshness</code> as <code>confirmed</code>, <code>unconfirmed</code> or <code>expired</code>. Policy freshness
+of <code>unconfirmed</code> or <code>expired</code>, a stop list near its bound, or unknown checkpoint
+integrity yields <code>&quot;status&quot;:&quot;degraded&quot;</code> (<code>200</code>) (<a href="/docs/guides/sign-a-planes-trail#what-the-health-causes-mean">sign a plane's
+trail</a>). A halt or unknown
+pause or stop state yields <code>503</code>. Pause or <code>LOCKDOWN</code> alone yields <code>200</code>.</p>
 <h3 id="7-move-to-enforce">7. Move to ENFORCE</h3>
-<p>Run <code>doctor</code> again with <code>GUARDANA_CONTROL_MODE=ENFORCE</code>: outside <code>OBSERVE</code> an
-unclassified tool is not a pass, which shows whether the overrides are
-complete. Then change the mode and restart.</p>
+<p>Run <code>doctor</code> again with <code>GUARDANA_CONTROL_MODE=ENFORCE</code> to check the
+overrides. Outside <code>OBSERVE</code>, unclassified tools fail the check. Then change
+the mode and restart.</p>
 <div class="tbl">
 <table>
 <thead>
@@ -326,7 +325,7 @@ complete. Then change the mode and restart.</p>
   dir: /var/lib/guardana/approvals
   hold_journal_dir: /var/lib/guardana/holds
 </code></pre>
-<p>Under <code>directory</code>, whoever writes <code>approvals.dir</code> approves, by a claim
+<p>With <code>directory</code>, anyone who can write to <code>approvals.dir</code> can approve by claim
 (<a href="/docs/reference/cli">reference/cli.md</a>). A lost hold never runs; the next
 start closes its trail
 (<a href="/docs/concepts/approvals-and-the-held-call">concepts/approvals-and-the-held-call.md</a>).
@@ -376,10 +375,10 @@ guardana-control pause add --action tool --provider orders --name refund /srv/pa
 0.17 <a href="/docs/guides/upgrade-a-plane-from-0-17">upgrade it</a>.</p>
 <h2 id="verify">Verify</h2>
 <ul>
-<li><code>doctor</code> prints <code>ok policy</code> and <code>ok upstreams ... 0 unclassified</code> in the
-mode you will run.</li>
-<li>A denied call comes back to the agent as a tool result with <code>isError: true</code>
-and its <code>reason_codes</code>, and the upstream never sees it.</li>
+<li><code>doctor</code> prints <code>ok policy</code> and <code>ok upstreams ... 0 unclassified</code> in your
+run mode.</li>
+<li>The agent receives a denied call's tool result with <code>isError: true</code> and
+<code>reason_codes</code>. The upstream never sees the call.</li>
 <li><code>/healthz</code> reports <code>&quot;freshness&quot;:&quot;confirmed&quot;</code>, <code>&quot;halted&quot;: false</code> and a spool
 depth that falls as the collector acknowledges records.</li>
 </ul>
@@ -387,24 +386,24 @@ depth that falls as the collector acknowledges records.</li>
 <p><code>&quot;halted&quot;: true</code> and <code>503</code> mean the plane takes no material call. The <code>halt</code>
 object says which rule stopped it:</p>
 <ul>
-<li><code>executed_args_mismatch</code>: something sent bytes that were not the authorized
-ones. It stands until a restart. Read the trail's
-<code>ACTION_FAILED</code> record before restarting; it names the digest of what was
-sent.</li>
-<li><code>evidence_unwritable</code>: a closing record could not be written. It lifts when an
-append succeeds: give the spool room or let the collector drain it, and
-watch the depth. The two flags are set apart, so both can read <code>true</code>;
-<code>pipeline.sink_failures_after_effect</code> counts what happened.</li>
+<li><code>executed_args_mismatch</code> means unauthorized bytes were sent. The halt lasts
+until restart. Before restarting, read the trail's <code>ACTION_FAILED</code> record
+for the digest of the bytes sent.</li>
+<li><code>evidence_unwritable</code> means a closing record could not be written. A
+successful append clears the halt. Free spool space or let the collector
+drain it, and watch the depth. Both flags are set independently and can
+read <code>true</code> together. <code>pipeline.sink_failures_after_effect</code> counts these
+failures.</li>
 </ul>
 <h2 id="roll-back">Roll back</h2>
-<p>To change the policy, sign it with a higher <code>serial</code>, renew for it, and copy
-the statement before the bundle: the plane installs the bundle at the poll
-that finds both, and refuses to start on a lower serial.</p>
-<p>Set <code>mode: OBSERVE</code> and restart: the policy blocks nothing and the trail keeps
-recording; a pause, a mismatch halt or unwritable evidence can still block a
-call. To stop enforcing altogether, point the agent back at the server and
-stop the gateway; the spool keeps its records, and the exporter drains them on
-the next run from the collector's last acknowledgement.</p>
+<p>To change policy, sign it with a higher <code>serial</code>, renew its statement, and
+copy the statement before the bundle. The plane installs the bundle when a
+poll finds both and refuses to start on a lower serial.</p>
+<p>Set <code>mode: OBSERVE</code> and restart. The policy blocks nothing and recording
+continues. A pause, mismatch halt or unwritable evidence can still block
+calls. To stop enforcement, point the agent back at the server and stop the
+gateway. The spool keeps its records. On the next run, the exporter drains
+it from the collector's last acknowledgement.</p>
 <p class="src">Rendered from <a href="https://github.com/guardana/control/blob/main/docs/guides/run-the-gateway.md">docs/guides/run-the-gateway.md</a> on <code>main</code>. It describes the tree as it is now; a release's notes say what a tag holds. The latest release is v0.21.0, and <a href="https://github.com/guardana/control/tree/v0.21.0/docs">its documentation</a> is in its tag.</p>
 </main>
 <nav class="side" aria-label="Documentation">

@@ -7,11 +7,11 @@ covers: [internal/ingest/egresslog/**, cmd/guardana-control/observe.go, cmd/guar
 
 # Watch an egress proxy
 
-An agent's own traces say what it chose to report. When its outbound traffic
-goes through a proxy it cannot reconfigure, the proxy's access log says where
-that traffic went. This page has the proxy write that log as JSON lines,
-imports it, and runs `guardana-control coverage` over it, so each host agents
-reached is either a declared path or a row of its own. The importer is
+Agent traces show what the agent chose to report. If outbound traffic goes
+through a proxy the agent cannot reconfigure, the proxy's access log shows
+where it went. Write the log as JSON lines, import it, and run
+`guardana-control coverage` to show each host agents reached as a declared
+path or its own row. The importer is
 `experimental`; [status.md](../status.md) is the inventory and
 [egress access log](../reference/egress-access-log.md) the reference.
 
@@ -19,17 +19,15 @@ reached is either a declared path or a row of its own. The importer is
 
 - `guardana-control` on your `PATH`, built with `go build ./cmd/guardana-control`,
   and a shell at the repository root, where the fixtures below live.
-- For a real proxy: an account the agent does not run under that owns the
-  proxy's log and the descriptor. Nothing checks this; declaring the source
-  `TRUST_INDEPENDENT` states it.
+- For a real proxy, the log and descriptor need an owner other than the
+  agent's account. `TRUST_INDEPENDENT` declares this without checking it.
 
 ## Steps
 
 ### 1. Have the proxy write JSON lines
 
-The member names are yours to choose; the descriptor in step 2 names them.
-These are the formats the fixtures in `internal/ingest/egresslog/testdata/`
-were written under.
+Choose member names and list them in the descriptor in step 2. The fixtures
+in `internal/ingest/egresslog/testdata/` use the formats below.
 
 Envoy as a forward proxy, with a file access logger and `json_format`:
 
@@ -53,11 +51,11 @@ access_log:
         user_agent: "%REQ(USER-AGENT)%"
 ```
 
-A CONNECT request names its target as an authority, `host:port` or
-`[v6]:port`, and the descriptor in step 2 says so. A plain HTTP request
-through the proxy often names its host without a port; the line is kept,
-with `upstream_remote_port` as its port, or an unknown port when that is
-`null` too. Where Envoy is instead the TLS endpoint and routes by SNI,
+A CONNECT request uses `host:port` or `[v6]:port` as its target authority,
+as the descriptor in step 2 specifies. Plain HTTP requests through the proxy
+often omit the port. The import keeps the line and uses
+`upstream_remote_port`, or an unknown port if that field is
+`null`. Where Envoy is instead the TLS endpoint and routes by SNI,
 `%REQUESTED_SERVER_NAME%` is the host alone; the `envoy-sni` fixtures map it
 under `DESTINATION_FORM_HOST`.
 
@@ -68,12 +66,11 @@ logformat egress_json {"time":%ts.%03tu,"client":"%>a","user":"%ul","method":"%r
 access_log daemon:/var/log/squid/egress.jsonl logformat=egress_json
 ```
 
-Every value but the time is quoted, because Squid writes `-` for a value it
-does not have, and a bare `-` is not JSON. A value that holds a quote or a
-backslash still breaks its line, which the import then refuses. `%>rd` is the
+Every value except time is quoted because missing values appear as `-`,
+which needs quotes in JSON. A quote or backslash in a value breaks the line,
+so the import refuses it. `%>rd` is the
 host alone, so the Squid descriptor reads it under `DESTINATION_FORM_HOST`.
-Both formats also log a path or a URL, which no mapping names and the import
-never reads.
+Both formats log a path or URL that the mapping omits and the import ignores.
 
 ### 2. Describe the source
 
@@ -92,14 +89,14 @@ The descriptor maps each value to its member. The Envoy fixture's:
 ```
 
 `envoy.descriptor.json` holds the whole file, with `trust: TRUST_INDEPENDENT`.
-The authority's port is the connection's when `upstream_remote_port` is
-`null`; when both give one and they differ, the line is refused. Under
-`CALLER_BASIS_ADDRESS` the caller must be an IP address; anything else is
-dropped and counted in `callers_dropped`.
+The import uses the authority's port if `upstream_remote_port` is `null` and
+refuses the line if both ports are present and differ. Under
+`CALLER_BASIS_ADDRESS`, the import drops callers that are not IP addresses
+and counts them in `callers_dropped`.
 `squid.descriptor.json` reads `%ts.%03tu` as `TIME_FORMAT_UNIX_SECONDS` and
 the authenticated user `%ul` as a caller with `CALLER_BASIS_AUTHENTICATED`.
-The descriptor must be a file of the account that runs `observe import`, and
-neither its group nor others may write it. Copy the fixtures into a directory of their own:
+The account running `observe import` must own the descriptor file. Its group
+and others may not write it. Copy the fixtures into a directory of their own:
 
 ```sh
 mkdir -m 700 egress egress/log
@@ -125,23 +122,24 @@ callers_dropped: 0
 guardana-control: observe import: 1 span(s) or line(s) refused and 0 observation(s) conflicting with the log; the import report holds the counts
 ```
 
-The third line is a plain HTTP request: its authority is
-`registry.example.org` with no port, so the port is `upstream_remote_port`'s,
-80. It exits 1, because the fourth line names port 443 while
-`upstream_remote_port` is 8443. The same command again writes nothing new and
-counts the three connections as duplicates. It refuses the bad line again,
-though, and exits 1 each time, until the log is rotated.
-Under `TRUST_INDEPENDENT`, `observe import` follows symbolic links from `/`.
-Group- or other-writable directories along the path must be sticky. Each path
-entry there must belong to root, the directory's owner or the importing
-account, and an input file there with a second name is refused. It refuses
-symbolic links at input names, trailing separators and final `.` or `..`
-elements.
+The third line is plain HTTP. Its authority is `registry.example.org` with
+no port, so it uses `upstream_remote_port` (80). The command exits 1 because
+the fourth line names port 443 while `upstream_remote_port` is 8443. Rerunning
+the command counts the three connections as duplicates and writes nothing
+new. Until log rotation, it still refuses the bad line and exits 1 each time.
+Under `TRUST_INDEPENDENT`, `observe import` resolves parent directories from
+`/` and follows symbolic links on those directories.
+Group- or other-writable directories along the path must be sticky.
+In a group- or other-writable directory, each traversed entry must belong to
+root, that directory's owner or the importing account. An input file in such
+a directory is refused if it has more than one name (a hard link).
+`observe import` refuses an input path that ends in a symbolic link, a
+trailing separator, `.` or `..`.
 
 ### 4. Map coverage
 
-Declare the hosts agents may reach as `egress` paths, each naming the source
-that sees it:
+Declare the hosts agents may reach as `egress` paths and name the source
+that sees each host:
 
 ```sh
 cat > egress/inventory.json <<'EOF'
@@ -163,11 +161,11 @@ undeclared paths: unknown
 ```
 
 The fixture's lines are from 2026-10-04, past the 300-second heartbeat, so the
-declared path is unknown; imported again while the proxy still writes, it
-reads observed. `2001:db8::1` and `registry.example.org` are in the log and no path
-declares them, so each gets a row; the refused line gets one too, since its
-destination could not be imported. An undeclared host or a refused line makes
-the command exit 1. No plane decides a connection, so an
+declared path is unknown. Reimport while the proxy still writes to see the
+path as observed. The log's undeclared hosts, `2001:db8::1` and
+`registry.example.org`, each get a row. The refused line gets a row because
+its destination could not be imported. An undeclared host or refused line
+makes the command exit 1. No plane decides a connection, so an
 egress path is never decided or enforced.
 
 ## Name each connection's run
@@ -182,24 +180,27 @@ run's connections
 callers ([Coverage of runs' egress](../reference/coverage-runs.md)).
 
 `guardana-control runs check-token --dir <runs> --tenant <t> --project <p>` is
-a Squid basic authentication helper. It reads one request per line, with the
-user and password URL-escaped and separated by one space. It answers `OK` for
-an open, unexpired run of that tenant and project whose secret matches, and
-`ERR` for a refused token or a malformed or overlong line. It answers `BH`
-when it cannot judge because it cannot read the runs directory, a record,
-the roster or the floor, or because its account cannot write a directory
-the plane writes. On a signed directory, a roster that differs from the one
+a Squid basic authentication helper. It reads one request per line with the
+user and password URL-escaped and separated by one space. It answers `OK`
+if the run is open, unexpired, belongs to that tenant and project, and has a
+matching secret. A refused token or malformed or overlong line gets `ERR`.
+It answers `BH` when it cannot read the runs directory or a record, or when
+it cannot read the roster or floor on a signed runs directory. It also
+answers `BH` when its account cannot write to the runs directory or to a
+directory in it that the plane writes to, such as `state/`.
+On a signed directory, a roster that differs from the one
 in the plane's floor gives `BH`, including while a new roster awaits the
 plane's next check. Differing real and effective user or group ids also give
-`BH`. It handles one request at a time, so keep `concurrency` at `0`. It
+`BH`. The helper handles one request at a time.
+Set `concurrency=0` on the proxy's `auth_param basic children` line. It
 writes nothing in the runs directory and never prints a secret.
 
 For a signed runs directory, use the plane's `trust.roster` for `--roster`,
 `trust.root_public_key` for `--root-key`, `trust.roster_id` for `--roster-id`
 and `trust.floor_dir` for `--floor-dir`. Put all four flags in both the
-wrapper and the sudoers rule, word for word. If the plane's account owns
-`records/`, as it may on a development plane, the helper answers `BH` to
-every request.
+wrapper and the sudoers rule, word for word. On a signed runs directory, if
+the plane's account also owns `records/` in `--dir` (as it may on a
+development plane), the helper answers `BH` to every request.
 
 The runs directory's owner checks admit only the plane's account, so the
 helper must run as that account. The account can write the runs directory,
@@ -235,14 +236,14 @@ http_access allow runs
 http_access deny all
 ```
 
-Squid caches an `OK` for `credentialsttl`, so it still lets a run through if
-the run closes before the cached answer expires. Keep that lifetime short.
+An `OK` stays cached for `credentialsttl`. The proxy still allows a closed
+run until its cached answer expires. Keep that lifetime short.
 Each uncached request rereads the runs directory, so a shorter lifetime
 costs more reads.
 
 The token is also the run's credential at the plane. Keep the hop from agent
-to proxy on loopback or TLS, and keep `log_mime_hdrs` off so the
-`Proxy-Authorization` header is never written to a log.
+to proxy on loopback or TLS. Keep `log_mime_hdrs` off so that directive does
+not log MIME headers, including `Proxy-Authorization`.
 
 The agent sends the token as its proxy credentials:
 
@@ -273,4 +274,5 @@ counted under its own key ([the reference](../reference/egress-access-log.md#ref
 Omit both `--source` and `--log` and `coverage` skips the log. With no import
 running, move the `egress/log` directory aside to start afresh
 ([observations](../reference/observations.md#the-log)). `0.14` cannot read logs
-containing connections. `0.19` cannot read segmented logs.
+containing connections. `0.19` cannot read an observation log directory
+written as segment files.

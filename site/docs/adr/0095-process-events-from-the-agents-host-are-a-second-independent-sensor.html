@@ -145,6 +145,15 @@
 <h1 id="adr-0095-process-events-from-the-agents-host-are-a-second-independent-sensor">ADR-0095: Process events from the agent's host are a second independent sensor</h1>
 <p>Status: accepted
 Date: 2026-12-03</p>
+<p>Corrected: To roll back a process import, restore the observation log copied
+before the upgrade. That log holds every source in its project. The
+breaking-change check ignores <code>observe/v1alpha1</code>. The importer keeps a valid
+<code>user</code> as written and drops any other <code>user</code> value while keeping the line.
+<code>supervise</code> refuses process sources, so no finding rests on one in this
+release. <code>coverage</code> refuses an inventory whose <code>process</code> name is not an
+absolute, clean path. A valid path reads <code>not covered</code> until a process source
+observes it. A native audit or eBPF format would tie the importer to one
+program's output. The status page lists host process events as <code>experimental</code>.</p>
 <h2 id="context">Context</h2>
 <p>Observations come from two kinds. <code>otel-genai-traces</code> comes from the
 agent's own runtime. <code>egress-access-log</code> comes from a proxy's log

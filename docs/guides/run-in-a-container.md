@@ -37,10 +37,10 @@ is published with each release, whose notes name its digest.
    - Upstream addresses the container can reach. A `command` upstream has
      nothing to run in this image.
    - The collector at an `https` endpoint, which reaches it off the host. An
-     `http` endpoint is refused, since plaintext export was removed in 0.17; a
-     `unix:///path` one needs the collector's socket mounted into the
-     container and its account named by `export.collector_uid`. Remove
-     `export.collector_uid` for an `https` endpoint: the plane refuses it there.
+     `http` endpoint is refused; a `unix:///path` one needs the collector's
+     socket mounted into the container and its account named by
+     `export.collector_uid`. Remove `export.collector_uid` for an `https`
+     endpoint: the plane refuses it there.
    - `policy.state_dir: /var/lib/guardana/floors`, a volume that outlives the
      container, beside the spool and the approvals directory. Make it on the
      host with `guardana-control policy state init --kind plane --bundle-id <bundle id>
@@ -75,8 +75,9 @@ is published with each release, whose notes name its digest.
    calls tools as the configured principal; under `token_file`, each caller
    presents a bearer token ([authenticate the
    callers](authenticate-mcp-callers.md)). The listener has no TLS setting. If
-   you publish it beyond the host's loopback, put something in front of it that
-   terminates TLS and, under `none`, authenticates callers.
+   you expose the listener beyond the host's loopback interface, put it behind a
+   proxy that terminates TLS. If `listener.authenticator.kind` is `none`,
+   configure the proxy to authenticate callers too.
 
 ## Verify
 

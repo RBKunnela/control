@@ -49,19 +49,18 @@ The route says which findings may stop a run: its tenant and project, and
 rules, each a procedure by id, version and digest, a supervise rule, a scope
 and a lifetime, required for an `agent` or `principal` scope. Without one, a
 stop ends with its run.
-`route sign` signs it, mode `0644`, replacing only the route it judged by a
-swap, locked against this program's writers only. It refuses any rule but the three whose finding
-may stop a run, each at its version: `REPEATED_DENIAL` at `2`, and
-`STEP_OUTSIDE_PROCEDURE` and `RESOURCE_OUTSIDE_RUN` at `1`
+`route sign` signs the route with mode `0644` and swaps only the route it
+judged, locking only against its own writers. It accepts only `REPEATED_DENIAL`
+at `2` and `STEP_OUTSIDE_PROCEDURE` and `RESOURCE_OUTSIDE_RUN` at `1`
 ([ADR-0088](../adr/0088-a-verdict-that-compares-two-events-times-is-at-most-suspected.md)).
 Every reader of a signed route refuses one naming another, but
 `--carry-route` and `stops lift`. The route also names the lift key, whose holder alone can
 lift a stop; it need not be on the plane's machine.
 
-For each route id, the floor stores the highest serial the plane accepted and
-its digest in a dedicated directory that `policy state init --kind route` makes.
-At start the plane requires the floor, refuses routes below its serial, and
-requires a matching digest at that serial. It raises the floor after the first
+For each route id, the floor stores the plane's highest accepted serial and its
+digest in a dedicated directory created by `policy state init --kind route`.
+At startup the plane requires the floor, rejects lower serials and requires a
+matching digest at the floor's serial. It raises the floor after the first
 successful list read and before listening. The plane never creates a floor and
 reads the route only at start. A stale route can only stop too much. Changing
 the route requires a carried list and a restart.
@@ -72,8 +71,8 @@ the route requires a carried list and a restart.
 followed by append-only `stop`, `covered` and `lift` lines. Limits are 4 MiB and
 20 000 lines. Only `stops` commands and `react` write it, waiting up to ten
 seconds for the list's lock and holding it for each line. Planes take no lock.
-Before appending, writers cut a torn last line. They refuse writes past the
-bound to preserve unread lines.
+Writers trim a torn last line before appending and refuse writes past the bound
+to preserve unread lines.
 
 `stops init` starts a list in an existing directory holding none. With `--carry`
 it copies the old list's unlifted stops, expired or not, and names every other
@@ -95,10 +94,10 @@ its bounds.
 ## What react writes
 
 `react` verifies the route before reading the findings log and refuses lists
-whose headers name another route. It looks up each finding's run in the runs
+whose headers name another route. It reads each finding's run from the runs
 directory without writing there. It holds no key and never lifts. For each
-unlisted finding that meets the conditions below, it writes a `stop` or, if
-the run has an active stop lasting at least as long, a `covered` line:
+eligible unlisted finding, it writes a `stop` line or, if the run has an active
+stop lasting at least as long, a `covered` line:
 
 - the finding's detector is `supervise`; `react` refuses a `detector-findings`
   log outright ([outside detectors](detectors.md));
@@ -110,15 +109,15 @@ the run has an active stop lasting at least as long, a `covered` line:
   and rule.
 
 `react` skips listed findings, so a lift holds: what a run did while stopped is
-covered, and only an unlisted finding, of any age, stops it again. A stop
-expires at `react`'s clock, read under the lock, plus the rule's lifetime, never
-after the run's expiry rounded up to the second. `react` prints each line it
-wrote and one count line. It exits `1` on any refusal, naming each finding it
-could not write, or whenever the log has pruned segments, printing `findings
-log: <n> segment(s) pruned, their findings not read`; otherwise `0` when every
-finding the route allows is listed. An interrupt or lock timeout ends the pass
-after its writes. The operator runs `supervise` and `react` while the run is
-open.
+covered, and only an unlisted finding, of any age, stops it again. A stop starts
+at `react`'s clock, read under the lock, and expires after the rule's lifetime,
+or after 720 hours if the rule names none. A run stop expires no later than the
+run's expiry rounded up to the second. `react` prints each line it wrote and one
+count line. It exits `1` on any refusal, naming each finding it could not write,
+or whenever the log has pruned segments, printing `findings log: <n> segment(s)
+pruned, their findings not read`; otherwise `0` when every finding the route
+allows is listed. An interrupt or lock timeout ends the pass after its writes.
+The operator runs `supervise` and `react` while the run is open.
 
 ## What a plane checks
 
@@ -139,13 +138,15 @@ intervals leave it unknown.
 
 Each call snapshots stops and pauses before reading its clock, after an external
 decision point answers and before each irreversible step. An active stop blocks
-calls in its tenant and project if the subject matches. Run stops match the
-opened run the call's token resolved; agent and principal stops, the configured
-ones or a `token_file` token's principal. A stop ends with a valid
-lift or when a usable call clock at or above the floor reaches `expires_at`. An
-untrusted clock keeps it active. Stops spare tool listings; run stops spare other runs, parents and children included. Retrying a stopped held
-request consumes nothing. The hold resumes when the stop ends. Reading a stop
-after approval consumption closes the held trail and spends the approval.
+calls in its tenant and project if the subject matches. A run stop matches the
+open run identified by the call's token. An agent stop matches the configured
+agent. A principal stop matches the configured principal or the principal of a
+`token_file` token. A stop ends with a valid lift or when a usable call clock at
+or above the floor reaches `expires_at`. An untrusted clock keeps it active.
+Stops spare tool listings; run stops spare other runs, parents and children
+included. Retrying a stopped held request consumes nothing. The hold resumes
+when the stop ends. Reading a stop after approval consumption closes the held
+trail and spends the approval.
 
 | Code | Number | Verdict | When |
 | --- | --- | --- | --- |
@@ -161,12 +162,13 @@ point is asked. Cause order is `PAUSED`, `RUN_STOPPED`,
 
 ## What reports it
 
-`doctor` reads the route, floor and list as at startup. It takes no lock,
-leaves the floor unchanged and fails on anything startup refuses. It prints
-the route's id, serial and digest, the floor, the list's id, state and age,
-the count of active stops and the first 64 of them, the stops among them naming
-no run of the plane's project, and each rule whose lifetime ends a stop
-before its run can end; a listed stop whose run's record cannot be read leaves it unknown. `/healthz` counts the same,
+`doctor` reads the route, floor and list as at startup, without locking or
+changing the floor. It fails on anything startup refuses. It prints the route
+id, serial and digest, the floor, the list id, state and age, the active stop
+count and first 64 active stops, which of those name no run in the plane's
+project, and each rule whose lifetime ends a stop before its run can end. An
+unreadable run record for a listed stop makes the state unknown.
+`/healthz` counts the same,
 rule lifetimes apart, under `stops`, with the unknown state's cause, the
 list's use of its bounds and its reads; an unknown state answers `503`, and a list past nine
 tenths of a bound is `degraded`. `/metrics` counts the reads, the failed ones
@@ -176,9 +178,8 @@ stop that becomes active, expires or is lifted, with its finding id.
 
 ## Limits
 
-- A call already handed out when the stop is read is not cut:
-  the stop bites on the run's next call, within one poll interval of the line
-  being written.
+- A call already handed out when the plane reads the stop continues. The stop
+  applies on the run's next call, within one poll interval of the write.
 - Outside `signed`, any process on the plane's account can add a stop the route
   allows for any opened run of its tenant or block every call with a line the
   route refuses. A lift requires the lift key. A running plane detects list

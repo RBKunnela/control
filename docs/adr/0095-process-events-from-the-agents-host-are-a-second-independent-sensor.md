@@ -3,6 +3,16 @@
 Status: accepted
 Date: 2026-12-03
 
+Corrected: To roll back a process import, restore the observation log copied
+before the upgrade. That log holds every source in its project. The
+breaking-change check ignores `observe/v1alpha1`. The importer keeps a valid
+`user` as written and drops any other `user` value while keeping the line.
+`supervise` refuses process sources, so no finding rests on one in this
+release. `coverage` refuses an inventory whose `process` name is not an
+absolute, clean path. A valid path reads `not covered` until a process source
+observes it. A native audit or eBPF format would tie the importer to one
+program's output. The status page lists host process events as `experimental`.
+
 ## Context
 
 Observations come from two kinds. `otel-genai-traces` comes from the

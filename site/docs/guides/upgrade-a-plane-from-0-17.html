@@ -169,9 +169,10 @@ principal; each entry in <code>entries</code> names its <code>scope</code> and <
 counts <code>active</code>, <code>unheld</code> and <code>unread</code> are unchanged.</li>
 <li><code>state backup</code> writes manifest <code>0.2</code>. Under <code>directory</code> it names no plane,
 so 0.17 restores it, and 0.18 restores a <code>0.1</code> backup.</li>
-<li><code>stops lift</code> takes exactly one of <code>--run</code>, <code>--agent</code> and <code>--principal</code> (the
-last two with <code>--public-key</code> for a <code>v1alpha4</code> route or <code>--roster</code> under
-<code>signed</code>), so a 0.17 lift with <code>--run</code> still runs as before.</li>
+<li>In 0.18 and 0.19, <code>stops lift</code> takes exactly one of <code>--run</code>, <code>--agent</code> and
+<code>--principal</code>, the last two only under <code>signed</code>. A 0.17 lift with <code>--run</code>
+runs as before under <code>directory</code> or <code>memory</code>. Under <code>signed</code>, it uses the
+new route and carried stop list.</li>
 </ul>
 <p>To go back under <code>directory</code> or <code>memory</code>, start the 0.17 binaries on the
 same files; a signed plane goes back as its <a href="#roll-back">roll back</a> says.</p>

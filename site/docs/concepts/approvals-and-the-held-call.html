@@ -143,17 +143,16 @@
 </details>
 <main id="main" class="prose">
 <h1 id="approvals-and-the-held-request">Approvals and the held request</h1>
-<p>A call that needs an approval is answered at once with a pending state, and
-what the enforcement point holds is not the connection but the request: its
-envelope, its decision, the approval it minted and where its trail stands. A
-retry that is the same request again resumes it; the approval is consumed
-once, binds to one action digest under one bundle, and expires
+<p>The enforcement point returns pending immediately and holds only the
+request's envelope, decision, minted approval and trail position. An
+identical retry resumes the request. The approval is spent once, binds to one
+action digest under one bundle, and expires
 (<a href="/docs/adr/0013-mcp-interception-approvals-and-modes">ADR-0013</a>,
 <a href="/docs/adr/0011-contract-corrections-before-publication">ADR-0011</a>).</p>
-<p><a href="/docs/adr/0016-approval-providers-and-the-lost-hold">ADR-0016</a> says what
-becomes of a hold the plane loses, and
+<p>See <a href="/docs/adr/0016-approval-providers-and-the-lost-hold">ADR-0016</a> for lost
+holds and
 <a href="/docs/adr/0073-an-approval-counts-only-as-the-plane-judges-it">ADR-0073</a>
-which answer counts.</p>
+for which answers count.</p>
 <h2 id="one-held-request-end-to-end">One held request, end to end</h2>
 <figure class="dg-text" id="diagram-1"><figcaption>One held request, end to end</figcaption><p>The call is held and the agent told it is pending; an approver answers in the store; the agent&#39;s identical retry is decided again, the answer is checked and spent once in the plane&#39;s ledger, and only the authorized bytes reach the upstream. <a href="https://github.com/guardana/control/blob/main/docs/concepts/approvals-and-the-held-call.md">Drawn on GitHub</a>.</p><details><summary>The diagram's source</summary><pre><code class="language-mermaid">sequenceDiagram
     accTitle: One held request, end to end
@@ -194,36 +193,34 @@ is on <a href="/docs/concepts/mcp-gateway">the MCP gateway</a> page.</p>
 <h2 id="who-may-approve">Who may approve</h2>
 <p><strong>Under <code>directory</code>, write access to the approvals directory is the approval
 authority.</strong>
-<code>approver_id</code> on an answer is an unauthenticated claim, worth what the
-directory's permissions are worth, and nothing in the plane treats it as an
-identity. The directory is refused at open when another account owns it or a
-group or the world may write it, and each record is written <code>0600</code>.</p>
+The plane treats <code>approver_id</code> only as an unauthenticated claim backed by
+directory permissions. At open, it refuses a directory owned by another
+account or writable by a group or the world. It writes each record as <code>0600</code>.</p>
 <p><strong>Under <code>signed</code>, only a roster operator granted the call's project
 approves</strong>, by a signed <code>approval-answer/v1alpha1</code> in <code>approvals.inbox_dir</code>
 that names the hold member for member, signed by <code>approvals approve --key</code>; a
 claim for a signed hold is refused, and the console answers none. Any valid
-rejection wins over files the plane could not judge; without one, such a file
-leaves the call <code>INDETERMINATE</code>. The plane reads and prunes only an inbox its
+rejection wins over every approval and every unjudged file. Without a valid
+rejection, an unjudged file leaves the call <code>INDETERMINATE</code>.
+The plane reads and prunes only an inbox its
 own account owns: under the sticky bit the owner may remove any answer, a
 rejection among them
 (<a href="/docs/adr/0073-an-approval-counts-only-as-the-plane-judges-it">ADR-0073</a>).</p>
-<p>A writer of that directory chooses nothing else. A record carries no trail,
-position, envelope, decision or spent mark, so a forged record cannot graft
-events onto a trail or spend an approval. Beside each record sits a projection for a person to read, which the
-plane never reads back as truth.</p>
+<p>Directory writers control only answers. A record carries no trail, position,
+envelope, decision or spent mark, so a forged record cannot add trail events
+or spend an approval. Each record has a human-readable projection that the
+plane never reads as truth.</p>
 <h2 id="a-hold-the-plane-loses">A hold the plane loses</h2>
-<p>A hold does not survive a restart, and the window between a request and an
-answer is as long as a person takes, so a plane that dies holding a call
-is an ordinary event. The plane therefore keeps its own
-journal of its own holds, in its own directory, under its own lock, written by
-no other process: <code>approvals.hold_journal_dir</code>. It is as trusted as the
-evidence — whoever can write it can already write the
+<p>Holds are lost on restart, and a plane can stop while waiting for a person's
+answer. Only the plane writes its hold journal, in its own directory
+(<code>approvals.hold_journal_dir</code>) under its own lock. The journal is as trusted
+as the evidence because anyone who can write it can already write the
 evidence.</p>
-<p>An entry is recorded after <code>APPROVAL_REQUESTED</code> is appended and before the
-agent is told pending, and every append that moves that trail further is
-preceded by a flip out of <code>held</code>. So an entry that reads <code>held</code> proves the
-trail stands at its request for approval and can still be closed. At its
-next start the plane reads the journal and closes each of those trails:</p>
+<p>The plane writes the entry after appending <code>APPROVAL_REQUESTED</code> and before
+returning pending. Before any further append to that trail, it moves the
+entry out of <code>held</code>. A <code>held</code> entry proves the trail is still at the approval
+request and can be closed. At startup, the plane reads the journal and closes
+those trails.</p>
 <div class="tbl">
 <table>
 <thead>
@@ -257,13 +254,11 @@ next start the plane reads the journal and closes each of those trails:</p>
 </tbody>
 </table>
 </div>
-<p>The call is never run: it was answered pending long ago, and running the
-effect now serves nobody. The closing events carry the restarted plane's mode
-and state that the call was not run, not that this plane enforced anything.
-An approver whose answer arrives after a restart answers again, and the close
-says why.</p>
-<p>Three things that pass are reported rather than guessed at, and each is
-counted on <code>/healthz</code>:</p>
+<p>The call already received pending and never runs. Closing events carry the
+restarted plane's mode and report that the call did not run. They make no
+enforcement claim. The close explains why an approver whose answer arrives
+after restart must answer again.</p>
+<p>The plane reports three outcomes and counts each on <code>/healthz</code>:</p>
 <div class="tbl">
 <table>
 <thead>
@@ -293,9 +288,9 @@ counted on <code>/healthz</code>:</p>
 </table>
 </div>
 <p>A held trail stays open if its close fails or its journal entry may stand and
-cannot be moved out of <code>held</code> before hand-out. The plane keeps the entry for
-the next start to report and reserves the id until shutdown, as after a failed
-startup close. The trail counts in <code>held_trails_left_open</code>. Refused closing records also count as sink failures.</p>
+cannot be moved out of <code>held</code> before hand-out. The plane keeps any journal
+entry to report at the next start and reserves the request id until shutdown,
+as after a failed startup close. The trail counts in <code>held_trails_left_open</code>. Refused closing records also count as sink failures.</p>
 <p><strong>A plane under <code>memory</code> keeps no hold journal and does not close a hold it
 loses.</strong> The other two authorities require <code>approvals.hold_journal_dir</code>, and
 <code>doctor</code> and <code>/healthz</code> both say it out loud.</p>
@@ -307,9 +302,8 @@ loses.</strong> The other two authorities require <code>approvals.hold_journal_d
 <li><p class="rt">the hold journal, outside <code>memory</code></p><dl><dt>What</dt><dd>one entry per hold: the trail's identifiers and position, the binding, the approval and the expiry</dd><dt>Used for</dt><dd>closing a hold this plane lost to a restart</dd></dl></li>
 <li><p class="rt">the agent</p><dl><dt>What</dt><dd><code>approval_id</code>, <code>action_digest</code>, <code>expires_at</code>, <code>retry_after</code></dd><dt>Used for</dt><dd>retrying the same call after <code>retry_after</code></dd></dl></li>
 </ul>
-<p>The store answers which of its records are still there and whether one was
-approved; it never defines what was held. A record the pipeline does not hold
-resumes nothing.</p>
+<p>The store reports which records remain and whether they were approved.
+Only the pipeline's hold defines what was held and can resume.</p>
 <h2 id="the-binding">The binding</h2>
 <div class="tbl">
 <table>
@@ -334,10 +328,10 @@ resumes nothing.</p>
 </tbody>
 </table>
 </div>
-<p><code>approval.Bind</code> refuses what <code>canon.DigestV1</code> refuses and a bundle digest that
-is not <code>sha256:</code> and 64 lowercase hex digits, and hands out neither value on a
-refusal, so a caller can never store an approval against a digest beside a
-refused bundle.</p>
+<p><code>approval.Bind</code> refuses anything <code>canon.DigestV1</code> refuses and requires a
+bundle digest of <code>sha256:</code> followed by 64 lowercase hex digits. On refusal,
+it returns neither value, so callers cannot store an approval with a refused
+bundle.</p>
 <h2 id="what-a-retry-must-equal">What a retry must equal</h2>
 <p>The digest leaves out the identifiers and timestamps, which differ between
 attempts, and the arguments' hash and preview, since it covers the arguments
@@ -349,9 +343,9 @@ What it compares:</p>
 <li><p class="rt">the fresh decision</p><dl><dt>With</dt><dd>the held one, in verdict, action digest, rule ids and obligations, because the trail has room for one <code>POLICY_DECIDED</code></dd><dt>If it differs</dt><dd>held anew as a request of its own; a delegation that expired or a bundle that went stale in between is a block the kernel makes before any of this</dd></dl></li>
 <li><p class="rt">the approval the store answers</p><dl><dt>With</dt><dd>the enforcement point's record: same <code>approval_id</code> and <code>request_id</code>, state <code>APPROVED</code> with an <code>approver_id</code>, not multi-use, expiry no later than the enforcement point minted and after now</dd><dt>If it differs</dt><dd>see the checks below</dd></dl></li>
 </ul>
-<p>Two requests that differ only in the labels or the context share a binding,
-so the store holds every request under a binding and the pipeline picks the
-one the retry equals, oldest first.</p>
+<p>Requests that differ only in labels or context share a binding. The store
+keeps every request under its binding, and the pipeline picks the oldest
+hold that matches the retry.</p>
 <h2 id="the-states-of-a-held-request">The states of a held request</h2>
 <figure class="dg-text" id="diagram-2"><figcaption>The states of a held request</figcaption><p>A held request runs once when an approved retry consumes its approval, or ends expired, rejected, refused or lost, and every path ends with its trail closed but a lost hold&#39;s, which the next start closes only from a journal entry it can read and close. <a href="https://github.com/guardana/control/blob/main/docs/concepts/approvals-and-the-held-call.md">Drawn on GitHub</a>.</p><details><summary>The diagram's source</summary><pre><code class="language-mermaid">stateDiagram-v2
     accTitle: The states of a held request
@@ -401,7 +395,7 @@ anew.</p>
 <li><p class="rt">missing or filed under another request</p><dl><dt>What happens</dt><dd>held anew</dd></dl></li>
 <li><p class="rt">two records of the minted approval, unnamed state, a store or ledger that cannot answer, or a ledger refusing the give-up mark</p><dl><dt>What happens</dt><dd>this call's trail blocks <code>INDETERMINATE</code>, <code>EVIDENCE_UNAVAILABLE</code>; the hold stands; at expiry the sweep closes it <code>APPROVAL_EXPIRED</code></dd></dl></li>
 <li><p class="rt">expired or without a valid expiry, of a readable major</p><dl><dt>What happens</dt><dd>the held trail closes <code>DENY</code>, <code>APPROVAL_EXPIRED</code></dd></dl></li>
-<li><p class="rt">approved, rejected or expired of another major, or with another <code>requested_at</code>, refused <code>approver_id</code> or later expiry</p><dl><dt>What happens</dt><dd>the held trail closes with the plane's own approval, expired, <code>INDETERMINATE</code>, <code>EVIDENCE_UNAVAILABLE</code></dd></dl></li>
+<li><p class="rt">approved, rejected or expired of another major, or an approved or rejected answer with a different <code>requested_at</code>, a refused <code>approver_id</code>, or an expiry later than minted</p><dl><dt>What happens</dt><dd>the held trail closes with the plane's own approval, expired, <code>INDETERMINATE</code>, <code>EVIDENCE_UNAVAILABLE</code></dd></dl></li>
 <li><p class="rt">another action or bundle digest</p><dl><dt>What happens</dt><dd>the same close with <code>DENY</code>, <code>APPROVAL_DIGEST_MISMATCH</code> or <code>APPROVAL_BUNDLE_MISMATCH</code></dd></dl></li>
 <li><p class="rt">rejected, passing checks</p><dl><dt>What happens</dt><dd><code>APPROVAL_DECIDED</code>, then <code>DENY</code>, <code>APPROVAL_REJECTED</code></dd></dl></li>
 <li><p class="rt">approved, passing checks</p><dl><dt>What happens</dt><dd>spent in the ledger, then <code>APPROVAL_DECIDED</code> and <code>ACTION_STARTED</code> once running; an earlier spend answers <code>APPROVAL_ALREADY_USED</code>; an earlier give-up holds the retry anew under a new approval; a spender losing its take to the sweep blocks <code>INDETERMINATE</code>, <code>EVIDENCE_UNAVAILABLE</code> on its own trail</dd></dl></li>
@@ -415,13 +409,18 @@ execution aborts with <code>ACTION_FAILED</code> naming <code>APPROVAL_EXPIRED</
 stays spent. A pause read at the first clock check takes precedence as the
 plane's own cause. The adapter's time after hand-out is not covered
 (<a href="/docs/adr/0027-expiry-at-hand-out-and-an-unreadable-lost-hold">ADR-0027</a>).
-The bundle is checked before spending and at the three clock checks; a stale
-or replaced bundle spends nothing
+If the bundle is stale or replaced before spending, the call blocks, spends
+nothing and keeps the hold. If any of the three clock checks finds a stale
+or replaced bundle, the call blocks with the approval spent
 (<a href="/docs/adr/0055-a-call-is-handed-out-only-while-its-policy-stands">ADR-0055</a>).</p>
 <h2 id="an-approval-is-spent-once">An approval is spent once</h2>
 <p>The plane marks spends and give-ups in <code>ledger/</code> inside
-<code>approvals.hold_journal_dir</code>. Refused closes and swept expiries mark the
-approval <code>not resumed</code>. One compare-and-swap lets either the spend or give-up
+<code>approvals.hold_journal_dir</code>. A refused close, a swept expiry and a restart
+closing a lost hold each try to mark the approval <code>not resumed</code>. A spent
+mark or a ledger refusal stops the give-up. A failed give-up leaves the hold
+open on a refused close and blocks <code>INDETERMINATE</code>. The sweep closes without
+a new mark, and the restart closes and counts the record as unheld.
+One compare-and-swap lets either the spend or give-up
 land. No approvals directory file says an approval was spent. A lost ledger
 only turns <code>APPROVAL_ALREADY_USED</code> into a new hold.</p>
 <h2 id="bounds">Bounds</h2>
@@ -431,8 +430,8 @@ only turns <code>APPROVAL_ALREADY_USED</code> into a new hold.</p>
 <li><p class="rt"><code>approvals.max_held</code></p><dl><dt>Bounds</dt><dd>unclosed holds, an unswept expired hold among them</dd><dt>Past it</dt><dd>hold refused with <code>EVIDENCE_UNAVAILABLE</code></dd></dl></li>
 <li><p class="rt"><code>approvals.max_held_per_run</code></p><dl><dt>Bounds</dt><dd>unexpired holds per opened run, 16 by default, read only with <code>runs.dir</code>, below <code>approvals.max_held</code></dd><dt>Past it</dt><dd>hold refused with <code>EVIDENCE_UNAVAILABLE</code></dd></dl></li>
 <li><p class="rt"><code>approvals.max_open</code></p><dl><dt>Bounds</dt><dd>unclosed executions handed out</dd><dt>Past it</dt><dd>fresh and resumed calls block <code>EVIDENCE_UNAVAILABLE</code></dd></dl></li>
-<li><p class="rt"><code>maxSweep</code></p><dl><dt>Bounds</dt><dd>expired holds one call closes on its way in; the sweep gives each approval up first and closes spent holds <code>DENY</code>, <code>APPROVAL_NOT_RESUMED</code></dd><dt>Past it</dt><dd>the rest wait for the next call</dd></dl></li>
-<li><p class="rt"><code>approvals.max_records</code></p><dl><dt>Bounds</dt><dd>directory records and journal entries; needs room for a mark per hold ending within one approval lifetime, beside spends</dd><dt>Past it</dt><dd>a hold is refused, and a listing says it is incomplete. Spends block <code>INDETERMINATE</code>, refused closes wait for expiry, sweeps close without marks.</dd></dl></li>
+<li><p class="rt"><code>maxSweep</code></p><dl><dt>Bounds</dt><dd>expired holds one call closes on entry. The sweep tries to give up each approval before closing its hold. A spent approval stays spent and the hold closes <code>DENY</code>, <code>APPROVAL_NOT_RESUMED</code>. If the ledger refuses the give-up, the hold closes <code>DENY</code>, <code>APPROVAL_EXPIRED</code>, without a mark.</dd><dt>Past it</dt><dd>the rest wait for the next call</dd></dl></li>
+<li><p class="rt"><code>approvals.max_records</code></p><dl><dt>Bounds</dt><dd>separate counts for directory records, journal entries and <code>ledger/</code> marks. The ledger needs room for spends and a mark per hold ending within one approval lifetime.</dd><dt>Past it</dt><dd>a hold is refused and a listing reports it is incomplete. With a full ledger, a spend or refused close blocks <code>INDETERMINATE</code>, <code>EVIDENCE_UNAVAILABLE</code>. The hold stands until the sweep closes it at expiry without a mark.</dd></dl></li>
 <li><p class="rt"><code>approvals.max_record_bytes</code></p><dl><dt>Bounds</dt><dd>one record or journal entry body</dd><dt>Past it</dt><dd>refused in either direction</dd></dl></li>
 <li><p class="rt"><code>approvals.reconcile_max</code></p><dl><dt>Bounds</dt><dd>journal entries read per start</dd><dt>Past it</dt><dd>the pass stops and reports itself unmeasured</dd></dl></li>
 </ul>
@@ -440,49 +439,47 @@ only turns <code>APPROVAL_ALREADY_USED</code> into a new hold.</p>
 <h2 id="why">Why</h2>
 <ul>
 <li>An approval binds to one exact canonical action digest under one bundle
-and expires; it never covers a similar action, a retried one that differs,
-or a later one (invariant 6, ADR-0005, ADR-0011).</li>
-<li>The connection is never held: every client times out, and a timed-out call
-becomes a retry the approver never sees. The request is held instead, and a
-retry resumes it (ADR-0013).</li>
-<li>A retry resumes only under the decision the trail recorded, because a
-trail has room for one <code>POLICY_DECIDED</code>; a retry decided otherwise is a
-request of its own (ADR-0013, ADR-0014).</li>
-<li>The approval satisfies the kernel's <code>REQUIRE_APPROVAL</code> or the <code>APPROVE</code>
-mode's hold on an allowed call, and nothing else: never a <code>DENY</code> and never
-an <code>INDETERMINATE</code> (ADR-0013, invariant 4).</li>
+and expires. It excludes similar actions, changed retries and later actions
+(invariant 6, ADR-0005, ADR-0011).</li>
+<li>Holding the connection would time out any client and lead to a retry the
+approver never sees. The plane holds only the request, which a retry
+resumes (ADR-0013).</li>
+<li>A retry resumes only if it matches the recorded decision. The trail holds
+one <code>POLICY_DECIDED</code>, so a different decision makes a new request
+(ADR-0013, ADR-0014).</li>
+<li>An approval satisfies only the kernel's <code>REQUIRE_APPROVAL</code> or the <code>APPROVE</code>
+hold on an allowed call. It cannot satisfy <code>DENY</code> or <code>INDETERMINATE</code>
+(ADR-0013, invariant 4).</li>
 <li>The enforcement point owns the hold, which does not survive restart: a
 store record resumes nothing. A record marked spent in the ledger blocks the
-next call of that action under that bundle. One marked given up on refusal or
-expiry holds the next identical call anew uncounted; another proves nothing,
-so that call is held anew and counted. The block is by binding and not by
+next call of that action under that bundle. That block is
+<code>APPROVAL_ALREADY_USED</code>. A give-up mark on the same binding holds the call
+anew uncounted. A record with no mark proves nothing, so the call is held
+anew and counted. The block is by binding and not by
 request: a record the plane does not hold carries no envelope, so a call
 differing only in data labels or run context cannot be told from the identical
 one and blocks with it (ADR-0013, ADR-0016).</li>
-<li>On a plane with <code>runs.dir</code>, a hold belongs to the run it was held under: a
-retry from another run of the same principal and agent is held anew. The
-binding names no run, so once the approval is spent the same action from
-any run is blocked as already used (ADR-0034).</li>
+<li>With <code>runs.dir</code>, the hold belongs to its run. A retry from another run of
+the same principal and agent is held anew. The binding omits the run, so a
+spend blocks the same action from any run as already used (ADR-0034).</li>
 <li>A lost hold is closed and never resumed: rehydrating it would need the
 envelope's labels and run context on disk (ADR-0016).</li>
-<li>The spend is one compare-and-swap in the plane's ledger, and every field an
-approval is honoured on is checked, so a lying store cannot run a call the
-enforcement point did not hold (ADR-0013, ADR-0066).</li>
+<li>The plane spends with one compare-and-swap in its ledger and checks every
+field an approval depends on. A lying store cannot run a call the plane
+never held (ADR-0013, ADR-0066).</li>
 </ul>
 <h2 id="where-the-code-lives">Where the code lives</h2>
-<p><code>internal/gateway/approve.go</code> holds a call that awaits an approval and
-refuses what it cannot hold, and <code>internal/gateway/resume.go</code> resumes it and
-checks what the store answers;
-<code>internal/gateway/trails.go</code>
-keeps the enforcement point's record of a hold, flips it to running and
-closes the expired ones; <code>internal/gateway/approvals.go</code> is the store
-interface and the in-memory store, <code>internal/gateway/ledger.go</code> the ledger's,
-<code>internal/gateway/reconcile.go</code> closes the holds a restart lost,
-<code>internal/approvals/</code> is the directory of records and <code>internal/holdjournal/</code>
-the plane's journal and ledger; <code>internal/core/approval/</code>
-computes the binding and decides when an approval may be spent. The pending
-state an agent is told is <code>gateway.Pending</code> in <code>internal/gateway/pipeline.go</code>;
-its MCP shape is in <code>adapters/mcp/answer.go</code>.</p>
+<p><code>internal/gateway/approve.go</code> holds or refuses calls awaiting approval.
+<code>internal/gateway/resume.go</code> resumes holds and checks store answers.
+<code>internal/gateway/trails.go</code> tracks holds, moves them to running and closes
+expired holds. <code>internal/gateway/approvals.go</code> defines the store interface
+and in-memory store. <code>internal/gateway/ledger.go</code> defines the ledger
+interface. <code>internal/gateway/reconcile.go</code> closes holds lost on restart.
+<code>internal/approvals/</code> is the record directory. <code>internal/holdjournal/</code> holds
+the plane's journal and ledger. <code>internal/core/approval/</code> computes the binding
+and decides when an approval can be spent. <code>gateway.Pending</code> in
+<code>internal/gateway/pipeline.go</code> is the pending state sent to the agent.
+<code>adapters/mcp/answer.go</code> defines its MCP shape.</p>
 <p class="src">Rendered from <a href="https://github.com/guardana/control/blob/main/docs/concepts/approvals-and-the-held-call.md">docs/concepts/approvals-and-the-held-call.md</a> on <code>main</code>. It describes the tree as it is now; a release's notes say what a tag holds. The latest release is v0.21.0, and <a href="https://github.com/guardana/control/tree/v0.21.0/docs">its documentation</a> is in its tag.</p>
 </main>
 <nav class="side" aria-label="Documentation">

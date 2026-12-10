@@ -167,18 +167,17 @@ guardana-control stops lift --route &lt;file&gt; --public-key &lt;file&gt; --key
 rules, each a procedure by id, version and digest, a supervise rule, a scope
 and a lifetime, required for an <code>agent</code> or <code>principal</code> scope. Without one, a
 stop ends with its run.
-<code>route sign</code> signs it, mode <code>0644</code>, replacing only the route it judged by a
-swap, locked against this program's writers only. It refuses any rule but the three whose finding
-may stop a run, each at its version: <code>REPEATED_DENIAL</code> at <code>2</code>, and
-<code>STEP_OUTSIDE_PROCEDURE</code> and <code>RESOURCE_OUTSIDE_RUN</code> at <code>1</code>
+<code>route sign</code> signs the route with mode <code>0644</code> and swaps only the route it
+judged, locking only against its own writers. It accepts only <code>REPEATED_DENIAL</code>
+at <code>2</code> and <code>STEP_OUTSIDE_PROCEDURE</code> and <code>RESOURCE_OUTSIDE_RUN</code> at <code>1</code>
 (<a href="/docs/adr/0088-a-verdict-that-compares-two-events-times-is-at-most-suspected">ADR-0088</a>).
 Every reader of a signed route refuses one naming another, but
 <code>--carry-route</code> and <code>stops lift</code>. The route also names the lift key, whose holder alone can
 lift a stop; it need not be on the plane's machine.</p>
-<p>For each route id, the floor stores the highest serial the plane accepted and
-its digest in a dedicated directory that <code>policy state init --kind route</code> makes.
-At start the plane requires the floor, refuses routes below its serial, and
-requires a matching digest at that serial. It raises the floor after the first
+<p>For each route id, the floor stores the plane's highest accepted serial and its
+digest in a dedicated directory created by <code>policy state init --kind route</code>.
+At startup the plane requires the floor, rejects lower serials and requires a
+matching digest at the floor's serial. It raises the floor after the first
 successful list read and before listening. The plane never creates a floor and
 reads the route only at start. A stale route can only stop too much. Changing
 the route requires a carried list and a restart.</p>
@@ -187,8 +186,8 @@ the route requires a carried list and a restart.</p>
 followed by append-only <code>stop</code>, <code>covered</code> and <code>lift</code> lines. Limits are 4 MiB and
 20 000 lines. Only <code>stops</code> commands and <code>react</code> write it, waiting up to ten
 seconds for the list's lock and holding it for each line. Planes take no lock.
-Before appending, writers cut a torn last line. They refuse writes past the
-bound to preserve unread lines.</p>
+Writers trim a torn last line before appending and refuse writes past the bound
+to preserve unread lines.</p>
 <p><code>stops init</code> starts a list in an existing directory holding none. With <code>--carry</code>
 it copies the old list's unlifted stops, expired or not, and names every other
 finding of it as covered, judging the old list by <code>--carry-route</code> under the same
@@ -207,10 +206,10 @@ whether it is active, the covered lines and lifts counted and the list's use of
 its bounds.</p>
 <h2 id="what-react-writes">What react writes</h2>
 <p><code>react</code> verifies the route before reading the findings log and refuses lists
-whose headers name another route. It looks up each finding's run in the runs
+whose headers name another route. It reads each finding's run from the runs
 directory without writing there. It holds no key and never lifts. For each
-unlisted finding that meets the conditions below, it writes a <code>stop</code> or, if
-the run has an active stop lasting at least as long, a <code>covered</code> line:</p>
+eligible unlisted finding, it writes a <code>stop</code> line or, if the run has an active
+stop lasting at least as long, a <code>covered</code> line:</p>
 <ul>
 <li>the finding's detector is <code>supervise</code>; <code>react</code> refuses a <code>detector-findings</code>
 log outright (<a href="/docs/reference/detectors">outside detectors</a>);</li>
@@ -222,14 +221,14 @@ and is open and unexpired under the lock;</li>
 and rule.</li>
 </ul>
 <p><code>react</code> skips listed findings, so a lift holds: what a run did while stopped is
-covered, and only an unlisted finding, of any age, stops it again. A stop
-expires at <code>react</code>'s clock, read under the lock, plus the rule's lifetime, never
-after the run's expiry rounded up to the second. <code>react</code> prints each line it
-wrote and one count line. It exits <code>1</code> on any refusal, naming each finding it
-could not write, or whenever the log has pruned segments, printing <code>findings log: &lt;n&gt; segment(s) pruned, their findings not read</code>; otherwise <code>0</code> when every
-finding the route allows is listed. An interrupt or lock timeout ends the pass
-after its writes. The operator runs <code>supervise</code> and <code>react</code> while the run is
-open.</p>
+covered, and only an unlisted finding, of any age, stops it again. A stop starts
+at <code>react</code>'s clock, read under the lock, and expires after the rule's lifetime,
+or after 720 hours if the rule names none. A run stop expires no later than the
+run's expiry rounded up to the second. <code>react</code> prints each line it wrote and one
+count line. It exits <code>1</code> on any refusal, naming each finding it could not write,
+or whenever the log has pruned segments, printing <code>findings log: &lt;n&gt; segment(s) pruned, their findings not read</code>; otherwise <code>0</code> when every finding the route
+allows is listed. An interrupt or lock timeout ends the pass after its writes.
+The operator runs <code>supervise</code> and <code>react</code> while the run is open.</p>
 <h2 id="what-a-plane-checks">What a plane checks</h2>
 <p>At start, <code>reaction.route</code> requires <code>reaction.public_key</code>, <code>reaction.floor_dir</code>,
 <code>reaction.stops</code> and <code>runs.dir</code>. The route must verify under
@@ -246,13 +245,15 @@ rejected by the judge, shortened or rewritten. Snapshots older than three
 intervals leave it unknown.</p>
 <p>Each call snapshots stops and pauses before reading its clock, after an external
 decision point answers and before each irreversible step. An active stop blocks
-calls in its tenant and project if the subject matches. Run stops match the
-opened run the call's token resolved; agent and principal stops, the configured
-ones or a <code>token_file</code> token's principal. A stop ends with a valid
-lift or when a usable call clock at or above the floor reaches <code>expires_at</code>. An
-untrusted clock keeps it active. Stops spare tool listings; run stops spare other runs, parents and children included. Retrying a stopped held
-request consumes nothing. The hold resumes when the stop ends. Reading a stop
-after approval consumption closes the held trail and spends the approval.</p>
+calls in its tenant and project if the subject matches. A run stop matches the
+open run identified by the call's token. An agent stop matches the configured
+agent. A principal stop matches the configured principal or the principal of a
+<code>token_file</code> token. A stop ends with a valid lift or when a usable call clock at
+or above the floor reaches <code>expires_at</code>. An untrusted clock keeps it active.
+Stops spare tool listings; run stops spare other runs, parents and children
+included. Retrying a stopped held request consumes nothing. The hold resumes
+when the stop ends. Reading a stop after approval consumption closes the held
+trail and spends the approval.</p>
 <div class="tbl">
 <table>
 <thead>
@@ -291,12 +292,13 @@ point is asked. Cause order is <code>PAUSED</code>, <code>RUN_STOPPED</code>,
 <code>PAUSE_STATE_UNAVAILABLE</code>, <code>STOP_STATE_UNAVAILABLE</code>, <code>EVIDENCE_UNAVAILABLE</code>,
 <code>ACTION_UNCLASSIFIED</code>. Decisions identify no stop.</p>
 <h2 id="what-reports-it">What reports it</h2>
-<p><code>doctor</code> reads the route, floor and list as at startup. It takes no lock,
-leaves the floor unchanged and fails on anything startup refuses. It prints
-the route's id, serial and digest, the floor, the list's id, state and age,
-the count of active stops and the first 64 of them, the stops among them naming
-no run of the plane's project, and each rule whose lifetime ends a stop
-before its run can end; a listed stop whose run's record cannot be read leaves it unknown. <code>/healthz</code> counts the same,
+<p><code>doctor</code> reads the route, floor and list as at startup, without locking or
+changing the floor. It fails on anything startup refuses. It prints the route
+id, serial and digest, the floor, the list id, state and age, the active stop
+count and first 64 active stops, which of those name no run in the plane's
+project, and each rule whose lifetime ends a stop before its run can end. An
+unreadable run record for a listed stop makes the state unknown.
+<code>/healthz</code> counts the same,
 rule lifetimes apart, under <code>stops</code>, with the unknown state's cause, the
 list's use of its bounds and its reads; an unknown state answers <code>503</code>, and a list past nine
 tenths of a bound is <code>degraded</code>. <code>/metrics</code> counts the reads, the failed ones
@@ -305,9 +307,8 @@ stop that becomes active, expires or is lifted, with its finding id.
 <a href="/docs/reference/failure-modes">failure-modes.md</a> says what an unknown state does.</p>
 <h2 id="limits">Limits</h2>
 <ul>
-<li>A call already handed out when the stop is read is not cut:
-the stop bites on the run's next call, within one poll interval of the line
-being written.</li>
+<li>A call already handed out when the plane reads the stop continues. The stop
+applies on the run's next call, within one poll interval of the write.</li>
 <li>Outside <code>signed</code>, any process on the plane's account can add a stop the route
 allows for any opened run of its tenant or block every call with a line the
 route refuses. A lift requires the lift key. A running plane detects list

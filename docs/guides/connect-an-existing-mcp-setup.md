@@ -76,14 +76,15 @@ runs the plane once you sign for real.
 
 ### 3. Fill in the profile
 
-In `plane.yaml`, replace `BUNDLE_KEY_ID_FROM_KEYGEN` and `BUNDLE_PUBLIC_KEY_FROM_KEYGEN`
-with the two lines the first `keygen` printed,
-`FRESHNESS_KEY_ID_FROM_KEYGEN` and `FRESHNESS_PUBLIC_KEY_FROM_KEYGEN` with
-the second's, `/absolute/path/to/collect.sock` with the absolute
-path of `collect.sock` in this directory, `COLLECTOR_UID_FROM_ID` with what
-`id -u` prints, and the server's one argument with the absolute path of the
-directory it may touch. Nothing else needs to change for this server.
-The credential is any 32 to 512 printable bytes with no space:
+In `plane.yaml`, replace `BUNDLE_KEY_ID_FROM_KEYGEN` and
+`BUNDLE_PUBLIC_KEY_FROM_KEYGEN` with the two lines from the first `keygen` run.
+Replace `FRESHNESS_KEY_ID_FROM_KEYGEN` and `FRESHNESS_PUBLIC_KEY_FROM_KEYGEN`
+with the two lines from the second run. Replace `/absolute/path/to/collect.sock`
+with the absolute path to `collect.sock` in this directory. Replace
+`COLLECTOR_UID_FROM_ID` with the output of `id -u`. Set the server's only
+argument to the absolute path of the directory it may access. Nothing else needs
+to change for this server. The credential is any 32 to 512 printable bytes with
+no space:
 
 ```
 (umask 077 && od -An -N32 -tx1 /dev/urandom | tr -d ' \n' > collector.credential)
@@ -166,13 +167,14 @@ clients:
 }
 ```
 
-A client that can only start servers as commands starts the plane instead,
-with `listener.kind: stdio` and no `listener.address` in the profile. The client
-must start it with `GUARDANA_CONTROL_EXPORT_HEADERS_AUTHORIZATION` in its
-environment; most clients take an `env` object beside `command` and `args`.
-This puts the credential in the client's configuration file, so use the client's
-file in your home directory, never a project file kept in a repository or shared
-with others, and make it readable by you alone with `chmod 600`:
+If your client can only launch servers as commands, configure it to launch the
+plane. Set `listener.kind` to `stdio` and remove `listener.address` from the
+profile. The client must start it with
+`GUARDANA_CONTROL_EXPORT_HEADERS_AUTHORIZATION` in its environment; most clients
+take an `env` object beside `command` and `args`. This puts the credential in
+the client's configuration file, so use the client's file in your home
+directory, never a project file kept in a repository or shared with others, and
+make it readable by you alone with `chmod 600`:
 
 ```json
 {
@@ -221,11 +223,12 @@ the approval ended, and how the call ended
 
 ## What this covers and what it assumes
 
-- Every call is made by the listener's configured principal, `me`, for the
-  agent `my-client`: this setup keeps `listener.authenticator.kind` at `none`,
-  so the listener authenticates nobody, and any process on the machine that
-  reaches `127.0.0.1:8080` acts as that principal. A token file names each
-  caller instead ([authenticate the callers of an MCP listener](authenticate-mcp-callers.md)).
+- With `listener.authenticator.kind` set to `none`, the listener accepts calls
+  without authenticating the caller. It treats every call as coming from
+  principal `me` for agent `my-client`. Any process that can reach the HTTP
+  listener at `127.0.0.1:8080` can call it as `me`. A token file names each
+  caller instead ([authenticate the callers of an MCP
+  listener](authenticate-mcp-callers.md)).
 - Tool calls are decided. Resources and prompts are decided too but route only
   when one upstream is configured; sampling, roots, elicitation and the
   server's own progress never reach the client

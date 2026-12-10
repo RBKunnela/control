@@ -337,15 +337,16 @@ writing and pruning nothing. <code>guardana-gateway prune --through &lt;n&gt; &l
 removes sealed segments through <code>&lt;n&gt;</code> unless an import holds the log. The
 descriptor that made the log binds its tenant and project. An import naming
 others is refused (exit <code>2</code>); a record of others is damage.</p>
-<p>Each line holds an observation or import report. Span ids derive from
-tenant, project, source, trace and span. Connection ids derive from content.
-In unpruned segments, matching content is a duplicate and adds only a
-report, ignoring receive time and descriptor digest. Different content is
-refused as a conflict (exit <code>1</code>). Reimport writes pruned observations again.
-Import appends and syncs kept observations with one report last. Reopening
-truncates crashed appends after the last whole report and refuses tails no
-writer leaves. Import refuses directories with <code>observations.jsonl</code> (exit <code>2</code>).
-Use a new <code>--log</code> directory. Readers still read the file.</p>
+<p>Each line holds an observation or import report. Span ids derive from tenant,
+project, source, trace and span. Connection ids derive from content. For
+matching IDs in unpruned segments, import ignores receive time and descriptor
+digest. Matching content is a duplicate and adds only a report. Import refuses
+differing content as a conflict (exit <code>1</code>). Reimport rewrites pruned
+observations. Import appends and syncs kept observations with one report last.
+On reopening, import can truncate interrupted appends to the last complete
+report and refuses logs with tails no interrupted append could leave. Import
+refuses directories with <code>observations.jsonl</code> (exit <code>2</code>). Use a new <code>--log</code>
+directory. Readers still read the file.</p>
 <p>The report holds the source, descriptor SHA-256, receive time, input size
 and first-line digest, every count above, and earliest and latest event
 times. Last heard is the source's latest event time at or before report
@@ -373,28 +374,27 @@ Otherwise, a connection, <code>refused_by</code>, <code>callers_dropped</code> o
 <code>0.3</code>, a doubt member in a report calls for <code>0.2</code>, and other records are
 <code>0.1</code>. The writer omits default-valued members. Readers refuse those
 members, unsupported versions and versions the members do not call for.</p>
-<p>Doubt never expires, and doubt about every run covers later runs. After a prune,
-<code>coverage</code> calls the source's log not whole and <code>supervise</code> holds the source in
-doubt, leaving the rules it backs not checked; both exit <code>1</code>. Only a new log
-ends either: with no import running, move the log directory away. Until the next
-import starts one, <code>supervise</code> finds the source never heard.</p>
+<p>Doubt lasts for the log's life. Doubt about every run includes later runs.
+After pruning, <code>coverage</code> calls the source's log not whole and
+<code>supervise</code> doubts the source, leaving the rules it backs unchecked. Both exit
+<code>1</code>. Only a new log clears both. Move the log directory away with no import
+running. Until import creates a new log, <code>supervise</code> reports the source as never
+heard.</p>
 <h2 id="commands">Commands</h2>
 <pre><code>guardana-control observe import --source &lt;descriptor&gt; --log &lt;dir&gt; &lt;file&gt;
 guardana-control observe export [--after &lt;cursor&gt;] [--limit &lt;n&gt;] [--max-bytes &lt;n&gt;] &lt;log&gt;
 </code></pre>
-<p><code>import</code> loads the whole input into memory (at most 256 MiB) and runs the
-kind's importer (<a href="/docs/reference/egress-access-log">access logs</a>,
-<a href="/docs/reference/host-process-events">host process events</a>,
-<a href="/docs/reference/observation-records">observation records</a>). Spans use the OpenTelemetry
-collector's file export format, one OTLP/JSON <code>TracesData</code> object per line.
-Bytes past the last newline wait for reimport. Lines with unknown or
-repeated members, repeated attributes, <code>null</code>, string enums, nesting past
-32 or arrays over 262,144 elements are refused with their spans. Lines over
-16 MiB are refused. Imported, skipped and duplicate records give <code>0</code>.
-Refusals or conflicts give <code>1</code>. Usage errors, refused descriptors or logs,
-and failed writes prevent completion (exit <code>2</code>). A write refused after sync
-or a failed close can leave the import recorded, so reimport counts
-duplicates.</p>
+<p><code>import</code> loads the full input into memory (limit 256 MiB) and runs the kind's
+importer (<a href="/docs/reference/egress-access-log">access logs</a>, <a href="/docs/reference/host-process-events">host process
+events</a>, <a href="/docs/reference/observation-records">observation records</a>).
+Spans use the OpenTelemetry collector's file export format, one OTLP/JSON
+<code>TracesData</code> object per line. Bytes past the last newline wait for reimport.
+Lines with unknown or repeated members, repeated attributes, <code>null</code>, string
+enums, nesting past 32 or arrays over 262,144 elements are refused with their
+spans. Lines over 16 MiB are refused. Imported, skipped and duplicate records
+give <code>0</code>. Refusals or conflicts give <code>1</code>. Usage errors, refused descriptors or
+logs, and failed writes give <code>2</code>. Refused writes after sync or failed closes
+can leave imports recorded, so reimport counts duplicates.</p>
 <p><code>observe export &lt;log&gt;</code> exports one segment by the log's directory, not a
 segment's path, or the single file by path. It refuses directories holding only
 <code>observations.jsonl</code>. It writes unfiltered <code>guardana.control.observation-export</code>
@@ -405,9 +405,9 @@ files). <code>observation</code> and <code>import_report</code> records, gaps (<
 <code>unsupported_version</code>, <code>carriage_return</code>, <code>conflicting_observation_id</code>,
 <code>too_long</code>, <code>partial_tail</code>), duplicates and a trailer with a resume cursor
 follow. Segment cursors name <code>log_id</code>, segment number and first-line SHA-256.
-Cursors of pruned segments are expired, those of other or recreated logs another
-file's (exit <code>2</code>). Export stops before records outside the log's tenant or
-project (exit <code>2</code>, no trailer).</p>
+Pruning a segment expires its cursors. Export treats cursors from other logs or
+before log recreation as another file's. Either case gives exit <code>2</code>. Export
+stops before records outside the log's tenant or project (exit <code>2</code>, no trailer).</p>
 <p>It reads only this account's regular files without links, extra names or group
 or other access. It reads through the last import report and rereads unfinished
 appends from the end, outside <code>scanned_bytes</code>. They count as <code>tail_bytes</code> while

@@ -7,6 +7,11 @@ Amends
 [ADR-0091](0091-the-record-log-port-moves-to-its-consumers-with-a-read-interface.md)
 on how many segments a log's manifest can name.
 
+Corrected: `guardana-gateway trail segments` prints `most=10000`. The test
+that lowers the segment bound to three checks that readers and writers refuse
+a manifest naming four segments. A port caller can open the log only with a
+segment bound of `0` or `10000`.
+
 ## Context
 
 ADR-0091 puts the bounds in the port's configuration, including the number
