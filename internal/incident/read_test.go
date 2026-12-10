@@ -44,8 +44,12 @@ func TestTheReaderRefuses(t *testing.T) {
 		"a state that is none":       {strings.Replace(good, `"input":"trail","file":"trail.jsonl","state":"complete"`, `"input":"trail","file":"trail.jsonl","state":"whole"`, 1), false},
 		"a record from a missing input": {strings.Replace(good, `"input":"trail","file":"trail.jsonl","state":"complete"`,
 			`"input":"trail","file":"trail.jsonl","state":"missing","why":"x"`, 1), false},
-		"a record from no input": {strings.Replace(good, `"from":"stops"`, `"from":"elsewhere"`, 1), false},
-		"no scope":               {strings.Replace(good, `"scope":{"finding_id":"f-1"}`, `"scope":{}`, 1), false},
+		"a record from no input":          {strings.Replace(good, `"from":"stops"`, `"from":"elsewhere"`, 1), false},
+		"no scope":                        {strings.Replace(good, `"scope":{"finding_id":"f-1"}`, `"scope":{}`, 1), false},
+		"a member in another case":        {strings.Replace(good, `"from":"stops"`, `"From":"stops"`, 1), false},
+		"a nested member in another case": {strings.Replace(good, `"pack_id":`, `"Pack_id":`, 1), false},
+		"a type in another case":          {strings.Replace(good, `"type":"lift",`, `"Type":"lift",`, 1), false},
+		"a kind in another case":          {strings.Replace(good, `"kind":"`+incident.Kind+`"`, `"Kind":"`+incident.Kind+`"`, 1), true},
 	} {
 		if c.in == good {
 			t.Fatalf("%s: the plant changed nothing", name)

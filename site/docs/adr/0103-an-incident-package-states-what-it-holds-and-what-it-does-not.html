@@ -198,8 +198,8 @@ and gives no judgment.</li>
 <p>The CLI's checkpoint gap awaits a decision on whether to put a reader in the
 gateway binary or move the envelope reader out of <code>internal/evidence</code>. The
 package format can carry checkpoints stated <code>not verified</code>.</p>
-<p>There is no TypeScript reader for packages or coverage lines. The incident port
-is unpublished until it has a runner in a second language.</p>
+<p>The TypeScript client reads packages and has no reader for coverage lines. The
+incident port is published with Go and TypeScript runners.</p>
 <h2 id="validation">Validation</h2>
 <p><code>internal/incident/package_test.go</code> checks the field allowlist, checks that
 captured content is omitted and compares bytes and digests for repeated exports.
@@ -207,8 +207,11 @@ captured content is omitted and compares bytes and digests for repeated exports.
 <code>internal/incident/preset_test.go</code> checks preset refusals.
 <code>cmd/guardana-control/incident_reviews_test.go</code> checks that a pruned reviews log
 causes the export to fail.</p>
-<p><code>internal/incident/port_test.go</code> runs 39 package reader cases in Go across
-twelve rules. <code>scripts/process-ports.txt</code> lists the port as unpublished.</p>
+<p><code>internal/incident/port_test.go</code> and <code>clients/typescript/test/incident.test.ts</code>
+each run 49 package reader cases across fourteen rules.
+<code>internal/incident/members_test.go</code> checks that every member name specified by
+the format passes the member-name rule. <code>scripts/process-ports.txt</code> lists the
+port as published.</p>
 <p class="src">Rendered from <a href="https://github.com/guardana/control/blob/main/docs/adr/0103-an-incident-package-states-what-it-holds-and-what-it-does-not.md">docs/adr/0103-an-incident-package-states-what-it-holds-and-what-it-does-not.md</a> on <code>main</code>. It describes the tree as it is now; a release's notes say what a tag holds. The latest release is v0.21.0, and <a href="https://github.com/guardana/control/tree/v0.21.0/docs">its documentation</a> is in its tag.</p>
 </main>
 <nav class="side" aria-label="Documentation">

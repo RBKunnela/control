@@ -62,8 +62,8 @@ The CLI's checkpoint gap awaits a decision on whether to put a reader in the
 gateway binary or move the envelope reader out of `internal/evidence`. The
 package format can carry checkpoints stated `not verified`.
 
-There is no TypeScript reader for packages or coverage lines. The incident port
-is unpublished until it has a runner in a second language.
+The TypeScript client reads packages and has no reader for coverage lines. The
+incident port is published with Go and TypeScript runners.
 
 ## Validation
 
@@ -74,5 +74,8 @@ captured content is omitted and compares bytes and digests for repeated exports.
 `cmd/guardana-control/incident_reviews_test.go` checks that a pruned reviews log
 causes the export to fail.
 
-`internal/incident/port_test.go` runs 39 package reader cases in Go across
-twelve rules. `scripts/process-ports.txt` lists the port as unpublished.
+`internal/incident/port_test.go` and `clients/typescript/test/incident.test.ts`
+each run 49 package reader cases across fourteen rules.
+`internal/incident/members_test.go` checks that every member name specified by
+the format passes the member-name rule. `scripts/process-ports.txt` lists the
+port as published.

@@ -20,8 +20,11 @@ verify one.
   runs the client's tests over the shared digest and enforcement vectors and
   the port suites it reads. See
   [ADR-0098](docs/adr/0098-a-typescript-client-checks-the-digest-and-the-enforcement-api-with-no-dependency.md).
-- The TypeScript client reads `notifier/v1alpha1` notices, checks signed
-  webhook posts and builds `observation-records` lines from ended spans.
+- The TypeScript client reads `notifier/v1alpha1` notices, checks signed webhook
+  posts, builds `observation-records` lines from ended spans, builds signed
+  `detector-batch/v1alpha1` DSSE envelopes for authority-signed descriptors,
+  judges stop lists against routes and reads `incident-package/v1alpha1`
+  packages.
 - The `observation-records` source kind (`experimental`) imports JSON lines
   an outside sensor writes in the log's own form. The sensor suite and
   `scripts/process-ports.txt` come with a gate that checks suites and
@@ -49,11 +52,12 @@ verify one.
   the last accepted batch sequence for one detector, tenant and project,
   holding a write lock from read to raise.
 
-- The reaction port (the route, lifts and the stop list it writes) has 183
+- The reaction port (the route, lifts and the stop list it writes) has 195
   conformance cases in `testdata/ports/reaction/`, with a negative control per
-  rule. `internal/reaction/conformance_test.go` runs them in Go and judges
-  signed cases through the roster's own voucher. `scripts/process-ports.txt`
-  lists the port as unpublished
+  rule. `internal/reaction/conformance_test.go` runs them in Go, judging signed
+  cases through the roster's own voucher, and
+  `clients/typescript/test/reaction.test.ts` runs them in TypeScript.
+  `scripts/process-ports.txt` lists the port as published
   ([ADR-0099](docs/adr/0099-process-ports-are-programs-held-to-published-suites.md)).
 
 - `findings review` and `findings history` write and read signed or claimed
@@ -69,9 +73,11 @@ verify one.
 
 ### Changed
 
-- The sensor and notifier ports are published with runners in Go and
-  TypeScript. Both runners check the whole notifier suite. Go alone checks
-  the sensor suite's importer side, and TypeScript checks its sensor side
+- All five process ports are published with runners in Go and TypeScript. Both
+  runners check the whole notifier suite. Go alone checks the sensor suite's
+  importer side, and TypeScript checks its sensor side. The port gate checks
+  that each TypeScript runner's suite is among the tests the TypeScript run
+  requires
   ([ADR-0099](docs/adr/0099-process-ports-are-programs-held-to-published-suites.md)).
 - The MCP gateway updates `github.com/modelcontextprotocol/go-sdk` from
   `v1.8.0` to `v1.9.1`. On stdio (`2025-11-25`), requests before

@@ -1073,8 +1073,8 @@ entry point. The release workflow uploads the wheel and source archive to PyPI
 by trusted publishing, and its dry run to TestPyPI;
 <code>pip install guardana-control</code> installs it.</p>
 <h3 id="typescript-client">typescript-client</h3>
-<p><code>clients/typescript/</code> (outside the Go module, beside <code>clients/python/</code>, no dependencies; computes <code>digest_v1</code>, the arguments hash and the approval binding; over the plane's Unix socket, one call admits, runs the tool on <code>EXECUTE</code> with only authorized bytes, and closes with one <code>complete</code> or <code>abort</code>). It also reads <code>notifier/v1alpha1</code> notice lines, naming the member a refusal names and refusing an unknown kind or source. <code>checkPost</code> checks one signed webhook post without keeping state: a secret of at least 32 bytes, <code>X-Notice-Timestamp</code> within 300 s of the caller's clock, one <code>v1=</code> HMAC-SHA256 signature compared in constant time, then the notice; the receiver drops a repeat by its notice id. The sensor module reads a source descriptor, derives the observation id the importer requires and builds <code>observation-records</code> lines from ended spans, refusing a line under the importer's reason names. <a href="/docs/adr/0098-a-typescript-client-checks-the-digest-and-the-enforcement-api-with-no-dependency">ADR-0098</a>.</p>
-<p>On Node.js 24.19.0, <code>make check-typescript</code> runs 466 tests: every golden, number literal and refusal vector of <code>testdata/digest/</code>; every client case and answer vector of <code>testdata/enforce/</code>; every case of the notifier (54) and sensor (41) suites through the TypeScript runners; and the fold-table pin with three Unicode 17.0.0 code point sets pinned from Go. The sensor and notifier ports are published with Go and TypeScript runners (<a href="/docs/adr/0099-process-ports-are-programs-held-to-published-suites">ADR-0099</a>).</p>
+<p><code>clients/typescript/</code> (outside the Go module, beside <code>clients/python/</code>, no dependencies; computes <code>digest_v1</code>, the arguments hash and the approval binding; over the plane's Unix socket, one call admits, runs the tool on <code>EXECUTE</code> with only authorized bytes, and closes with one <code>complete</code> or <code>abort</code>). It also reads <code>notifier/v1alpha1</code> notice lines, naming the member a refusal names and refusing an unknown kind or source. <code>checkPost</code> checks one signed webhook post without keeping state: a secret of at least 32 bytes, <code>X-Notice-Timestamp</code> within 300 s of the caller's clock, one <code>v1=</code> HMAC-SHA256 signature compared in constant time, then the notice; the receiver drops a repeat by its notice id. The sensor module reads a source descriptor, derives the observation id the importer requires and builds <code>observation-records</code> lines from ended spans, refusing a line under the importer's reason names. The detector module builds <code>detector-batch/v1alpha1</code> DSSE envelopes for authority-signed descriptors, signed over the PAE, and refuses a batch under the importer's refusal names. It neither signs nor verifies descriptors. The stop-list judge checks <code>4.0</code> lists against <code>reaction-route/v1alpha4</code> routes and <code>3.0</code> lists against operator-signed <code>reaction-route/v1alpha3</code> routes through an operators voucher, with lifts and both floors. The incident reader reads <code>incident-package/v1alpha1</code> packages and states each input. <a href="/docs/adr/0098-a-typescript-client-checks-the-digest-and-the-enforcement-api-with-no-dependency">ADR-0098</a>.</p>
+<p>On Node.js 24.19.0, <code>make check-typescript</code> runs every golden, number literal and refusal vector of <code>testdata/digest/</code>, every client case and answer vector of <code>testdata/enforce/</code>, every case of the sensor (41), notifier (55), detector (81), reaction (195) and incident (49) suites through the TypeScript runners, and the fold-table pin with three Unicode 17.0.0 code point sets pinned from Go. All five process ports are published with Go and TypeScript runners (<a href="/docs/adr/0099-process-ports-are-programs-held-to-published-suites">ADR-0099</a>).</p>
 <h3 id="enforce-receiver">enforce-receiver</h3>
 <ul>
 <li><code>adapters/enforce/</code> (<code>admit</code>, <code>complete</code> and <code>abort</code> on a Unix socket created
@@ -1514,9 +1514,7 @@ the <code>route</code> and <code>stops</code> kinds of <code>internal/policystat
 <code>cmd/guardana-control/</code>, the <code>reaction</code> keys, <code>doctor</code>, <code>/healthz</code> and
 <code>/metrics</code> in <code>cmd/guardana-gateway/</code></li>
 <li><code>examples/refund-supervision/</code></li>
-<li><code>testdata/ports/reaction/</code> (the reaction port's conformance suite, run in Go
-by <code>internal/reaction/conformance_test.go</code>, listed unpublished in
-<code>scripts/process-ports.txt</code>)</li>
+<li><code>testdata/ports/reaction/</code> (the reaction port's conformance suite, run in Go by <code>internal/reaction/conformance_test.go</code> and in TypeScript by <code>clients/typescript/test/reaction.test.ts</code>, listed published in <code>scripts/process-ports.txt</code>)</li>
 <li><a href="/docs/reference/reaction">reference/reaction.md</a></li>
 <li><a href="/docs/adr/0046-a-finding-stops-one-run-through-a-signed-route">ADR-0046</a></li>
 <li><a href="/docs/adr/0083-a-finding-may-stop-an-agent-or-a-principal">ADR-0083</a></li>
@@ -1562,8 +1560,7 @@ marks each input <code>complete</code>, <code>gapped</code> or <code>missing</co
 requirements to records. <code>coverage --format jsonl</code> supplies coverage lines. The
 export verifies neither review signatures nor grants and always reports
 checkpoints missing. The package digest is no tamper evidence.</p>
-<p>The incident port has a Go runner and is unpublished pending a runner in a
-second language.</p>
+<p>The incident port is published with Go and TypeScript runners.</p>
 <h3 id="web-ui">web-ui</h3>
 <p>no path chosen yet; one run's static page is <code>supervise --view</code>
 (<a href="#run-supervision">row above</a>).</p>

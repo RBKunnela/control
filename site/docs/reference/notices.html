@@ -220,7 +220,7 @@ clock either way and whose signature matches the one it computes. It refuses
 in the order timestamp, window, signature. Delivery is at least once: a
 receiver drops any <code>notice_id</code> it has seen.</p>
 <p>The <a href="https://github.com/guardana/control/blob/main/testdata/ports/notifier/README.md">testdata/ports/notifier</a> suite
-holds 54 cases in <code>testdata/ports/notifier/cases.json</code>: notice lines a reader
+holds 55 cases in <code>testdata/ports/notifier/cases.json</code>: notice lines a reader
 accepts or refuses (with the member it names), delivery keys and notice ids,
 and signed posts with the receiver's verdict. <code>go test ./internal/notify/</code>
 runs the suite in Go and <code>make check-typescript</code> runs it in TypeScript, so

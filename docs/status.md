@@ -620,9 +620,9 @@ by trusted publishing, and its dry run to TestPyPI;
 
 ### typescript-client
 
-`clients/typescript/` (outside the Go module, beside `clients/python/`, no dependencies; computes `digest_v1`, the arguments hash and the approval binding; over the plane's Unix socket, one call admits, runs the tool on `EXECUTE` with only authorized bytes, and closes with one `complete` or `abort`). It also reads `notifier/v1alpha1` notice lines, naming the member a refusal names and refusing an unknown kind or source. `checkPost` checks one signed webhook post without keeping state: a secret of at least 32 bytes, `X-Notice-Timestamp` within 300 s of the caller's clock, one `v1=` HMAC-SHA256 signature compared in constant time, then the notice; the receiver drops a repeat by its notice id. The sensor module reads a source descriptor, derives the observation id the importer requires and builds `observation-records` lines from ended spans, refusing a line under the importer's reason names. [ADR-0098](adr/0098-a-typescript-client-checks-the-digest-and-the-enforcement-api-with-no-dependency.md).
+`clients/typescript/` (outside the Go module, beside `clients/python/`, no dependencies; computes `digest_v1`, the arguments hash and the approval binding; over the plane's Unix socket, one call admits, runs the tool on `EXECUTE` with only authorized bytes, and closes with one `complete` or `abort`). It also reads `notifier/v1alpha1` notice lines, naming the member a refusal names and refusing an unknown kind or source. `checkPost` checks one signed webhook post without keeping state: a secret of at least 32 bytes, `X-Notice-Timestamp` within 300 s of the caller's clock, one `v1=` HMAC-SHA256 signature compared in constant time, then the notice; the receiver drops a repeat by its notice id. The sensor module reads a source descriptor, derives the observation id the importer requires and builds `observation-records` lines from ended spans, refusing a line under the importer's reason names. The detector module builds `detector-batch/v1alpha1` DSSE envelopes for authority-signed descriptors, signed over the PAE, and refuses a batch under the importer's refusal names. It neither signs nor verifies descriptors. The stop-list judge checks `4.0` lists against `reaction-route/v1alpha4` routes and `3.0` lists against operator-signed `reaction-route/v1alpha3` routes through an operators voucher, with lifts and both floors. The incident reader reads `incident-package/v1alpha1` packages and states each input. [ADR-0098](adr/0098-a-typescript-client-checks-the-digest-and-the-enforcement-api-with-no-dependency.md).
 
-On Node.js 24.19.0, `make check-typescript` runs 466 tests: every golden, number literal and refusal vector of `testdata/digest/`; every client case and answer vector of `testdata/enforce/`; every case of the notifier (54) and sensor (41) suites through the TypeScript runners; and the fold-table pin with three Unicode 17.0.0 code point sets pinned from Go. The sensor and notifier ports are published with Go and TypeScript runners ([ADR-0099](adr/0099-process-ports-are-programs-held-to-published-suites.md)).
+On Node.js 24.19.0, `make check-typescript` runs every golden, number literal and refusal vector of `testdata/digest/`, every client case and answer vector of `testdata/enforce/`, every case of the sensor (41), notifier (55), detector (81), reaction (195) and incident (49) suites through the TypeScript runners, and the fold-table pin with three Unicode 17.0.0 code point sets pinned from Go. All five process ports are published with Go and TypeScript runners ([ADR-0099](adr/0099-process-ports-are-programs-held-to-published-suites.md)).
 
 ### enforce-receiver
 
@@ -1113,9 +1113,7 @@ writes a finding of a pruned segment again as new
   `cmd/guardana-control/`, the `reaction` keys, `doctor`, `/healthz` and
   `/metrics` in `cmd/guardana-gateway/`
 - `examples/refund-supervision/`
-- `testdata/ports/reaction/` (the reaction port's conformance suite, run in Go
-  by `internal/reaction/conformance_test.go`, listed unpublished in
-  `scripts/process-ports.txt`)
+- `testdata/ports/reaction/` (the reaction port's conformance suite, run in Go by `internal/reaction/conformance_test.go` and in TypeScript by `clients/typescript/test/reaction.test.ts`, listed published in `scripts/process-ports.txt`)
 - [reference/reaction.md](reference/reaction.md)
 - [ADR-0046](adr/0046-a-finding-stops-one-run-through-a-signed-route.md)
 - [ADR-0083](adr/0083-a-finding-may-stop-an-agent-or-a-principal.md)
@@ -1169,8 +1167,7 @@ requirements to records. `coverage --format jsonl` supplies coverage lines. The
 export verifies neither review signatures nor grants and always reports
 checkpoints missing. The package digest is no tamper evidence.
 
-The incident port has a Go runner and is unpublished pending a runner in a
-second language.
+The incident port is published with Go and TypeScript runners.
 
 ### web-ui
 

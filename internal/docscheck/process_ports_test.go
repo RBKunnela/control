@@ -236,8 +236,8 @@ func TestProcessPortsListEveryPortWhole(t *testing.T) {
 }
 
 // stageProcessPorts copies from the repository what processPortProblems
-// reads: both lists, every conformance file, every runner with the driver of
-// its language, and the versions page.
+// reads: both lists, every conformance file, every runner with the driver and
+// the inventory of its language, and the versions page.
 func stageProcessPorts(t *testing.T) fstest.MapFS {
 	t.Helper()
 	repo := repoFS(t)
@@ -264,8 +264,11 @@ func stageProcessPorts(t *testing.T) fstest.MapFS {
 	for _, p := range readProcessPorts(stage[processPortsFile].Data) {
 		for _, rel := range p.runners {
 			add(rel)
-			if driver := runnerLanguages[path.Ext(rel)].driver; driver != "" {
-				add(driver)
+			lang := runnerLanguages[path.Ext(rel)]
+			for _, file := range []string{lang.driver, lang.inventory} {
+				if file != "" {
+					add(file)
+				}
 			}
 		}
 	}

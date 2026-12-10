@@ -55,25 +55,35 @@ because readers refuse versions they do not read.
 
 ## Consequences
 
-The sensor and notifier ports are published with runners in Go and TypeScript.
-Both runners read every notice line and signed post of the notifier suite and
-check the same outcome. For the sensor suite, Go alone checks what the
-importer takes and refuses, compares each record with `want.records` as a JSON
-value, and checks the import report. TypeScript checks the lines a sensor
-writes.
+The sensor, detector, notifier, reaction and incident ports are published with
+runners in Go and TypeScript. Both runners read every notice line and signed
+post of the notifier suite and check the same outcome. For the sensor suite, Go
+alone checks what the importer takes and refuses, compares each record with
+`want.records` as a JSON value, and checks the import report. TypeScript checks
+the lines a sensor writes. For the detector suite, Go runs every batch through
+the importer, and TypeScript builds every batch with the client's builder and
+judges the log rules. Both reaction runners judge every list, and both incident
+runners read every package. The detector, reaction and incident runners compare
+each suite's `about` member with their own tables.
 
 ```
 sensor guardana.control.observe.v1alpha1 testdata/ports/sensor yes internal/ingest/obsrecords/conformance_test.go clients/typescript/test/sensor.test.ts
+detector detector-batch/v1alpha1 testdata/ports/detector yes cmd/guardana-control/findings_import_port_test.go clients/typescript/test/detector.test.ts
 notifier notifier/v1alpha1 testdata/ports/notifier yes internal/notify/conformance_test.go clients/typescript/test/notifier.test.ts
+reaction reaction-route/v1alpha4 testdata/ports/reaction yes internal/reaction/conformance_test.go clients/typescript/test/reaction.test.ts
+incident incident-package/v1alpha1 testdata/ports/incident yes internal/incident/port_test.go clients/typescript/test/incident.test.ts
 ```
 
 ## Validation
 
-`internal/docscheck/process_ports_test.go` and `process_runners_test.go`
-check that each suite directory exists and holds `cases.json`, each
-runner exists, every published port has runners in two languages, and
-every case directory under `testdata/ports` is listed in one of the two
-manifests.
+`internal/docscheck/process_ports_test.go` and `process_runners_test.go` check
+that each suite directory exists and holds `cases.json`, each runner exists,
+every published port has runners in two languages, and every case directory
+under `testdata/ports` is listed in one of the two manifests. The port gate
+checks that each TypeScript runner's suite is among the tests the TypeScript run
+requires and fails if the run skips a runner.
+`TestTypeScriptRunnersAreCountedByTheRun` plants refusals and controls to check
+this.
 
 A runner counts only where `make quality` runs it. A Go runner is a
 `_test.go` file with no build constraint. It imports `testing` by that path and has a

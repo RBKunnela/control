@@ -142,6 +142,7 @@ unchanged.
 ## The conformance suite
 
 The conformance suite is `testdata/ports/detector`, run in Go by
-`cmd/guardana-control/findings_import_port_test.go`.
-`scripts/process-ports.txt` lists the detector port under
-`detector-batch/v1alpha1`, unpublished in this change.
+`cmd/guardana-control/findings_import_port_test.go` and in TypeScript by
+`clients/typescript/test/detector.test.ts`. `scripts/process-ports.txt` lists
+the detector port under `detector-batch/v1alpha1` as published. [Detector port
+cases](../../testdata/ports/detector/README.md)

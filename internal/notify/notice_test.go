@@ -73,6 +73,8 @@ func TestReadNoticeRefusesWhatItDoesNotRead(t *testing.T) {
 		{"white space", strings.Replace(findingLineA, `","source"`, `", "source"`, 1), "line"},
 		{"another order", strings.Replace(findingLineA, `"tenant_id":"tenant-a","project_id":"project-a"`, `"project_id":"project-a","tenant_id":"tenant-a"`, 1), "line"},
 		{"an escaped letter", strings.Replace(findingLineA, `"refund"`, `"r\u0065fund"`, 1), "line"},
+		{"a member name of invalid UTF-8", strings.Replace(findingLineA, `"procedure_id"`, "\"proc\xffedure_id\"", 1), "line"},
+		{"a member name escaping an unpaired surrogate", strings.Replace(findingLineA, `"procedure_id"`, `"proc\ud800edure_id"`, 1), "line"},
 	} {
 		t.Run(c.name, func(t *testing.T) { refusedOver(t, c.line, c.member) })
 	}
@@ -227,6 +229,36 @@ func TestASignatureVerifiesOnlyOverItsTimestampAndBodyInsideTheWindow(t *testing
 		err := VerifySignature(key, c.ts, c.sig, []byte(c.body), c.now)
 		if !errors.Is(err, c.want) || (err == nil) != (c.want == nil) {
 			t.Errorf("%s: VerifySignature = %v, want %v", c.name, err, c.want)
+		}
+	}
+}
+
+// TestTheTextScanFindsEveryUnpairedSurrogate holds the scan to each way an
+// escape can leave a surrogate unpaired, and to the pairs and the escaped
+// backslashes it must pass.
+func TestTheTextScanFindsEveryUnpairedSurrogate(t *testing.T) {
+	for in, want := range map[string]bool{
+		`"\ud800"`:             true,
+		`"\udbff"`:             true,
+		`"\udc00"`:             true,
+		`"\udfff"`:             true,
+		`"\udc00\udc00"`:       true,
+		`"\udc00\ud800"`:       true,
+		`"\ud800\u0041"`:       true,
+		`"\ud800\ud800"`:       true,
+		`"\ud800\\udc00"`:      true,
+		`"\\\ud800"`:           true,
+		`"\ud800\udc00\udc00"`: true,
+		`"\ud800\udc00"`:       false,
+		`"\udbff\udfff"`:       false,
+		`"\ud83d\ude00"`:       false,
+		`"\ud7ff\ue000"`:       false,
+		`"\\ud800"`:            false,
+		`"\u0041"`:             false,
+		`"plain"`:              false,
+	} {
+		if got := unpairedSurrogate([]byte(in)); got != want {
+			t.Errorf("unpairedSurrogate(%s) = %v, want %v", in, got, want)
 		}
 	}
 }

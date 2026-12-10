@@ -235,12 +235,15 @@ no clock, and the same inputs produce the same bytes and digest.</p>
 <code>by</code>, members and <code>members_digest</code>. The roster fields give the issuer, subject,
 key id, serial and digest as written. The export verifies neither the review
 signature nor the grant.</p>
-<p>The reader returns <code>ErrVersion</code> for another kind or version. It refuses unknown
-or duplicate members, out-of-order records, wrong trailer counts, inputs without
-the fields their state requires and records from unnamed or missing inputs. It
-requires <code>reaction_attempts</code> and <code>notification_delivery</code> to be stated missing.
-It accepts a <code>checkpoints</code> input stated complete. Each checkpoint record must be
-stated <code>not verified</code>.</p>
+<p>The reader returns <code>ErrVersion</code> for another kind or version. It refuses member
+names containing any character other than a lower-case letter, a digit or an
+underscore, unknown or duplicate members, out-of-order records, wrong trailer
+counts, inputs without the fields their state requires and records from unnamed
+or missing inputs. The reader also refuses a line that is not valid UTF-8,
+escapes an unpaired surrogate such as <code>\ud800</code> or writes an unsigned integer
+member with a minus sign, such as <code>-0</code>. It requires <code>reaction_attempts</code> and
+<code>notification_delivery</code> to be stated missing. It accepts a <code>checkpoints</code> input
+stated complete. Each checkpoint record must be stated <code>not verified</code>.</p>
 <h2 id="presets">Presets</h2>
 <p>A preset of kind <code>incident-preset/v1alpha1</code> has exactly <code>kind</code>, <code>preset_id</code> and
 <code>requirements</code>. Each requirement has exactly <code>requirement_id</code>, <code>title</code> and
@@ -256,10 +259,12 @@ requirement record gives the scope, the records found, <code>inputs_missing</cod
 at most 200 printable bytes on one line.</p>
 <p>The reader returns <code>ErrPreset</code> for another kind, invalid ids or titles,
 duplicate requirement ids, unknown members such as <code>verdict</code>, <code>pass</code> or <code>score</code>,
-unknown or repeated record kinds and counts outside the bounds. A missing or
-refused preset file makes the export exit <code>1</code>. The <code>example-incident-review</code>
-preset names every record kind. <a href="https://github.com/guardana/control/blob/main/testdata/incident/example-preset.json">Example
-preset</a></p>
+unknown or repeated record kinds and counts outside the bounds. The reader
+applies the same rules as for package lines: member names may contain only
+lower-case letters, digits and underscores, the input must be valid UTF-8 and
+unpaired surrogate escapes are refused. A missing or refused preset file makes
+the export exit <code>1</code>. The <code>example-incident-review</code> preset names every record
+kind. <a href="https://github.com/guardana/control/blob/main/testdata/incident/example-preset.json">Example preset</a></p>
 <h2 id="coverage-lines">Coverage lines</h2>
 <p><code>coverage --format text</code> is the default. <code>coverage --format jsonl</code> writes one
 <code>coverage-lines/v1alpha1</code> line per text row, in the same order, followed by a
@@ -278,13 +283,13 @@ counts and returns <code>ErrLinesVersion</code> for another kind or version.</p>
 either bound causes <code>ErrBound</code> before the writer returns any bytes. Coverage
 input is at most 64 MiB and a preset is at most 64 KiB.</p>
 <p>This release's CLI reads no checkpoint envelopes. A <code>0.21</code> build has neither
-<code>incident export</code> nor <code>coverage --format</code>. There is no TypeScript reader for
-packages or coverage lines.</p>
+<code>incident export</code> nor <code>coverage --format</code>. The TypeScript client reads packages
+in <code>clients/typescript/src/incident.ts</code> and has no reader for coverage lines.</p>
 <h2 id="the-conformance-suite">The conformance suite</h2>
-<p>The suite holds 39 cases across twelve rules for reading a package. It has a Go
-runner. <code>scripts/process-ports.txt</code> lists the port under
-<code>incident-package/v1alpha1</code> as unpublished pending a runner in a second
-language. <a href="https://github.com/guardana/control/blob/main/testdata/ports/incident/README.md">Incident port cases</a></p>
+<p>The suite holds 49 cases across fourteen rules for reading a package. It has Go
+and TypeScript runners. <code>scripts/process-ports.txt</code> lists the port under
+<code>incident-package/v1alpha1</code> as published. <a href="https://github.com/guardana/control/blob/main/testdata/ports/incident/README.md">Incident port
+cases</a></p>
 <p class="src">Rendered from <a href="https://github.com/guardana/control/blob/main/docs/reference/incident.md">docs/reference/incident.md</a> on <code>main</code>. It describes the tree as it is now; a release's notes say what a tag holds. The latest release is v0.21.0, and <a href="https://github.com/guardana/control/tree/v0.21.0/docs">its documentation</a> is in its tag.</p>
 </main>
 <nav class="side" aria-label="Documentation">

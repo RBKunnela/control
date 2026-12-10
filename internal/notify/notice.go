@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
 	"github.com/guardana/control/internal/approvals"
@@ -183,6 +184,11 @@ func canonical(n Notice) ([]byte, error) {
 // canonical one.
 func ReadNotice(line []byte) (Notice, error) {
 	body := bytes.TrimSuffix(line, []byte("\n"))
+	// The object reader decodes both to U+FFFD, which would refuse the line
+	// over a member name the bytes do not spell.
+	if !utf8.Valid(body) || unpairedSurrogate(body) {
+		return Notice{}, refused("line", "not UTF-8 text")
+	}
 	o, err := strictjson.ReadObject(body)
 	if err != nil {
 		return Notice{}, refused("line", err.Error())
@@ -353,4 +359,44 @@ func VerifySignature(key []byte, timestamp, signature string, body []byte, now t
 		return ErrSignature
 	}
 	return nil
+}
+
+// unpairedSurrogate reports whether b escapes a UTF-16 surrogate other than
+// a high one followed at once by an escaped low one.
+func unpairedSurrogate(b []byte) bool {
+	for i := 0; i < len(b); i++ {
+		if b[i] != '\\' {
+			continue
+		}
+		unit, ok := escapedUnit(b[i:])
+		if !ok {
+			i++ // a two-character escape, \\ among them
+			continue
+		}
+		i += 5
+		switch {
+		case unit < 0xd800 || unit > 0xdfff:
+		case unit > 0xdbff:
+			return true
+		default:
+			low, ok := escapedUnit(b[i+1:])
+			if !ok || low < 0xdc00 || low > 0xdfff {
+				return true
+			}
+			i += 6
+		}
+	}
+	return false
+}
+
+// escapedUnit is the code unit of a \uXXXX escape at the start of b.
+func escapedUnit(b []byte) (rune, bool) {
+	var unit [2]byte
+	if len(b) < 6 || b[0] != '\\' || b[1] != 'u' {
+		return 0, false
+	}
+	if _, err := hex.Decode(unit[:], b[2:6]); err != nil {
+		return 0, false
+	}
+	return rune(unit[0])<<8 | rune(unit[1]), true
 }

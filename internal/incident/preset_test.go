@@ -57,15 +57,21 @@ func TestAPresetAskingForAVerdictIsRefused(t *testing.T) {
 		"a title on lines":   strings.Replace(smallPreset, `"The decisions"`, `"The\ndecisions"`, 1),
 		"an id twice": strings.Replace(smallPreset, `]}]}`,
 			`]},{"requirement_id":"r","title":"Again","records":["stop"]}]}`, 1),
-		"a member twice":  strings.Replace(smallPreset, `"preset_id":"p",`, `"preset_id":"p","preset_id":"q",`, 1),
-		"no requirements": `{"kind":"incident-preset/v1alpha1","preset_id":"p","requirements":[]}`,
+		"a member twice":   strings.Replace(smallPreset, `"preset_id":"p",`, `"preset_id":"p","preset_id":"q",`, 1),
+		"no requirements":  `{"kind":"incident-preset/v1alpha1","preset_id":"p","requirements":[]}`,
+		"a byte not UTF-8": strings.Replace(smallPreset, "The decisions", "The \xffdecisions", 1),
+		"an overlong":      strings.Replace(smallPreset, "The decisions", "The \xc0\xafdecisions", 1),
+		"a lone surrogate": strings.Replace(smallPreset, "The decisions", `The \ud800decisions`, 1),
+		"a low one first":  strings.Replace(smallPreset, "The decisions", `The \udc00\ud800decisions`, 1),
 	} {
 		if _, err := incident.ReadPreset([]byte(doc)); !errors.Is(err, incident.ErrPreset) {
 			t.Errorf("%s: ReadPreset = %v, want ErrPreset", name, err)
 		}
 	}
-	if _, err := incident.ReadPreset([]byte(smallPreset)); err != nil {
-		t.Errorf("the near miss: %v", err)
+	for _, near := range []string{smallPreset, strings.Replace(smallPreset, "The decisions", `The \ud83d\ude00 decisions \\ud800`, 1)} {
+		if _, err := incident.ReadPreset([]byte(near)); err != nil {
+			t.Errorf("the near miss %s: %v", near, err)
+		}
 	}
 }
 

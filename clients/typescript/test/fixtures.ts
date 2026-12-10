@@ -196,6 +196,65 @@ export const SENSOR_SUITE = "testdata/ports/sensor/cases.json";
 export const SENSOR_KEYS = new Set(["port", "format", "about", "cases", "rule", "case", "control", "descriptor", "received",
   "lines", "tail", "want", "line", "pad_to", "descriptor_refused", "records"]);
 
+export const DETECTOR_SUITE = "testdata/ports/detector/cases.json";
+export const DETECTOR_KEYS = new Set(["port", "format", "about", "cases", "rule", "case", "control", "now", "descriptor",
+  "floor", "before", "batch", "want", "signer", "members", "repeat", "serial", "digest", "sequence", "refused", "imported"]);
+export const DETECTOR_FREE = new Set(["members", "about"]);
+export const INCIDENT_SUITE = "testdata/ports/incident/cases.json";
+export const INCIDENT_KEYS = new Set(["port", "format", "about", "cases", "rule", "case", "control", "lines", "want",
+  "refused", "inputs", "repeat", "pad", "line", "times", "member", "bytes", "insert", "hex"]);
+export const INCIDENT_FREE = new Set(["lines", "inputs", "about"]);
+export const REACTION_SUITE = "testdata/ports/reaction/cases.json";
+export const REACTION_KEYS = new Set(["port", "format", "about", "keys", "route_key", "refusals", "routes", "plane",
+  "operators", "cases", "plane_id", "tenant_id", "project_id", "route_file", "list_file", "subject", "key", "level", "rule",
+  "case", "control", "layout", "judge", "route", "now", "tolerance_seconds", "want", "lines", "claim", "route_floor", "before",
+  "list_floor", "before_now", "tail", "refusal", "may_also", "line", "member", "stops", "permitted", "finding_id", "scope",
+  "expires_at", "procedure_id", "procedure_version", "procedure_digest", "rule_id", "rule_version", "created_at", "serial",
+  "digest"]);
+export const REACTION_FREE = new Set(["keys", "refusals", "routes", "about"]);
+
+// readSuite is a process port's suite whole, held to its format's members.
+export function readSuite(suite: string, keys: ReadonlySet<string>, free?: ReadonlySet<string>): Record<string, unknown> {
+  return plain(readDoc(join(testdata(), relative("testdata", suite))).value, keys, free) as Record<string, unknown>;
+}
+
+// compact drops the white space between the tokens of a JSON text, keeping
+// every literal as it was written.
+export function compact(text: string): string {
+  let out = "";
+  let inString = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (inString) {
+      out += c;
+      if (c === "\\") out += text[++i];
+      else if (c === '"') inString = false;
+    } else if (c === '"') {
+      inString = true;
+      out += c;
+    } else if (c !== " " && c !== "\t" && c !== "\n" && c !== "\r") {
+      out += c;
+    }
+  }
+  return out;
+}
+
+// portLines is, for each case of a suite in order, each item of its lines
+// array: an object compacted to one line as it was written, and a string
+// as the line it spells.
+export function portLines(suite: string): string[][] {
+  const doc = readDoc(join(testdata(), relative("testdata", suite)));
+  const cases = member(doc, doc.value, "cases");
+  if (cases?.kind !== "array") throw new Error(`${suite} lists no cases`);
+  return cases.items.map((c) => {
+    const lines = member(doc, c, "lines");
+    if (lines?.kind !== "array" || lines.items.some((l) => l.kind !== "object" && l.kind !== "string")) {
+      throw new Error(`${suite}: a case's lines are not objects and strings`);
+    }
+    return lines.items.map((l) => l.kind === "string" ? l.value : compact(doc.text.slice(l.start, l.end)));
+  });
+}
+
 // requiredTests names every test a run must pass: one per digest golden,
 // arguments hash and binding, one per literal, case and vector, and one per
 // case of each process port's suite.
@@ -220,7 +279,21 @@ export function requiredTests(): string[] {
   for (const v of vectors()) names.push(`vector ${v.id}`);
   names.push("the fold table hashes to the value internal/canon pins");
   for (const c of portCases(NOTIFIER_SUITE, "notifier", NOTIFIER_KEYS)) names.push(`notifier ${c.rule}/${c.case}`);
+  names.push("notifier: every case of the suite ran");
   for (const c of portCases(SENSOR_SUITE, "sensor", SENSOR_KEYS, new Set(["records"]))) names.push(`sensor ${c.rule}/${c.case}`);
+  names.push("sensor: every case of the suite ran");
   names.push("the identifier and text rules refuse the code points Go refuses at Unicode 17.0.0");
+  for (const c of portCases(DETECTOR_SUITE, "detector", DETECTOR_KEYS, DETECTOR_FREE)) names.push(`detector ${c.rule}/${c.case}`);
+  names.push("detector: every case of the suite ran");
+  names.push("detector: the suite's about states what this builder holds");
+  for (const c of portCases(INCIDENT_SUITE, "incident", INCIDENT_KEYS, INCIDENT_FREE)) names.push(`incident ${c.rule}/${c.case}`);
+  names.push("incident: every case of the suite ran");
+  names.push("incident: the suite's about states the format this reader reads");
+  names.push("reaction: every case of the suite ran");
+  names.push("reaction: the suite's keys are their seeds' and its refusals the ones this runner knows");
+  names.push("reaction: the suite's about states the documents this judge reads");
+  names.push("reaction: the suite's about states the rules, lifetimes, entry id and digests this judge holds");
+  names.push("reaction: the suite's order and names_member speak of its refusals");
+  for (const c of portCases(REACTION_SUITE, "reaction", REACTION_KEYS, REACTION_FREE)) names.push(`reaction ${c.rule}/${c.case}`);
   return names;
 }

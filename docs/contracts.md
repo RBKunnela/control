@@ -1776,3 +1776,42 @@ closing records.
 | `ERROR_CODE_HANDLE_SPENT` | a handle being closed, `ending` unset, or already completed or aborted, answered to its own run until it expires or the receiver's bound on the spent handles it keeps forgets it, after which it is `ERROR_CODE_HANDLE_UNKNOWN` |
 | `ERROR_CODE_DUPLICATE_REQUEST` | the request key of an admit in flight or an execution still open in the same run |
 | `ERROR_CODE_UNAVAILABLE` | the receiver cannot serve requests now, or the run holds as many open executions as the receiver allows |
+
+## Process ports
+
+A process port is a contract an outside program meets by reading or writing a
+versioned format. Outside programs run separately from the planes (ADR-0039,
+ADR-0099). `scripts/process-ports.txt` lists each port's format, suite
+directory, publication status, and runners.
+
+- Sensor (`guardana.control.observe.v1alpha1`, `observation-records` lines)
+  writes [observation records](reference/observation-records.md) for import.
+- Detector (`detector-batch/v1alpha1`) signs a batch of findings under a
+  descriptor signed by the authority. See [detectors](reference/detectors.md).
+- Notifier (`notifier/v1alpha1`) receives notices and signed webhook posts.
+  See [notices](reference/notices.md).
+- Reaction (`reaction-route/v1alpha4`) judges which stops in a stop list are
+  active under a signed route. See [reaction](reference/reaction.md) and
+  [the reaction route and the stop list](#the-reaction-route-and-the-stop-list).
+- Incident (`incident-package/v1alpha1`) reads an
+  [incident package](reference/incident.md).
+
+Each suite is `testdata/ports/<port>/cases.json` in format `0.1`. It lists cases
+with a rule, a case name, an input, and `want`. Each rule has at least one
+control that must pass. The `about` member explains how to read a case and, for
+the detector, reaction and incident suites, states as data the tables a judge
+needs. Each suite directory has a README explaining how to run it in another
+language.
+
+Publication requires runners in two languages to run every case. All five ports
+are published, with Go and TypeScript runners (`clients/typescript/test/` for
+TypeScript). A runner fails on an unknown rule or an unrun case. `make quality`
+runs both sets of runners, and a gate checks the manifest against the tree.
+
+The format page and suite define the contract and suffice to build a program
+that passes the suite in any language. Passing grants no authority. A detector's
+findings stay within its descriptor's cap. A notifier's credential approves
+nothing. No port program is loaded into a plane.
+
+All five formats are outside the v1 promise. A format change must update its
+suite in the same change.

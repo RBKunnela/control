@@ -8,6 +8,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -36,6 +37,7 @@ var detectorRules = []string{
 	"batch-signer", "batch-scope", "batch-descriptor", "batch-sequence",
 	"finding-cap", "finding-id", "finding-duplicate", "log-held", "bound-findings",
 	"finding-string-bound", "finding-anchor-fields", "finding-identifier", "finding-refs-bound",
+	"check-order", "log-event-run", "log-left-out", "log-unspecified", "log-confirmed",
 }
 
 // portKeys are the suite's named keys, each seeded with one byte repeated.
@@ -73,7 +75,7 @@ type portCase struct {
 type portSuite struct {
 	Port   string     `json:"port"`
 	Format string     `json:"format"`
-	About  string     `json:"about"`
+	About  portAbout  `json:"about"`
 	Cases  []portCase `json:"cases"`
 }
 
@@ -293,4 +295,131 @@ func portBatch(t *testing.T, b portSigned, digest string) []byte {
 		t.Fatal(err)
 	}
 	return portEnvelope(t, detector.BatchPayloadType, payload, portKey(t, b.Signer))
+}
+
+type portAbout struct {
+	Text         string            `json:"text"`
+	Keys         map[string]string `json:"keys"`
+	PayloadTypes struct {
+		Descriptor string `json:"descriptor"`
+		Batch      string `json:"batch"`
+	} `json:"payload_types"`
+	Order []struct {
+		Step     string   `json:"step"`
+		Refusals []string `json:"refusals"`
+	} `json:"order"`
+	Log map[string]string `json:"log"`
+}
+
+// TestTheDetectorSuiteStatesWhatTheImportHolds holds what the suite's about
+// states as data to the import: the keys this runner signs with, the payload
+// types, each descriptor and batch refusal of order a state the detector
+// package names, every refusal a case names judged at some step, and each
+// rule of log a rule of the suite with a case and a control. The bound and
+// log refusals and a descriptor of another detector are spelled by the import
+// alone, which keeps no table of them.
+func TestTheDetectorSuiteStatesWhatTheImportHolds(t *testing.T) {
+	doc := readDetectorSuite(t)
+	a := doc.About
+	if a.Text == "" {
+		t.Error("the about text is empty")
+	}
+	keys := map[string]string{}
+	for name, seed := range portKeys {
+		keys[name] = fmt.Sprintf("%02x", seed)
+	}
+	if !maps.Equal(a.Keys, keys) {
+		t.Errorf("keys %v, this runner signs with %v", a.Keys, keys)
+	}
+	if a.PayloadTypes.Descriptor != detector.DescriptorPayloadType || a.PayloadTypes.Batch != detector.BatchPayloadType {
+		t.Errorf("payload_types %+v, the package's %q and %q", a.PayloadTypes, detector.DescriptorPayloadType, detector.BatchPayloadType)
+	}
+	judged := checkDetectorOrder(t, a)
+	checkDetectorCases(t, doc, judged)
+}
+
+// checkDetectorOrder holds each step of order to the refusals the import
+// can name, and returns the refusals order judges.
+func checkDetectorOrder(t *testing.T, a portAbout) map[string]bool {
+	t.Helper()
+	named := map[string]bool{"descriptor other_detector": true}
+	for i := range 32 {
+		named["descriptor "+detector.State(i).String()] = true
+		named["batch "+detector.BatchState(i).String()] = true
+		named["batch finding_refused."+detector.FindingCause(i).String()] = true
+	}
+	judged := map[string]bool{}
+	for _, s := range a.Order {
+		if s.Step == "" || len(s.Refusals) == 0 {
+			t.Errorf("an order step states no check or no refusal: %+v", s)
+		}
+		for _, r := range s.Refusals {
+			if judged[r] || !detectorRefusalNamed(r, named) {
+				t.Errorf("order step %q names %q twice, or a refusal of no stage or state the import has", s.Step, r)
+			}
+			judged[r] = true
+		}
+	}
+	return judged
+}
+
+// detectorRefusalNamed reports whether the import can name refusal r: a
+// descriptor or batch refusal named, or one of the stages the import alone
+// spells.
+func detectorRefusalNamed(r string, named map[string]bool) bool {
+	switch stage, _, _ := strings.Cut(r, " "); stage {
+	case "descriptor", "batch":
+		return named[r]
+	case "bound", "log":
+		return true
+	}
+	return false
+}
+
+// checkDetectorCases holds every refusal a case names to a step of order,
+// and every rule of log to a rule of the suite with a case and a control.
+func checkDetectorCases(t *testing.T, doc portSuite, judged map[string]bool) {
+	t.Helper()
+	seen := map[string][2]int{}
+	for _, c := range doc.Cases {
+		if c.Want != nil && c.Want.Refused != "" && !judged[c.Want.Refused] {
+			t.Errorf("%s/%s: refusal %q is judged at no step of order", c.Rule, c.Case, c.Want.Refused)
+		}
+		n := seen[c.Rule]
+		n[boolIndex(c.Control)]++
+		seen[c.Rule] = n
+	}
+	for rule, statement := range doc.About.Log {
+		if n := seen[rule]; statement == "" || n[0] == 0 || n[1] == 0 {
+			t.Errorf("log states %q under rule %s, which holds %d case(s) and %d control(s)", statement, rule, n[0], n[1])
+		}
+	}
+	checkDetectorLogStated(t, doc)
+}
+
+// checkDetectorLogStated holds every rule whose cases the log alone refuses
+// to a statement of log.
+func checkDetectorLogStated(t *testing.T, doc portSuite) {
+	t.Helper()
+	byLog := map[string]bool{}
+	for _, c := range doc.Cases {
+		if c.Control {
+			continue
+		}
+		only := c.Want != nil && c.Want.Refused == "batch finding_refused.refused"
+		prev, seen := byLog[c.Rule]
+		byLog[c.Rule] = only && (prev || !seen)
+	}
+	for rule, only := range byLog {
+		if _, stated := doc.About.Log[rule]; only && !stated {
+			t.Errorf("rule %s holds cases the log alone refuses, and log states no rule of it", rule)
+		}
+	}
+}
+
+func boolIndex(b bool) int {
+	if b {
+		return 1
+	}
+	return 0
 }

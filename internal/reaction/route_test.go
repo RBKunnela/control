@@ -67,6 +67,8 @@ func TestParseRouteRefuses(t *testing.T) {
 		{"a second object after it", doc + `{}`, reaction.ErrRouteJSON},
 		{"invalid UTF-8", edit(`"refunds"`, "\"ref\xffunds\""), reaction.ErrRouteJSON},
 		{"an unpaired surrogate", edit(`"refunds"`, `"ref\ud800unds"`), reaction.ErrRouteJSON},
+		{"a member name of invalid UTF-8", edit(`"project_id"`, "\"proj\xffect_id\""), reaction.ErrRouteJSON},
+		{"a member name escaping an unpaired surrogate", edit(`"project_id"`, `"proj\udc00ect_id"`), reaction.ErrRouteJSON},
 		{"a member twice", edit(`"serial": 7,`, `"serial": 7, "serial": 8,`), reaction.ErrRouteRepeated},
 		{"a member twice, once escaped", edit(`"serial": 7,`, `"serial": 7, "seri\u0061l": 8,`), reaction.ErrRouteRepeated},
 		{"a rule member twice", edit(`"rule_version": "1", "scope"`, `"rule_version": "1", "rule_version": "1", "scope"`), reaction.ErrRouteRepeated},

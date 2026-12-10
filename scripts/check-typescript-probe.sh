@@ -8,8 +8,9 @@
 #   fixtures  a wrong expected digest, a fixture file deleted, a case
 #             directory gone, an empty vector file, a wrong notice id in a
 #             port suite and a port suite gone
-#   runner    a vector no test runs, a skipped test, and a runner that exits
-#             0 without its verdict as the last line
+#   runner    a vector no test runs, a skipped test, a port case marked run
+#             without its check, and a runner that exits 0 without its
+#             verdict as the last line
 #   source    a symbolic link, a .js file, a declaration file, node_modules, a
 #             dot-name below the top, a dependency in package.json, a package
 #             import, an import from elsewhere in the tree and syntax that is
@@ -139,6 +140,10 @@ stage
 # shellcheck disable=SC2016 # a Perl substitution; the backquote is the test's
 edit clients/typescript/test/cases.test.ts 's/test\(`case /test.skip(`case /'
 stops "${failing}" "a skipped test"
+stage
+# shellcheck disable=SC2016 # a Perl substitution; $1 is Perl's capture
+edit clients/typescript/test/incident.test.ts 's/(\n    runCase\(c, lines\[i\]\);)/\n    if (c.control !== true) { ran.add(id); return; }$1/'
+stops "${failing}" "a port case marked run without its check"
 stage
 printf 'process.stdout.write("all good\\n");\n' >"${project}/test/run.ts"
 stops "${silent}" "a runner that exits 0 without its verdict"

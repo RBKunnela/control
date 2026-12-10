@@ -151,18 +151,26 @@ function runCase(c: PortCase): void {
 
 const cases: PortCase[] = portCases(SUITE, "sensor", SENSOR_KEYS, new Set(["records"]));
 const ran = new Set<string>();
+const registered = new Set<string>();
+let checked = 0;
 
 for (const c of cases) {
   const id = `${c.rule}/${c.case}`;
+  registered.add(id);
   test(`sensor ${id}`, () => {
-    ran.add(id);
     assert.ok(RULES.includes(c.rule), `rule ${c.rule} is not one this runner knows`);
     assert.ok(c.want !== undefined && typeof c.descriptor === "string" && Array.isArray(c.lines), "the case lacks a want, a descriptor or lines");
     runCase(c);
+    checked++;
+    ran.add(id);
   });
 }
 
 test("sensor: every case of the suite ran", () => {
+  // A case counts once its check returns; an id put in ran any other way
+  // leaves checked short of the cases registered with test().
+  assert.equal(registered.size, cases.length, "the cases registered with test()");
+  assert.equal(checked, registered.size, "the cases whose check returned");
   assert.equal(ran.size, cases.length);
   for (const c of cases) assert.ok(ran.has(`${c.rule}/${c.case}`), `${c.rule}/${c.case} not run`);
 });

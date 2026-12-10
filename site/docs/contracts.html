@@ -2279,6 +2279,40 @@ closing records.</p>
 </tbody>
 </table>
 </div>
+<h2 id="process-ports">Process ports</h2>
+<p>A process port is a contract an outside program meets by reading or writing a
+versioned format. Outside programs run separately from the planes (ADR-0039,
+ADR-0099). <code>scripts/process-ports.txt</code> lists each port's format, suite
+directory, publication status, and runners.</p>
+<ul>
+<li>Sensor (<code>guardana.control.observe.v1alpha1</code>, <code>observation-records</code> lines)
+writes <a href="/docs/reference/observation-records">observation records</a> for import.</li>
+<li>Detector (<code>detector-batch/v1alpha1</code>) signs a batch of findings under a
+descriptor signed by the authority. See <a href="/docs/reference/detectors">detectors</a>.</li>
+<li>Notifier (<code>notifier/v1alpha1</code>) receives notices and signed webhook posts.
+See <a href="/docs/reference/notices">notices</a>.</li>
+<li>Reaction (<code>reaction-route/v1alpha4</code>) judges which stops in a stop list are
+active under a signed route. See <a href="/docs/reference/reaction">reaction</a> and
+<a href="#the-reaction-route-and-the-stop-list">the reaction route and the stop list</a>.</li>
+<li>Incident (<code>incident-package/v1alpha1</code>) reads an
+<a href="/docs/reference/incident">incident package</a>.</li>
+</ul>
+<p>Each suite is <code>testdata/ports/&lt;port&gt;/cases.json</code> in format <code>0.1</code>. It lists cases
+with a rule, a case name, an input, and <code>want</code>. Each rule has at least one
+control that must pass. The <code>about</code> member explains how to read a case and, for
+the detector, reaction and incident suites, states as data the tables a judge
+needs. Each suite directory has a README explaining how to run it in another
+language.</p>
+<p>Publication requires runners in two languages to run every case. All five ports
+are published, with Go and TypeScript runners (<code>clients/typescript/test/</code> for
+TypeScript). A runner fails on an unknown rule or an unrun case. <code>make quality</code>
+runs both sets of runners, and a gate checks the manifest against the tree.</p>
+<p>The format page and suite define the contract and suffice to build a program
+that passes the suite in any language. Passing grants no authority. A detector's
+findings stay within its descriptor's cap. A notifier's credential approves
+nothing. No port program is loaded into a plane.</p>
+<p>All five formats are outside the v1 promise. A format change must update its
+suite in the same change.</p>
 <p class="src">Rendered from <a href="https://github.com/guardana/control/blob/main/docs/contracts.md">docs/contracts.md</a> on <code>main</code>. It describes the tree as it is now; a release's notes say what a tag holds. The latest release is v0.21.0, and <a href="https://github.com/guardana/control/tree/v0.21.0/docs">its documentation</a> is in its tag.</p>
 </main>
 <nav class="side" aria-label="Documentation">

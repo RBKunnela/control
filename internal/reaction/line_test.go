@@ -174,6 +174,8 @@ func TestParseLineRefusesEachKindMalformed(t *testing.T) {
 		{"stop: a tenant with a control character", r(stopGolden, `"acme"`, `"ac\u0007me"`, 1), reaction.ErrLineValue},
 		{"covered: a finding id with an unpaired surrogate", r(coveredGolden, `"fnd-0002"`, `"fnd-\ud800"`, 1), reaction.ErrLineJSON},
 		{"covered: a finding id of invalid UTF-8", r(coveredGolden, `"fnd-0002"`, "\"fnd-\xff\"", 1), reaction.ErrLineJSON},
+		{"covered: a member name of invalid UTF-8", r(coveredGolden, `"finding_id"`, "\"finding\xff_id\"", 1), reaction.ErrLineJSON},
+		{"covered: a member name escaping an unpaired surrogate", r(coveredGolden, `"finding_id"`, `"finding\ud800_id"`, 1), reaction.ErrLineJSON},
 		{"stop: a fraction of a second", r(stopGolden, `12:00:00Z`, `12:00:00.5Z`, 1), reaction.ErrLineTime},
 		{"stop: an offset", r(stopGolden, `12:00:00Z`, `12:00:00+00:00`, 1), reaction.ErrLineTime},
 		{"stop: a lower-case z", r(stopGolden, `12:00:00Z`, `12:00:00z`, 1), reaction.ErrLineTime},
