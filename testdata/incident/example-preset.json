@@ -1,0 +1,36 @@
+{
+ "kind": "incident-preset/v1alpha1",
+ "preset_id": "example-incident-review",
+ "requirements": [
+  {
+   "requirement_id": "what-was-found",
+   "title": "The findings and the group they were reviewed in",
+   "records": ["finding", "group"]
+  },
+  {
+   "requirement_id": "what-was-decided",
+   "title": "The proposals, decisions, approvals and results of the calls the findings cite, and the policy in force",
+   "records": ["proposal", "decision", "approval", "result", "finding_event", "policy", "other_event"]
+  },
+  {
+   "requirement_id": "who-reviewed",
+   "title": "The reviews of the findings",
+   "records": ["review"]
+  },
+  {
+   "requirement_id": "what-reacted",
+   "title": "The stops, covered lines and lifts, and the reactions and notices no file records",
+   "records": ["stop", "covered", "lift", "reaction_attempt", "notification_delivery"]
+  },
+  {
+   "requirement_id": "what-was-not-seen",
+   "title": "The coverage gaps",
+   "records": ["coverage_gap"]
+  },
+  {
+   "requirement_id": "what-was-checkpointed",
+   "title": "The checkpoints listed, none of them verified by the export",
+   "records": ["checkpoint"]
+  }
+ ]
+}

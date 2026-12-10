@@ -1,8 +1,9 @@
 // Package trust is the trust roster port: a roster signed under one pinned
 // root key names each key a plane trusts, its algorithm, its role, its
 // subject and its grants, and expires. The default kind reads one roster file
-// and keeps its serial on an authority floor, and holds the last roster it
-// verified until that roster's own expiry, then answers unavailable.
+// and keeps its serial on an authority floor, or only judges against the
+// floor when it is opened read-only, and holds the last roster it verified
+// until that roster's own expiry, then answers unavailable.
 //
 // # The roster
 //

@@ -1,7 +1,7 @@
 {
   "port": "operator-authenticator",
   "format": "0.1",
-  "about": "Each case authenticates one statement, for the act named (approve when none is), against a roster of roster-a naming alice, bob and carol as operators, unless the case's roster is unavailable. An act is approve, or detector, which admits a detector by its descriptor. A statement is signed by signer under the key id of keyId, with the payload type named, and its body names alg and bodyKeyId; an empty member takes the signer's own. Keys are named, never spelled, and each runner derives them. A case marked control is the negative control of its rule.",
+  "about": "Each case authenticates one statement, for the act named (approve when none is), against a roster of roster-a naming alice, bob and carol as operators, unless the case's roster is unavailable. An act is approve, detector, which admits a detector by its descriptor, or review, which records a review of a finding or a group of findings. A statement is signed by signer under the key id of keyId, with the payload type named, and its body names alg and bodyKeyId; an empty member takes the signer's own. Keys are named, never spelled, and each runner derives them. A case marked control is the negative control of its rule.",
   "cases": [
     {"rule": "roster-key", "case": "alice's answer", "statement": {"signer": "alice"}, "state": "authenticated", "subject": "alice"},
     {"rule": "roster-key", "case": "a key the roster does not name", "control": true, "statement": {"signer": "mallory"}, "state": "refused", "cause": "unknown_key"},
@@ -21,6 +21,10 @@
     {"rule": "act-payload-type", "case": "a descriptor for the detector act", "act": "detector", "statement": {"signer": "carol", "payloadType": "descriptor"}, "state": "authenticated", "subject": "carol"},
     {"rule": "act-payload-type", "case": "a descriptor presented as an approval", "control": true, "statement": {"signer": "carol", "payloadType": "descriptor"}, "state": "refused", "cause": "payload_type"},
     {"rule": "act-payload-type", "case": "an approval presented as a descriptor", "control": true, "act": "detector", "statement": {"signer": "carol", "payloadType": "answer"}, "state": "refused", "cause": "payload_type"},
-    {"rule": "act-payload-type", "case": "a route presented as a descriptor", "control": true, "act": "detector", "statement": {"signer": "carol", "payloadType": "route"}, "state": "refused", "cause": "payload_type"}
+    {"rule": "act-payload-type", "case": "a route presented as a descriptor", "control": true, "act": "detector", "statement": {"signer": "carol", "payloadType": "route"}, "state": "refused", "cause": "payload_type"},
+    {"rule": "review-payload-type", "case": "a review for the review act", "act": "review", "statement": {"signer": "alice", "payloadType": "review"}, "state": "authenticated", "subject": "alice"},
+    {"rule": "review-payload-type", "case": "a review presented as an approval", "control": true, "statement": {"signer": "alice", "payloadType": "review"}, "state": "refused", "cause": "payload_type"},
+    {"rule": "review-payload-type", "case": "an approval presented as a review", "control": true, "act": "review", "statement": {"signer": "alice", "payloadType": "answer"}, "state": "refused", "cause": "payload_type"},
+    {"rule": "review-payload-type", "case": "a descriptor presented as a review", "control": true, "act": "review", "statement": {"signer": "carol", "payloadType": "descriptor"}, "state": "refused", "cause": "payload_type"}
   ]
 }

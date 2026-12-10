@@ -1,7 +1,7 @@
 {
   "port": "operator-authorizer",
   "format": "0.1",
-  "about": "Each case authorizes an act, approve unless act names detector (which admits a detector by its descriptor), by who, whose statement was authenticated for signedFor (the case's act when empty) against a roster of roster-a in which alice operates t1/A, bob operates t1/B and reads t1/A, and carol administers t1/A. When revoke is set, the roster is replaced after the authentication by one at serial 2 without that operator. When veto is set, a decision point answering none, objects, zero or silent, cancelling the caller and then waiting (cancels), or waiting while the caller's deadline, 20 ms against the veto's 50 ms timeout, passes (deadline), follows the authorizer, under on_unavailable. A case marked control is the negative control of its rule.",
+  "about": "Each case authorizes an act, approve unless act names detector (which admits a detector by its descriptor) or review (which records a review of findings), by who, whose statement was authenticated for signedFor (the case's act when empty) against a roster of roster-a in which alice operates t1/A, bob operates t1/B and reads t1/A, and carol administers t1/A. When revoke is set, the roster is replaced after the authentication by one at serial 2 without that operator. When veto is set, a decision point answering none, objects, zero or silent, cancelling the caller and then waiting (cancels), or waiting while the caller's deadline, 20 ms against the veto's 50 ms timeout, passes (deadline), follows the authorizer, under on_unavailable. A case marked control is the negative control of its rule.",
   "cases": [
     {"rule": "grant-scope", "case": "alice on her project", "who": "alice", "tenant": "t1", "project": "A", "state": "permitted", "level": "operate"},
     {"rule": "grant-scope", "case": "alice on another project", "control": true, "who": "alice", "tenant": "t1", "project": "B", "state": "denied", "cause": "no_grant"},
@@ -31,6 +31,13 @@
     {"rule": "detector-is-admin", "case": "an administrator of another project does not admit one", "control": true, "who": "carol", "act": "detector", "tenant": "t1", "project": "B", "state": "denied", "cause": "no_grant"},
     {"rule": "act-of-the-statement", "case": "a descriptor statement asked for the detector act", "who": "carol", "act": "detector", "signedFor": "detector", "tenant": "t1", "project": "A", "state": "permitted", "level": "admin"},
     {"rule": "act-of-the-statement", "case": "a descriptor statement asked for an approval", "control": true, "who": "carol", "signedFor": "detector", "tenant": "t1", "project": "A", "state": "denied", "cause": "act"},
-    {"rule": "act-of-the-statement", "case": "an approval asked for the detector act", "control": true, "who": "carol", "act": "detector", "signedFor": "approve", "tenant": "t1", "project": "A", "state": "denied", "cause": "act"}
+    {"rule": "act-of-the-statement", "case": "an approval asked for the detector act", "control": true, "who": "carol", "act": "detector", "signedFor": "approve", "tenant": "t1", "project": "A", "state": "denied", "cause": "act"},
+    {"rule": "review-is-operate", "case": "an operator reviews on her project", "who": "alice", "act": "review", "tenant": "t1", "project": "A", "state": "permitted", "level": "operate"},
+    {"rule": "review-is-operate", "case": "an administrator reviews", "who": "carol", "act": "review", "tenant": "t1", "project": "A", "state": "permitted", "level": "admin"},
+    {"rule": "review-is-operate", "case": "a reader does not review", "control": true, "who": "bob", "act": "review", "tenant": "t1", "project": "A", "state": "denied", "cause": "no_grant"},
+    {"rule": "review-is-operate", "case": "an operator does not review another project", "control": true, "who": "alice", "act": "review", "tenant": "t1", "project": "B", "state": "denied", "cause": "no_grant"},
+    {"rule": "review-act-of-the-statement", "case": "a review statement asked for the review act", "who": "alice", "act": "review", "signedFor": "review", "tenant": "t1", "project": "A", "state": "permitted", "level": "operate"},
+    {"rule": "review-act-of-the-statement", "case": "a review statement asked for an approval", "control": true, "who": "alice", "signedFor": "review", "tenant": "t1", "project": "A", "state": "denied", "cause": "act"},
+    {"rule": "review-act-of-the-statement", "case": "an approval asked for the review act", "control": true, "who": "alice", "act": "review", "signedFor": "approve", "tenant": "t1", "project": "A", "state": "denied", "cause": "act"}
   ]
 }

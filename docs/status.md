@@ -125,7 +125,7 @@ Nothing here is a security boundary. Do not deploy it as one.
 | run-supervision | Supervision of a run against its procedure | `experimental` | Checks one opened run, or a root and its tree, against its procedure on request, keeps findings in a bounded log of segments, draws a page and alerts a notifier. [details](#run-supervision) |
 | run-stop | Stopping a run through a signed route | `experimental` | A confirmed finding stops one opened run's later calls, or its agent or principal, where a signed route allows it; a call already running is not cut. [details](#run-stop) |
 | outside-detectors | Outside detectors | `experimental` | The authority signs a detector descriptor, and the detector signs batches for import into a detector-findings log. [details](#outside-detectors) |
-| finding-review | Finding review and an incident package | `planned` | Reviewing findings with a case history and exporting a joined incident package; findings export exists, and neither of these is built. [details](#finding-review) |
+| finding-review | Finding review and an incident package | `experimental` | Writes signed or claimed review revisions and exports incident metadata with the state of each input. [details](#finding-review) |
 | web-ui | Web UI | `planned` | A web interface; no path is chosen, and one run is drawn as a static page by `supervise --view`. [details](#web-ui) |
 | graph-api | Graph API | `planned` | A graph API; no path is chosen and no milestone names it. [details](#graph-api) |
 
@@ -1157,9 +1157,20 @@ blocks every enforcement API call with `INDETERMINATE` and
 ### finding-review
 
 [backlog B26](backlog.md),
-[adoption requirements](adoption-and-incident-workflows.md#b26-review-findings-and-export-an-incident-package);
-findings export exists, but no case review history or joined incident package is
-built.
+[adoption requirements](adoption-and-incident-workflows.md#b26-review-findings-and-export-an-incident-package).
+
+`findings review` writes review revisions for findings and groups. With a
+roster, `findings history` can verify signatures and judge grants under the
+current roster.
+
+`incident export` writes a bounded package for one finding, group or run. It
+marks each input `complete`, `gapped` or `missing` and can map preset
+requirements to records. `coverage --format jsonl` supplies coverage lines. The
+export verifies neither review signatures nor grants and always reports
+checkpoints missing. The package digest is no tamper evidence.
+
+The incident port has a Go runner and is unpublished pending a runner in a
+second language.
 
 ### web-ui
 

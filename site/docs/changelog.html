@@ -92,6 +92,7 @@
 <li><a href="/docs/reference/failure-modes">Failure modes</a></li>
 <li><a href="/docs/reference/findings">Findings</a></li>
 <li><a href="/docs/reference/host-process-events">Host process events</a></li>
+<li><a href="/docs/reference/incident">Incident packages</a></li>
 <li><a href="/docs/reference/mcp-coverage">MCP enforcement coverage</a></li>
 <li><a href="/docs/reference/metrics">Metrics</a></li>
 <li><a href="/docs/reference/notices">Notices and webhooks</a></li>
@@ -104,6 +105,7 @@
 <li><a href="/docs/reference/reaction-signed">Signed reaction</a></li>
 <li><a href="/docs/reference/reaction">Reaction</a></li>
 <li><a href="/docs/reference/reason-codes">Reason codes</a></li>
+<li><a href="/docs/reference/reviews">Finding reviews</a></li>
 <li><a href="/docs/reference/risks/advisories">Advisories on agentic attacks</a></li>
 <li><a href="/docs/reference/risks/owasp-agentic-top-10">OWASP Top 10 for Agentic Applications</a></li>
 <li><a href="/docs/reference/risks/owasp-llm-top-10">OWASP Top 10 for LLM Applications</a></li>
@@ -207,6 +209,22 @@ rule. <code>internal/reaction/conformance_test.go</code> runs them in Go and jud
 signed cases through the roster's own voucher. <code>scripts/process-ports.txt</code>
 lists the port as unpublished
 (<a href="/docs/adr/0099-process-ports-are-programs-held-to-published-suites">ADR-0099</a>).</p>
+</li>
+<li>
+<p><code>findings review</code> and <code>findings history</code> write and read signed or claimed
+review revisions for findings and groups in a reviews log per tenant and
+project
+(<a href="/docs/adr/0102-a-findings-review-is-a-signed-or-claimed-revision-in-a-reviews-log-of-its-own">ADR-0102</a>).</p>
+</li>
+<li>
+<p><code>incident export</code> writes a bounded, metadata-only package of one finding,
+group or run. It marks each input <code>complete</code>, <code>gapped</code> or <code>missing</code> and can
+map preset requirements to records
+(<a href="/docs/adr/0103-an-incident-package-states-what-it-holds-and-what-it-does-not">ADR-0103</a>).</p>
+</li>
+<li>
+<p><code>coverage --format jsonl</code> writes <code>coverage-lines/v1alpha1</code> lines with the
+same rows and exit status as text.</p>
 </li>
 </ul>
 <h3 id="changed">Changed</h3>
@@ -4779,6 +4797,7 @@ independence of this project from Guardana
 <li><a href="/docs/reference/failure-modes">Failure modes</a></li>
 <li><a href="/docs/reference/findings">Findings</a></li>
 <li><a href="/docs/reference/host-process-events">Host process events</a></li>
+<li><a href="/docs/reference/incident">Incident packages</a></li>
 <li><a href="/docs/reference/mcp-coverage">MCP enforcement coverage</a></li>
 <li><a href="/docs/reference/metrics">Metrics</a></li>
 <li><a href="/docs/reference/notices">Notices and webhooks</a></li>
@@ -4791,6 +4810,7 @@ independence of this project from Guardana
 <li><a href="/docs/reference/reaction-signed">Signed reaction</a></li>
 <li><a href="/docs/reference/reaction">Reaction</a></li>
 <li><a href="/docs/reference/reason-codes">Reason codes</a></li>
+<li><a href="/docs/reference/reviews">Finding reviews</a></li>
 <li><a href="/docs/reference/risks/advisories">Advisories on agentic attacks</a></li>
 <li><a href="/docs/reference/risks/owasp-agentic-top-10">OWASP Top 10 for Agentic Applications</a></li>
 <li><a href="/docs/reference/risks/owasp-llm-top-10">OWASP Top 10 for LLM Applications</a></li>

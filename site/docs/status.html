@@ -92,6 +92,7 @@
 <li><a href="/docs/reference/failure-modes">Failure modes</a></li>
 <li><a href="/docs/reference/findings">Findings</a></li>
 <li><a href="/docs/reference/host-process-events">Host process events</a></li>
+<li><a href="/docs/reference/incident">Incident packages</a></li>
 <li><a href="/docs/reference/mcp-coverage">MCP enforcement coverage</a></li>
 <li><a href="/docs/reference/metrics">Metrics</a></li>
 <li><a href="/docs/reference/notices">Notices and webhooks</a></li>
@@ -104,6 +105,7 @@
 <li><a href="/docs/reference/reaction-signed">Signed reaction</a></li>
 <li><a href="/docs/reference/reaction">Reaction</a></li>
 <li><a href="/docs/reference/reason-codes">Reason codes</a></li>
+<li><a href="/docs/reference/reviews">Finding reviews</a></li>
 <li><a href="/docs/reference/risks/advisories">Advisories on agentic attacks</a></li>
 <li><a href="/docs/reference/risks/owasp-agentic-top-10">OWASP Top 10 for Agentic Applications</a></li>
 <li><a href="/docs/reference/risks/owasp-llm-top-10">OWASP Top 10 for LLM Applications</a></li>
@@ -512,8 +514,8 @@ already holds a package doc and a test holds nothing that decides.</li>
 <tr>
 <td>finding-review</td>
 <td>Finding review and an incident package</td>
-<td><code>planned</code></td>
-<td>Reviewing findings with a case history and exporting a joined incident package; findings export exists, and neither of these is built. <a href="#finding-review">details</a></td>
+<td><code>experimental</code></td>
+<td>Writes signed or claimed review revisions and exports incident metadata with the state of each input. <a href="#finding-review">details</a></td>
 </tr>
 <tr>
 <td>web-ui</td>
@@ -1551,9 +1553,17 @@ blocks every enforcement API call with <code>INDETERMINATE</code> and
 <p><code>findings import</code> verifies the authority-signed descriptor and the detector-signed batch, checks each finding against the descriptor's source cap and derived id, and appends accepted findings and an import report to a <code>detector-findings</code> log. The detector floor tracks the highest descriptor serial and digest and the last accepted batch sequence. <code>notify</code> and <code>findings export</code> read the log; <code>react --findings</code> refuses it, and no outside finding stops anything in this release. <code>cmd/guardana-control/findings_import_port_test.go</code> runs the <code>testdata/ports/detector</code> conformance suite; the port is unpublished. See <a href="/docs/reference/detectors">Outside detectors</a>.</p>
 <h3 id="finding-review">finding-review</h3>
 <p><a href="/docs/backlog">backlog B26</a>,
-<a href="/docs/adoption-and-incident-workflows#b26-review-findings-and-export-an-incident-package">adoption requirements</a>;
-findings export exists, but no case review history or joined incident package is
-built.</p>
+<a href="/docs/adoption-and-incident-workflows#b26-review-findings-and-export-an-incident-package">adoption requirements</a>.</p>
+<p><code>findings review</code> writes review revisions for findings and groups. With a
+roster, <code>findings history</code> can verify signatures and judge grants under the
+current roster.</p>
+<p><code>incident export</code> writes a bounded package for one finding, group or run. It
+marks each input <code>complete</code>, <code>gapped</code> or <code>missing</code> and can map preset
+requirements to records. <code>coverage --format jsonl</code> supplies coverage lines. The
+export verifies neither review signatures nor grants and always reports
+checkpoints missing. The package digest is no tamper evidence.</p>
+<p>The incident port has a Go runner and is unpublished pending a runner in a
+second language.</p>
 <h3 id="web-ui">web-ui</h3>
 <p>no path chosen yet; one run's static page is <code>supervise --view</code>
 (<a href="#run-supervision">row above</a>).</p>
@@ -1963,6 +1973,7 @@ never withheld from the open build, whatever its status above.</p>
 <li><a href="/docs/reference/failure-modes">Failure modes</a></li>
 <li><a href="/docs/reference/findings">Findings</a></li>
 <li><a href="/docs/reference/host-process-events">Host process events</a></li>
+<li><a href="/docs/reference/incident">Incident packages</a></li>
 <li><a href="/docs/reference/mcp-coverage">MCP enforcement coverage</a></li>
 <li><a href="/docs/reference/metrics">Metrics</a></li>
 <li><a href="/docs/reference/notices">Notices and webhooks</a></li>
@@ -1975,6 +1986,7 @@ never withheld from the open build, whatever its status above.</p>
 <li><a href="/docs/reference/reaction-signed">Signed reaction</a></li>
 <li><a href="/docs/reference/reaction">Reaction</a></li>
 <li><a href="/docs/reference/reason-codes">Reason codes</a></li>
+<li><a href="/docs/reference/reviews">Finding reviews</a></li>
 <li><a href="/docs/reference/risks/advisories">Advisories on agentic attacks</a></li>
 <li><a href="/docs/reference/risks/owasp-agentic-top-10">OWASP Top 10 for Agentic Applications</a></li>
 <li><a href="/docs/reference/risks/owasp-llm-top-10">OWASP Top 10 for LLM Applications</a></li>

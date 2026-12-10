@@ -34,6 +34,11 @@ const ActRun Act = "run"
 // admin level's.
 const ActDetector Act = "detector"
 
+// ActReview signs a review of a finding or of a group of findings, which
+// records its review state and nothing more: no plane, reaction or approval
+// reads it.
+const ActReview Act = "review"
+
 // AnswerPayloadType is the DSSE payload type an approval answer is signed
 // under.
 const AnswerPayloadType = "application/vnd.agent-approval-answer+json"
@@ -47,6 +52,10 @@ const RunPayloadType = "application/vnd.agent-run-record+json"
 // DescriptorPayloadType is the DSSE payload type a detector's descriptor is
 // signed under, by an operator or with the route key.
 const DescriptorPayloadType = "application/vnd.agent-detector-descriptor.v1alpha1+json"
+
+// ReviewPayloadType is the DSSE payload type a finding review's statement is
+// signed under.
+const ReviewPayloadType = "application/vnd.agent-finding-review.v1alpha1+json"
 
 // actRule is the payload type an act is signed under and the level a grant
 // needs to permit it.
@@ -70,6 +79,7 @@ var acts = map[Act]actRule{
 	ActPause:    {payloadType: PausePayloadType, level: trust.LevelOperate},
 	ActRun:      {payloadType: RunPayloadType, level: trust.LevelOperate},
 	ActDetector: {payloadType: DescriptorPayloadType, level: trust.LevelAdmin},
+	ActReview:   {payloadType: ReviewPayloadType, level: trust.LevelOperate},
 }
 
 // Cause says why an answer is not a positive one. It is a closed set,

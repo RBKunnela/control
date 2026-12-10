@@ -1,0 +1,5968 @@
+{
+ "port": "incident",
+ "format": "0.1",
+ "about": "Cases of reading an incident package (incident-package/v1alpha1). Each case's lines are the package's records, one JSON object per line in order, each written with a newline. want names the refusal, version for a header of another kind or version and package for every other, or the states of the inputs named when the package is read. A reader takes nothing it does not name: a member a record type does not have, a record out of the order of the types, a trailer that does not count the records, an input without exactly what its state needs, the reaction attempts or the notification delivery stated other than missing, a record from an input missing or not named, a checkpoint stated verified, and a requirement stating a verdict are each refused, and so are a package of more than 10000 lines or 16777216 bytes, a member twice in one object, a null, and an input named twice. A line written as a JSON string is that line's bytes as they stand, so a member can be written twice. repeat names a line by its index and how many times it stands in all; pad names a line by its index and a string member of it, which is lengthened with x so the package is that many bytes; so a case at a bound is a line and not megabytes.",
+ "cases": [
+  {
+   "rule": "kind-version",
+   "case": "a header of another version",
+   "lines": [
+    {
+     "type": "header",
+     "kind": "incident-package/v1alpha2",
+     "tenant_id": "acme",
+     "project_id": "orders",
+     "scope": {
+      "finding_id": "f-1"
+     }
+    },
+    {
+     "type": "input",
+     "id": "findings-1",
+     "input": "findings",
+     "file": "findings",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "reviews",
+     "input": "reviews",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "trail",
+     "input": "trail",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "coverage",
+     "input": "coverage",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "stops",
+     "input": "stops",
+     "file": "stops",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "checkpoints",
+     "input": "checkpoints",
+     "file": "spool",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "reaction_attempts",
+     "input": "reaction_attempts",
+     "state": "missing",
+     "why": "a failed or unknown reaction is not stored; only stop and lift lines are"
+    },
+    {
+     "type": "input",
+     "id": "notification_delivery",
+     "input": "notification_delivery",
+     "state": "missing",
+     "why": "whether a notice reached its recipient is not recorded"
+    },
+    {
+     "type": "finding",
+     "from": "findings-1",
+     "finding_id": "f-1",
+     "rule_id": "R1",
+     "rule_version": "1",
+     "verdict": "FINDING_VERDICT_CONFIRMED",
+     "severity": "FINDING_SEVERITY_HIGH",
+     "source": "FINDING_SOURCE_DETERMINISTIC",
+     "escalation": "ESCALATION_ALERT",
+     "run_id": "run-1",
+     "procedure": {
+      "procedure_id": "refunds",
+      "version": "3",
+      "digest": "sha256:aa"
+     },
+     "refs": [
+      {
+       "event_id": "evt-1",
+       "request_id": "req-1",
+       "run_id": "run-1"
+      }
+     ],
+     "refs_left_out": 0
+    },
+    {
+     "type": "stop",
+     "from": "stops",
+     "line": 2,
+     "entry_id": "stp-1",
+     "finding_id": "f-1",
+     "run_id": "run-1",
+     "scope": "run",
+     "subject": "run-1",
+     "procedure_id": "refunds",
+     "procedure_version": "3",
+     "procedure_digest": "sha256:aa",
+     "rule_id": "R1",
+     "rule_version": "1",
+     "created_at": "2026-12-01T10:00:00Z",
+     "expires_at": "2026-12-01T11:00:00Z"
+    },
+    {
+     "type": "lift",
+     "from": "stops",
+     "line": 3,
+     "scope": "run",
+     "subject": "run-1",
+     "through_line": 2
+    },
+    {
+     "type": "checkpoint",
+     "from": "checkpoints",
+     "plane_id": "plane-1",
+     "sequence": 1,
+     "digest": "sha256:c1",
+     "verification": "not verified"
+    },
+    {
+     "type": "trailer",
+     "counts": {
+      "inputs": 8,
+      "groups": 0,
+      "findings": 1,
+      "reviews": 0,
+      "events": 0,
+      "coverage_gaps": 0,
+      "stops": 1,
+      "covered": 0,
+      "lifts": 1,
+      "checkpoints": 1,
+      "requirements": 0
+     }
+    }
+   ],
+   "want": {
+    "refused": "version"
+   }
+  },
+  {
+   "rule": "kind-version",
+   "case": "a header of another kind",
+   "lines": [
+    {
+     "type": "header",
+     "kind": "findings-export",
+     "tenant_id": "acme",
+     "project_id": "orders",
+     "scope": {
+      "finding_id": "f-1"
+     }
+    },
+    {
+     "type": "input",
+     "id": "findings-1",
+     "input": "findings",
+     "file": "findings",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "reviews",
+     "input": "reviews",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "trail",
+     "input": "trail",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "coverage",
+     "input": "coverage",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "stops",
+     "input": "stops",
+     "file": "stops",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "checkpoints",
+     "input": "checkpoints",
+     "file": "spool",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "reaction_attempts",
+     "input": "reaction_attempts",
+     "state": "missing",
+     "why": "a failed or unknown reaction is not stored; only stop and lift lines are"
+    },
+    {
+     "type": "input",
+     "id": "notification_delivery",
+     "input": "notification_delivery",
+     "state": "missing",
+     "why": "whether a notice reached its recipient is not recorded"
+    },
+    {
+     "type": "finding",
+     "from": "findings-1",
+     "finding_id": "f-1",
+     "rule_id": "R1",
+     "rule_version": "1",
+     "verdict": "FINDING_VERDICT_CONFIRMED",
+     "severity": "FINDING_SEVERITY_HIGH",
+     "source": "FINDING_SOURCE_DETERMINISTIC",
+     "escalation": "ESCALATION_ALERT",
+     "run_id": "run-1",
+     "procedure": {
+      "procedure_id": "refunds",
+      "version": "3",
+      "digest": "sha256:aa"
+     },
+     "refs": [
+      {
+       "event_id": "evt-1",
+       "request_id": "req-1",
+       "run_id": "run-1"
+      }
+     ],
+     "refs_left_out": 0
+    },
+    {
+     "type": "stop",
+     "from": "stops",
+     "line": 2,
+     "entry_id": "stp-1",
+     "finding_id": "f-1",
+     "run_id": "run-1",
+     "scope": "run",
+     "subject": "run-1",
+     "procedure_id": "refunds",
+     "procedure_version": "3",
+     "procedure_digest": "sha256:aa",
+     "rule_id": "R1",
+     "rule_version": "1",
+     "created_at": "2026-12-01T10:00:00Z",
+     "expires_at": "2026-12-01T11:00:00Z"
+    },
+    {
+     "type": "lift",
+     "from": "stops",
+     "line": 3,
+     "scope": "run",
+     "subject": "run-1",
+     "through_line": 2
+    },
+    {
+     "type": "checkpoint",
+     "from": "checkpoints",
+     "plane_id": "plane-1",
+     "sequence": 1,
+     "digest": "sha256:c1",
+     "verification": "not verified"
+    },
+    {
+     "type": "trailer",
+     "counts": {
+      "inputs": 8,
+      "groups": 0,
+      "findings": 1,
+      "reviews": 0,
+      "events": 0,
+      "coverage_gaps": 0,
+      "stops": 1,
+      "covered": 0,
+      "lifts": 1,
+      "checkpoints": 1,
+      "requirements": 0
+     }
+    }
+   ],
+   "want": {
+    "refused": "version"
+   }
+  },
+  {
+   "rule": "kind-version",
+   "case": "a header of this kind and version",
+   "control": true,
+   "lines": [
+    {
+     "type": "header",
+     "kind": "incident-package/v1alpha1",
+     "tenant_id": "acme",
+     "project_id": "orders",
+     "scope": {
+      "finding_id": "f-1"
+     }
+    },
+    {
+     "type": "input",
+     "id": "findings-1",
+     "input": "findings",
+     "file": "findings",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "reviews",
+     "input": "reviews",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "trail",
+     "input": "trail",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "coverage",
+     "input": "coverage",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "stops",
+     "input": "stops",
+     "file": "stops",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "checkpoints",
+     "input": "checkpoints",
+     "file": "spool",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "reaction_attempts",
+     "input": "reaction_attempts",
+     "state": "missing",
+     "why": "a failed or unknown reaction is not stored; only stop and lift lines are"
+    },
+    {
+     "type": "input",
+     "id": "notification_delivery",
+     "input": "notification_delivery",
+     "state": "missing",
+     "why": "whether a notice reached its recipient is not recorded"
+    },
+    {
+     "type": "finding",
+     "from": "findings-1",
+     "finding_id": "f-1",
+     "rule_id": "R1",
+     "rule_version": "1",
+     "verdict": "FINDING_VERDICT_CONFIRMED",
+     "severity": "FINDING_SEVERITY_HIGH",
+     "source": "FINDING_SOURCE_DETERMINISTIC",
+     "escalation": "ESCALATION_ALERT",
+     "run_id": "run-1",
+     "procedure": {
+      "procedure_id": "refunds",
+      "version": "3",
+      "digest": "sha256:aa"
+     },
+     "refs": [
+      {
+       "event_id": "evt-1",
+       "request_id": "req-1",
+       "run_id": "run-1"
+      }
+     ],
+     "refs_left_out": 0
+    },
+    {
+     "type": "stop",
+     "from": "stops",
+     "line": 2,
+     "entry_id": "stp-1",
+     "finding_id": "f-1",
+     "run_id": "run-1",
+     "scope": "run",
+     "subject": "run-1",
+     "procedure_id": "refunds",
+     "procedure_version": "3",
+     "procedure_digest": "sha256:aa",
+     "rule_id": "R1",
+     "rule_version": "1",
+     "created_at": "2026-12-01T10:00:00Z",
+     "expires_at": "2026-12-01T11:00:00Z"
+    },
+    {
+     "type": "lift",
+     "from": "stops",
+     "line": 3,
+     "scope": "run",
+     "subject": "run-1",
+     "through_line": 2
+    },
+    {
+     "type": "checkpoint",
+     "from": "checkpoints",
+     "plane_id": "plane-1",
+     "sequence": 1,
+     "digest": "sha256:c1",
+     "verification": "not verified"
+    },
+    {
+     "type": "trailer",
+     "counts": {
+      "inputs": 8,
+      "groups": 0,
+      "findings": 1,
+      "reviews": 0,
+      "events": 0,
+      "coverage_gaps": 0,
+      "stops": 1,
+      "covered": 0,
+      "lifts": 1,
+      "checkpoints": 1,
+      "requirements": 0
+     }
+    }
+   ],
+   "want": {
+    "inputs": {
+     "findings-1": "complete",
+     "stops": "complete",
+     "reaction_attempts": "missing",
+     "notification_delivery": "missing"
+    }
+   }
+  },
+  {
+   "rule": "unknown-member",
+   "case": "a finding carrying what it recommends",
+   "lines": [
+    {
+     "type": "header",
+     "kind": "incident-package/v1alpha1",
+     "tenant_id": "acme",
+     "project_id": "orders",
+     "scope": {
+      "finding_id": "f-1"
+     }
+    },
+    {
+     "type": "input",
+     "id": "findings-1",
+     "input": "findings",
+     "file": "findings",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "reviews",
+     "input": "reviews",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "trail",
+     "input": "trail",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "coverage",
+     "input": "coverage",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "stops",
+     "input": "stops",
+     "file": "stops",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "checkpoints",
+     "input": "checkpoints",
+     "file": "spool",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "reaction_attempts",
+     "input": "reaction_attempts",
+     "state": "missing",
+     "why": "a failed or unknown reaction is not stored; only stop and lift lines are"
+    },
+    {
+     "type": "input",
+     "id": "notification_delivery",
+     "input": "notification_delivery",
+     "state": "missing",
+     "why": "whether a notice reached its recipient is not recorded"
+    },
+    {
+     "type": "finding",
+     "from": "findings-1",
+     "finding_id": "f-1",
+     "rule_id": "R1",
+     "rule_version": "1",
+     "verdict": "FINDING_VERDICT_CONFIRMED",
+     "severity": "FINDING_SEVERITY_HIGH",
+     "source": "FINDING_SOURCE_DETERMINISTIC",
+     "escalation": "ESCALATION_ALERT",
+     "run_id": "run-1",
+     "procedure": {
+      "procedure_id": "refunds",
+      "version": "3",
+      "digest": "sha256:aa"
+     },
+     "refs": [
+      {
+       "event_id": "evt-1",
+       "request_id": "req-1",
+       "run_id": "run-1"
+      }
+     ],
+     "refs_left_out": 0,
+     "recommended_action": "page the on-call"
+    },
+    {
+     "type": "stop",
+     "from": "stops",
+     "line": 2,
+     "entry_id": "stp-1",
+     "finding_id": "f-1",
+     "run_id": "run-1",
+     "scope": "run",
+     "subject": "run-1",
+     "procedure_id": "refunds",
+     "procedure_version": "3",
+     "procedure_digest": "sha256:aa",
+     "rule_id": "R1",
+     "rule_version": "1",
+     "created_at": "2026-12-01T10:00:00Z",
+     "expires_at": "2026-12-01T11:00:00Z"
+    },
+    {
+     "type": "lift",
+     "from": "stops",
+     "line": 3,
+     "scope": "run",
+     "subject": "run-1",
+     "through_line": 2
+    },
+    {
+     "type": "checkpoint",
+     "from": "checkpoints",
+     "plane_id": "plane-1",
+     "sequence": 1,
+     "digest": "sha256:c1",
+     "verification": "not verified"
+    },
+    {
+     "type": "trailer",
+     "counts": {
+      "inputs": 8,
+      "groups": 0,
+      "findings": 1,
+      "reviews": 0,
+      "events": 0,
+      "coverage_gaps": 0,
+      "stops": 1,
+      "covered": 0,
+      "lifts": 1,
+      "checkpoints": 1,
+      "requirements": 0
+     }
+    }
+   ],
+   "want": {
+    "refused": "package"
+   }
+  },
+  {
+   "rule": "unknown-member",
+   "case": "a lift carrying its signed envelope",
+   "lines": [
+    {
+     "type": "header",
+     "kind": "incident-package/v1alpha1",
+     "tenant_id": "acme",
+     "project_id": "orders",
+     "scope": {
+      "finding_id": "f-1"
+     }
+    },
+    {
+     "type": "input",
+     "id": "findings-1",
+     "input": "findings",
+     "file": "findings",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "reviews",
+     "input": "reviews",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "trail",
+     "input": "trail",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "coverage",
+     "input": "coverage",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "stops",
+     "input": "stops",
+     "file": "stops",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "checkpoints",
+     "input": "checkpoints",
+     "file": "spool",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "reaction_attempts",
+     "input": "reaction_attempts",
+     "state": "missing",
+     "why": "a failed or unknown reaction is not stored; only stop and lift lines are"
+    },
+    {
+     "type": "input",
+     "id": "notification_delivery",
+     "input": "notification_delivery",
+     "state": "missing",
+     "why": "whether a notice reached its recipient is not recorded"
+    },
+    {
+     "type": "finding",
+     "from": "findings-1",
+     "finding_id": "f-1",
+     "rule_id": "R1",
+     "rule_version": "1",
+     "verdict": "FINDING_VERDICT_CONFIRMED",
+     "severity": "FINDING_SEVERITY_HIGH",
+     "source": "FINDING_SOURCE_DETERMINISTIC",
+     "escalation": "ESCALATION_ALERT",
+     "run_id": "run-1",
+     "procedure": {
+      "procedure_id": "refunds",
+      "version": "3",
+      "digest": "sha256:aa"
+     },
+     "refs": [
+      {
+       "event_id": "evt-1",
+       "request_id": "req-1",
+       "run_id": "run-1"
+      }
+     ],
+     "refs_left_out": 0
+    },
+    {
+     "type": "stop",
+     "from": "stops",
+     "line": 2,
+     "entry_id": "stp-1",
+     "finding_id": "f-1",
+     "run_id": "run-1",
+     "scope": "run",
+     "subject": "run-1",
+     "procedure_id": "refunds",
+     "procedure_version": "3",
+     "procedure_digest": "sha256:aa",
+     "rule_id": "R1",
+     "rule_version": "1",
+     "created_at": "2026-12-01T10:00:00Z",
+     "expires_at": "2026-12-01T11:00:00Z"
+    },
+    {
+     "type": "lift",
+     "from": "stops",
+     "line": 3,
+     "scope": "run",
+     "subject": "run-1",
+     "through_line": 2,
+     "envelope": "eyJ9"
+    },
+    {
+     "type": "checkpoint",
+     "from": "checkpoints",
+     "plane_id": "plane-1",
+     "sequence": 1,
+     "digest": "sha256:c1",
+     "verification": "not verified"
+    },
+    {
+     "type": "trailer",
+     "counts": {
+      "inputs": 8,
+      "groups": 0,
+      "findings": 1,
+      "reviews": 0,
+      "events": 0,
+      "coverage_gaps": 0,
+      "stops": 1,
+      "covered": 0,
+      "lifts": 1,
+      "checkpoints": 1,
+      "requirements": 0
+     }
+    }
+   ],
+   "want": {
+    "refused": "package"
+   }
+  },
+  {
+   "rule": "unknown-member",
+   "case": "a procedure reference carrying its body",
+   "lines": [
+    {
+     "type": "header",
+     "kind": "incident-package/v1alpha1",
+     "tenant_id": "acme",
+     "project_id": "orders",
+     "scope": {
+      "finding_id": "f-1"
+     }
+    },
+    {
+     "type": "input",
+     "id": "findings-1",
+     "input": "findings",
+     "file": "findings",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "reviews",
+     "input": "reviews",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "trail",
+     "input": "trail",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "coverage",
+     "input": "coverage",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "stops",
+     "input": "stops",
+     "file": "stops",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "checkpoints",
+     "input": "checkpoints",
+     "file": "spool",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "reaction_attempts",
+     "input": "reaction_attempts",
+     "state": "missing",
+     "why": "a failed or unknown reaction is not stored; only stop and lift lines are"
+    },
+    {
+     "type": "input",
+     "id": "notification_delivery",
+     "input": "notification_delivery",
+     "state": "missing",
+     "why": "whether a notice reached its recipient is not recorded"
+    },
+    {
+     "type": "finding",
+     "from": "findings-1",
+     "finding_id": "f-1",
+     "rule_id": "R1",
+     "rule_version": "1",
+     "verdict": "FINDING_VERDICT_CONFIRMED",
+     "severity": "FINDING_SEVERITY_HIGH",
+     "source": "FINDING_SOURCE_DETERMINISTIC",
+     "escalation": "ESCALATION_ALERT",
+     "run_id": "run-1",
+     "procedure": {
+      "procedure_id": "refunds",
+      "version": "3",
+      "digest": "sha256:aa",
+      "body": "{}"
+     },
+     "refs": [
+      {
+       "event_id": "evt-1",
+       "request_id": "req-1",
+       "run_id": "run-1"
+      }
+     ],
+     "refs_left_out": 0
+    },
+    {
+     "type": "stop",
+     "from": "stops",
+     "line": 2,
+     "entry_id": "stp-1",
+     "finding_id": "f-1",
+     "run_id": "run-1",
+     "scope": "run",
+     "subject": "run-1",
+     "procedure_id": "refunds",
+     "procedure_version": "3",
+     "procedure_digest": "sha256:aa",
+     "rule_id": "R1",
+     "rule_version": "1",
+     "created_at": "2026-12-01T10:00:00Z",
+     "expires_at": "2026-12-01T11:00:00Z"
+    },
+    {
+     "type": "lift",
+     "from": "stops",
+     "line": 3,
+     "scope": "run",
+     "subject": "run-1",
+     "through_line": 2
+    },
+    {
+     "type": "checkpoint",
+     "from": "checkpoints",
+     "plane_id": "plane-1",
+     "sequence": 1,
+     "digest": "sha256:c1",
+     "verification": "not verified"
+    },
+    {
+     "type": "trailer",
+     "counts": {
+      "inputs": 8,
+      "groups": 0,
+      "findings": 1,
+      "reviews": 0,
+      "events": 0,
+      "coverage_gaps": 0,
+      "stops": 1,
+      "covered": 0,
+      "lifts": 1,
+      "checkpoints": 1,
+      "requirements": 0
+     }
+    }
+   ],
+   "want": {
+    "refused": "package"
+   }
+  },
+  {
+   "rule": "unknown-member",
+   "case": "records of the members their types allow",
+   "control": true,
+   "lines": [
+    {
+     "type": "header",
+     "kind": "incident-package/v1alpha1",
+     "tenant_id": "acme",
+     "project_id": "orders",
+     "scope": {
+      "finding_id": "f-1"
+     }
+    },
+    {
+     "type": "input",
+     "id": "findings-1",
+     "input": "findings",
+     "file": "findings",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "reviews",
+     "input": "reviews",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "trail",
+     "input": "trail",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "coverage",
+     "input": "coverage",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "stops",
+     "input": "stops",
+     "file": "stops",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "checkpoints",
+     "input": "checkpoints",
+     "file": "spool",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "reaction_attempts",
+     "input": "reaction_attempts",
+     "state": "missing",
+     "why": "a failed or unknown reaction is not stored; only stop and lift lines are"
+    },
+    {
+     "type": "input",
+     "id": "notification_delivery",
+     "input": "notification_delivery",
+     "state": "missing",
+     "why": "whether a notice reached its recipient is not recorded"
+    },
+    {
+     "type": "finding",
+     "from": "findings-1",
+     "finding_id": "f-1",
+     "rule_id": "R1",
+     "rule_version": "1",
+     "verdict": "FINDING_VERDICT_CONFIRMED",
+     "severity": "FINDING_SEVERITY_HIGH",
+     "source": "FINDING_SOURCE_DETERMINISTIC",
+     "escalation": "ESCALATION_ALERT",
+     "run_id": "run-1",
+     "procedure": {
+      "procedure_id": "refunds",
+      "version": "3",
+      "digest": "sha256:aa"
+     },
+     "refs": [
+      {
+       "event_id": "evt-1",
+       "request_id": "req-1",
+       "run_id": "run-1"
+      }
+     ],
+     "refs_left_out": 0
+    },
+    {
+     "type": "stop",
+     "from": "stops",
+     "line": 2,
+     "entry_id": "stp-1",
+     "finding_id": "f-1",
+     "run_id": "run-1",
+     "scope": "run",
+     "subject": "run-1",
+     "procedure_id": "refunds",
+     "procedure_version": "3",
+     "procedure_digest": "sha256:aa",
+     "rule_id": "R1",
+     "rule_version": "1",
+     "created_at": "2026-12-01T10:00:00Z",
+     "expires_at": "2026-12-01T11:00:00Z"
+    },
+    {
+     "type": "lift",
+     "from": "stops",
+     "line": 3,
+     "scope": "run",
+     "subject": "run-1",
+     "through_line": 2
+    },
+    {
+     "type": "checkpoint",
+     "from": "checkpoints",
+     "plane_id": "plane-1",
+     "sequence": 1,
+     "digest": "sha256:c1",
+     "verification": "not verified"
+    },
+    {
+     "type": "trailer",
+     "counts": {
+      "inputs": 8,
+      "groups": 0,
+      "findings": 1,
+      "reviews": 0,
+      "events": 0,
+      "coverage_gaps": 0,
+      "stops": 1,
+      "covered": 0,
+      "lifts": 1,
+      "checkpoints": 1,
+      "requirements": 0
+     }
+    }
+   ],
+   "want": {
+    "inputs": {
+     "findings-1": "complete",
+     "stops": "complete",
+     "reaction_attempts": "missing",
+     "notification_delivery": "missing"
+    }
+   }
+  },
+  {
+   "rule": "input-state",
+   "case": "a gapped input naming no gap",
+   "lines": [
+    {
+     "type": "header",
+     "kind": "incident-package/v1alpha1",
+     "tenant_id": "acme",
+     "project_id": "orders",
+     "scope": {
+      "finding_id": "f-1"
+     }
+    },
+    {
+     "type": "input",
+     "id": "findings-1",
+     "input": "findings",
+     "file": "findings",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "reviews",
+     "input": "reviews",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "trail",
+     "input": "trail",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "coverage",
+     "input": "coverage",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "stops",
+     "input": "stops",
+     "file": "stops",
+     "state": "gapped"
+    },
+    {
+     "type": "input",
+     "id": "checkpoints",
+     "input": "checkpoints",
+     "file": "spool",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "reaction_attempts",
+     "input": "reaction_attempts",
+     "state": "missing",
+     "why": "a failed or unknown reaction is not stored; only stop and lift lines are"
+    },
+    {
+     "type": "input",
+     "id": "notification_delivery",
+     "input": "notification_delivery",
+     "state": "missing",
+     "why": "whether a notice reached its recipient is not recorded"
+    },
+    {
+     "type": "finding",
+     "from": "findings-1",
+     "finding_id": "f-1",
+     "rule_id": "R1",
+     "rule_version": "1",
+     "verdict": "FINDING_VERDICT_CONFIRMED",
+     "severity": "FINDING_SEVERITY_HIGH",
+     "source": "FINDING_SOURCE_DETERMINISTIC",
+     "escalation": "ESCALATION_ALERT",
+     "run_id": "run-1",
+     "procedure": {
+      "procedure_id": "refunds",
+      "version": "3",
+      "digest": "sha256:aa"
+     },
+     "refs": [
+      {
+       "event_id": "evt-1",
+       "request_id": "req-1",
+       "run_id": "run-1"
+      }
+     ],
+     "refs_left_out": 0
+    },
+    {
+     "type": "stop",
+     "from": "stops",
+     "line": 2,
+     "entry_id": "stp-1",
+     "finding_id": "f-1",
+     "run_id": "run-1",
+     "scope": "run",
+     "subject": "run-1",
+     "procedure_id": "refunds",
+     "procedure_version": "3",
+     "procedure_digest": "sha256:aa",
+     "rule_id": "R1",
+     "rule_version": "1",
+     "created_at": "2026-12-01T10:00:00Z",
+     "expires_at": "2026-12-01T11:00:00Z"
+    },
+    {
+     "type": "lift",
+     "from": "stops",
+     "line": 3,
+     "scope": "run",
+     "subject": "run-1",
+     "through_line": 2
+    },
+    {
+     "type": "checkpoint",
+     "from": "checkpoints",
+     "plane_id": "plane-1",
+     "sequence": 1,
+     "digest": "sha256:c1",
+     "verification": "not verified"
+    },
+    {
+     "type": "trailer",
+     "counts": {
+      "inputs": 8,
+      "groups": 0,
+      "findings": 1,
+      "reviews": 0,
+      "events": 0,
+      "coverage_gaps": 0,
+      "stops": 1,
+      "covered": 0,
+      "lifts": 1,
+      "checkpoints": 1,
+      "requirements": 0
+     }
+    }
+   ],
+   "want": {
+    "refused": "package"
+   }
+  },
+  {
+   "rule": "input-state",
+   "case": "a missing input naming no why",
+   "lines": [
+    {
+     "type": "header",
+     "kind": "incident-package/v1alpha1",
+     "tenant_id": "acme",
+     "project_id": "orders",
+     "scope": {
+      "finding_id": "f-1"
+     }
+    },
+    {
+     "type": "input",
+     "id": "findings-1",
+     "input": "findings",
+     "file": "findings",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "reviews",
+     "input": "reviews",
+     "state": "missing"
+    },
+    {
+     "type": "input",
+     "id": "trail",
+     "input": "trail",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "coverage",
+     "input": "coverage",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "stops",
+     "input": "stops",
+     "file": "stops",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "checkpoints",
+     "input": "checkpoints",
+     "file": "spool",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "reaction_attempts",
+     "input": "reaction_attempts",
+     "state": "missing",
+     "why": "a failed or unknown reaction is not stored; only stop and lift lines are"
+    },
+    {
+     "type": "input",
+     "id": "notification_delivery",
+     "input": "notification_delivery",
+     "state": "missing",
+     "why": "whether a notice reached its recipient is not recorded"
+    },
+    {
+     "type": "finding",
+     "from": "findings-1",
+     "finding_id": "f-1",
+     "rule_id": "R1",
+     "rule_version": "1",
+     "verdict": "FINDING_VERDICT_CONFIRMED",
+     "severity": "FINDING_SEVERITY_HIGH",
+     "source": "FINDING_SOURCE_DETERMINISTIC",
+     "escalation": "ESCALATION_ALERT",
+     "run_id": "run-1",
+     "procedure": {
+      "procedure_id": "refunds",
+      "version": "3",
+      "digest": "sha256:aa"
+     },
+     "refs": [
+      {
+       "event_id": "evt-1",
+       "request_id": "req-1",
+       "run_id": "run-1"
+      }
+     ],
+     "refs_left_out": 0
+    },
+    {
+     "type": "stop",
+     "from": "stops",
+     "line": 2,
+     "entry_id": "stp-1",
+     "finding_id": "f-1",
+     "run_id": "run-1",
+     "scope": "run",
+     "subject": "run-1",
+     "procedure_id": "refunds",
+     "procedure_version": "3",
+     "procedure_digest": "sha256:aa",
+     "rule_id": "R1",
+     "rule_version": "1",
+     "created_at": "2026-12-01T10:00:00Z",
+     "expires_at": "2026-12-01T11:00:00Z"
+    },
+    {
+     "type": "lift",
+     "from": "stops",
+     "line": 3,
+     "scope": "run",
+     "subject": "run-1",
+     "through_line": 2
+    },
+    {
+     "type": "checkpoint",
+     "from": "checkpoints",
+     "plane_id": "plane-1",
+     "sequence": 1,
+     "digest": "sha256:c1",
+     "verification": "not verified"
+    },
+    {
+     "type": "trailer",
+     "counts": {
+      "inputs": 8,
+      "groups": 0,
+      "findings": 1,
+      "reviews": 0,
+      "events": 0,
+      "coverage_gaps": 0,
+      "stops": 1,
+      "covered": 0,
+      "lifts": 1,
+      "checkpoints": 1,
+      "requirements": 0
+     }
+    }
+   ],
+   "want": {
+    "refused": "package"
+   }
+  },
+  {
+   "rule": "input-state",
+   "case": "a state that is none of the three",
+   "lines": [
+    {
+     "type": "header",
+     "kind": "incident-package/v1alpha1",
+     "tenant_id": "acme",
+     "project_id": "orders",
+     "scope": {
+      "finding_id": "f-1"
+     }
+    },
+    {
+     "type": "input",
+     "id": "findings-1",
+     "input": "findings",
+     "file": "findings",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "reviews",
+     "input": "reviews",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "trail",
+     "input": "trail",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "coverage",
+     "input": "coverage",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "stops",
+     "input": "stops",
+     "file": "stops",
+     "state": "whole"
+    },
+    {
+     "type": "input",
+     "id": "checkpoints",
+     "input": "checkpoints",
+     "file": "spool",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "reaction_attempts",
+     "input": "reaction_attempts",
+     "state": "missing",
+     "why": "a failed or unknown reaction is not stored; only stop and lift lines are"
+    },
+    {
+     "type": "input",
+     "id": "notification_delivery",
+     "input": "notification_delivery",
+     "state": "missing",
+     "why": "whether a notice reached its recipient is not recorded"
+    },
+    {
+     "type": "finding",
+     "from": "findings-1",
+     "finding_id": "f-1",
+     "rule_id": "R1",
+     "rule_version": "1",
+     "verdict": "FINDING_VERDICT_CONFIRMED",
+     "severity": "FINDING_SEVERITY_HIGH",
+     "source": "FINDING_SOURCE_DETERMINISTIC",
+     "escalation": "ESCALATION_ALERT",
+     "run_id": "run-1",
+     "procedure": {
+      "procedure_id": "refunds",
+      "version": "3",
+      "digest": "sha256:aa"
+     },
+     "refs": [
+      {
+       "event_id": "evt-1",
+       "request_id": "req-1",
+       "run_id": "run-1"
+      }
+     ],
+     "refs_left_out": 0
+    },
+    {
+     "type": "stop",
+     "from": "stops",
+     "line": 2,
+     "entry_id": "stp-1",
+     "finding_id": "f-1",
+     "run_id": "run-1",
+     "scope": "run",
+     "subject": "run-1",
+     "procedure_id": "refunds",
+     "procedure_version": "3",
+     "procedure_digest": "sha256:aa",
+     "rule_id": "R1",
+     "rule_version": "1",
+     "created_at": "2026-12-01T10:00:00Z",
+     "expires_at": "2026-12-01T11:00:00Z"
+    },
+    {
+     "type": "lift",
+     "from": "stops",
+     "line": 3,
+     "scope": "run",
+     "subject": "run-1",
+     "through_line": 2
+    },
+    {
+     "type": "checkpoint",
+     "from": "checkpoints",
+     "plane_id": "plane-1",
+     "sequence": 1,
+     "digest": "sha256:c1",
+     "verification": "not verified"
+    },
+    {
+     "type": "trailer",
+     "counts": {
+      "inputs": 8,
+      "groups": 0,
+      "findings": 1,
+      "reviews": 0,
+      "events": 0,
+      "coverage_gaps": 0,
+      "stops": 1,
+      "covered": 0,
+      "lifts": 1,
+      "checkpoints": 1,
+      "requirements": 0
+     }
+    }
+   ],
+   "want": {
+    "refused": "package"
+   }
+  },
+  {
+   "rule": "input-state",
+   "case": "a gapped input naming its gap",
+   "control": true,
+   "lines": [
+    {
+     "type": "header",
+     "kind": "incident-package/v1alpha1",
+     "tenant_id": "acme",
+     "project_id": "orders",
+     "scope": {
+      "finding_id": "f-1"
+     }
+    },
+    {
+     "type": "input",
+     "id": "findings-1",
+     "input": "findings",
+     "file": "findings",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "reviews",
+     "input": "reviews",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "trail",
+     "input": "trail",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "coverage",
+     "input": "coverage",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "stops",
+     "input": "stops",
+     "file": "stops",
+     "state": "gapped",
+     "gaps": [
+      "40 byte(s) after the last newline"
+     ]
+    },
+    {
+     "type": "input",
+     "id": "checkpoints",
+     "input": "checkpoints",
+     "file": "spool",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "reaction_attempts",
+     "input": "reaction_attempts",
+     "state": "missing",
+     "why": "a failed or unknown reaction is not stored; only stop and lift lines are"
+    },
+    {
+     "type": "input",
+     "id": "notification_delivery",
+     "input": "notification_delivery",
+     "state": "missing",
+     "why": "whether a notice reached its recipient is not recorded"
+    },
+    {
+     "type": "finding",
+     "from": "findings-1",
+     "finding_id": "f-1",
+     "rule_id": "R1",
+     "rule_version": "1",
+     "verdict": "FINDING_VERDICT_CONFIRMED",
+     "severity": "FINDING_SEVERITY_HIGH",
+     "source": "FINDING_SOURCE_DETERMINISTIC",
+     "escalation": "ESCALATION_ALERT",
+     "run_id": "run-1",
+     "procedure": {
+      "procedure_id": "refunds",
+      "version": "3",
+      "digest": "sha256:aa"
+     },
+     "refs": [
+      {
+       "event_id": "evt-1",
+       "request_id": "req-1",
+       "run_id": "run-1"
+      }
+     ],
+     "refs_left_out": 0
+    },
+    {
+     "type": "stop",
+     "from": "stops",
+     "line": 2,
+     "entry_id": "stp-1",
+     "finding_id": "f-1",
+     "run_id": "run-1",
+     "scope": "run",
+     "subject": "run-1",
+     "procedure_id": "refunds",
+     "procedure_version": "3",
+     "procedure_digest": "sha256:aa",
+     "rule_id": "R1",
+     "rule_version": "1",
+     "created_at": "2026-12-01T10:00:00Z",
+     "expires_at": "2026-12-01T11:00:00Z"
+    },
+    {
+     "type": "lift",
+     "from": "stops",
+     "line": 3,
+     "scope": "run",
+     "subject": "run-1",
+     "through_line": 2
+    },
+    {
+     "type": "checkpoint",
+     "from": "checkpoints",
+     "plane_id": "plane-1",
+     "sequence": 1,
+     "digest": "sha256:c1",
+     "verification": "not verified"
+    },
+    {
+     "type": "trailer",
+     "counts": {
+      "inputs": 8,
+      "groups": 0,
+      "findings": 1,
+      "reviews": 0,
+      "events": 0,
+      "coverage_gaps": 0,
+      "stops": 1,
+      "covered": 0,
+      "lifts": 1,
+      "checkpoints": 1,
+      "requirements": 0
+     }
+    }
+   ],
+   "want": {
+    "inputs": {
+     "stops": "gapped",
+     "reviews": "missing",
+     "findings-1": "complete"
+    }
+   }
+  },
+  {
+   "rule": "never-stored",
+   "case": "the reaction attempts stated complete",
+   "lines": [
+    {
+     "type": "header",
+     "kind": "incident-package/v1alpha1",
+     "tenant_id": "acme",
+     "project_id": "orders",
+     "scope": {
+      "finding_id": "f-1"
+     }
+    },
+    {
+     "type": "input",
+     "id": "findings-1",
+     "input": "findings",
+     "file": "findings",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "reviews",
+     "input": "reviews",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "trail",
+     "input": "trail",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "coverage",
+     "input": "coverage",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "stops",
+     "input": "stops",
+     "file": "stops",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "checkpoints",
+     "input": "checkpoints",
+     "file": "spool",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "reaction_attempts",
+     "input": "reaction_attempts",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "notification_delivery",
+     "input": "notification_delivery",
+     "state": "missing",
+     "why": "whether a notice reached its recipient is not recorded"
+    },
+    {
+     "type": "finding",
+     "from": "findings-1",
+     "finding_id": "f-1",
+     "rule_id": "R1",
+     "rule_version": "1",
+     "verdict": "FINDING_VERDICT_CONFIRMED",
+     "severity": "FINDING_SEVERITY_HIGH",
+     "source": "FINDING_SOURCE_DETERMINISTIC",
+     "escalation": "ESCALATION_ALERT",
+     "run_id": "run-1",
+     "procedure": {
+      "procedure_id": "refunds",
+      "version": "3",
+      "digest": "sha256:aa"
+     },
+     "refs": [
+      {
+       "event_id": "evt-1",
+       "request_id": "req-1",
+       "run_id": "run-1"
+      }
+     ],
+     "refs_left_out": 0
+    },
+    {
+     "type": "stop",
+     "from": "stops",
+     "line": 2,
+     "entry_id": "stp-1",
+     "finding_id": "f-1",
+     "run_id": "run-1",
+     "scope": "run",
+     "subject": "run-1",
+     "procedure_id": "refunds",
+     "procedure_version": "3",
+     "procedure_digest": "sha256:aa",
+     "rule_id": "R1",
+     "rule_version": "1",
+     "created_at": "2026-12-01T10:00:00Z",
+     "expires_at": "2026-12-01T11:00:00Z"
+    },
+    {
+     "type": "lift",
+     "from": "stops",
+     "line": 3,
+     "scope": "run",
+     "subject": "run-1",
+     "through_line": 2
+    },
+    {
+     "type": "checkpoint",
+     "from": "checkpoints",
+     "plane_id": "plane-1",
+     "sequence": 1,
+     "digest": "sha256:c1",
+     "verification": "not verified"
+    },
+    {
+     "type": "trailer",
+     "counts": {
+      "inputs": 8,
+      "groups": 0,
+      "findings": 1,
+      "reviews": 0,
+      "events": 0,
+      "coverage_gaps": 0,
+      "stops": 1,
+      "covered": 0,
+      "lifts": 1,
+      "checkpoints": 1,
+      "requirements": 0
+     }
+    }
+   ],
+   "want": {
+    "refused": "package"
+   }
+  },
+  {
+   "rule": "never-stored",
+   "case": "the notification delivery stated gapped",
+   "lines": [
+    {
+     "type": "header",
+     "kind": "incident-package/v1alpha1",
+     "tenant_id": "acme",
+     "project_id": "orders",
+     "scope": {
+      "finding_id": "f-1"
+     }
+    },
+    {
+     "type": "input",
+     "id": "findings-1",
+     "input": "findings",
+     "file": "findings",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "reviews",
+     "input": "reviews",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "trail",
+     "input": "trail",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "coverage",
+     "input": "coverage",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "stops",
+     "input": "stops",
+     "file": "stops",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "checkpoints",
+     "input": "checkpoints",
+     "file": "spool",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "reaction_attempts",
+     "input": "reaction_attempts",
+     "state": "missing",
+     "why": "a failed or unknown reaction is not stored; only stop and lift lines are"
+    },
+    {
+     "type": "input",
+     "id": "notification_delivery",
+     "input": "notification_delivery",
+     "state": "gapped",
+     "gaps": [
+      "some"
+     ]
+    },
+    {
+     "type": "finding",
+     "from": "findings-1",
+     "finding_id": "f-1",
+     "rule_id": "R1",
+     "rule_version": "1",
+     "verdict": "FINDING_VERDICT_CONFIRMED",
+     "severity": "FINDING_SEVERITY_HIGH",
+     "source": "FINDING_SOURCE_DETERMINISTIC",
+     "escalation": "ESCALATION_ALERT",
+     "run_id": "run-1",
+     "procedure": {
+      "procedure_id": "refunds",
+      "version": "3",
+      "digest": "sha256:aa"
+     },
+     "refs": [
+      {
+       "event_id": "evt-1",
+       "request_id": "req-1",
+       "run_id": "run-1"
+      }
+     ],
+     "refs_left_out": 0
+    },
+    {
+     "type": "stop",
+     "from": "stops",
+     "line": 2,
+     "entry_id": "stp-1",
+     "finding_id": "f-1",
+     "run_id": "run-1",
+     "scope": "run",
+     "subject": "run-1",
+     "procedure_id": "refunds",
+     "procedure_version": "3",
+     "procedure_digest": "sha256:aa",
+     "rule_id": "R1",
+     "rule_version": "1",
+     "created_at": "2026-12-01T10:00:00Z",
+     "expires_at": "2026-12-01T11:00:00Z"
+    },
+    {
+     "type": "lift",
+     "from": "stops",
+     "line": 3,
+     "scope": "run",
+     "subject": "run-1",
+     "through_line": 2
+    },
+    {
+     "type": "checkpoint",
+     "from": "checkpoints",
+     "plane_id": "plane-1",
+     "sequence": 1,
+     "digest": "sha256:c1",
+     "verification": "not verified"
+    },
+    {
+     "type": "trailer",
+     "counts": {
+      "inputs": 8,
+      "groups": 0,
+      "findings": 1,
+      "reviews": 0,
+      "events": 0,
+      "coverage_gaps": 0,
+      "stops": 1,
+      "covered": 0,
+      "lifts": 1,
+      "checkpoints": 1,
+      "requirements": 0
+     }
+    }
+   ],
+   "want": {
+    "refused": "package"
+   }
+  },
+  {
+   "rule": "never-stored",
+   "case": "the reaction attempts not named",
+   "lines": [
+    {
+     "type": "header",
+     "kind": "incident-package/v1alpha1",
+     "tenant_id": "acme",
+     "project_id": "orders",
+     "scope": {
+      "finding_id": "f-1"
+     }
+    },
+    {
+     "type": "input",
+     "id": "findings-1",
+     "input": "findings",
+     "file": "findings",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "reviews",
+     "input": "reviews",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "trail",
+     "input": "trail",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "coverage",
+     "input": "coverage",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "stops",
+     "input": "stops",
+     "file": "stops",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "checkpoints",
+     "input": "checkpoints",
+     "file": "spool",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "notification_delivery",
+     "input": "notification_delivery",
+     "state": "missing",
+     "why": "whether a notice reached its recipient is not recorded"
+    },
+    {
+     "type": "finding",
+     "from": "findings-1",
+     "finding_id": "f-1",
+     "rule_id": "R1",
+     "rule_version": "1",
+     "verdict": "FINDING_VERDICT_CONFIRMED",
+     "severity": "FINDING_SEVERITY_HIGH",
+     "source": "FINDING_SOURCE_DETERMINISTIC",
+     "escalation": "ESCALATION_ALERT",
+     "run_id": "run-1",
+     "procedure": {
+      "procedure_id": "refunds",
+      "version": "3",
+      "digest": "sha256:aa"
+     },
+     "refs": [
+      {
+       "event_id": "evt-1",
+       "request_id": "req-1",
+       "run_id": "run-1"
+      }
+     ],
+     "refs_left_out": 0
+    },
+    {
+     "type": "stop",
+     "from": "stops",
+     "line": 2,
+     "entry_id": "stp-1",
+     "finding_id": "f-1",
+     "run_id": "run-1",
+     "scope": "run",
+     "subject": "run-1",
+     "procedure_id": "refunds",
+     "procedure_version": "3",
+     "procedure_digest": "sha256:aa",
+     "rule_id": "R1",
+     "rule_version": "1",
+     "created_at": "2026-12-01T10:00:00Z",
+     "expires_at": "2026-12-01T11:00:00Z"
+    },
+    {
+     "type": "lift",
+     "from": "stops",
+     "line": 3,
+     "scope": "run",
+     "subject": "run-1",
+     "through_line": 2
+    },
+    {
+     "type": "checkpoint",
+     "from": "checkpoints",
+     "plane_id": "plane-1",
+     "sequence": 1,
+     "digest": "sha256:c1",
+     "verification": "not verified"
+    },
+    {
+     "type": "trailer",
+     "counts": {
+      "inputs": 7,
+      "groups": 0,
+      "findings": 1,
+      "reviews": 0,
+      "events": 0,
+      "coverage_gaps": 0,
+      "stops": 1,
+      "covered": 0,
+      "lifts": 1,
+      "checkpoints": 1,
+      "requirements": 0
+     }
+    }
+   ],
+   "want": {
+    "refused": "package"
+   }
+  },
+  {
+   "rule": "never-stored",
+   "case": "the reaction attempts and the delivery stated missing",
+   "control": true,
+   "lines": [
+    {
+     "type": "header",
+     "kind": "incident-package/v1alpha1",
+     "tenant_id": "acme",
+     "project_id": "orders",
+     "scope": {
+      "finding_id": "f-1"
+     }
+    },
+    {
+     "type": "input",
+     "id": "findings-1",
+     "input": "findings",
+     "file": "findings",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "reviews",
+     "input": "reviews",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "trail",
+     "input": "trail",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "coverage",
+     "input": "coverage",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "stops",
+     "input": "stops",
+     "file": "stops",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "checkpoints",
+     "input": "checkpoints",
+     "file": "spool",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "reaction_attempts",
+     "input": "reaction_attempts",
+     "state": "missing",
+     "why": "a failed or unknown reaction is not stored; only stop and lift lines are"
+    },
+    {
+     "type": "input",
+     "id": "notification_delivery",
+     "input": "notification_delivery",
+     "state": "missing",
+     "why": "whether a notice reached its recipient is not recorded"
+    },
+    {
+     "type": "finding",
+     "from": "findings-1",
+     "finding_id": "f-1",
+     "rule_id": "R1",
+     "rule_version": "1",
+     "verdict": "FINDING_VERDICT_CONFIRMED",
+     "severity": "FINDING_SEVERITY_HIGH",
+     "source": "FINDING_SOURCE_DETERMINISTIC",
+     "escalation": "ESCALATION_ALERT",
+     "run_id": "run-1",
+     "procedure": {
+      "procedure_id": "refunds",
+      "version": "3",
+      "digest": "sha256:aa"
+     },
+     "refs": [
+      {
+       "event_id": "evt-1",
+       "request_id": "req-1",
+       "run_id": "run-1"
+      }
+     ],
+     "refs_left_out": 0
+    },
+    {
+     "type": "stop",
+     "from": "stops",
+     "line": 2,
+     "entry_id": "stp-1",
+     "finding_id": "f-1",
+     "run_id": "run-1",
+     "scope": "run",
+     "subject": "run-1",
+     "procedure_id": "refunds",
+     "procedure_version": "3",
+     "procedure_digest": "sha256:aa",
+     "rule_id": "R1",
+     "rule_version": "1",
+     "created_at": "2026-12-01T10:00:00Z",
+     "expires_at": "2026-12-01T11:00:00Z"
+    },
+    {
+     "type": "lift",
+     "from": "stops",
+     "line": 3,
+     "scope": "run",
+     "subject": "run-1",
+     "through_line": 2
+    },
+    {
+     "type": "checkpoint",
+     "from": "checkpoints",
+     "plane_id": "plane-1",
+     "sequence": 1,
+     "digest": "sha256:c1",
+     "verification": "not verified"
+    },
+    {
+     "type": "trailer",
+     "counts": {
+      "inputs": 8,
+      "groups": 0,
+      "findings": 1,
+      "reviews": 0,
+      "events": 0,
+      "coverage_gaps": 0,
+      "stops": 1,
+      "covered": 0,
+      "lifts": 1,
+      "checkpoints": 1,
+      "requirements": 0
+     }
+    }
+   ],
+   "want": {
+    "inputs": {
+     "reaction_attempts": "missing",
+     "notification_delivery": "missing"
+    }
+   }
+  },
+  {
+   "rule": "record-origin",
+   "case": "a stop from an input stated missing",
+   "lines": [
+    {
+     "type": "header",
+     "kind": "incident-package/v1alpha1",
+     "tenant_id": "acme",
+     "project_id": "orders",
+     "scope": {
+      "finding_id": "f-1"
+     }
+    },
+    {
+     "type": "input",
+     "id": "findings-1",
+     "input": "findings",
+     "file": "findings",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "reviews",
+     "input": "reviews",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "trail",
+     "input": "trail",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "coverage",
+     "input": "coverage",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "stops",
+     "input": "stops",
+     "file": "stops",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "checkpoints",
+     "input": "checkpoints",
+     "file": "spool",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "reaction_attempts",
+     "input": "reaction_attempts",
+     "state": "missing",
+     "why": "a failed or unknown reaction is not stored; only stop and lift lines are"
+    },
+    {
+     "type": "input",
+     "id": "notification_delivery",
+     "input": "notification_delivery",
+     "state": "missing",
+     "why": "whether a notice reached its recipient is not recorded"
+    },
+    {
+     "type": "finding",
+     "from": "findings-1",
+     "finding_id": "f-1",
+     "rule_id": "R1",
+     "rule_version": "1",
+     "verdict": "FINDING_VERDICT_CONFIRMED",
+     "severity": "FINDING_SEVERITY_HIGH",
+     "source": "FINDING_SOURCE_DETERMINISTIC",
+     "escalation": "ESCALATION_ALERT",
+     "run_id": "run-1",
+     "procedure": {
+      "procedure_id": "refunds",
+      "version": "3",
+      "digest": "sha256:aa"
+     },
+     "refs": [
+      {
+       "event_id": "evt-1",
+       "request_id": "req-1",
+       "run_id": "run-1"
+      }
+     ],
+     "refs_left_out": 0
+    },
+    {
+     "type": "stop",
+     "from": "stops",
+     "line": 2,
+     "entry_id": "stp-1",
+     "finding_id": "f-1",
+     "run_id": "run-1",
+     "scope": "run",
+     "subject": "run-1",
+     "procedure_id": "refunds",
+     "procedure_version": "3",
+     "procedure_digest": "sha256:aa",
+     "rule_id": "R1",
+     "rule_version": "1",
+     "created_at": "2026-12-01T10:00:00Z",
+     "expires_at": "2026-12-01T11:00:00Z"
+    },
+    {
+     "type": "lift",
+     "from": "stops",
+     "line": 3,
+     "scope": "run",
+     "subject": "run-1",
+     "through_line": 2
+    },
+    {
+     "type": "checkpoint",
+     "from": "checkpoints",
+     "plane_id": "plane-1",
+     "sequence": 1,
+     "digest": "sha256:c1",
+     "verification": "not verified"
+    },
+    {
+     "type": "trailer",
+     "counts": {
+      "inputs": 8,
+      "groups": 0,
+      "findings": 1,
+      "reviews": 0,
+      "events": 0,
+      "coverage_gaps": 0,
+      "stops": 1,
+      "covered": 0,
+      "lifts": 1,
+      "checkpoints": 1,
+      "requirements": 0
+     }
+    }
+   ],
+   "want": {
+    "refused": "package"
+   }
+  },
+  {
+   "rule": "record-origin",
+   "case": "a stop from an input the package does not name",
+   "lines": [
+    {
+     "type": "header",
+     "kind": "incident-package/v1alpha1",
+     "tenant_id": "acme",
+     "project_id": "orders",
+     "scope": {
+      "finding_id": "f-1"
+     }
+    },
+    {
+     "type": "input",
+     "id": "findings-1",
+     "input": "findings",
+     "file": "findings",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "reviews",
+     "input": "reviews",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "trail",
+     "input": "trail",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "coverage",
+     "input": "coverage",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "stops",
+     "input": "stops",
+     "file": "stops",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "checkpoints",
+     "input": "checkpoints",
+     "file": "spool",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "reaction_attempts",
+     "input": "reaction_attempts",
+     "state": "missing",
+     "why": "a failed or unknown reaction is not stored; only stop and lift lines are"
+    },
+    {
+     "type": "input",
+     "id": "notification_delivery",
+     "input": "notification_delivery",
+     "state": "missing",
+     "why": "whether a notice reached its recipient is not recorded"
+    },
+    {
+     "type": "finding",
+     "from": "findings-1",
+     "finding_id": "f-1",
+     "rule_id": "R1",
+     "rule_version": "1",
+     "verdict": "FINDING_VERDICT_CONFIRMED",
+     "severity": "FINDING_SEVERITY_HIGH",
+     "source": "FINDING_SOURCE_DETERMINISTIC",
+     "escalation": "ESCALATION_ALERT",
+     "run_id": "run-1",
+     "procedure": {
+      "procedure_id": "refunds",
+      "version": "3",
+      "digest": "sha256:aa"
+     },
+     "refs": [
+      {
+       "event_id": "evt-1",
+       "request_id": "req-1",
+       "run_id": "run-1"
+      }
+     ],
+     "refs_left_out": 0
+    },
+    {
+     "type": "stop",
+     "from": "elsewhere",
+     "line": 2,
+     "entry_id": "stp-1",
+     "finding_id": "f-1",
+     "run_id": "run-1",
+     "scope": "run",
+     "subject": "run-1",
+     "procedure_id": "refunds",
+     "procedure_version": "3",
+     "procedure_digest": "sha256:aa",
+     "rule_id": "R1",
+     "rule_version": "1",
+     "created_at": "2026-12-01T10:00:00Z",
+     "expires_at": "2026-12-01T11:00:00Z"
+    },
+    {
+     "type": "lift",
+     "from": "stops",
+     "line": 3,
+     "scope": "run",
+     "subject": "run-1",
+     "through_line": 2
+    },
+    {
+     "type": "checkpoint",
+     "from": "checkpoints",
+     "plane_id": "plane-1",
+     "sequence": 1,
+     "digest": "sha256:c1",
+     "verification": "not verified"
+    },
+    {
+     "type": "trailer",
+     "counts": {
+      "inputs": 8,
+      "groups": 0,
+      "findings": 1,
+      "reviews": 0,
+      "events": 0,
+      "coverage_gaps": 0,
+      "stops": 1,
+      "covered": 0,
+      "lifts": 1,
+      "checkpoints": 1,
+      "requirements": 0
+     }
+    }
+   ],
+   "want": {
+    "refused": "package"
+   }
+  },
+  {
+   "rule": "record-origin",
+   "case": "a stop from an input stated gapped",
+   "control": true,
+   "lines": [
+    {
+     "type": "header",
+     "kind": "incident-package/v1alpha1",
+     "tenant_id": "acme",
+     "project_id": "orders",
+     "scope": {
+      "finding_id": "f-1"
+     }
+    },
+    {
+     "type": "input",
+     "id": "findings-1",
+     "input": "findings",
+     "file": "findings",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "reviews",
+     "input": "reviews",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "trail",
+     "input": "trail",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "coverage",
+     "input": "coverage",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "stops",
+     "input": "stops",
+     "file": "stops",
+     "state": "gapped",
+     "gaps": [
+      "line 4 could not be read"
+     ]
+    },
+    {
+     "type": "input",
+     "id": "checkpoints",
+     "input": "checkpoints",
+     "file": "spool",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "reaction_attempts",
+     "input": "reaction_attempts",
+     "state": "missing",
+     "why": "a failed or unknown reaction is not stored; only stop and lift lines are"
+    },
+    {
+     "type": "input",
+     "id": "notification_delivery",
+     "input": "notification_delivery",
+     "state": "missing",
+     "why": "whether a notice reached its recipient is not recorded"
+    },
+    {
+     "type": "finding",
+     "from": "findings-1",
+     "finding_id": "f-1",
+     "rule_id": "R1",
+     "rule_version": "1",
+     "verdict": "FINDING_VERDICT_CONFIRMED",
+     "severity": "FINDING_SEVERITY_HIGH",
+     "source": "FINDING_SOURCE_DETERMINISTIC",
+     "escalation": "ESCALATION_ALERT",
+     "run_id": "run-1",
+     "procedure": {
+      "procedure_id": "refunds",
+      "version": "3",
+      "digest": "sha256:aa"
+     },
+     "refs": [
+      {
+       "event_id": "evt-1",
+       "request_id": "req-1",
+       "run_id": "run-1"
+      }
+     ],
+     "refs_left_out": 0
+    },
+    {
+     "type": "stop",
+     "from": "stops",
+     "line": 2,
+     "entry_id": "stp-1",
+     "finding_id": "f-1",
+     "run_id": "run-1",
+     "scope": "run",
+     "subject": "run-1",
+     "procedure_id": "refunds",
+     "procedure_version": "3",
+     "procedure_digest": "sha256:aa",
+     "rule_id": "R1",
+     "rule_version": "1",
+     "created_at": "2026-12-01T10:00:00Z",
+     "expires_at": "2026-12-01T11:00:00Z"
+    },
+    {
+     "type": "lift",
+     "from": "stops",
+     "line": 3,
+     "scope": "run",
+     "subject": "run-1",
+     "through_line": 2
+    },
+    {
+     "type": "checkpoint",
+     "from": "checkpoints",
+     "plane_id": "plane-1",
+     "sequence": 1,
+     "digest": "sha256:c1",
+     "verification": "not verified"
+    },
+    {
+     "type": "trailer",
+     "counts": {
+      "inputs": 8,
+      "groups": 0,
+      "findings": 1,
+      "reviews": 0,
+      "events": 0,
+      "coverage_gaps": 0,
+      "stops": 1,
+      "covered": 0,
+      "lifts": 1,
+      "checkpoints": 1,
+      "requirements": 0
+     }
+    }
+   ],
+   "want": {
+    "inputs": {
+     "stops": "gapped"
+    }
+   }
+  },
+  {
+   "rule": "checkpoint-verification",
+   "case": "a checkpoint stated verified",
+   "lines": [
+    {
+     "type": "header",
+     "kind": "incident-package/v1alpha1",
+     "tenant_id": "acme",
+     "project_id": "orders",
+     "scope": {
+      "finding_id": "f-1"
+     }
+    },
+    {
+     "type": "input",
+     "id": "findings-1",
+     "input": "findings",
+     "file": "findings",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "reviews",
+     "input": "reviews",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "trail",
+     "input": "trail",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "coverage",
+     "input": "coverage",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "stops",
+     "input": "stops",
+     "file": "stops",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "checkpoints",
+     "input": "checkpoints",
+     "file": "spool",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "reaction_attempts",
+     "input": "reaction_attempts",
+     "state": "missing",
+     "why": "a failed or unknown reaction is not stored; only stop and lift lines are"
+    },
+    {
+     "type": "input",
+     "id": "notification_delivery",
+     "input": "notification_delivery",
+     "state": "missing",
+     "why": "whether a notice reached its recipient is not recorded"
+    },
+    {
+     "type": "finding",
+     "from": "findings-1",
+     "finding_id": "f-1",
+     "rule_id": "R1",
+     "rule_version": "1",
+     "verdict": "FINDING_VERDICT_CONFIRMED",
+     "severity": "FINDING_SEVERITY_HIGH",
+     "source": "FINDING_SOURCE_DETERMINISTIC",
+     "escalation": "ESCALATION_ALERT",
+     "run_id": "run-1",
+     "procedure": {
+      "procedure_id": "refunds",
+      "version": "3",
+      "digest": "sha256:aa"
+     },
+     "refs": [
+      {
+       "event_id": "evt-1",
+       "request_id": "req-1",
+       "run_id": "run-1"
+      }
+     ],
+     "refs_left_out": 0
+    },
+    {
+     "type": "stop",
+     "from": "stops",
+     "line": 2,
+     "entry_id": "stp-1",
+     "finding_id": "f-1",
+     "run_id": "run-1",
+     "scope": "run",
+     "subject": "run-1",
+     "procedure_id": "refunds",
+     "procedure_version": "3",
+     "procedure_digest": "sha256:aa",
+     "rule_id": "R1",
+     "rule_version": "1",
+     "created_at": "2026-12-01T10:00:00Z",
+     "expires_at": "2026-12-01T11:00:00Z"
+    },
+    {
+     "type": "lift",
+     "from": "stops",
+     "line": 3,
+     "scope": "run",
+     "subject": "run-1",
+     "through_line": 2
+    },
+    {
+     "type": "checkpoint",
+     "from": "checkpoints",
+     "plane_id": "plane-1",
+     "sequence": 1,
+     "digest": "sha256:c1",
+     "verification": "verified"
+    },
+    {
+     "type": "trailer",
+     "counts": {
+      "inputs": 8,
+      "groups": 0,
+      "findings": 1,
+      "reviews": 0,
+      "events": 0,
+      "coverage_gaps": 0,
+      "stops": 1,
+      "covered": 0,
+      "lifts": 1,
+      "checkpoints": 1,
+      "requirements": 0
+     }
+    }
+   ],
+   "want": {
+    "refused": "package"
+   }
+  },
+  {
+   "rule": "checkpoint-verification",
+   "case": "a checkpoint stated not verified",
+   "control": true,
+   "lines": [
+    {
+     "type": "header",
+     "kind": "incident-package/v1alpha1",
+     "tenant_id": "acme",
+     "project_id": "orders",
+     "scope": {
+      "finding_id": "f-1"
+     }
+    },
+    {
+     "type": "input",
+     "id": "findings-1",
+     "input": "findings",
+     "file": "findings",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "reviews",
+     "input": "reviews",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "trail",
+     "input": "trail",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "coverage",
+     "input": "coverage",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "stops",
+     "input": "stops",
+     "file": "stops",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "checkpoints",
+     "input": "checkpoints",
+     "file": "spool",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "reaction_attempts",
+     "input": "reaction_attempts",
+     "state": "missing",
+     "why": "a failed or unknown reaction is not stored; only stop and lift lines are"
+    },
+    {
+     "type": "input",
+     "id": "notification_delivery",
+     "input": "notification_delivery",
+     "state": "missing",
+     "why": "whether a notice reached its recipient is not recorded"
+    },
+    {
+     "type": "finding",
+     "from": "findings-1",
+     "finding_id": "f-1",
+     "rule_id": "R1",
+     "rule_version": "1",
+     "verdict": "FINDING_VERDICT_CONFIRMED",
+     "severity": "FINDING_SEVERITY_HIGH",
+     "source": "FINDING_SOURCE_DETERMINISTIC",
+     "escalation": "ESCALATION_ALERT",
+     "run_id": "run-1",
+     "procedure": {
+      "procedure_id": "refunds",
+      "version": "3",
+      "digest": "sha256:aa"
+     },
+     "refs": [
+      {
+       "event_id": "evt-1",
+       "request_id": "req-1",
+       "run_id": "run-1"
+      }
+     ],
+     "refs_left_out": 0
+    },
+    {
+     "type": "stop",
+     "from": "stops",
+     "line": 2,
+     "entry_id": "stp-1",
+     "finding_id": "f-1",
+     "run_id": "run-1",
+     "scope": "run",
+     "subject": "run-1",
+     "procedure_id": "refunds",
+     "procedure_version": "3",
+     "procedure_digest": "sha256:aa",
+     "rule_id": "R1",
+     "rule_version": "1",
+     "created_at": "2026-12-01T10:00:00Z",
+     "expires_at": "2026-12-01T11:00:00Z"
+    },
+    {
+     "type": "lift",
+     "from": "stops",
+     "line": 3,
+     "scope": "run",
+     "subject": "run-1",
+     "through_line": 2
+    },
+    {
+     "type": "checkpoint",
+     "from": "checkpoints",
+     "plane_id": "plane-1",
+     "sequence": 1,
+     "digest": "sha256:c1",
+     "verification": "not verified"
+    },
+    {
+     "type": "trailer",
+     "counts": {
+      "inputs": 8,
+      "groups": 0,
+      "findings": 1,
+      "reviews": 0,
+      "events": 0,
+      "coverage_gaps": 0,
+      "stops": 1,
+      "covered": 0,
+      "lifts": 1,
+      "checkpoints": 1,
+      "requirements": 0
+     }
+    }
+   ],
+   "want": {
+    "inputs": {
+     "checkpoints": "complete"
+    }
+   }
+  },
+  {
+   "rule": "trailer-counts",
+   "case": "a record dropped after the trailer counted it",
+   "lines": [
+    {
+     "type": "header",
+     "kind": "incident-package/v1alpha1",
+     "tenant_id": "acme",
+     "project_id": "orders",
+     "scope": {
+      "finding_id": "f-1"
+     }
+    },
+    {
+     "type": "input",
+     "id": "findings-1",
+     "input": "findings",
+     "file": "findings",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "reviews",
+     "input": "reviews",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "trail",
+     "input": "trail",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "coverage",
+     "input": "coverage",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "stops",
+     "input": "stops",
+     "file": "stops",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "checkpoints",
+     "input": "checkpoints",
+     "file": "spool",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "reaction_attempts",
+     "input": "reaction_attempts",
+     "state": "missing",
+     "why": "a failed or unknown reaction is not stored; only stop and lift lines are"
+    },
+    {
+     "type": "input",
+     "id": "notification_delivery",
+     "input": "notification_delivery",
+     "state": "missing",
+     "why": "whether a notice reached its recipient is not recorded"
+    },
+    {
+     "type": "finding",
+     "from": "findings-1",
+     "finding_id": "f-1",
+     "rule_id": "R1",
+     "rule_version": "1",
+     "verdict": "FINDING_VERDICT_CONFIRMED",
+     "severity": "FINDING_SEVERITY_HIGH",
+     "source": "FINDING_SOURCE_DETERMINISTIC",
+     "escalation": "ESCALATION_ALERT",
+     "run_id": "run-1",
+     "procedure": {
+      "procedure_id": "refunds",
+      "version": "3",
+      "digest": "sha256:aa"
+     },
+     "refs": [
+      {
+       "event_id": "evt-1",
+       "request_id": "req-1",
+       "run_id": "run-1"
+      }
+     ],
+     "refs_left_out": 0
+    },
+    {
+     "type": "stop",
+     "from": "stops",
+     "line": 2,
+     "entry_id": "stp-1",
+     "finding_id": "f-1",
+     "run_id": "run-1",
+     "scope": "run",
+     "subject": "run-1",
+     "procedure_id": "refunds",
+     "procedure_version": "3",
+     "procedure_digest": "sha256:aa",
+     "rule_id": "R1",
+     "rule_version": "1",
+     "created_at": "2026-12-01T10:00:00Z",
+     "expires_at": "2026-12-01T11:00:00Z"
+    },
+    {
+     "type": "lift",
+     "from": "stops",
+     "line": 3,
+     "scope": "run",
+     "subject": "run-1",
+     "through_line": 2
+    },
+    {
+     "type": "trailer",
+     "counts": {
+      "inputs": 8,
+      "groups": 0,
+      "findings": 1,
+      "reviews": 0,
+      "events": 0,
+      "coverage_gaps": 0,
+      "stops": 1,
+      "covered": 0,
+      "lifts": 1,
+      "checkpoints": 1,
+      "requirements": 0
+     }
+    }
+   ],
+   "want": {
+    "refused": "package"
+   }
+  },
+  {
+   "rule": "trailer-counts",
+   "case": "no trailer",
+   "lines": [
+    {
+     "type": "header",
+     "kind": "incident-package/v1alpha1",
+     "tenant_id": "acme",
+     "project_id": "orders",
+     "scope": {
+      "finding_id": "f-1"
+     }
+    },
+    {
+     "type": "input",
+     "id": "findings-1",
+     "input": "findings",
+     "file": "findings",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "reviews",
+     "input": "reviews",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "trail",
+     "input": "trail",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "coverage",
+     "input": "coverage",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "stops",
+     "input": "stops",
+     "file": "stops",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "checkpoints",
+     "input": "checkpoints",
+     "file": "spool",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "reaction_attempts",
+     "input": "reaction_attempts",
+     "state": "missing",
+     "why": "a failed or unknown reaction is not stored; only stop and lift lines are"
+    },
+    {
+     "type": "input",
+     "id": "notification_delivery",
+     "input": "notification_delivery",
+     "state": "missing",
+     "why": "whether a notice reached its recipient is not recorded"
+    },
+    {
+     "type": "finding",
+     "from": "findings-1",
+     "finding_id": "f-1",
+     "rule_id": "R1",
+     "rule_version": "1",
+     "verdict": "FINDING_VERDICT_CONFIRMED",
+     "severity": "FINDING_SEVERITY_HIGH",
+     "source": "FINDING_SOURCE_DETERMINISTIC",
+     "escalation": "ESCALATION_ALERT",
+     "run_id": "run-1",
+     "procedure": {
+      "procedure_id": "refunds",
+      "version": "3",
+      "digest": "sha256:aa"
+     },
+     "refs": [
+      {
+       "event_id": "evt-1",
+       "request_id": "req-1",
+       "run_id": "run-1"
+      }
+     ],
+     "refs_left_out": 0
+    },
+    {
+     "type": "stop",
+     "from": "stops",
+     "line": 2,
+     "entry_id": "stp-1",
+     "finding_id": "f-1",
+     "run_id": "run-1",
+     "scope": "run",
+     "subject": "run-1",
+     "procedure_id": "refunds",
+     "procedure_version": "3",
+     "procedure_digest": "sha256:aa",
+     "rule_id": "R1",
+     "rule_version": "1",
+     "created_at": "2026-12-01T10:00:00Z",
+     "expires_at": "2026-12-01T11:00:00Z"
+    },
+    {
+     "type": "lift",
+     "from": "stops",
+     "line": 3,
+     "scope": "run",
+     "subject": "run-1",
+     "through_line": 2
+    },
+    {
+     "type": "checkpoint",
+     "from": "checkpoints",
+     "plane_id": "plane-1",
+     "sequence": 1,
+     "digest": "sha256:c1",
+     "verification": "not verified"
+    }
+   ],
+   "want": {
+    "refused": "package"
+   }
+  },
+  {
+   "rule": "trailer-counts",
+   "case": "a trailer counting every record",
+   "control": true,
+   "lines": [
+    {
+     "type": "header",
+     "kind": "incident-package/v1alpha1",
+     "tenant_id": "acme",
+     "project_id": "orders",
+     "scope": {
+      "finding_id": "f-1"
+     }
+    },
+    {
+     "type": "input",
+     "id": "findings-1",
+     "input": "findings",
+     "file": "findings",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "reviews",
+     "input": "reviews",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "trail",
+     "input": "trail",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "coverage",
+     "input": "coverage",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "stops",
+     "input": "stops",
+     "file": "stops",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "checkpoints",
+     "input": "checkpoints",
+     "file": "spool",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "reaction_attempts",
+     "input": "reaction_attempts",
+     "state": "missing",
+     "why": "a failed or unknown reaction is not stored; only stop and lift lines are"
+    },
+    {
+     "type": "input",
+     "id": "notification_delivery",
+     "input": "notification_delivery",
+     "state": "missing",
+     "why": "whether a notice reached its recipient is not recorded"
+    },
+    {
+     "type": "finding",
+     "from": "findings-1",
+     "finding_id": "f-1",
+     "rule_id": "R1",
+     "rule_version": "1",
+     "verdict": "FINDING_VERDICT_CONFIRMED",
+     "severity": "FINDING_SEVERITY_HIGH",
+     "source": "FINDING_SOURCE_DETERMINISTIC",
+     "escalation": "ESCALATION_ALERT",
+     "run_id": "run-1",
+     "procedure": {
+      "procedure_id": "refunds",
+      "version": "3",
+      "digest": "sha256:aa"
+     },
+     "refs": [
+      {
+       "event_id": "evt-1",
+       "request_id": "req-1",
+       "run_id": "run-1"
+      }
+     ],
+     "refs_left_out": 0
+    },
+    {
+     "type": "stop",
+     "from": "stops",
+     "line": 2,
+     "entry_id": "stp-1",
+     "finding_id": "f-1",
+     "run_id": "run-1",
+     "scope": "run",
+     "subject": "run-1",
+     "procedure_id": "refunds",
+     "procedure_version": "3",
+     "procedure_digest": "sha256:aa",
+     "rule_id": "R1",
+     "rule_version": "1",
+     "created_at": "2026-12-01T10:00:00Z",
+     "expires_at": "2026-12-01T11:00:00Z"
+    },
+    {
+     "type": "lift",
+     "from": "stops",
+     "line": 3,
+     "scope": "run",
+     "subject": "run-1",
+     "through_line": 2
+    },
+    {
+     "type": "checkpoint",
+     "from": "checkpoints",
+     "plane_id": "plane-1",
+     "sequence": 1,
+     "digest": "sha256:c1",
+     "verification": "not verified"
+    },
+    {
+     "type": "trailer",
+     "counts": {
+      "inputs": 8,
+      "groups": 0,
+      "findings": 1,
+      "reviews": 0,
+      "events": 0,
+      "coverage_gaps": 0,
+      "stops": 1,
+      "covered": 0,
+      "lifts": 1,
+      "checkpoints": 1,
+      "requirements": 0
+     }
+    }
+   ],
+   "want": {
+    "inputs": {
+     "findings-1": "complete",
+     "stops": "complete",
+     "reaction_attempts": "missing",
+     "notification_delivery": "missing"
+    }
+   }
+  },
+  {
+   "rule": "no-verdict",
+   "case": "a requirement stating pass",
+   "lines": [
+    {
+     "type": "header",
+     "kind": "incident-package/v1alpha1",
+     "tenant_id": "acme",
+     "project_id": "orders",
+     "scope": {
+      "finding_id": "f-1"
+     }
+    },
+    {
+     "type": "input",
+     "id": "findings-1",
+     "input": "findings",
+     "file": "findings",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "reviews",
+     "input": "reviews",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "trail",
+     "input": "trail",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "coverage",
+     "input": "coverage",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "stops",
+     "input": "stops",
+     "file": "stops",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "checkpoints",
+     "input": "checkpoints",
+     "file": "spool",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "reaction_attempts",
+     "input": "reaction_attempts",
+     "state": "missing",
+     "why": "a failed or unknown reaction is not stored; only stop and lift lines are"
+    },
+    {
+     "type": "input",
+     "id": "notification_delivery",
+     "input": "notification_delivery",
+     "state": "missing",
+     "why": "whether a notice reached its recipient is not recorded"
+    },
+    {
+     "type": "finding",
+     "from": "findings-1",
+     "finding_id": "f-1",
+     "rule_id": "R1",
+     "rule_version": "1",
+     "verdict": "FINDING_VERDICT_CONFIRMED",
+     "severity": "FINDING_SEVERITY_HIGH",
+     "source": "FINDING_SOURCE_DETERMINISTIC",
+     "escalation": "ESCALATION_ALERT",
+     "run_id": "run-1",
+     "procedure": {
+      "procedure_id": "refunds",
+      "version": "3",
+      "digest": "sha256:aa"
+     },
+     "refs": [
+      {
+       "event_id": "evt-1",
+       "request_id": "req-1",
+       "run_id": "run-1"
+      }
+     ],
+     "refs_left_out": 0
+    },
+    {
+     "type": "stop",
+     "from": "stops",
+     "line": 2,
+     "entry_id": "stp-1",
+     "finding_id": "f-1",
+     "run_id": "run-1",
+     "scope": "run",
+     "subject": "run-1",
+     "procedure_id": "refunds",
+     "procedure_version": "3",
+     "procedure_digest": "sha256:aa",
+     "rule_id": "R1",
+     "rule_version": "1",
+     "created_at": "2026-12-01T10:00:00Z",
+     "expires_at": "2026-12-01T11:00:00Z"
+    },
+    {
+     "type": "lift",
+     "from": "stops",
+     "line": 3,
+     "scope": "run",
+     "subject": "run-1",
+     "through_line": 2
+    },
+    {
+     "type": "checkpoint",
+     "from": "checkpoints",
+     "plane_id": "plane-1",
+     "sequence": 1,
+     "digest": "sha256:c1",
+     "verification": "not verified"
+    },
+    {
+     "type": "requirement",
+     "requirement_id": "what-reacted",
+     "title": "The stops and the reactions no file records",
+     "record_kinds": [
+      "stop",
+      "reaction_attempt"
+     ],
+     "records": [
+      {
+       "type": "stop",
+       "id": "stp-1",
+       "from": "stops"
+      }
+     ],
+     "inputs_missing": [
+      "reaction_attempts"
+     ],
+     "inputs_gapped": [],
+     "scope": {
+      "finding_id": "f-1"
+     },
+     "pass": true
+    },
+    {
+     "type": "trailer",
+     "counts": {
+      "inputs": 8,
+      "groups": 0,
+      "findings": 1,
+      "reviews": 0,
+      "events": 0,
+      "coverage_gaps": 0,
+      "stops": 1,
+      "covered": 0,
+      "lifts": 1,
+      "checkpoints": 1,
+      "requirements": 1
+     }
+    }
+   ],
+   "want": {
+    "refused": "package"
+   }
+  },
+  {
+   "rule": "no-verdict",
+   "case": "a requirement stating score",
+   "lines": [
+    {
+     "type": "header",
+     "kind": "incident-package/v1alpha1",
+     "tenant_id": "acme",
+     "project_id": "orders",
+     "scope": {
+      "finding_id": "f-1"
+     }
+    },
+    {
+     "type": "input",
+     "id": "findings-1",
+     "input": "findings",
+     "file": "findings",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "reviews",
+     "input": "reviews",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "trail",
+     "input": "trail",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "coverage",
+     "input": "coverage",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "stops",
+     "input": "stops",
+     "file": "stops",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "checkpoints",
+     "input": "checkpoints",
+     "file": "spool",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "reaction_attempts",
+     "input": "reaction_attempts",
+     "state": "missing",
+     "why": "a failed or unknown reaction is not stored; only stop and lift lines are"
+    },
+    {
+     "type": "input",
+     "id": "notification_delivery",
+     "input": "notification_delivery",
+     "state": "missing",
+     "why": "whether a notice reached its recipient is not recorded"
+    },
+    {
+     "type": "finding",
+     "from": "findings-1",
+     "finding_id": "f-1",
+     "rule_id": "R1",
+     "rule_version": "1",
+     "verdict": "FINDING_VERDICT_CONFIRMED",
+     "severity": "FINDING_SEVERITY_HIGH",
+     "source": "FINDING_SOURCE_DETERMINISTIC",
+     "escalation": "ESCALATION_ALERT",
+     "run_id": "run-1",
+     "procedure": {
+      "procedure_id": "refunds",
+      "version": "3",
+      "digest": "sha256:aa"
+     },
+     "refs": [
+      {
+       "event_id": "evt-1",
+       "request_id": "req-1",
+       "run_id": "run-1"
+      }
+     ],
+     "refs_left_out": 0
+    },
+    {
+     "type": "stop",
+     "from": "stops",
+     "line": 2,
+     "entry_id": "stp-1",
+     "finding_id": "f-1",
+     "run_id": "run-1",
+     "scope": "run",
+     "subject": "run-1",
+     "procedure_id": "refunds",
+     "procedure_version": "3",
+     "procedure_digest": "sha256:aa",
+     "rule_id": "R1",
+     "rule_version": "1",
+     "created_at": "2026-12-01T10:00:00Z",
+     "expires_at": "2026-12-01T11:00:00Z"
+    },
+    {
+     "type": "lift",
+     "from": "stops",
+     "line": 3,
+     "scope": "run",
+     "subject": "run-1",
+     "through_line": 2
+    },
+    {
+     "type": "checkpoint",
+     "from": "checkpoints",
+     "plane_id": "plane-1",
+     "sequence": 1,
+     "digest": "sha256:c1",
+     "verification": "not verified"
+    },
+    {
+     "type": "requirement",
+     "requirement_id": "what-reacted",
+     "title": "The stops and the reactions no file records",
+     "record_kinds": [
+      "stop",
+      "reaction_attempt"
+     ],
+     "records": [
+      {
+       "type": "stop",
+       "id": "stp-1",
+       "from": "stops"
+      }
+     ],
+     "inputs_missing": [
+      "reaction_attempts"
+     ],
+     "inputs_gapped": [],
+     "scope": {
+      "finding_id": "f-1"
+     },
+     "score": 0.9
+    },
+    {
+     "type": "trailer",
+     "counts": {
+      "inputs": 8,
+      "groups": 0,
+      "findings": 1,
+      "reviews": 0,
+      "events": 0,
+      "coverage_gaps": 0,
+      "stops": 1,
+      "covered": 0,
+      "lifts": 1,
+      "checkpoints": 1,
+      "requirements": 1
+     }
+    }
+   ],
+   "want": {
+    "refused": "package"
+   }
+  },
+  {
+   "rule": "no-verdict",
+   "case": "a requirement stating compliant",
+   "lines": [
+    {
+     "type": "header",
+     "kind": "incident-package/v1alpha1",
+     "tenant_id": "acme",
+     "project_id": "orders",
+     "scope": {
+      "finding_id": "f-1"
+     }
+    },
+    {
+     "type": "input",
+     "id": "findings-1",
+     "input": "findings",
+     "file": "findings",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "reviews",
+     "input": "reviews",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "trail",
+     "input": "trail",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "coverage",
+     "input": "coverage",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "stops",
+     "input": "stops",
+     "file": "stops",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "checkpoints",
+     "input": "checkpoints",
+     "file": "spool",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "reaction_attempts",
+     "input": "reaction_attempts",
+     "state": "missing",
+     "why": "a failed or unknown reaction is not stored; only stop and lift lines are"
+    },
+    {
+     "type": "input",
+     "id": "notification_delivery",
+     "input": "notification_delivery",
+     "state": "missing",
+     "why": "whether a notice reached its recipient is not recorded"
+    },
+    {
+     "type": "finding",
+     "from": "findings-1",
+     "finding_id": "f-1",
+     "rule_id": "R1",
+     "rule_version": "1",
+     "verdict": "FINDING_VERDICT_CONFIRMED",
+     "severity": "FINDING_SEVERITY_HIGH",
+     "source": "FINDING_SOURCE_DETERMINISTIC",
+     "escalation": "ESCALATION_ALERT",
+     "run_id": "run-1",
+     "procedure": {
+      "procedure_id": "refunds",
+      "version": "3",
+      "digest": "sha256:aa"
+     },
+     "refs": [
+      {
+       "event_id": "evt-1",
+       "request_id": "req-1",
+       "run_id": "run-1"
+      }
+     ],
+     "refs_left_out": 0
+    },
+    {
+     "type": "stop",
+     "from": "stops",
+     "line": 2,
+     "entry_id": "stp-1",
+     "finding_id": "f-1",
+     "run_id": "run-1",
+     "scope": "run",
+     "subject": "run-1",
+     "procedure_id": "refunds",
+     "procedure_version": "3",
+     "procedure_digest": "sha256:aa",
+     "rule_id": "R1",
+     "rule_version": "1",
+     "created_at": "2026-12-01T10:00:00Z",
+     "expires_at": "2026-12-01T11:00:00Z"
+    },
+    {
+     "type": "lift",
+     "from": "stops",
+     "line": 3,
+     "scope": "run",
+     "subject": "run-1",
+     "through_line": 2
+    },
+    {
+     "type": "checkpoint",
+     "from": "checkpoints",
+     "plane_id": "plane-1",
+     "sequence": 1,
+     "digest": "sha256:c1",
+     "verification": "not verified"
+    },
+    {
+     "type": "requirement",
+     "requirement_id": "what-reacted",
+     "title": "The stops and the reactions no file records",
+     "record_kinds": [
+      "stop",
+      "reaction_attempt"
+     ],
+     "records": [
+      {
+       "type": "stop",
+       "id": "stp-1",
+       "from": "stops"
+      }
+     ],
+     "inputs_missing": [
+      "reaction_attempts"
+     ],
+     "inputs_gapped": [],
+     "scope": {
+      "finding_id": "f-1"
+     },
+     "compliant": true
+    },
+    {
+     "type": "trailer",
+     "counts": {
+      "inputs": 8,
+      "groups": 0,
+      "findings": 1,
+      "reviews": 0,
+      "events": 0,
+      "coverage_gaps": 0,
+      "stops": 1,
+      "covered": 0,
+      "lifts": 1,
+      "checkpoints": 1,
+      "requirements": 1
+     }
+    }
+   ],
+   "want": {
+    "refused": "package"
+   }
+  },
+  {
+   "rule": "no-verdict",
+   "case": "a requirement stating verdict",
+   "lines": [
+    {
+     "type": "header",
+     "kind": "incident-package/v1alpha1",
+     "tenant_id": "acme",
+     "project_id": "orders",
+     "scope": {
+      "finding_id": "f-1"
+     }
+    },
+    {
+     "type": "input",
+     "id": "findings-1",
+     "input": "findings",
+     "file": "findings",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "reviews",
+     "input": "reviews",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "trail",
+     "input": "trail",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "coverage",
+     "input": "coverage",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "stops",
+     "input": "stops",
+     "file": "stops",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "checkpoints",
+     "input": "checkpoints",
+     "file": "spool",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "reaction_attempts",
+     "input": "reaction_attempts",
+     "state": "missing",
+     "why": "a failed or unknown reaction is not stored; only stop and lift lines are"
+    },
+    {
+     "type": "input",
+     "id": "notification_delivery",
+     "input": "notification_delivery",
+     "state": "missing",
+     "why": "whether a notice reached its recipient is not recorded"
+    },
+    {
+     "type": "finding",
+     "from": "findings-1",
+     "finding_id": "f-1",
+     "rule_id": "R1",
+     "rule_version": "1",
+     "verdict": "FINDING_VERDICT_CONFIRMED",
+     "severity": "FINDING_SEVERITY_HIGH",
+     "source": "FINDING_SOURCE_DETERMINISTIC",
+     "escalation": "ESCALATION_ALERT",
+     "run_id": "run-1",
+     "procedure": {
+      "procedure_id": "refunds",
+      "version": "3",
+      "digest": "sha256:aa"
+     },
+     "refs": [
+      {
+       "event_id": "evt-1",
+       "request_id": "req-1",
+       "run_id": "run-1"
+      }
+     ],
+     "refs_left_out": 0
+    },
+    {
+     "type": "stop",
+     "from": "stops",
+     "line": 2,
+     "entry_id": "stp-1",
+     "finding_id": "f-1",
+     "run_id": "run-1",
+     "scope": "run",
+     "subject": "run-1",
+     "procedure_id": "refunds",
+     "procedure_version": "3",
+     "procedure_digest": "sha256:aa",
+     "rule_id": "R1",
+     "rule_version": "1",
+     "created_at": "2026-12-01T10:00:00Z",
+     "expires_at": "2026-12-01T11:00:00Z"
+    },
+    {
+     "type": "lift",
+     "from": "stops",
+     "line": 3,
+     "scope": "run",
+     "subject": "run-1",
+     "through_line": 2
+    },
+    {
+     "type": "checkpoint",
+     "from": "checkpoints",
+     "plane_id": "plane-1",
+     "sequence": 1,
+     "digest": "sha256:c1",
+     "verification": "not verified"
+    },
+    {
+     "type": "requirement",
+     "requirement_id": "what-reacted",
+     "title": "The stops and the reactions no file records",
+     "record_kinds": [
+      "stop",
+      "reaction_attempt"
+     ],
+     "records": [
+      {
+       "type": "stop",
+       "id": "stp-1",
+       "from": "stops"
+      }
+     ],
+     "inputs_missing": [
+      "reaction_attempts"
+     ],
+     "inputs_gapped": [],
+     "scope": {
+      "finding_id": "f-1"
+     },
+     "verdict": "met"
+    },
+    {
+     "type": "trailer",
+     "counts": {
+      "inputs": 8,
+      "groups": 0,
+      "findings": 1,
+      "reviews": 0,
+      "events": 0,
+      "coverage_gaps": 0,
+      "stops": 1,
+      "covered": 0,
+      "lifts": 1,
+      "checkpoints": 1,
+      "requirements": 1
+     }
+    }
+   ],
+   "want": {
+    "refused": "package"
+   }
+  },
+  {
+   "rule": "no-verdict",
+   "case": "a requirement listing records, missing inputs and its scope",
+   "control": true,
+   "lines": [
+    {
+     "type": "header",
+     "kind": "incident-package/v1alpha1",
+     "tenant_id": "acme",
+     "project_id": "orders",
+     "scope": {
+      "finding_id": "f-1"
+     },
+     "preset_id": "example"
+    },
+    {
+     "type": "input",
+     "id": "findings-1",
+     "input": "findings",
+     "file": "findings",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "reviews",
+     "input": "reviews",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "trail",
+     "input": "trail",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "coverage",
+     "input": "coverage",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "stops",
+     "input": "stops",
+     "file": "stops",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "checkpoints",
+     "input": "checkpoints",
+     "file": "spool",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "reaction_attempts",
+     "input": "reaction_attempts",
+     "state": "missing",
+     "why": "a failed or unknown reaction is not stored; only stop and lift lines are"
+    },
+    {
+     "type": "input",
+     "id": "notification_delivery",
+     "input": "notification_delivery",
+     "state": "missing",
+     "why": "whether a notice reached its recipient is not recorded"
+    },
+    {
+     "type": "finding",
+     "from": "findings-1",
+     "finding_id": "f-1",
+     "rule_id": "R1",
+     "rule_version": "1",
+     "verdict": "FINDING_VERDICT_CONFIRMED",
+     "severity": "FINDING_SEVERITY_HIGH",
+     "source": "FINDING_SOURCE_DETERMINISTIC",
+     "escalation": "ESCALATION_ALERT",
+     "run_id": "run-1",
+     "procedure": {
+      "procedure_id": "refunds",
+      "version": "3",
+      "digest": "sha256:aa"
+     },
+     "refs": [
+      {
+       "event_id": "evt-1",
+       "request_id": "req-1",
+       "run_id": "run-1"
+      }
+     ],
+     "refs_left_out": 0
+    },
+    {
+     "type": "stop",
+     "from": "stops",
+     "line": 2,
+     "entry_id": "stp-1",
+     "finding_id": "f-1",
+     "run_id": "run-1",
+     "scope": "run",
+     "subject": "run-1",
+     "procedure_id": "refunds",
+     "procedure_version": "3",
+     "procedure_digest": "sha256:aa",
+     "rule_id": "R1",
+     "rule_version": "1",
+     "created_at": "2026-12-01T10:00:00Z",
+     "expires_at": "2026-12-01T11:00:00Z"
+    },
+    {
+     "type": "lift",
+     "from": "stops",
+     "line": 3,
+     "scope": "run",
+     "subject": "run-1",
+     "through_line": 2
+    },
+    {
+     "type": "checkpoint",
+     "from": "checkpoints",
+     "plane_id": "plane-1",
+     "sequence": 1,
+     "digest": "sha256:c1",
+     "verification": "not verified"
+    },
+    {
+     "type": "requirement",
+     "requirement_id": "what-reacted",
+     "title": "The stops and the reactions no file records",
+     "record_kinds": [
+      "stop",
+      "reaction_attempt"
+     ],
+     "records": [
+      {
+       "type": "stop",
+       "id": "stp-1",
+       "from": "stops"
+      }
+     ],
+     "inputs_missing": [
+      "reaction_attempts"
+     ],
+     "inputs_gapped": [],
+     "scope": {
+      "finding_id": "f-1"
+     }
+    },
+    {
+     "type": "trailer",
+     "counts": {
+      "inputs": 8,
+      "groups": 0,
+      "findings": 1,
+      "reviews": 0,
+      "events": 0,
+      "coverage_gaps": 0,
+      "stops": 1,
+      "covered": 0,
+      "lifts": 1,
+      "checkpoints": 1,
+      "requirements": 1
+     }
+    }
+   ],
+   "want": {
+    "inputs": {
+     "findings-1": "complete",
+     "stops": "complete",
+     "reaction_attempts": "missing",
+     "notification_delivery": "missing"
+    }
+   }
+  },
+  {
+   "rule": "order",
+   "case": "a finding after a stop",
+   "lines": [
+    {
+     "type": "header",
+     "kind": "incident-package/v1alpha1",
+     "tenant_id": "acme",
+     "project_id": "orders",
+     "scope": {
+      "finding_id": "f-1"
+     }
+    },
+    {
+     "type": "input",
+     "id": "findings-1",
+     "input": "findings",
+     "file": "findings",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "reviews",
+     "input": "reviews",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "trail",
+     "input": "trail",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "coverage",
+     "input": "coverage",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "stops",
+     "input": "stops",
+     "file": "stops",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "checkpoints",
+     "input": "checkpoints",
+     "file": "spool",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "reaction_attempts",
+     "input": "reaction_attempts",
+     "state": "missing",
+     "why": "a failed or unknown reaction is not stored; only stop and lift lines are"
+    },
+    {
+     "type": "input",
+     "id": "notification_delivery",
+     "input": "notification_delivery",
+     "state": "missing",
+     "why": "whether a notice reached its recipient is not recorded"
+    },
+    {
+     "type": "stop",
+     "from": "stops",
+     "line": 2,
+     "entry_id": "stp-1",
+     "finding_id": "f-1",
+     "run_id": "run-1",
+     "scope": "run",
+     "subject": "run-1",
+     "procedure_id": "refunds",
+     "procedure_version": "3",
+     "procedure_digest": "sha256:aa",
+     "rule_id": "R1",
+     "rule_version": "1",
+     "created_at": "2026-12-01T10:00:00Z",
+     "expires_at": "2026-12-01T11:00:00Z"
+    },
+    {
+     "type": "lift",
+     "from": "stops",
+     "line": 3,
+     "scope": "run",
+     "subject": "run-1",
+     "through_line": 2
+    },
+    {
+     "type": "finding",
+     "from": "findings-1",
+     "finding_id": "f-1",
+     "rule_id": "R1",
+     "rule_version": "1",
+     "verdict": "FINDING_VERDICT_CONFIRMED",
+     "severity": "FINDING_SEVERITY_HIGH",
+     "source": "FINDING_SOURCE_DETERMINISTIC",
+     "escalation": "ESCALATION_ALERT",
+     "run_id": "run-1",
+     "procedure": {
+      "procedure_id": "refunds",
+      "version": "3",
+      "digest": "sha256:aa"
+     },
+     "refs": [
+      {
+       "event_id": "evt-1",
+       "request_id": "req-1",
+       "run_id": "run-1"
+      }
+     ],
+     "refs_left_out": 0
+    },
+    {
+     "type": "checkpoint",
+     "from": "checkpoints",
+     "plane_id": "plane-1",
+     "sequence": 1,
+     "digest": "sha256:c1",
+     "verification": "not verified"
+    },
+    {
+     "type": "trailer",
+     "counts": {
+      "inputs": 8,
+      "groups": 0,
+      "findings": 1,
+      "reviews": 0,
+      "events": 0,
+      "coverage_gaps": 0,
+      "stops": 1,
+      "covered": 0,
+      "lifts": 1,
+      "checkpoints": 1,
+      "requirements": 0
+     }
+    }
+   ],
+   "want": {
+    "refused": "package"
+   }
+  },
+  {
+   "rule": "order",
+   "case": "a second header",
+   "lines": [
+    {
+     "type": "header",
+     "kind": "incident-package/v1alpha1",
+     "tenant_id": "acme",
+     "project_id": "orders",
+     "scope": {
+      "finding_id": "f-1"
+     }
+    },
+    {
+     "type": "header",
+     "kind": "incident-package/v1alpha1",
+     "tenant_id": "acme",
+     "project_id": "orders",
+     "scope": {
+      "finding_id": "f-1"
+     }
+    },
+    {
+     "type": "input",
+     "id": "findings-1",
+     "input": "findings",
+     "file": "findings",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "reviews",
+     "input": "reviews",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "trail",
+     "input": "trail",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "coverage",
+     "input": "coverage",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "stops",
+     "input": "stops",
+     "file": "stops",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "checkpoints",
+     "input": "checkpoints",
+     "file": "spool",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "reaction_attempts",
+     "input": "reaction_attempts",
+     "state": "missing",
+     "why": "a failed or unknown reaction is not stored; only stop and lift lines are"
+    },
+    {
+     "type": "input",
+     "id": "notification_delivery",
+     "input": "notification_delivery",
+     "state": "missing",
+     "why": "whether a notice reached its recipient is not recorded"
+    },
+    {
+     "type": "finding",
+     "from": "findings-1",
+     "finding_id": "f-1",
+     "rule_id": "R1",
+     "rule_version": "1",
+     "verdict": "FINDING_VERDICT_CONFIRMED",
+     "severity": "FINDING_SEVERITY_HIGH",
+     "source": "FINDING_SOURCE_DETERMINISTIC",
+     "escalation": "ESCALATION_ALERT",
+     "run_id": "run-1",
+     "procedure": {
+      "procedure_id": "refunds",
+      "version": "3",
+      "digest": "sha256:aa"
+     },
+     "refs": [
+      {
+       "event_id": "evt-1",
+       "request_id": "req-1",
+       "run_id": "run-1"
+      }
+     ],
+     "refs_left_out": 0
+    },
+    {
+     "type": "stop",
+     "from": "stops",
+     "line": 2,
+     "entry_id": "stp-1",
+     "finding_id": "f-1",
+     "run_id": "run-1",
+     "scope": "run",
+     "subject": "run-1",
+     "procedure_id": "refunds",
+     "procedure_version": "3",
+     "procedure_digest": "sha256:aa",
+     "rule_id": "R1",
+     "rule_version": "1",
+     "created_at": "2026-12-01T10:00:00Z",
+     "expires_at": "2026-12-01T11:00:00Z"
+    },
+    {
+     "type": "lift",
+     "from": "stops",
+     "line": 3,
+     "scope": "run",
+     "subject": "run-1",
+     "through_line": 2
+    },
+    {
+     "type": "checkpoint",
+     "from": "checkpoints",
+     "plane_id": "plane-1",
+     "sequence": 1,
+     "digest": "sha256:c1",
+     "verification": "not verified"
+    },
+    {
+     "type": "trailer",
+     "counts": {
+      "inputs": 8,
+      "groups": 0,
+      "findings": 1,
+      "reviews": 0,
+      "events": 0,
+      "coverage_gaps": 0,
+      "stops": 1,
+      "covered": 0,
+      "lifts": 1,
+      "checkpoints": 1,
+      "requirements": 0
+     }
+    }
+   ],
+   "want": {
+    "refused": "package"
+   }
+  },
+  {
+   "rule": "order",
+   "case": "records in the order of their types",
+   "control": true,
+   "lines": [
+    {
+     "type": "header",
+     "kind": "incident-package/v1alpha1",
+     "tenant_id": "acme",
+     "project_id": "orders",
+     "scope": {
+      "finding_id": "f-1"
+     }
+    },
+    {
+     "type": "input",
+     "id": "findings-1",
+     "input": "findings",
+     "file": "findings",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "reviews",
+     "input": "reviews",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "trail",
+     "input": "trail",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "coverage",
+     "input": "coverage",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "stops",
+     "input": "stops",
+     "file": "stops",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "checkpoints",
+     "input": "checkpoints",
+     "file": "spool",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "reaction_attempts",
+     "input": "reaction_attempts",
+     "state": "missing",
+     "why": "a failed or unknown reaction is not stored; only stop and lift lines are"
+    },
+    {
+     "type": "input",
+     "id": "notification_delivery",
+     "input": "notification_delivery",
+     "state": "missing",
+     "why": "whether a notice reached its recipient is not recorded"
+    },
+    {
+     "type": "finding",
+     "from": "findings-1",
+     "finding_id": "f-1",
+     "rule_id": "R1",
+     "rule_version": "1",
+     "verdict": "FINDING_VERDICT_CONFIRMED",
+     "severity": "FINDING_SEVERITY_HIGH",
+     "source": "FINDING_SOURCE_DETERMINISTIC",
+     "escalation": "ESCALATION_ALERT",
+     "run_id": "run-1",
+     "procedure": {
+      "procedure_id": "refunds",
+      "version": "3",
+      "digest": "sha256:aa"
+     },
+     "refs": [
+      {
+       "event_id": "evt-1",
+       "request_id": "req-1",
+       "run_id": "run-1"
+      }
+     ],
+     "refs_left_out": 0
+    },
+    {
+     "type": "stop",
+     "from": "stops",
+     "line": 2,
+     "entry_id": "stp-1",
+     "finding_id": "f-1",
+     "run_id": "run-1",
+     "scope": "run",
+     "subject": "run-1",
+     "procedure_id": "refunds",
+     "procedure_version": "3",
+     "procedure_digest": "sha256:aa",
+     "rule_id": "R1",
+     "rule_version": "1",
+     "created_at": "2026-12-01T10:00:00Z",
+     "expires_at": "2026-12-01T11:00:00Z"
+    },
+    {
+     "type": "lift",
+     "from": "stops",
+     "line": 3,
+     "scope": "run",
+     "subject": "run-1",
+     "through_line": 2
+    },
+    {
+     "type": "checkpoint",
+     "from": "checkpoints",
+     "plane_id": "plane-1",
+     "sequence": 1,
+     "digest": "sha256:c1",
+     "verification": "not verified"
+    },
+    {
+     "type": "trailer",
+     "counts": {
+      "inputs": 8,
+      "groups": 0,
+      "findings": 1,
+      "reviews": 0,
+      "events": 0,
+      "coverage_gaps": 0,
+      "stops": 1,
+      "covered": 0,
+      "lifts": 1,
+      "checkpoints": 1,
+      "requirements": 0
+     }
+    }
+   ],
+   "want": {
+    "inputs": {
+     "findings-1": "complete",
+     "stops": "complete",
+     "reaction_attempts": "missing",
+     "notification_delivery": "missing"
+    }
+   }
+  },
+  {
+   "rule": "bounds",
+   "case": "one line past the bound of lines",
+   "lines": [
+    {
+     "type": "header",
+     "kind": "incident-package/v1alpha1",
+     "tenant_id": "acme",
+     "project_id": "orders",
+     "scope": {
+      "finding_id": "f-1"
+     }
+    },
+    {
+     "type": "input",
+     "id": "findings-1",
+     "input": "findings",
+     "file": "findings",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "reviews",
+     "input": "reviews",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "trail",
+     "input": "trail",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "coverage",
+     "input": "coverage",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "stops",
+     "input": "stops",
+     "file": "stops",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "checkpoints",
+     "input": "checkpoints",
+     "file": "spool",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "reaction_attempts",
+     "input": "reaction_attempts",
+     "state": "missing",
+     "why": "a failed or unknown reaction is not stored; only stop and lift lines are"
+    },
+    {
+     "type": "input",
+     "id": "notification_delivery",
+     "input": "notification_delivery",
+     "state": "missing",
+     "why": "whether a notice reached its recipient is not recorded"
+    },
+    {
+     "type": "finding",
+     "from": "findings-1",
+     "finding_id": "f-1",
+     "rule_id": "R1",
+     "rule_version": "1",
+     "verdict": "FINDING_VERDICT_CONFIRMED",
+     "severity": "FINDING_SEVERITY_HIGH",
+     "source": "FINDING_SOURCE_DETERMINISTIC",
+     "escalation": "ESCALATION_ALERT",
+     "run_id": "run-1",
+     "procedure": {
+      "procedure_id": "refunds",
+      "version": "3",
+      "digest": "sha256:aa"
+     },
+     "refs": [
+      {
+       "event_id": "evt-1",
+       "request_id": "req-1",
+       "run_id": "run-1"
+      }
+     ],
+     "refs_left_out": 0
+    },
+    {
+     "type": "stop",
+     "from": "stops",
+     "line": 2,
+     "entry_id": "stp-1",
+     "finding_id": "f-1",
+     "run_id": "run-1",
+     "scope": "run",
+     "subject": "run-1",
+     "procedure_id": "refunds",
+     "procedure_version": "3",
+     "procedure_digest": "sha256:aa",
+     "rule_id": "R1",
+     "rule_version": "1",
+     "created_at": "2026-12-01T10:00:00Z",
+     "expires_at": "2026-12-01T11:00:00Z"
+    },
+    {
+     "type": "lift",
+     "from": "stops",
+     "line": 3,
+     "scope": "run",
+     "subject": "run-1",
+     "through_line": 2
+    },
+    {
+     "type": "checkpoint",
+     "from": "checkpoints",
+     "plane_id": "plane-1",
+     "sequence": 1,
+     "digest": "sha256:c1",
+     "verification": "not verified"
+    },
+    {
+     "type": "trailer",
+     "counts": {
+      "inputs": 8,
+      "groups": 0,
+      "findings": 1,
+      "reviews": 0,
+      "events": 0,
+      "coverage_gaps": 0,
+      "stops": 1,
+      "covered": 0,
+      "lifts": 1,
+      "checkpoints": 9988,
+      "requirements": 0
+     }
+    }
+   ],
+   "repeat": {
+    "line": 12,
+    "times": 9988
+   },
+   "want": {
+    "refused": "package"
+   }
+  },
+  {
+   "rule": "bounds",
+   "case": "one byte past the bound of bytes",
+   "lines": [
+    {
+     "type": "header",
+     "kind": "incident-package/v1alpha1",
+     "tenant_id": "acme",
+     "project_id": "orders",
+     "scope": {
+      "finding_id": "f-1"
+     }
+    },
+    {
+     "type": "input",
+     "id": "findings-1",
+     "input": "findings",
+     "file": "findings",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "reviews",
+     "input": "reviews",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "trail",
+     "input": "trail",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "coverage",
+     "input": "coverage",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "stops",
+     "input": "stops",
+     "file": "stops",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "checkpoints",
+     "input": "checkpoints",
+     "file": "spool",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "reaction_attempts",
+     "input": "reaction_attempts",
+     "state": "missing",
+     "why": "a failed or unknown reaction is not stored; only stop and lift lines are"
+    },
+    {
+     "type": "input",
+     "id": "notification_delivery",
+     "input": "notification_delivery",
+     "state": "missing",
+     "why": "whether a notice reached its recipient is not recorded"
+    },
+    {
+     "type": "finding",
+     "from": "findings-1",
+     "finding_id": "f-1",
+     "rule_id": "R1",
+     "rule_version": "1",
+     "verdict": "FINDING_VERDICT_CONFIRMED",
+     "severity": "FINDING_SEVERITY_HIGH",
+     "source": "FINDING_SOURCE_DETERMINISTIC",
+     "escalation": "ESCALATION_ALERT",
+     "run_id": "run-1",
+     "procedure": {
+      "procedure_id": "refunds",
+      "version": "3",
+      "digest": "sha256:aa"
+     },
+     "refs": [
+      {
+       "event_id": "evt-1",
+       "request_id": "req-1",
+       "run_id": "run-1"
+      }
+     ],
+     "refs_left_out": 0
+    },
+    {
+     "type": "stop",
+     "from": "stops",
+     "line": 2,
+     "entry_id": "stp-1",
+     "finding_id": "f-1",
+     "run_id": "run-1",
+     "scope": "run",
+     "subject": "run-1",
+     "procedure_id": "refunds",
+     "procedure_version": "3",
+     "procedure_digest": "sha256:aa",
+     "rule_id": "R1",
+     "rule_version": "1",
+     "created_at": "2026-12-01T10:00:00Z",
+     "expires_at": "2026-12-01T11:00:00Z"
+    },
+    {
+     "type": "lift",
+     "from": "stops",
+     "line": 3,
+     "scope": "run",
+     "subject": "run-1",
+     "through_line": 2
+    },
+    {
+     "type": "checkpoint",
+     "from": "checkpoints",
+     "plane_id": "plane-1",
+     "sequence": 1,
+     "digest": "sha256:c1",
+     "verification": "not verified"
+    },
+    {
+     "type": "trailer",
+     "counts": {
+      "inputs": 8,
+      "groups": 0,
+      "findings": 1,
+      "reviews": 0,
+      "events": 0,
+      "coverage_gaps": 0,
+      "stops": 1,
+      "covered": 0,
+      "lifts": 1,
+      "checkpoints": 1,
+      "requirements": 0
+     }
+    }
+   ],
+   "pad": {
+    "line": 1,
+    "member": "file",
+    "bytes": 16777217
+   },
+   "want": {
+    "refused": "package"
+   }
+  },
+  {
+   "rule": "bounds",
+   "case": "a package at the bounds of lines and of bytes",
+   "control": true,
+   "lines": [
+    {
+     "type": "header",
+     "kind": "incident-package/v1alpha1",
+     "tenant_id": "acme",
+     "project_id": "orders",
+     "scope": {
+      "finding_id": "f-1"
+     }
+    },
+    {
+     "type": "input",
+     "id": "findings-1",
+     "input": "findings",
+     "file": "findings",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "reviews",
+     "input": "reviews",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "trail",
+     "input": "trail",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "coverage",
+     "input": "coverage",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "stops",
+     "input": "stops",
+     "file": "stops",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "checkpoints",
+     "input": "checkpoints",
+     "file": "spool",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "reaction_attempts",
+     "input": "reaction_attempts",
+     "state": "missing",
+     "why": "a failed or unknown reaction is not stored; only stop and lift lines are"
+    },
+    {
+     "type": "input",
+     "id": "notification_delivery",
+     "input": "notification_delivery",
+     "state": "missing",
+     "why": "whether a notice reached its recipient is not recorded"
+    },
+    {
+     "type": "finding",
+     "from": "findings-1",
+     "finding_id": "f-1",
+     "rule_id": "R1",
+     "rule_version": "1",
+     "verdict": "FINDING_VERDICT_CONFIRMED",
+     "severity": "FINDING_SEVERITY_HIGH",
+     "source": "FINDING_SOURCE_DETERMINISTIC",
+     "escalation": "ESCALATION_ALERT",
+     "run_id": "run-1",
+     "procedure": {
+      "procedure_id": "refunds",
+      "version": "3",
+      "digest": "sha256:aa"
+     },
+     "refs": [
+      {
+       "event_id": "evt-1",
+       "request_id": "req-1",
+       "run_id": "run-1"
+      }
+     ],
+     "refs_left_out": 0
+    },
+    {
+     "type": "stop",
+     "from": "stops",
+     "line": 2,
+     "entry_id": "stp-1",
+     "finding_id": "f-1",
+     "run_id": "run-1",
+     "scope": "run",
+     "subject": "run-1",
+     "procedure_id": "refunds",
+     "procedure_version": "3",
+     "procedure_digest": "sha256:aa",
+     "rule_id": "R1",
+     "rule_version": "1",
+     "created_at": "2026-12-01T10:00:00Z",
+     "expires_at": "2026-12-01T11:00:00Z"
+    },
+    {
+     "type": "lift",
+     "from": "stops",
+     "line": 3,
+     "scope": "run",
+     "subject": "run-1",
+     "through_line": 2
+    },
+    {
+     "type": "checkpoint",
+     "from": "checkpoints",
+     "plane_id": "plane-1",
+     "sequence": 1,
+     "digest": "sha256:c1",
+     "verification": "not verified"
+    },
+    {
+     "type": "trailer",
+     "counts": {
+      "inputs": 8,
+      "groups": 0,
+      "findings": 1,
+      "reviews": 0,
+      "events": 0,
+      "coverage_gaps": 0,
+      "stops": 1,
+      "covered": 0,
+      "lifts": 1,
+      "checkpoints": 9987,
+      "requirements": 0
+     }
+    }
+   ],
+   "repeat": {
+    "line": 12,
+    "times": 9987
+   },
+   "pad": {
+    "line": 1,
+    "member": "file",
+    "bytes": 16777216
+   },
+   "want": {
+    "inputs": {
+     "findings-1": "complete",
+     "stops": "complete",
+     "reaction_attempts": "missing",
+     "notification_delivery": "missing"
+    }
+   }
+  },
+  {
+   "rule": "strict-object",
+   "case": "a member twice in one record",
+   "lines": [
+    {
+     "type": "header",
+     "kind": "incident-package/v1alpha1",
+     "tenant_id": "acme",
+     "project_id": "orders",
+     "scope": {
+      "finding_id": "f-1"
+     }
+    },
+    {
+     "type": "input",
+     "id": "findings-1",
+     "input": "findings",
+     "file": "findings",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "reviews",
+     "input": "reviews",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "trail",
+     "input": "trail",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "coverage",
+     "input": "coverage",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "stops",
+     "input": "stops",
+     "file": "stops",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "checkpoints",
+     "input": "checkpoints",
+     "file": "spool",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "reaction_attempts",
+     "input": "reaction_attempts",
+     "state": "missing",
+     "why": "a failed or unknown reaction is not stored; only stop and lift lines are"
+    },
+    {
+     "type": "input",
+     "id": "notification_delivery",
+     "input": "notification_delivery",
+     "state": "missing",
+     "why": "whether a notice reached its recipient is not recorded"
+    },
+    {
+     "type": "finding",
+     "from": "findings-1",
+     "finding_id": "f-1",
+     "rule_id": "R1",
+     "rule_version": "1",
+     "verdict": "FINDING_VERDICT_CONFIRMED",
+     "severity": "FINDING_SEVERITY_HIGH",
+     "source": "FINDING_SOURCE_DETERMINISTIC",
+     "escalation": "ESCALATION_ALERT",
+     "run_id": "run-1",
+     "procedure": {
+      "procedure_id": "refunds",
+      "version": "3",
+      "digest": "sha256:aa"
+     },
+     "refs": [
+      {
+       "event_id": "evt-1",
+       "request_id": "req-1",
+       "run_id": "run-1"
+      }
+     ],
+     "refs_left_out": 0
+    },
+    {
+     "type": "stop",
+     "from": "stops",
+     "line": 2,
+     "entry_id": "stp-1",
+     "finding_id": "f-1",
+     "run_id": "run-1",
+     "scope": "run",
+     "subject": "run-1",
+     "procedure_id": "refunds",
+     "procedure_version": "3",
+     "procedure_digest": "sha256:aa",
+     "rule_id": "R1",
+     "rule_version": "1",
+     "created_at": "2026-12-01T10:00:00Z",
+     "expires_at": "2026-12-01T11:00:00Z"
+    },
+    "{\"type\":\"lift\",\"from\":\"stops\",\"line\":3,\"scope\":\"run\",\"subject\":\"run-1\",\"through_line\":2,\"through_line\":2}",
+    {
+     "type": "checkpoint",
+     "from": "checkpoints",
+     "plane_id": "plane-1",
+     "sequence": 1,
+     "digest": "sha256:c1",
+     "verification": "not verified"
+    },
+    {
+     "type": "trailer",
+     "counts": {
+      "inputs": 8,
+      "groups": 0,
+      "findings": 1,
+      "reviews": 0,
+      "events": 0,
+      "coverage_gaps": 0,
+      "stops": 1,
+      "covered": 0,
+      "lifts": 1,
+      "checkpoints": 1,
+      "requirements": 0
+     }
+    }
+   ],
+   "want": {
+    "refused": "package"
+   }
+  },
+  {
+   "rule": "strict-object",
+   "case": "a null",
+   "lines": [
+    {
+     "type": "header",
+     "kind": "incident-package/v1alpha1",
+     "tenant_id": "acme",
+     "project_id": "orders",
+     "scope": {
+      "finding_id": "f-1"
+     }
+    },
+    {
+     "type": "input",
+     "id": "findings-1",
+     "input": "findings",
+     "file": "findings",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "reviews",
+     "input": "reviews",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "trail",
+     "input": "trail",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "coverage",
+     "input": "coverage",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "stops",
+     "input": "stops",
+     "file": "stops",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "checkpoints",
+     "input": "checkpoints",
+     "file": "spool",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "reaction_attempts",
+     "input": "reaction_attempts",
+     "state": "missing",
+     "why": "a failed or unknown reaction is not stored; only stop and lift lines are"
+    },
+    {
+     "type": "input",
+     "id": "notification_delivery",
+     "input": "notification_delivery",
+     "state": "missing",
+     "why": "whether a notice reached its recipient is not recorded"
+    },
+    {
+     "type": "finding",
+     "from": "findings-1",
+     "finding_id": "f-1",
+     "rule_id": "R1",
+     "rule_version": "1",
+     "verdict": "FINDING_VERDICT_CONFIRMED",
+     "severity": "FINDING_SEVERITY_HIGH",
+     "source": "FINDING_SOURCE_DETERMINISTIC",
+     "escalation": "ESCALATION_ALERT",
+     "run_id": "run-1",
+     "procedure": {
+      "procedure_id": "refunds",
+      "version": "3",
+      "digest": "sha256:aa"
+     },
+     "refs": [
+      {
+       "event_id": "evt-1",
+       "request_id": "req-1",
+       "run_id": "run-1"
+      }
+     ],
+     "refs_left_out": 0
+    },
+    {
+     "type": "stop",
+     "from": "stops",
+     "line": 2,
+     "entry_id": "stp-1",
+     "finding_id": "f-1",
+     "run_id": "run-1",
+     "scope": "run",
+     "subject": "run-1",
+     "procedure_id": "refunds",
+     "procedure_version": "3",
+     "procedure_digest": "sha256:aa",
+     "rule_id": "R1",
+     "rule_version": "1",
+     "created_at": "2026-12-01T10:00:00Z",
+     "expires_at": "2026-12-01T11:00:00Z"
+    },
+    {
+     "type": "lift",
+     "from": "stops",
+     "line": 3,
+     "scope": "run",
+     "subject": "run-1",
+     "through_line": null
+    },
+    {
+     "type": "checkpoint",
+     "from": "checkpoints",
+     "plane_id": "plane-1",
+     "sequence": 1,
+     "digest": "sha256:c1",
+     "verification": "not verified"
+    },
+    {
+     "type": "trailer",
+     "counts": {
+      "inputs": 8,
+      "groups": 0,
+      "findings": 1,
+      "reviews": 0,
+      "events": 0,
+      "coverage_gaps": 0,
+      "stops": 1,
+      "covered": 0,
+      "lifts": 1,
+      "checkpoints": 1,
+      "requirements": 0
+     }
+    }
+   ],
+   "want": {
+    "refused": "package"
+   }
+  },
+  {
+   "rule": "strict-object",
+   "case": "records of each member once and no null",
+   "control": true,
+   "lines": [
+    {
+     "type": "header",
+     "kind": "incident-package/v1alpha1",
+     "tenant_id": "acme",
+     "project_id": "orders",
+     "scope": {
+      "finding_id": "f-1"
+     }
+    },
+    {
+     "type": "input",
+     "id": "findings-1",
+     "input": "findings",
+     "file": "findings",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "reviews",
+     "input": "reviews",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "trail",
+     "input": "trail",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "coverage",
+     "input": "coverage",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "stops",
+     "input": "stops",
+     "file": "stops",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "checkpoints",
+     "input": "checkpoints",
+     "file": "spool",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "reaction_attempts",
+     "input": "reaction_attempts",
+     "state": "missing",
+     "why": "a failed or unknown reaction is not stored; only stop and lift lines are"
+    },
+    {
+     "type": "input",
+     "id": "notification_delivery",
+     "input": "notification_delivery",
+     "state": "missing",
+     "why": "whether a notice reached its recipient is not recorded"
+    },
+    {
+     "type": "finding",
+     "from": "findings-1",
+     "finding_id": "f-1",
+     "rule_id": "R1",
+     "rule_version": "1",
+     "verdict": "FINDING_VERDICT_CONFIRMED",
+     "severity": "FINDING_SEVERITY_HIGH",
+     "source": "FINDING_SOURCE_DETERMINISTIC",
+     "escalation": "ESCALATION_ALERT",
+     "run_id": "run-1",
+     "procedure": {
+      "procedure_id": "refunds",
+      "version": "3",
+      "digest": "sha256:aa"
+     },
+     "refs": [
+      {
+       "event_id": "evt-1",
+       "request_id": "req-1",
+       "run_id": "run-1"
+      }
+     ],
+     "refs_left_out": 0
+    },
+    {
+     "type": "stop",
+     "from": "stops",
+     "line": 2,
+     "entry_id": "stp-1",
+     "finding_id": "f-1",
+     "run_id": "run-1",
+     "scope": "run",
+     "subject": "run-1",
+     "procedure_id": "refunds",
+     "procedure_version": "3",
+     "procedure_digest": "sha256:aa",
+     "rule_id": "R1",
+     "rule_version": "1",
+     "created_at": "2026-12-01T10:00:00Z",
+     "expires_at": "2026-12-01T11:00:00Z"
+    },
+    "{\"type\":\"lift\",\"from\":\"stops\",\"line\":3,\"scope\":\"run\",\"subject\":\"run-1\",\"through_line\":2}",
+    {
+     "type": "checkpoint",
+     "from": "checkpoints",
+     "plane_id": "plane-1",
+     "sequence": 1,
+     "digest": "sha256:c1",
+     "verification": "not verified"
+    },
+    {
+     "type": "trailer",
+     "counts": {
+      "inputs": 8,
+      "groups": 0,
+      "findings": 1,
+      "reviews": 0,
+      "events": 0,
+      "coverage_gaps": 0,
+      "stops": 1,
+      "covered": 0,
+      "lifts": 1,
+      "checkpoints": 1,
+      "requirements": 0
+     }
+    }
+   ],
+   "want": {
+    "inputs": {
+     "findings-1": "complete",
+     "stops": "complete",
+     "reaction_attempts": "missing",
+     "notification_delivery": "missing"
+    }
+   }
+  },
+  {
+   "rule": "input-once",
+   "case": "an input named twice",
+   "lines": [
+    {
+     "type": "header",
+     "kind": "incident-package/v1alpha1",
+     "tenant_id": "acme",
+     "project_id": "orders",
+     "scope": {
+      "finding_id": "f-1"
+     }
+    },
+    {
+     "type": "input",
+     "id": "findings-1",
+     "input": "findings",
+     "file": "findings",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "reviews",
+     "input": "reviews",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "trail",
+     "input": "trail",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "coverage",
+     "input": "coverage",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "coverage",
+     "input": "coverage",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "stops",
+     "input": "stops",
+     "file": "stops",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "checkpoints",
+     "input": "checkpoints",
+     "file": "spool",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "reaction_attempts",
+     "input": "reaction_attempts",
+     "state": "missing",
+     "why": "a failed or unknown reaction is not stored; only stop and lift lines are"
+    },
+    {
+     "type": "input",
+     "id": "notification_delivery",
+     "input": "notification_delivery",
+     "state": "missing",
+     "why": "whether a notice reached its recipient is not recorded"
+    },
+    {
+     "type": "finding",
+     "from": "findings-1",
+     "finding_id": "f-1",
+     "rule_id": "R1",
+     "rule_version": "1",
+     "verdict": "FINDING_VERDICT_CONFIRMED",
+     "severity": "FINDING_SEVERITY_HIGH",
+     "source": "FINDING_SOURCE_DETERMINISTIC",
+     "escalation": "ESCALATION_ALERT",
+     "run_id": "run-1",
+     "procedure": {
+      "procedure_id": "refunds",
+      "version": "3",
+      "digest": "sha256:aa"
+     },
+     "refs": [
+      {
+       "event_id": "evt-1",
+       "request_id": "req-1",
+       "run_id": "run-1"
+      }
+     ],
+     "refs_left_out": 0
+    },
+    {
+     "type": "stop",
+     "from": "stops",
+     "line": 2,
+     "entry_id": "stp-1",
+     "finding_id": "f-1",
+     "run_id": "run-1",
+     "scope": "run",
+     "subject": "run-1",
+     "procedure_id": "refunds",
+     "procedure_version": "3",
+     "procedure_digest": "sha256:aa",
+     "rule_id": "R1",
+     "rule_version": "1",
+     "created_at": "2026-12-01T10:00:00Z",
+     "expires_at": "2026-12-01T11:00:00Z"
+    },
+    {
+     "type": "lift",
+     "from": "stops",
+     "line": 3,
+     "scope": "run",
+     "subject": "run-1",
+     "through_line": 2
+    },
+    {
+     "type": "checkpoint",
+     "from": "checkpoints",
+     "plane_id": "plane-1",
+     "sequence": 1,
+     "digest": "sha256:c1",
+     "verification": "not verified"
+    },
+    {
+     "type": "trailer",
+     "counts": {
+      "inputs": 9,
+      "groups": 0,
+      "findings": 1,
+      "reviews": 0,
+      "events": 0,
+      "coverage_gaps": 0,
+      "stops": 1,
+      "covered": 0,
+      "lifts": 1,
+      "checkpoints": 1,
+      "requirements": 0
+     }
+    }
+   ],
+   "want": {
+    "refused": "package"
+   }
+  },
+  {
+   "rule": "input-once",
+   "case": "each input named once",
+   "control": true,
+   "lines": [
+    {
+     "type": "header",
+     "kind": "incident-package/v1alpha1",
+     "tenant_id": "acme",
+     "project_id": "orders",
+     "scope": {
+      "finding_id": "f-1"
+     }
+    },
+    {
+     "type": "input",
+     "id": "findings-1",
+     "input": "findings",
+     "file": "findings",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "reviews",
+     "input": "reviews",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "trail",
+     "input": "trail",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "coverage",
+     "input": "coverage",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "coverage-2",
+     "input": "coverage",
+     "state": "missing",
+     "why": "not given"
+    },
+    {
+     "type": "input",
+     "id": "stops",
+     "input": "stops",
+     "file": "stops",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "checkpoints",
+     "input": "checkpoints",
+     "file": "spool",
+     "state": "complete"
+    },
+    {
+     "type": "input",
+     "id": "reaction_attempts",
+     "input": "reaction_attempts",
+     "state": "missing",
+     "why": "a failed or unknown reaction is not stored; only stop and lift lines are"
+    },
+    {
+     "type": "input",
+     "id": "notification_delivery",
+     "input": "notification_delivery",
+     "state": "missing",
+     "why": "whether a notice reached its recipient is not recorded"
+    },
+    {
+     "type": "finding",
+     "from": "findings-1",
+     "finding_id": "f-1",
+     "rule_id": "R1",
+     "rule_version": "1",
+     "verdict": "FINDING_VERDICT_CONFIRMED",
+     "severity": "FINDING_SEVERITY_HIGH",
+     "source": "FINDING_SOURCE_DETERMINISTIC",
+     "escalation": "ESCALATION_ALERT",
+     "run_id": "run-1",
+     "procedure": {
+      "procedure_id": "refunds",
+      "version": "3",
+      "digest": "sha256:aa"
+     },
+     "refs": [
+      {
+       "event_id": "evt-1",
+       "request_id": "req-1",
+       "run_id": "run-1"
+      }
+     ],
+     "refs_left_out": 0
+    },
+    {
+     "type": "stop",
+     "from": "stops",
+     "line": 2,
+     "entry_id": "stp-1",
+     "finding_id": "f-1",
+     "run_id": "run-1",
+     "scope": "run",
+     "subject": "run-1",
+     "procedure_id": "refunds",
+     "procedure_version": "3",
+     "procedure_digest": "sha256:aa",
+     "rule_id": "R1",
+     "rule_version": "1",
+     "created_at": "2026-12-01T10:00:00Z",
+     "expires_at": "2026-12-01T11:00:00Z"
+    },
+    {
+     "type": "lift",
+     "from": "stops",
+     "line": 3,
+     "scope": "run",
+     "subject": "run-1",
+     "through_line": 2
+    },
+    {
+     "type": "checkpoint",
+     "from": "checkpoints",
+     "plane_id": "plane-1",
+     "sequence": 1,
+     "digest": "sha256:c1",
+     "verification": "not verified"
+    },
+    {
+     "type": "trailer",
+     "counts": {
+      "inputs": 9,
+      "groups": 0,
+      "findings": 1,
+      "reviews": 0,
+      "events": 0,
+      "coverage_gaps": 0,
+      "stops": 1,
+      "covered": 0,
+      "lifts": 1,
+      "checkpoints": 1,
+      "requirements": 0
+     }
+    }
+   ],
+   "want": {
+    "inputs": {
+     "findings-1": "complete",
+     "stops": "complete",
+     "reaction_attempts": "missing",
+     "notification_delivery": "missing"
+    }
+   }
+  }
+ ]
+}

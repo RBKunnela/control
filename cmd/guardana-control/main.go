@@ -3,10 +3,12 @@
 // explain, compare, keygen, sign, renew and state), `state backup` and `state
 // restore`, the `approvals` commands, the
 // `pause` commands, the `runs` commands, `observe`, `coverage`, the
-// `procedure` commands (lint and test), `supervise`, `notify`, `findings
-// export` and `findings import`, `detector sign`, `route sign`, the `operators` commands (roster sign and floor
-// init), the `stops` commands (init, lift, list and floor init), `react`,
-// and `console`, the page that answers approvals and writes pauses, are the
+// `procedure` commands (lint and test), `supervise`, `notify`, the
+// `findings` commands (export, import, review and history), `incident
+// export`, `detector sign`,
+// `route sign`, the `operators` commands (roster sign and floor init), the
+// `stops` commands (init, lift, list and floor init), `react`, and
+// `console`, the page that answers approvals and writes pauses, are the
 // commands with behaviour, and docs/guides/write-and-test-a-policy.md,
 // docs/guides/test-a-procedure.md and docs/reference/cli.md are their pages.
 package main
@@ -152,6 +154,9 @@ var commands = []subcommand{
 	{"notify", "", notifyForm, notifyFlagSet, notifyCommand, writes},
 	{"findings", "export", findingsExportForm, findingsExportFlagSet, findingsExportCommand, inspects},
 	{"findings", "import", findingsImportForm, findingsImportFlagSet, findingsImportCommand, writes},
+	{"findings", "review", findingsReviewForm, findingsReviewFlagSet, findingsReviewCommand, writes},
+	{"findings", "history", findingsHistoryForm, findingsHistoryFlagSet, findingsHistoryCommand, inspects},
+	{"incident", "export", incidentExportForm, incidentExportFlagSet, incidentExportCommand, inspects},
 	{"detector", "sign", detectorSignForm, detectorSignFlagSet, detectorSignCommand, writes},
 	{"route", "sign", routeSignForm, routeSignFlagSet, routeSignCommand, writes},
 	{"operators", "roster sign", rosterSignForm, rosterSignFlagSet, rosterSignCommand, writes},

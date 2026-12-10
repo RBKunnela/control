@@ -92,6 +92,7 @@
 <li><a href="/docs/reference/failure-modes">Failure modes</a></li>
 <li><a href="/docs/reference/findings">Findings</a></li>
 <li><a href="/docs/reference/host-process-events">Host process events</a></li>
+<li><a href="/docs/reference/incident">Incident packages</a></li>
 <li><a href="/docs/reference/mcp-coverage">MCP enforcement coverage</a></li>
 <li><a href="/docs/reference/metrics">Metrics</a></li>
 <li><a href="/docs/reference/notices">Notices and webhooks</a></li>
@@ -104,6 +105,7 @@
 <li><a href="/docs/reference/reaction-signed">Signed reaction</a></li>
 <li><a href="/docs/reference/reaction">Reaction</a></li>
 <li><a href="/docs/reference/reason-codes">Reason codes</a></li>
+<li><a href="/docs/reference/reviews">Finding reviews</a></li>
 <li><a href="/docs/reference/risks/advisories">Advisories on agentic attacks</a></li>
 <li><a href="/docs/reference/risks/owasp-agentic-top-10">OWASP Top 10 for Agentic Applications</a></li>
 <li><a href="/docs/reference/risks/owasp-llm-top-10">OWASP Top 10 for LLM Applications</a></li>
@@ -245,6 +247,7 @@ not survive the next run.</p>
 <li><a href="/docs/reference/failure-modes">Failure modes</a>: What a plane does when its collector, spool, decision point, upstream, pause file, stop list, freshness statement or clock fails, or it is killed holding calls.</li>
 <li><a href="/docs/reference/findings">Findings</a>: The finding records and reports supervise writes to the findings log, and how react, notify and findings export read them.</li>
 <li><a href="/docs/reference/host-process-events">Host process events</a>: The descriptor of a host process log, how its lines map to process observations, what is never read, each refusal, and the trust it claims.</li>
+<li><a href="/docs/reference/incident">Incident packages</a>: How incident export packages one finding, group or run with each input stated complete, gapped or missing, and how presets and coverage lines feed it.</li>
 <li><a href="/docs/reference/mcp-coverage">MCP enforcement coverage</a>: Per revision, transport and method, what the gateway enforces today and what it does not.</li>
 <li><a href="/docs/reference/metrics">Metrics</a>: Every metric a plane answers on /metrics, with its type, its label, the statistic it reads and what it counts.</li>
 <li><a href="/docs/reference/notices">Notices and webhooks</a>: How guardana-control notify formats notices for findings and held calls and posts them to a webhook.</li>
@@ -257,6 +260,7 @@ not survive the next run.</p>
 <li><a href="/docs/reference/reaction-signed">Signed reaction</a>: How a signed plane takes its route, stop list header and lifts from roster operators, holds them to a stop list floor, and which commands sign them.</li>
 <li><a href="/docs/reference/reaction">Reaction</a>: The signed route, the stop list and the commands that write them, and how a plane refuses a stopped run's calls and reports its stops.</li>
 <li><a href="/docs/reference/reason-codes">Reason codes</a>: Every reason code a decision may carry, with its number and the verdict it usually accompanies.</li>
+<li><a href="/docs/reference/reviews">Finding reviews</a>: How an operator records the review state of a finding or a group of findings, signed or as a claim, and reads its history.</li>
 <li><a href="/docs/reference/risks/advisories">Advisories on agentic attacks</a>: What the FBI, Google, and WorkOS reported, which parts apply to agents you run, and the tests and limits of the relevant controls.</li>
 <li><a href="/docs/reference/risks/owasp-agentic-top-10">OWASP Top 10 for Agentic Applications</a>: The 2026 agentic risks, the tests that exercise Guardana Control's controls, the paths around them, and the remaining gaps.</li>
 <li><a href="/docs/reference/risks/owasp-llm-top-10">OWASP Top 10 for LLM Applications</a>: The 2026 LLM risks, tests for effects on connected tools, and gaps in the model, its data, and the application that uses its output.</li>
@@ -395,6 +399,8 @@ not survive the next run.</p>
 <li><a href="/docs/adr/0099-process-ports-are-programs-held-to-published-suites">ADR-0099: Process ports are programs held to published suites</a>: proposed</li>
 <li><a href="/docs/adr/0100-an-outside-detector-is-admitted-by-an-authority-signed-descriptor">ADR-0100: An outside detector is admitted by an authority-signed descriptor</a>: accepted</li>
 <li><a href="/docs/adr/0101-a-held-call-is-announced-by-a-notice-and-a-signed-webhook">ADR-0101: A held call is announced by a notice and a signed webhook</a>: proposed</li>
+<li><a href="/docs/adr/0102-a-findings-review-is-a-signed-or-claimed-revision-in-a-reviews-log-of-its-own">ADR-0102: A finding's review is a signed or claimed revision in a reviews log of its own</a>: proposed</li>
+<li><a href="/docs/adr/0103-an-incident-package-states-what-it-holds-and-what-it-does-not">ADR-0103: An incident package states what it holds and what it does not</a>: proposed</li>
 </ul>
 <p class="src">Rendered from <a href="https://github.com/guardana/control/blob/main/docs/index.md">docs/index.md</a> on <code>main</code>. It describes the tree as it is now; a release's notes say what a tag holds. The latest release is v0.21.0, and <a href="https://github.com/guardana/control/tree/v0.21.0/docs">its documentation</a> is in its tag.</p>
 </main>
@@ -463,6 +469,7 @@ not survive the next run.</p>
 <li><a href="/docs/reference/failure-modes">Failure modes</a></li>
 <li><a href="/docs/reference/findings">Findings</a></li>
 <li><a href="/docs/reference/host-process-events">Host process events</a></li>
+<li><a href="/docs/reference/incident">Incident packages</a></li>
 <li><a href="/docs/reference/mcp-coverage">MCP enforcement coverage</a></li>
 <li><a href="/docs/reference/metrics">Metrics</a></li>
 <li><a href="/docs/reference/notices">Notices and webhooks</a></li>
@@ -475,6 +482,7 @@ not survive the next run.</p>
 <li><a href="/docs/reference/reaction-signed">Signed reaction</a></li>
 <li><a href="/docs/reference/reaction">Reaction</a></li>
 <li><a href="/docs/reference/reason-codes">Reason codes</a></li>
+<li><a href="/docs/reference/reviews">Finding reviews</a></li>
 <li><a href="/docs/reference/risks/advisories">Advisories on agentic attacks</a></li>
 <li><a href="/docs/reference/risks/owasp-agentic-top-10">OWASP Top 10 for Agentic Applications</a></li>
 <li><a href="/docs/reference/risks/owasp-llm-top-10">OWASP Top 10 for LLM Applications</a></li>

@@ -177,6 +177,13 @@ var ownRefusal = map[string]func(missing string) []string{
 	"findings import": func(m string) []string {
 		return []string{"--batch", m, "--descriptor", m, "--findings", m, "--state", m, "--public-key", m}
 	},
+	"findings review": func(m string) []string {
+		return []string{"--reviews", m, "--findings", m, "--finding", fid(1), "--state", "open", "--base", "0", "--author", "alice"}
+	},
+	"findings history": func(m string) []string { return []string{"--reviews", m, "--findings", m} },
+	"incident export": func(m string) []string {
+		return []string{"--tenant", "acme", "--project", "orders", "--finding", fid(1), "--findings", m}
+	},
 	"detector sign":         func(m string) []string { return []string{"--key", m, "--out", m + ".descriptor", m} },
 	"route sign":            func(m string) []string { return []string{"--key", m, "--out", m + ".route", m} },
 	"operators roster sign": func(m string) []string { return []string{"--key", m, "--out", m + ".roster", m} },
@@ -202,13 +209,14 @@ var ownRefusal = map[string]func(missing string) []string{
 // supervise's 2 says nothing was judged or written and 1 is a judged run that
 // is not a pass, notify's 2 says no program ran and 1 is a delivery that
 // failed, findings export's 2 says nothing was exported and 1 is a whole
-// export with a gap, and the procedure commands' 2 says nothing was judged
+// export with a gap, findings history's 2 says nothing was printed and 1 is
+// a history with a review it could not judge, and the procedure commands' 2 says nothing was judged
 // and 1 is a case that failed, and hook's 2 is what a runtime blocks a call
 // on. runs check-token reads no directory before its first request, so its
 // call is refused for the path given as an argument, before any line is read.
 var refusalStatus = map[string]int{
 	"observe import": exitUsage, "observe export": exitUsage, "coverage": exitUsage, "supervise": exitUsage,
-	"notify": exitUsage, "findings export": exitUsage, "procedure lint": exitUsage, "procedure test": exitUsage,
+	"notify": exitUsage, "findings export": exitUsage, "findings history": exitUsage, "procedure lint": exitUsage, "procedure test": exitUsage,
 	"hook": exitUsage, "policy compare": exitUsage, "runs check-token": exitUsage,
 }
 

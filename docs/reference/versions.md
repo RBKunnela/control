@@ -11,7 +11,7 @@ generated: go test ./internal/docscheck -run TestVersionsPageIsTheCode
 The `0.x` product makes no compatibility promise between minor releases
 ([CHANGELOG.md](../../CHANGELOG.md), [ADR-0008](../adr/0008-branching-and-release-policy.md)).
 Each format has its own version. Readers reject unsupported versions,
-including new major versions, without falling back to the newest they support
+including new major versions, without fallback
 (invariant 3 in [AGENTS.md](../../AGENTS.md)).
 
 ## The formats
@@ -58,6 +58,10 @@ version. [status.md](../status.md) is the inventory.
 | Rule pack (`kind`) | `rule-pack/v1alpha1` | — | `experimental` | [findings.md](findings.md#the-finding-record-and-its-log) |
 | Detector descriptor (`kind`) | — | `detector-descriptor/v1alpha1` | `experimental` | [detectors.md](detectors.md#the-descriptor) |
 | Detector batch (`kind`) | — | `detector-batch/v1alpha1` | `experimental` | [detectors.md](detectors.md#a-batch) |
+| Finding review (`kind`) | `finding-review/v1alpha1` | `finding-review/v1alpha1` | `experimental` | [reviews.md](reviews.md#the-review-record) |
+| Coverage lines (`kind`) | `coverage-lines/v1alpha1` | `coverage-lines/v1alpha1` | `experimental` | [incident.md](incident.md#coverage-lines) |
+| Incident package (`kind`) | `incident-package/v1alpha1` | `incident-package/v1alpha1` | `experimental` | [incident.md](incident.md#the-package-format) |
+| Incident preset (`kind`) | — | `incident-preset/v1alpha1` | `experimental` | [incident.md](incident.md#presets) |
 | Findings export (`guardana.control.findings-export`) | `0.3` | — | `experimental` | [findings.md](findings.md#findings-export) |
 | Notifier (`notifier/v1alpha1`) | `notifier/v1alpha1` | `notifier/v1alpha1` | `experimental` | [notices.md](notices.md) |
 | Enforcement API (`guardana.control.enforce.v1alpha1`) | `v1alpha1` | `v1alpha1` | `experimental` | [contracts.md](../contracts.md#the-enforcement-api) |
@@ -69,8 +73,8 @@ version. [status.md](../status.md) is the inventory.
 | Policy case labels (`kind`) | — | `policy-case-labels/v1alpha1` | `experimental` | [policy-compare.md](policy-compare.md#the-labels-file) |
 
 The gateway's configuration file and a `policy test` case carry no version.
-Each refuses a key it does not know, so a file that names a key a later release
-added is refused, not read in part. Unversioned policy bundle, freshness
+Both reject the entire file if it contains unknown keys, including keys added
+in later releases. Unversioned policy bundle, freshness
 statement, route and lift envelopes carry their signed payload type.
 Unversioned evidence spool segment frames have no cross-release readability
 guarantee. `notify`'s unversioned `--state` lists delivered alerts, one quoted
@@ -136,25 +140,25 @@ See [Upgrade a plane from 0.20](../guides/upgrade-a-plane-from-0-20.md).
 - **Wire messages, the evidence export, the runs directory's marker and
   root states, the hold journal, the spent ledger and the floor
   directories,** a bundle's, a signer's, a trust roster's, a route's, a
-  signed pause file's and a stop list's alike. Any minor of major 1 is read. A member the reader does not
-  know is refused, so a file a later minor extended is refused when that
-  member arrives, never read with it dropped.
+  signed pause file's and a stop list's alike. Any minor of major 1 is read.
+  An unknown member, including one added in a later minor, causes the reader
+  to reject the whole file.
 - **Approvals directory.** Any minor of major 2 is read. A 2.1 record names
   the authority holding it and the call's tenant and project; a 2.0 record
   names none of them and is read as held under `directory`. A 1.0 directory
   kept the plane's spent mark beside the answers, so it is refused: empty
   it; its holds expire within `approvals.ttl`.
 - **Run record.** Any minor of major 2 is read, except in a signed runs directory's
-  `records/`, which reads major 3 alone. A record of major 1 names no
-  project, so it is refused, never read as any project's run: open the run
-  again ([runs.md](runs.md#runs-an-earlier-release-opened)).
+  `records/`, which reads major 3 alone. Readers reject major 1 records
+  because they name no project. Open the run again
+  ([runs.md](runs.md#runs-an-earlier-release-opened)).
 - **Policy document, scenario, reaction route, freshness statement and
-  lift.** One exact `kind` is read; another is refused, never read as this
-  one. `stops init --carry` alone also reads a `v1alpha2` route and its
+  lift.** Readers accept only the exact `kind` for each format.
+  `stops init --carry` alone also reads a `v1alpha2` route and its
   `v1alpha2` lifts, to carry a 0.17 list (above).
 - **Procedure.** A `0.1` document reads as before, with the same digest,
-  rules and findings, and the records it gives keep schema `0.1`, unless the
-  report names a source in doubt.
+  rules and findings. Its records keep schema `0.1` unless the report names
+  a source in doubt.
 - **Finding log.** Segmented logs have a manifest `log_id` and no header line.
   Single files are read as before, including headerless files. A release
   encountering an unknown line member refuses the whole log as damaged at that

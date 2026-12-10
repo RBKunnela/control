@@ -104,6 +104,8 @@
   <url><loc>https://control.guardana.dev/docs/adr/0099-process-ports-are-programs-held-to-published-suites</loc></url>
   <url><loc>https://control.guardana.dev/docs/adr/0100-an-outside-detector-is-admitted-by-an-authority-signed-descriptor</loc></url>
   <url><loc>https://control.guardana.dev/docs/adr/0101-a-held-call-is-announced-by-a-notice-and-a-signed-webhook</loc></url>
+  <url><loc>https://control.guardana.dev/docs/adr/0102-a-findings-review-is-a-signed-or-claimed-revision-in-a-reviews-log-of-its-own</loc></url>
+  <url><loc>https://control.guardana.dev/docs/adr/0103-an-incident-package-states-what-it-holds-and-what-it-does-not</loc></url>
   <url><loc>https://control.guardana.dev/docs/backlog</loc></url>
   <url><loc>https://control.guardana.dev/docs/changelog</loc></url>
   <url><loc>https://control.guardana.dev/docs/concepts/agent-tool-call-controls</loc></url>
@@ -166,6 +168,7 @@
   <url><loc>https://control.guardana.dev/docs/reference/failure-modes</loc></url>
   <url><loc>https://control.guardana.dev/docs/reference/findings</loc></url>
   <url><loc>https://control.guardana.dev/docs/reference/host-process-events</loc></url>
+  <url><loc>https://control.guardana.dev/docs/reference/incident</loc></url>
   <url><loc>https://control.guardana.dev/docs/reference/mcp-coverage</loc></url>
   <url><loc>https://control.guardana.dev/docs/reference/metrics</loc></url>
   <url><loc>https://control.guardana.dev/docs/reference/notices</loc></url>
@@ -178,6 +181,7 @@
   <url><loc>https://control.guardana.dev/docs/reference/reaction</loc></url>
   <url><loc>https://control.guardana.dev/docs/reference/reaction-signed</loc></url>
   <url><loc>https://control.guardana.dev/docs/reference/reason-codes</loc></url>
+  <url><loc>https://control.guardana.dev/docs/reference/reviews</loc></url>
   <url><loc>https://control.guardana.dev/docs/reference/risks/advisories</loc></url>
   <url><loc>https://control.guardana.dev/docs/reference/risks/owasp-agentic-top-10</loc></url>
   <url><loc>https://control.guardana.dev/docs/reference/risks/owasp-llm-top-10</loc></url>

@@ -28,10 +28,11 @@ const (
 	coverageName = "coverage"
 	coverageForm = "--inventory <file> [--plane <config> [--evidence <export>]]...\n" +
 		"      [--source <descriptor> --log <dir>]...\n" +
-		"      [--runs <dir> [" + runsReadHint + "]]"
+		"      [--runs <dir> [" + runsReadHint + "]]\n" +
+		"      [--format text|jsonl]"
 	coverageUsage = "takes --inventory once, any --plane each followed by at most one --evidence, " +
 		"each --source with its --log, in order, --runs at most once, and for a signed --runs " +
-		"--roster, --root-key, --tenant and --project once each"
+		"--roster, --root-key, --tenant and --project once each, and --format text or jsonl"
 )
 
 const (
@@ -54,6 +55,7 @@ func (l *valueList) Set(v string) error {
 type coverageArgs struct {
 	inventory, planes, sources, logs, runs valueList
 	read                                   runsReadFlags
+	format                                 string
 	// evidence is the export given for each plane, by its index in planes.
 	evidence map[int]string
 }
@@ -88,6 +90,7 @@ func coverageFlags(command string, out io.Writer) (*flag.FlagSet, *coverageArgs)
 		"to join observations with; at most one per plane")
 	flags.Var(&a.runs, "runs", "the runs `dir` to join each connection of an egress source to the run its caller names, "+
 		"when the source authenticates its callers, the agent cannot write it and it maps the proxy's status; given once")
+	flags.StringVar(&a.format, "format", coverageText, "how the map is printed: text, or jsonl, one JSON line per row of the text and a summary line")
 	a.read.declare(flags)
 	return flags, a
 }
@@ -133,7 +136,11 @@ func coverageCommand(args []string, stdout, stderr io.Writer) int {
 	if err != nil {
 		return refuseCoverage(stderr, err.Error())
 	}
-	if _, err := io.WriteString(stdout, strings.Join(report.Lines(), "\n")+"\n"); err != nil {
+	out, err := coverageOutput(report, a.format)
+	if err != nil {
+		return fail(stderr, coverageName, err)
+	}
+	if _, err := stdout.Write(out); err != nil {
 		return fail(stderr, coverageName, fmt.Errorf("writing to standard output: %w", err))
 	}
 	return coverage.ExitStatus(report, nil)
@@ -142,7 +149,22 @@ func coverageCommand(args []string, stdout, stderr io.Writer) int {
 // shaped reports --inventory given once, each --source with its --log, and
 // --runs at most once, with the flags that judge a signed one only beside it.
 func (a *coverageArgs) shaped() bool {
-	return len(a.inventory) == 1 && len(a.sources) == len(a.logs) && len(a.runs) <= 1 && (len(a.runs) == 1 || !a.read.any())
+	formatted := a.format == coverageText || a.format == coverageJSONL
+	return formatted && len(a.inventory) == 1 && len(a.sources) == len(a.logs) && len(a.runs) <= 1 && (len(a.runs) == 1 || !a.read.any())
+}
+
+// The forms --format names.
+const (
+	coverageText  = "text"
+	coverageJSONL = "jsonl"
+)
+
+// coverageOutput is the map in the form format names.
+func coverageOutput(report *coverage.Report, format string) ([]byte, error) {
+	if format == coverageJSONL {
+		return report.JSONLines()
+	}
+	return []byte(strings.Join(report.Lines(), "\n") + "\n"), nil
 }
 
 func refuseCoverage(stderr io.Writer, message string) int {

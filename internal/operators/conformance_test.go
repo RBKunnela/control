@@ -23,13 +23,15 @@ var payloadTypes = map[string]string{
 	"route":      "application/vnd.agent-reaction-route+json",
 	"roster":     "application/vnd.agent-trust-roster+json",
 	"descriptor": "application/vnd.agent-detector-descriptor.v1alpha1+json",
+	"review":     "application/vnd.agent-finding-review.v1alpha1+json",
 }
 
 // caseActs are the acts a case may name; the empty act is approve.
-var caseActs = map[string]operators.Act{"": operators.ActApprove, "approve": operators.ActApprove, "detector": operators.ActDetector}
+var caseActs = map[string]operators.Act{"": operators.ActApprove, "approve": operators.ActApprove, "detector": operators.ActDetector,
+	"review": operators.ActReview}
 
 // payloadOf is the payload type a statement for act is signed under.
-var payloadOf = map[operators.Act]string{operators.ActApprove: "answer", operators.ActDetector: "descriptor"}
+var payloadOf = map[operators.Act]string{operators.ActApprove: "answer", operators.ActDetector: "descriptor", operators.ActReview: "review"}
 
 func caseAct(t *testing.T, name string) operators.Act {
 	t.Helper()

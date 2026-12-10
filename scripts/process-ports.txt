@@ -9,3 +9,4 @@ sensor guardana.control.observe.v1alpha1 testdata/ports/sensor yes internal/inge
 detector detector-batch/v1alpha1 testdata/ports/detector no cmd/guardana-control/findings_import_port_test.go
 notifier notifier/v1alpha1 testdata/ports/notifier yes internal/notify/conformance_test.go clients/typescript/test/notifier.test.ts
 reaction reaction-route/v1alpha4 testdata/ports/reaction no internal/reaction/conformance_test.go
+incident incident-package/v1alpha1 testdata/ports/incident no internal/incident/port_test.go

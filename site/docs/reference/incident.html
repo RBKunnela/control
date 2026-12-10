@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Incident packages · Guardana Control</title>
+<meta name="description" content="How incident export packages one finding, group or run with each input stated complete, gapped or missing, and how presets and coverage lines feed it."/>
+<link rel="canonical" href="https://control.guardana.dev/docs/reference/incident"/>
+<meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)"/>
+<meta name="theme-color" content="#0A0A0A" media="(prefers-color-scheme: dark)"/>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
+<link rel="stylesheet" href="/assets/control/v2/tokens.css"/>
+<link rel="stylesheet" href="/assets/control/control.css"/>
+<link rel="stylesheet" href="/assets/control/docs.css"/>
+</head>
+<body class="doc">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="w">
+  <a class="logo" href="/"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.8 4.5 5.6v6.1c0 4.6 3.2 8.2 7.5 9.5 4.3-1.3 7.5-4.9 7.5-9.5V5.6z"/><path d="M10.2 8.4v7.8M10.2 12.3h5.3"/></svg>Guardana Control</a>
+  <a class="vlink" href="https://github.com/guardana/control/releases/tag/v0.21.0"><span class="ver">v0.21.0</span></a>
+  <nav class="links" aria-label="Primary"><a href="/#how">How it works</a><a href="/#signed">Signed</a><a href="/#get">What you get</a><a href="/#start">Quickstart</a><a href="/#limits">Limits</a><a href="/docs/">Docs</a></nav>
+  <div class="right">
+    <input type="checkbox" id="theme" aria-label="Switch between light and dark"/><label class="tgl" for="theme" title="Switch theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/></svg></label>
+    <a class="btn s sm" href="https://github.com/guardana/control">Star on GitHub</a>
+  </div>
+</div></header>
+<div class="w shell">
+<details class="mnav">
+<summary>Menu · <b>Incident packages</b></summary>
+<nav class="inner" aria-label="Documentation">
+<ul class="home"><li><a href="/docs/">Overview</a></li></ul>
+<h2>Get started</h2><ul>
+<li><a href="/docs/get-started/try-the-demo">Try the demo</a></li>
+<li><a href="/docs/get-started/try-the-rest-of-the-demo">Try the rest of the demo</a></li>
+</ul>
+<h2>Guides</h2><ul>
+<li><a href="/docs/guides/authenticate-mcp-callers">Authenticate the callers of an MCP listener</a></li>
+<li><a href="/docs/guides/back-up-and-restore-a-log">Back up and restore a log</a></li>
+<li><a href="/docs/guides/back-up-and-restore-a-plane">Back up and restore a plane</a></li>
+<li><a href="/docs/guides/check-a-security-testing-agent">Check a security-testing agent&#39;s calls against a scope you declare</a></li>
+<li><a href="/docs/guides/compare-a-candidate-policy">Compare a candidate policy</a></li>
+<li><a href="/docs/guides/connect-an-existing-mcp-setup">Connect an existing MCP setup</a></li>
+<li><a href="/docs/guides/count-controlled-attempts">Count controlled attempts</a></li>
+<li><a href="/docs/guides/decide-a-tool-of-your-own">Decide a tool of your own</a></li>
+<li><a href="/docs/guides/keep-two-tasks-apart">Keep two tasks apart</a></li>
+<li><a href="/docs/guides/let-a-decision-point-veto">Let a decision point veto calls</a></li>
+<li><a href="/docs/guides/read-the-evidence-from-a-program">Read the evidence from a program</a></li>
+<li><a href="/docs/guides/run-in-a-container">Run the gateway in a container</a></li>
+<li><a href="/docs/guides/run-the-gateway">Run the gateway</a></li>
+<li><a href="/docs/guides/set-up-signed-operators">Set up signed operators</a></li>
+<li><a href="/docs/guides/sign-a-planes-trail">Sign a plane&#39;s trail</a></li>
+<li><a href="/docs/guides/supervise-and-stop-a-run">Supervise and stop a run</a></li>
+<li><a href="/docs/guides/test-a-procedure">Test a procedure</a></li>
+<li><a href="/docs/guides/troubleshoot-a-plane">Troubleshoot a plane</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-17">Upgrade a plane from 0.17</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-18">Upgrade a plane from 0.18</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-19">Upgrade a plane from 0.19</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-20">Upgrade a plane from 0.20</a></li>
+<li><a href="/docs/guides/watch-a-plane-without-a-collector">Watch a plane without a collector</a></li>
+<li><a href="/docs/guides/watch-an-egress-proxy">Watch an egress proxy</a></li>
+<li><a href="/docs/guides/write-and-test-a-policy">Write and test a policy</a></li>
+</ul>
+<h2>Concepts</h2><ul>
+<li><a href="/docs/concepts/agent-tool-call-controls">Which tools check AI agent tool calls against policy?</a></li>
+<li><a href="/docs/concepts/approvals-and-the-held-call">Approvals and the held request</a></li>
+<li><a href="/docs/concepts/architecture">Architecture</a></li>
+<li><a href="/docs/concepts/control-and-supervision">Control and supervision</a></li>
+<li><a href="/docs/concepts/enforcement-modes">Enforcement modes</a></li>
+<li><a href="/docs/concepts/evidence-and-the-spool">Evidence and the spool</a></li>
+<li><a href="/docs/concepts/glossary">Glossary</a></li>
+<li><a href="/docs/concepts/how-a-call-is-decided">How a call is decided</a></li>
+<li><a href="/docs/concepts/mcp-gateway">The MCP gateway</a></li>
+<li><a href="/docs/concepts/observations-coverage-and-supervision">Observations, coverage, supervision and a stop</a></li>
+<li><a href="/docs/concepts/privacy">Privacy</a></li>
+<li><a href="/docs/concepts/signed-operations">Signed operations</a></li>
+<li><a href="/docs/concepts/threat-model">Threat model</a></li>
+<li><a href="/docs/concepts/where-it-fits">Where it fits</a></li>
+</ul>
+<h2>Reference</h2><ul>
+<li><a href="/docs/reference/attempt-format">Attempt format</a></li>
+<li><a href="/docs/reference/benchmarks">Benchmarks</a></li>
+<li><a href="/docs/reference/channels">Channels</a></li>
+<li><a href="/docs/reference/claude-code-hooks">Claude Code hooks</a></li>
+<li><a href="/docs/reference/cli">Command line</a></li>
+<li><a href="/docs/reference/configuration">Configuration</a></li>
+<li><a href="/docs/reference/console">The approvals page</a></li>
+<li><a href="/docs/reference/coverage-runs">Coverage of runs&#39; egress</a></li>
+<li><a href="/docs/reference/coverage">Coverage</a></li>
+<li><a href="/docs/reference/detectors">Outside detectors</a></li>
+<li><a href="/docs/reference/dev">Dev mode</a></li>
+<li><a href="/docs/reference/egress-access-log">Egress access log</a></li>
+<li><a href="/docs/reference/failure-modes">Failure modes</a></li>
+<li><a href="/docs/reference/findings">Findings</a></li>
+<li><a href="/docs/reference/host-process-events">Host process events</a></li>
+<li><a href="/docs/reference/incident" aria-current="page">Incident packages</a></li>
+<li><a href="/docs/reference/mcp-coverage">MCP enforcement coverage</a></li>
+<li><a href="/docs/reference/metrics">Metrics</a></li>
+<li><a href="/docs/reference/notices">Notices and webhooks</a></li>
+<li><a href="/docs/reference/obligations">Obligations</a></li>
+<li><a href="/docs/reference/observation-records">Observation records</a></li>
+<li><a href="/docs/reference/observations">Observations</a></li>
+<li><a href="/docs/reference/policy-compare">Policy compare</a></li>
+<li><a href="/docs/reference/policy-explain">Policy explain</a></li>
+<li><a href="/docs/reference/policy-format">Policy document format</a></li>
+<li><a href="/docs/reference/reaction-signed">Signed reaction</a></li>
+<li><a href="/docs/reference/reaction">Reaction</a></li>
+<li><a href="/docs/reference/reason-codes">Reason codes</a></li>
+<li><a href="/docs/reference/reviews">Finding reviews</a></li>
+<li><a href="/docs/reference/risks/advisories">Advisories on agentic attacks</a></li>
+<li><a href="/docs/reference/risks/owasp-agentic-top-10">OWASP Top 10 for Agentic Applications</a></li>
+<li><a href="/docs/reference/risks/owasp-llm-top-10">OWASP Top 10 for LLM Applications</a></li>
+<li><a href="/docs/reference/run-view">Run view</a></li>
+<li><a href="/docs/reference/runs">Runs</a></li>
+<li><a href="/docs/reference/scenario-format">Scenario format</a></li>
+<li><a href="/docs/reference/starter-packs">Starter policy packs</a></li>
+<li><a href="/docs/reference/supervision">Supervision</a></li>
+<li><a href="/docs/reference/versions">Format versions</a></li>
+<li><a href="/docs/reference/wire/action_envelope">action_envelope.proto</a></li>
+<li><a href="/docs/reference/wire/approval">approval.proto</a></li>
+<li><a href="/docs/reference/wire/bundle">bundle.proto</a></li>
+<li><a href="/docs/reference/wire/common">common.proto</a></li>
+<li><a href="/docs/reference/wire/decision">decision.proto</a></li>
+<li><a href="/docs/reference/wire/event">event.proto</a></li>
+<li><a href="/docs/reference/wire/finding">finding.proto</a></li>
+<li><a href="/docs/reference/wire/result">result.proto</a></li>
+</ul>
+<h2>Specification</h2><ul>
+<li><a href="/docs/contracts">Wire contracts</a></li>
+<li><a href="/docs/spec/trail-verification">Trail verification</a></li>
+</ul>
+<h2>Extending</h2><ul>
+<li><a href="/docs/extending/adapters">Writing an adapter</a></li>
+<li><a href="/docs/extending/runtime-profiles">Adding a coding runtime&#39;s hooks</a></li>
+</ul>
+<h2>Project</h2><ul>
+<li><a href="/docs/adoption-and-incident-workflows">Adoption and incident workflows</a></li>
+<li><a href="/docs/backlog">Delivery backlog</a></li>
+<li><a href="/docs/changelog">Changelog</a></li>
+<li><a href="/docs/dependencies">Dependencies</a></li>
+<li><a href="/docs/roadmap">Roadmap</a></li>
+<li><a href="/docs/status">Implementation status</a></li>
+<li><a href="/docs/#decision-records">Decision records</a></li>
+</ul>
+</nav>
+</details>
+<main id="main" class="prose">
+<h1 id="incident-packages">Incident packages</h1>
+<h2 id="incident-export"><code>incident export</code></h2>
+<pre><code class="language-text">guardana-control incident export --tenant &lt;id&gt; --project &lt;id&gt;
+    (--finding &lt;id&gt; | --group &lt;id&gt; | --run &lt;id&gt;) [--findings &lt;dir&gt;]
+    [--reviews &lt;dir&gt;] [--evidence &lt;file&gt;] [--coverage &lt;file&gt;]
+    [--stops &lt;dir&gt;] [--preset &lt;file&gt;]
+</code></pre>
+<p>Supply a tenant, a project and exactly one scope. Give <code>--findings</code> at most four
+times. Repeating <code>--reviews</code>, <code>--evidence</code>, <code>--coverage</code>, <code>--stops</code> or
+<code>--preset</code> is a usage error.</p>
+<p>The command writes JSON lines to stdout and one <code>package digest sha256:...</code> line
+to stderr. The digest identifies the package bytes and is no tamper evidence.
+The command inspects supplied records. It reconstructs, decides and grants
+nothing.</p>
+<p>Exit <code>0</code> means the command wrote a package with every input's state recorded.
+Exit <code>1</code> means an input, the scope or a bound caused a refusal. Exit <code>2</code> means a
+usage error. A refusal writes no package.</p>
+<h2 id="the-scope">The scope</h2>
+<p>A finding must appear in the findings logs. A group must match an id formed
+under one of the five <a href="/docs/reference/reviews#groups">group keys</a>. A run includes findings
+that name it in the finding itself, as the supervised run or in a cited event. A
+run with no findings is allowed.</p>
+<p>Events in scope include cited events, events of a cited request, the raising of
+a scoped finding, events of the run and the project's <code>POLICY_RELOADED</code> events.
+Reviews in scope include those of a scoped finding, the scope's group or any
+group that holds a scoped finding.</p>
+<p>A record from another tenant or project causes <code>ErrCrossProject</code>. Trail events
+naming neither tenant nor project are outside every scope. Coverage lines carry
+neither id, so the exporter cannot check them against the incident's tenant or
+project.</p>
+<h2 id="inputs-and-their-states">Inputs and their states</h2>
+<p>An input is <code>missing</code> if it is omitted or its supplied path does not exist. A
+failed log read causes the export to fail, even if the reader returned some
+records. An input read with reported gaps is <code>gapped</code> and lists the gaps. A
+supplied input read without gaps is <code>complete</code>.</p>
+<div class="tbl">
+<table>
+<thead>
+<tr>
+<th>Input</th>
+<th>How its state is set</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>findings-N</code></td>
+<td>Each <code>--findings</code> log has an id in order (<code>findings-1</code>, <code>findings-2</code>, and so on). Its <code>input</code> value is <code>findings</code> for a findings log or <code>detector_findings</code> for a detector-findings log. Gapped by pruned segments or an unread tail.</td>
+</tr>
+<tr>
+<td><code>reviews</code></td>
+<td>Gapped by an unread tail. A pruned reviews log causes refusal.</td>
+</tr>
+<tr>
+<td><code>trail</code> (<code>--evidence</code>)</td>
+<td>Gapped when the evidence export is incomplete.</td>
+</tr>
+<tr>
+<td><code>coverage</code></td>
+<td>Complete when valid coverage lines are supplied.</td>
+</tr>
+<tr>
+<td><code>stops</code></td>
+<td>The command reads the stop list in the plane's stops directory named by <code>--stops</code>. Gapped by unreadable lines, an unread tail, an empty list or a list that no header opens. The command reads stops without judging them against a route.</td>
+</tr>
+<tr>
+<td><code>checkpoints</code></td>
+<td>Always missing from this command. The reader for checkpoint envelopes is part of the plane.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><code>reaction_attempts</code> is always missing. A failed or unknown reaction is never
+stored, and the stored lines are stops and lifts. <code>notification_delivery</code> is
+always missing because delivery to the recipient is unrecorded.</p>
+<h2 id="what-is-never-in-a-package">What is never in a package</h2>
+<p>The export copies fields from an allowlist. It omits finding recommendations,
+framework mappings, free evidence references and resource anchors. It omits
+proposal envelopes and any arguments they carry, as well as review signatures.
+It includes only coverage rows marked as gaps.</p>
+<h2 id="the-package-format">The package format</h2>
+<p>The kind is <code>incident-package/v1alpha1</code>. Records appear in this order: <code>header</code>,
+<code>input</code>, <code>group</code>, <code>finding</code>, <code>review</code>, <code>event</code>, <code>coverage_gap</code>, <code>stop</code>,
+<code>covered</code>, <code>lift</code>, <code>checkpoint</code>, <code>requirement</code> and <code>trailer</code>. The trailer counts
+the records. Within each type the records follow input order. The writer reads
+no clock, and the same inputs produce the same bytes and digest.</p>
+<p>A review record carries <code>type</code>, <code>from</code>, <code>target</code>, <code>state</code>, <code>disposition</code>,
+<code>revision</code>, <code>reviewed_at</code>, <code>author</code>, <code>authority</code>, <code>roster</code>, <code>note</code>, <code>log_id</code> and
+<code>line_digest</code>. The target gives the finding id and verdict or the group id,
+<code>by</code>, members and <code>members_digest</code>. The roster fields give the issuer, subject,
+key id, serial and digest as written. The export verifies neither the review
+signature nor the grant.</p>
+<p>The reader returns <code>ErrVersion</code> for another kind or version. It refuses unknown
+or duplicate members, out-of-order records, wrong trailer counts, inputs without
+the fields their state requires and records from unnamed or missing inputs. It
+requires <code>reaction_attempts</code> and <code>notification_delivery</code> to be stated missing.
+It accepts a <code>checkpoints</code> input stated complete. Each checkpoint record must be
+stated <code>not verified</code>.</p>
+<h2 id="presets">Presets</h2>
+<p>A preset of kind <code>incident-preset/v1alpha1</code> has exactly <code>kind</code>, <code>preset_id</code> and
+<code>requirements</code>. Each requirement has exactly <code>requirement_id</code>, <code>title</code> and
+<code>records</code>. A preset lists the record kinds to collect for each requirement. A
+requirement record gives the scope, the records found, <code>inputs_missing</code> and
+<code>inputs_gapped</code>. It gives no verdict.</p>
+<p>The record kinds are <code>finding</code>, <code>group</code>, <code>review</code>, <code>proposal</code>, <code>decision</code>,
+<code>approval</code>, <code>result</code>, <code>finding_event</code>, <code>policy</code>, <code>other_event</code>, <code>coverage_gap</code>,
+<code>stop</code>, <code>covered</code>, <code>lift</code>, <code>checkpoint</code>, <code>reaction_attempt</code> and
+<code>notification_delivery</code>.</p>
+<p>A preset has 1 to 64 requirements and at most 16 kinds per requirement. Ids are
+1 to 64 bytes of lowercase ASCII letters, digits, <code>.</code>, <code>_</code> and <code>-</code>. Titles are
+at most 200 printable bytes on one line.</p>
+<p>The reader returns <code>ErrPreset</code> for another kind, invalid ids or titles,
+duplicate requirement ids, unknown members such as <code>verdict</code>, <code>pass</code> or <code>score</code>,
+unknown or repeated record kinds and counts outside the bounds. A missing or
+refused preset file makes the export exit <code>1</code>. The <code>example-incident-review</code>
+preset names every record kind. <a href="https://github.com/guardana/control/blob/main/testdata/incident/example-preset.json">Example
+preset</a></p>
+<h2 id="coverage-lines">Coverage lines</h2>
+<p><code>coverage --format text</code> is the default. <code>coverage --format jsonl</code> writes one
+<code>coverage-lines/v1alpha1</code> line per text row, in the same order, followed by a
+summary with <code>rows</code>, <code>gaps</code> and <code>exit_status</code>. The kind appears on every line. A
+<code>path</code> line holds its planes, sources and joins together. Every row that makes
+the exit status <code>1</code> is marked <code>gap</code>.</p>
+<p>The row types are <code>path</code>, <code>undeclared_egress</code>, <code>undeclared_egress_cut</code>,
+<code>undeclared_process</code>, <code>undeclared_process_cut</code>, <code>refused</code>, <code>unseen</code>, <code>unclosed</code>,
+<code>not_whole</code>, <code>run_egress</code>, <code>run_egress_cut</code>, <code>egress_join</code> and
+<code>undeclared_paths</code>.</p>
+<p>Both formats exit <code>0</code> when covered, <code>1</code> for gaps and <code>2</code> on refusal. An unknown
+format is a usage error and exits <code>2</code>. The reader checks the summary against the
+counts and returns <code>ErrLinesVersion</code> for another kind or version.</p>
+<h2 id="limits">Limits</h2>
+<p>A package is at most 10,000 lines and 16 MiB. Every line counts. Exceeding
+either bound causes <code>ErrBound</code> before the writer returns any bytes. Coverage
+input is at most 64 MiB and a preset is at most 64 KiB.</p>
+<p>This release's CLI reads no checkpoint envelopes. A <code>0.21</code> build has neither
+<code>incident export</code> nor <code>coverage --format</code>. There is no TypeScript reader for
+packages or coverage lines.</p>
+<h2 id="the-conformance-suite">The conformance suite</h2>
+<p>The suite holds 39 cases across twelve rules for reading a package. It has a Go
+runner. <code>scripts/process-ports.txt</code> lists the port under
+<code>incident-package/v1alpha1</code> as unpublished pending a runner in a second
+language. <a href="https://github.com/guardana/control/blob/main/testdata/ports/incident/README.md">Incident port cases</a></p>
+<p class="src">Rendered from <a href="https://github.com/guardana/control/blob/main/docs/reference/incident.md">docs/reference/incident.md</a> on <code>main</code>. It describes the tree as it is now; a release's notes say what a tag holds. The latest release is v0.21.0, and <a href="https://github.com/guardana/control/tree/v0.21.0/docs">its documentation</a> is in its tag.</p>
+</main>
+<nav class="side" aria-label="Documentation">
+<ul class="home"><li><a href="/docs/">Overview</a></li></ul>
+<h2>Get started</h2><ul>
+<li><a href="/docs/get-started/try-the-demo">Try the demo</a></li>
+<li><a href="/docs/get-started/try-the-rest-of-the-demo">Try the rest of the demo</a></li>
+</ul>
+<h2>Guides</h2><ul>
+<li><a href="/docs/guides/authenticate-mcp-callers">Authenticate the callers of an MCP listener</a></li>
+<li><a href="/docs/guides/back-up-and-restore-a-log">Back up and restore a log</a></li>
+<li><a href="/docs/guides/back-up-and-restore-a-plane">Back up and restore a plane</a></li>
+<li><a href="/docs/guides/check-a-security-testing-agent">Check a security-testing agent&#39;s calls against a scope you declare</a></li>
+<li><a href="/docs/guides/compare-a-candidate-policy">Compare a candidate policy</a></li>
+<li><a href="/docs/guides/connect-an-existing-mcp-setup">Connect an existing MCP setup</a></li>
+<li><a href="/docs/guides/count-controlled-attempts">Count controlled attempts</a></li>
+<li><a href="/docs/guides/decide-a-tool-of-your-own">Decide a tool of your own</a></li>
+<li><a href="/docs/guides/keep-two-tasks-apart">Keep two tasks apart</a></li>
+<li><a href="/docs/guides/let-a-decision-point-veto">Let a decision point veto calls</a></li>
+<li><a href="/docs/guides/read-the-evidence-from-a-program">Read the evidence from a program</a></li>
+<li><a href="/docs/guides/run-in-a-container">Run the gateway in a container</a></li>
+<li><a href="/docs/guides/run-the-gateway">Run the gateway</a></li>
+<li><a href="/docs/guides/set-up-signed-operators">Set up signed operators</a></li>
+<li><a href="/docs/guides/sign-a-planes-trail">Sign a plane&#39;s trail</a></li>
+<li><a href="/docs/guides/supervise-and-stop-a-run">Supervise and stop a run</a></li>
+<li><a href="/docs/guides/test-a-procedure">Test a procedure</a></li>
+<li><a href="/docs/guides/troubleshoot-a-plane">Troubleshoot a plane</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-17">Upgrade a plane from 0.17</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-18">Upgrade a plane from 0.18</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-19">Upgrade a plane from 0.19</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-20">Upgrade a plane from 0.20</a></li>
+<li><a href="/docs/guides/watch-a-plane-without-a-collector">Watch a plane without a collector</a></li>
+<li><a href="/docs/guides/watch-an-egress-proxy">Watch an egress proxy</a></li>
+<li><a href="/docs/guides/write-and-test-a-policy">Write and test a policy</a></li>
+</ul>
+<h2>Concepts</h2><ul>
+<li><a href="/docs/concepts/agent-tool-call-controls">Which tools check AI agent tool calls against policy?</a></li>
+<li><a href="/docs/concepts/approvals-and-the-held-call">Approvals and the held request</a></li>
+<li><a href="/docs/concepts/architecture">Architecture</a></li>
+<li><a href="/docs/concepts/control-and-supervision">Control and supervision</a></li>
+<li><a href="/docs/concepts/enforcement-modes">Enforcement modes</a></li>
+<li><a href="/docs/concepts/evidence-and-the-spool">Evidence and the spool</a></li>
+<li><a href="/docs/concepts/glossary">Glossary</a></li>
+<li><a href="/docs/concepts/how-a-call-is-decided">How a call is decided</a></li>
+<li><a href="/docs/concepts/mcp-gateway">The MCP gateway</a></li>
+<li><a href="/docs/concepts/observations-coverage-and-supervision">Observations, coverage, supervision and a stop</a></li>
+<li><a href="/docs/concepts/privacy">Privacy</a></li>
+<li><a href="/docs/concepts/signed-operations">Signed operations</a></li>
+<li><a href="/docs/concepts/threat-model">Threat model</a></li>
+<li><a href="/docs/concepts/where-it-fits">Where it fits</a></li>
+</ul>
+<h2>Reference</h2><ul>
+<li><a href="/docs/reference/attempt-format">Attempt format</a></li>
+<li><a href="/docs/reference/benchmarks">Benchmarks</a></li>
+<li><a href="/docs/reference/channels">Channels</a></li>
+<li><a href="/docs/reference/claude-code-hooks">Claude Code hooks</a></li>
+<li><a href="/docs/reference/cli">Command line</a></li>
+<li><a href="/docs/reference/configuration">Configuration</a></li>
+<li><a href="/docs/reference/console">The approvals page</a></li>
+<li><a href="/docs/reference/coverage-runs">Coverage of runs&#39; egress</a></li>
+<li><a href="/docs/reference/coverage">Coverage</a></li>
+<li><a href="/docs/reference/detectors">Outside detectors</a></li>
+<li><a href="/docs/reference/dev">Dev mode</a></li>
+<li><a href="/docs/reference/egress-access-log">Egress access log</a></li>
+<li><a href="/docs/reference/failure-modes">Failure modes</a></li>
+<li><a href="/docs/reference/findings">Findings</a></li>
+<li><a href="/docs/reference/host-process-events">Host process events</a></li>
+<li><a href="/docs/reference/incident" aria-current="page">Incident packages</a></li>
+<li><a href="/docs/reference/mcp-coverage">MCP enforcement coverage</a></li>
+<li><a href="/docs/reference/metrics">Metrics</a></li>
+<li><a href="/docs/reference/notices">Notices and webhooks</a></li>
+<li><a href="/docs/reference/obligations">Obligations</a></li>
+<li><a href="/docs/reference/observation-records">Observation records</a></li>
+<li><a href="/docs/reference/observations">Observations</a></li>
+<li><a href="/docs/reference/policy-compare">Policy compare</a></li>
+<li><a href="/docs/reference/policy-explain">Policy explain</a></li>
+<li><a href="/docs/reference/policy-format">Policy document format</a></li>
+<li><a href="/docs/reference/reaction-signed">Signed reaction</a></li>
+<li><a href="/docs/reference/reaction">Reaction</a></li>
+<li><a href="/docs/reference/reason-codes">Reason codes</a></li>
+<li><a href="/docs/reference/reviews">Finding reviews</a></li>
+<li><a href="/docs/reference/risks/advisories">Advisories on agentic attacks</a></li>
+<li><a href="/docs/reference/risks/owasp-agentic-top-10">OWASP Top 10 for Agentic Applications</a></li>
+<li><a href="/docs/reference/risks/owasp-llm-top-10">OWASP Top 10 for LLM Applications</a></li>
+<li><a href="/docs/reference/run-view">Run view</a></li>
+<li><a href="/docs/reference/runs">Runs</a></li>
+<li><a href="/docs/reference/scenario-format">Scenario format</a></li>
+<li><a href="/docs/reference/starter-packs">Starter policy packs</a></li>
+<li><a href="/docs/reference/supervision">Supervision</a></li>
+<li><a href="/docs/reference/versions">Format versions</a></li>
+<li><a href="/docs/reference/wire/action_envelope">action_envelope.proto</a></li>
+<li><a href="/docs/reference/wire/approval">approval.proto</a></li>
+<li><a href="/docs/reference/wire/bundle">bundle.proto</a></li>
+<li><a href="/docs/reference/wire/common">common.proto</a></li>
+<li><a href="/docs/reference/wire/decision">decision.proto</a></li>
+<li><a href="/docs/reference/wire/event">event.proto</a></li>
+<li><a href="/docs/reference/wire/finding">finding.proto</a></li>
+<li><a href="/docs/reference/wire/result">result.proto</a></li>
+</ul>
+<h2>Specification</h2><ul>
+<li><a href="/docs/contracts">Wire contracts</a></li>
+<li><a href="/docs/spec/trail-verification">Trail verification</a></li>
+</ul>
+<h2>Extending</h2><ul>
+<li><a href="/docs/extending/adapters">Writing an adapter</a></li>
+<li><a href="/docs/extending/runtime-profiles">Adding a coding runtime&#39;s hooks</a></li>
+</ul>
+<h2>Project</h2><ul>
+<li><a href="/docs/adoption-and-incident-workflows">Adoption and incident workflows</a></li>
+<li><a href="/docs/backlog">Delivery backlog</a></li>
+<li><a href="/docs/changelog">Changelog</a></li>
+<li><a href="/docs/dependencies">Dependencies</a></li>
+<li><a href="/docs/roadmap">Roadmap</a></li>
+<li><a href="/docs/status">Implementation status</a></li>
+<li><a href="/docs/#decision-records">Decision records</a></li>
+</ul>
+</nav>
+</div>
+<footer class="ft"><div class="w">
+  <div class="fb"><a class="logo" href="/"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.8 4.5 5.6v6.1c0 4.6 3.2 8.2 7.5 9.5 4.3-1.3 7.5-4.9 7.5-9.5V5.6z"/><path d="M10.2 8.4v7.8M10.2 12.3h5.3"/></svg>Guardana Control</a><p>A control and supervision layer for AI agents. <a href="https://github.com/guardana/control/blob/main/LICENSE">Apache-2.0</a>.</p><p><a href="https://guardana.dev">Guardana</a> and Guardana Control are independent projects. See <a href="https://github.com/guardana/guardana">Guardana on GitHub</a>.</p></div>
+  <div><b>Product</b><a href="/#how">How it works</a><a href="/#get">What you get</a><a href="/#limits">Limits</a><a href="/docs/status">Status</a></div>
+  <div><b>Docs</b><a href="/docs/get-started/try-the-demo">Try the demo</a><a href="/docs/guides/connect-an-existing-mcp-setup">Connect an MCP setup</a><a href="/docs/guides/write-and-test-a-policy">Write a policy</a><a href="/docs/concepts/threat-model">Threat model</a></div>
+  <div><b>Project</b><a href="https://github.com/guardana/control">GitHub</a><a href="https://github.com/guardana/control/releases">Releases</a><a href="/docs/roadmap">Roadmap</a><a href="https://github.com/guardana/control/blob/main/SECURITY.md">Security</a><a href="https://github.com/guardana/control/blob/main/TRADEMARKS.md">Trademarks</a></div>
+</div></footer>
+</body>
+</html>

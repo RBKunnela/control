@@ -20,6 +20,7 @@ import (
 	"github.com/guardana/control/internal/observelog"
 	"github.com/guardana/control/internal/reaction/stoplist"
 	"github.com/guardana/control/internal/recordlog"
+	"github.com/guardana/control/internal/reviewlog"
 	"github.com/guardana/control/internal/segmentlog"
 )
 
@@ -38,15 +39,16 @@ type inspection struct {
 // damagedState is what the operator commands read, as a crash and the
 // passing of time leave it: an approvals directory holding a record in every
 // state, one of them past its expiry; a pause file with an entry; a runs
-// directory with open, closed, child and foreign runs; a stop list and a
-// findings log and two observation logs, each ending in half a line, and a
-// findings and an observation log in the single-file form, which no command
-// writes, ending so too; and the policy and procedure files the lint and
-// test commands read.
+// directory with open, closed, child and foreign runs; a stop list, a
+// findings log, a reviews log and two observation logs, each ending in half
+// a line, and a findings and an observation log in the single-file form,
+// which no command writes, ending so too; and the policy and procedure files
+// the lint and test commands read.
 type damagedState struct {
 	roots                         []string
 	approvals, pause, runs, stops string
 	findings, observe, coverage   string
+	reviews                       string
 	singleFindings, singleObserve string
 	route, routePub               string
 	policy, procedure             string
@@ -80,7 +82,13 @@ func newDamagedState(t *testing.T) damagedState {
 	copyTree(t, filepath.Join("..", "..", "testdata", "policy"), st.policy)
 	copyTree(t, filepath.Join("..", "..", "testdata", "procedure"), st.procedure)
 	copyTree(t, casesDir, filepath.Join(copies, "cases"))
+	st.reviews = filepath.Join(stopTr.dir, "reviews")
+	if code, _, stderr := invoke(t, "findings", "review", "--reviews", st.reviews, "--findings", st.findings, "--finding", fid(1),
+		"--state", "in_review", "--base", "0", "--author", "alice"); code != exitOK {
+		t.Fatalf("findings review: exit %d, %q", code, stderr)
+	}
 	tearHalfALine(t, filepath.Join(st.stops, stoplist.FileName))
+	tearHalfALine(t, filepath.Join(st.reviews, segmentlog.LiveName))
 	tearHalfALine(t, filepath.Join(st.findings, segmentlog.LiveName))
 	tearHalfALine(t, filepath.Join(st.observe, segmentlog.LiveName))
 	tearHalfALine(t, filepath.Join(st.coverage, segmentlog.LiveName))
@@ -159,8 +167,8 @@ func copyTree(t *testing.T, from, to string) {
 }
 
 // holdAsWriters opens what holds a lock on this state while it works: the
-// approvals plane on its directory, and the writers of the findings log and
-// of both observation logs, each repairing what its open repairs, and then
+// approvals plane on its directory, and the writers of the findings log, of
+// the reviews log and of both observation logs, each repairing what its open repairs, and then
 // leaves half a line in each log again, as a writer between two records; and
 // takes the writer's lock on each single-file log.
 func (st damagedState) holdAsWriters(t *testing.T) {
@@ -176,6 +184,12 @@ func (st damagedState) holdAsWriters(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = findings.Close() })
 	tearHalfALine(t, filepath.Join(st.findings, segmentlog.LiveName))
+	reviews, err := reviewlog.Open(reviewlog.Config{Dir: st.reviews, Tenant: "acme", Project: "orders"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = reviews.Close() })
+	tearHalfALine(t, filepath.Join(st.reviews, segmentlog.LiveName))
 	for _, dir := range []string{st.observe, st.coverage} {
 		bound, err := segmentlog.Inspect(recordlog.Config{Kind: recordlog.KindSegments, Location: dir, AnyKind: true,
 			Bounds: recordlog.Bounds{MaxLineBytes: 1 << 10}})
@@ -234,8 +248,15 @@ func (st damagedState) inspections() map[string][]inspection {
 			freeExit: exitFail}, {args: []string{"findings", "export", "--findings", st.singleFindings},
 			says: []string{`"type":"finding_record"`}, free: []string{`"reason":"partial_tail"`}, held: []string{`"writer_held":true`},
 			freeExit: exitFail}},
+		"findings history": {{args: []string{"findings", "history", "--reviews", st.reviews, "--findings", st.findings},
+			says: []string{"review of finding " + fid(1) + " revision 1 (latest): in_review\n", "an unauthenticated claim", "byte(s) after the last whole line not read"}}},
 		"stops list": {{args: []string{"stops", "list", "--route", st.route, "--public-key", st.routePub, st.stops},
 			says: []string{"run " + st.stoppedRun + " finding "}}},
+		"incident export": {{args: []string{"incident", "export", "--tenant", "acme", "--project", "orders", "--run", st.stoppedRun,
+			"--findings", st.findings, "--reviews", st.reviews, "--stops", st.stops},
+			says: []string{`"kind":"incident-package/v1alpha1"`, `"type":"stop"`, `"input":"stops","file":"` + st.stops + `","state":"gapped"`,
+				`"input":"reviews","file":"` + st.reviews + `","state":"gapped"`},
+			free: []string{"a write no report closes"}, held: []string{"a write still open"}}},
 	}
 }
 

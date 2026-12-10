@@ -56,6 +56,17 @@ verify one.
   lists the port as unpublished
   ([ADR-0099](docs/adr/0099-process-ports-are-programs-held-to-published-suites.md)).
 
+- `findings review` and `findings history` write and read signed or claimed
+  review revisions for findings and groups in a reviews log per tenant and
+  project
+  ([ADR-0102](docs/adr/0102-a-findings-review-is-a-signed-or-claimed-revision-in-a-reviews-log-of-its-own.md)).
+- `incident export` writes a bounded, metadata-only package of one finding,
+  group or run. It marks each input `complete`, `gapped` or `missing` and can
+  map preset requirements to records
+  ([ADR-0103](docs/adr/0103-an-incident-package-states-what-it-holds-and-what-it-does-not.md)).
+- `coverage --format jsonl` writes `coverage-lines/v1alpha1` lines with the
+  same rows and exit status as text.
+
 ### Changed
 
 - The sensor and notifier ports are published with runners in Go and

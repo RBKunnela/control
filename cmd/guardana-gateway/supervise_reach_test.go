@@ -7,13 +7,14 @@ import (
 	"github.com/guardana/control/internal/brand"
 )
 
-// supervisionTrees are the code that judges a run, keeps its findings and
-// admits a detector's, and the finding records' package; notifyTree hands
-// findings on.
+// supervisionTrees are the code that judges a run, keeps its findings,
+// admits a detector's and keeps their reviews, and the finding records'
+// package; notifyTree hands findings on.
 var supervisionTrees = []string{
 	brand.ModulePath + "/internal/supervise",
 	brand.ModulePath + "/internal/findinglog",
 	brand.ModulePath + "/internal/detector",
+	brand.ModulePath + "/internal/reviewlog",
 	brand.ModulePath + "/api/gen/go/guardana/control/finding/v1alpha1",
 }
 
@@ -22,7 +23,7 @@ const notifyTree = brand.ModulePath + "/internal/notify"
 // TestNoSupervisionReachesThePlane: no verdict changes on a finding
 // (ADR-0045), so neither the plane's binary, its five guarded trees nor the
 // adapters depend, on any release platform, on what judges a run, keeps its
-// findings or delivers them.
+// findings or their reviews, or delivers them.
 func TestNoSupervisionReachesThePlane(t *testing.T) {
 	t.Parallel()
 	trees := append(slices.Clone(supervisionTrees), notifyTree)

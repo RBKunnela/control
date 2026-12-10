@@ -106,6 +106,10 @@ func logName(dir string) string {
 	return dir
 }
 
+// reviewsLogKind is the kind a reviews log's manifest names. The plane links
+// none of the reviews packages, so it is spelled here.
+const reviewsLogKind = "reviews"
+
 // prune removes the sealed segments of the log in dir through the one
 // numbered through, as an operator decides: each one's tombstone, keeping
 // its lines, bytes and the digests of its first and last line, is written
@@ -113,9 +117,10 @@ func logName(dir string) string {
 // line read; a log a log id names, an observation, a findings or a detector
 // findings log, as its writer holds it, each sealed segment checked against
 // its manifest; a checkpoint log's prune record is raised first, so a
-// checkpoint of a pruned segment sent again is not written again. A writer
-// holding the log is refused, so it is stopped first. dir is inspected, held
-// and named as segmentlog.DirOf names it.
+// checkpoint of a pruned segment sent again is not written again. A reviews
+// log is refused, as a review's revision needs every review before it. A
+// writer holding the log is refused, so it is stopped first. dir is
+// inspected, held and named as segmentlog.DirOf names it.
 func prune(dir string, through int, stdout, stderr io.Writer) int {
 	dir, err := segmentlog.DirOf(dir)
 	if err != nil {
@@ -128,6 +133,9 @@ func prune(dir string, through int, stdout, stderr io.Writer) int {
 	m := v.Manifest()
 	by := pruneTrail
 	switch {
+	case m.LogKind == reviewsLogKind:
+		return fail(stderr, "prune", fmt.Errorf("%s: a reviews log is never pruned: a review's revision needs every review before it",
+			strconv.Quote(dir)))
 	case m.LogKind == checkpointlog.LogKind:
 		by = pruneCheckpoints
 	case m.LogID != "":
@@ -157,13 +165,15 @@ func pruneTrail(dir string, through int, m recordlog.Manifest) (int64, int64, er
 	return before, after, errors.Join(err, l.Close())
 }
 
-// namedLineBound is the line bound a log a log id names is pruned under. The
-// plane links neither the observation nor the findings packages, so it takes
-// the trail's, which is past either log's own.
+// namedLineBound is the line bound a log a log id names is pruned and
+// copied under. The plane links none of the observation, findings and
+// reviews packages, so it takes the trail's, which is past each of those
+// logs' own.
 const namedLineBound = evidence.MaxLineBytes
 
 // pruneNamed prunes a log a log id names, an observation, a findings or a
-// detector findings log, as its writer holds it, each sealed segment checked against the manifest.
+// detector findings log, as its writer holds it, each sealed segment checked
+// against the manifest.
 // A live segment a crash left ending in part of a line is refused, naming
 // the step that cuts it: only the log's own writer knows its lines.
 func pruneNamed(dir string, through int, _ recordlog.Manifest) (int64, int64, error) {

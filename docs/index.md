@@ -115,6 +115,7 @@ Have a tool ask before it acts or a sensor report what happened, hold a client t
 - [Failure modes](reference/failure-modes.md): What a plane does when its collector, spool, decision point, upstream, pause file, stop list, freshness statement or clock fails, or it is killed holding calls.
 - [Findings](reference/findings.md): The finding records and reports supervise writes to the findings log, and how react, notify and findings export read them.
 - [Host process events](reference/host-process-events.md): The descriptor of a host process log, how its lines map to process observations, what is never read, each refusal, and the trust it claims.
+- [Incident packages](reference/incident.md): How incident export packages one finding, group or run with each input stated complete, gapped or missing, and how presets and coverage lines feed it.
 - [MCP enforcement coverage](reference/mcp-coverage.md): Per revision, transport and method, what the gateway enforces today and what it does not.
 - [Metrics](reference/metrics.md): Every metric a plane answers on /metrics, with its type, its label, the statistic it reads and what it counts.
 - [Notices and webhooks](reference/notices.md): How guardana-control notify formats notices for findings and held calls and posts them to a webhook.
@@ -127,6 +128,7 @@ Have a tool ask before it acts or a sensor report what happened, hold a client t
 - [Signed reaction](reference/reaction-signed.md): How a signed plane takes its route, stop list header and lifts from roster operators, holds them to a stop list floor, and which commands sign them.
 - [Reaction](reference/reaction.md): The signed route, the stop list and the commands that write them, and how a plane refuses a stopped run's calls and reports its stops.
 - [Reason codes](reference/reason-codes.md): Every reason code a decision may carry, with its number and the verdict it usually accompanies.
+- [Finding reviews](reference/reviews.md): How an operator records the review state of a finding or a group of findings, signed or as a claim, and reads its history.
 - [Advisories on agentic attacks](reference/risks/advisories.md): What the FBI, Google, and WorkOS reported, which parts apply to agents you run, and the tests and limits of the relevant controls.
 - [OWASP Top 10 for Agentic Applications](reference/risks/owasp-agentic-top-10.md): The 2026 agentic risks, the tests that exercise Guardana Control's controls, the paths around them, and the remaining gaps.
 - [OWASP Top 10 for LLM Applications](reference/risks/owasp-llm-top-10.md): The 2026 LLM risks, tests for effects on connected tools, and gaps in the model, its data, and the application that uses its output.
@@ -265,3 +267,5 @@ Have a tool ask before it acts or a sensor report what happened, hold a client t
 - [ADR-0099: Process ports are programs held to published suites](adr/0099-process-ports-are-programs-held-to-published-suites.md): proposed
 - [ADR-0100: An outside detector is admitted by an authority-signed descriptor](adr/0100-an-outside-detector-is-admitted-by-an-authority-signed-descriptor.md): accepted
 - [ADR-0101: A held call is announced by a notice and a signed webhook](adr/0101-a-held-call-is-announced-by-a-notice-and-a-signed-webhook.md): proposed
+- [ADR-0102: A finding's review is a signed or claimed revision in a reviews log of its own](adr/0102-a-findings-review-is-a-signed-or-claimed-revision-in-a-reviews-log-of-its-own.md): proposed
+- [ADR-0103: An incident package states what it holds and what it does not](adr/0103-an-incident-package-states-what-it-holds-and-what-it-does-not.md): proposed

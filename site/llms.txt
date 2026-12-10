@@ -71,6 +71,7 @@ This is alpha software and not a security boundary: do not deploy it as one. Wha
 - [Failure modes](https://control.guardana.dev/docs/reference/failure-modes): What a plane does when its collector, spool, decision point, upstream, pause file, stop list, freshness statement or clock fails, or it is killed holding calls.
 - [Findings](https://control.guardana.dev/docs/reference/findings): The finding records and reports supervise writes to the findings log, and how react, notify and findings export read them.
 - [Host process events](https://control.guardana.dev/docs/reference/host-process-events): The descriptor of a host process log, how its lines map to process observations, what is never read, each refusal, and the trust it claims.
+- [Incident packages](https://control.guardana.dev/docs/reference/incident): How incident export packages one finding, group or run with each input stated complete, gapped or missing, and how presets and coverage lines feed it.
 - [MCP enforcement coverage](https://control.guardana.dev/docs/reference/mcp-coverage): Per revision, transport and method, what the gateway enforces today and what it does not.
 - [Metrics](https://control.guardana.dev/docs/reference/metrics): Every metric a plane answers on /metrics, with its type, its label, the statistic it reads and what it counts.
 - [Notices and webhooks](https://control.guardana.dev/docs/reference/notices): How guardana-control notify formats notices for findings and held calls and posts them to a webhook.
@@ -83,6 +84,7 @@ This is alpha software and not a security boundary: do not deploy it as one. Wha
 - [Signed reaction](https://control.guardana.dev/docs/reference/reaction-signed): How a signed plane takes its route, stop list header and lifts from roster operators, holds them to a stop list floor, and which commands sign them.
 - [Reaction](https://control.guardana.dev/docs/reference/reaction): The signed route, the stop list and the commands that write them, and how a plane refuses a stopped run's calls and reports its stops.
 - [Reason codes](https://control.guardana.dev/docs/reference/reason-codes): Every reason code a decision may carry, with its number and the verdict it usually accompanies.
+- [Finding reviews](https://control.guardana.dev/docs/reference/reviews): How an operator records the review state of a finding or a group of findings, signed or as a claim, and reads its history.
 - [Advisories on agentic attacks](https://control.guardana.dev/docs/reference/risks/advisories): What the FBI, Google, and WorkOS reported, which parts apply to agents you run, and the tests and limits of the relevant controls.
 - [OWASP Top 10 for Agentic Applications](https://control.guardana.dev/docs/reference/risks/owasp-agentic-top-10): The 2026 agentic risks, the tests that exercise Guardana Control's controls, the paths around them, and the remaining gaps.
 - [OWASP Top 10 for LLM Applications](https://control.guardana.dev/docs/reference/risks/owasp-llm-top-10): The 2026 LLM risks, tests for effects on connected tools, and gaps in the model, its data, and the application that uses its output.
@@ -223,3 +225,5 @@ This is alpha software and not a security boundary: do not deploy it as one. Wha
 - [ADR-0099: Process ports are programs held to published suites](https://control.guardana.dev/docs/adr/0099-process-ports-are-programs-held-to-published-suites): Decision record, proposed.
 - [ADR-0100: An outside detector is admitted by an authority-signed descriptor](https://control.guardana.dev/docs/adr/0100-an-outside-detector-is-admitted-by-an-authority-signed-descriptor): Decision record, accepted.
 - [ADR-0101: A held call is announced by a notice and a signed webhook](https://control.guardana.dev/docs/adr/0101-a-held-call-is-announced-by-a-notice-and-a-signed-webhook): Decision record, proposed.
+- [ADR-0102: A finding's review is a signed or claimed revision in a reviews log of its own](https://control.guardana.dev/docs/adr/0102-a-findings-review-is-a-signed-or-claimed-revision-in-a-reviews-log-of-its-own): Decision record, proposed.
+- [ADR-0103: An incident package states what it holds and what it does not](https://control.guardana.dev/docs/adr/0103-an-incident-package-states-what-it-holds-and-what-it-does-not): Decision record, proposed.

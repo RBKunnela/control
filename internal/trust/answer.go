@@ -49,6 +49,9 @@ const (
 	CauseForked Cause = "roster_forked"
 	// CauseFloor is a floor directory that could not be read or raised.
 	CauseFloor Cause = "floor_unavailable"
+	// CauseFloorNoSerial is a floor a port that only reads it finds at no
+	// serial, which would let any serial through, an older roster too.
+	CauseFloorNoSerial Cause = "floor_no_serial"
 	// CauseOtherRoster is a roster of another id than the one held.
 	CauseOtherRoster Cause = "other_roster"
 	// CauseFuture is a roster issued after the clock.

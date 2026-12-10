@@ -92,6 +92,7 @@
 <li><a href="/docs/reference/failure-modes">Failure modes</a></li>
 <li><a href="/docs/reference/findings">Findings</a></li>
 <li><a href="/docs/reference/host-process-events">Host process events</a></li>
+<li><a href="/docs/reference/incident">Incident packages</a></li>
 <li><a href="/docs/reference/mcp-coverage">MCP enforcement coverage</a></li>
 <li><a href="/docs/reference/metrics">Metrics</a></li>
 <li><a href="/docs/reference/notices">Notices and webhooks</a></li>
@@ -104,6 +105,7 @@
 <li><a href="/docs/reference/reaction-signed">Signed reaction</a></li>
 <li><a href="/docs/reference/reaction">Reaction</a></li>
 <li><a href="/docs/reference/reason-codes">Reason codes</a></li>
+<li><a href="/docs/reference/reviews">Finding reviews</a></li>
 <li><a href="/docs/reference/risks/advisories">Advisories on agentic attacks</a></li>
 <li><a href="/docs/reference/risks/owasp-agentic-top-10">OWASP Top 10 for Agentic Applications</a></li>
 <li><a href="/docs/reference/risks/owasp-llm-top-10">OWASP Top 10 for LLM Applications</a></li>
@@ -146,7 +148,7 @@
 <p>The <code>0.x</code> product makes no compatibility promise between minor releases
 (<a href="/docs/changelog">CHANGELOG.md</a>, <a href="/docs/adr/0008-branching-and-release-policy">ADR-0008</a>).
 Each format has its own version. Readers reject unsupported versions,
-including new major versions, without falling back to the newest they support
+including new major versions, without fallback
 (invariant 3 in <a href="https://github.com/guardana/control/blob/main/AGENTS.md">AGENTS.md</a>).</p>
 <h2 id="the-formats">The formats</h2>
 <p>Written is what this tree writes, <code>—</code> where only the operator writes the
@@ -405,6 +407,34 @@ version. <a href="/docs/status">status.md</a> is the inventory.</p>
 <td><a href="/docs/reference/detectors#a-batch">detectors.md</a></td>
 </tr>
 <tr>
+<td>Finding review (<code>kind</code>)</td>
+<td><code>finding-review/<wbr/>v1alpha1</code></td>
+<td><code>finding-review/<wbr/>v1alpha1</code></td>
+<td><code>experimental</code></td>
+<td><a href="/docs/reference/reviews#the-review-record">reviews.md</a></td>
+</tr>
+<tr>
+<td>Coverage lines (<code>kind</code>)</td>
+<td><code>coverage-lines/<wbr/>v1alpha1</code></td>
+<td><code>coverage-lines/<wbr/>v1alpha1</code></td>
+<td><code>experimental</code></td>
+<td><a href="/docs/reference/incident#coverage-lines">incident.md</a></td>
+</tr>
+<tr>
+<td>Incident package (<code>kind</code>)</td>
+<td><code>incident-package/<wbr/>v1alpha1</code></td>
+<td><code>incident-package/<wbr/>v1alpha1</code></td>
+<td><code>experimental</code></td>
+<td><a href="/docs/reference/incident#the-package-format">incident.md</a></td>
+</tr>
+<tr>
+<td>Incident preset (<code>kind</code>)</td>
+<td>—</td>
+<td><code>incident-preset/<wbr/>v1alpha1</code></td>
+<td><code>experimental</code></td>
+<td><a href="/docs/reference/incident#presets">incident.md</a></td>
+</tr>
+<tr>
 <td>Findings export (<code>guardana.control.findings-export</code>)</td>
 <td><code>0.3</code></td>
 <td>—</td>
@@ -471,8 +501,8 @@ version. <a href="/docs/status">status.md</a> is the inventory.</p>
 </table>
 </div>
 <p>The gateway's configuration file and a <code>policy test</code> case carry no version.
-Each refuses a key it does not know, so a file that names a key a later release
-added is refused, not read in part. Unversioned policy bundle, freshness
+Both reject the entire file if it contains unknown keys, including keys added
+in later releases. Unversioned policy bundle, freshness
 statement, route and lift envelopes carry their signed payload type.
 Unversioned evidence spool segment frames have no cross-release readability
 guarantee. <code>notify</code>'s unversioned <code>--state</code> lists delivered alerts, one quoted
@@ -534,25 +564,25 @@ directories and state backup manifest.</li>
 <li><strong>Wire messages, the evidence export, the runs directory's marker and
 root states, the hold journal, the spent ledger and the floor
 directories,</strong> a bundle's, a signer's, a trust roster's, a route's, a
-signed pause file's and a stop list's alike. Any minor of major 1 is read. A member the reader does not
-know is refused, so a file a later minor extended is refused when that
-member arrives, never read with it dropped.</li>
+signed pause file's and a stop list's alike. Any minor of major 1 is read.
+An unknown member, including one added in a later minor, causes the reader
+to reject the whole file.</li>
 <li><strong>Approvals directory.</strong> Any minor of major 2 is read. A 2.1 record names
 the authority holding it and the call's tenant and project; a 2.0 record
 names none of them and is read as held under <code>directory</code>. A 1.0 directory
 kept the plane's spent mark beside the answers, so it is refused: empty
 it; its holds expire within <code>approvals.ttl</code>.</li>
 <li><strong>Run record.</strong> Any minor of major 2 is read, except in a signed runs directory's
-<code>records/</code>, which reads major 3 alone. A record of major 1 names no
-project, so it is refused, never read as any project's run: open the run
-again (<a href="/docs/reference/runs#runs-an-earlier-release-opened">runs.md</a>).</li>
+<code>records/</code>, which reads major 3 alone. Readers reject major 1 records
+because they name no project. Open the run again
+(<a href="/docs/reference/runs#runs-an-earlier-release-opened">runs.md</a>).</li>
 <li><strong>Policy document, scenario, reaction route, freshness statement and
-lift.</strong> One exact <code>kind</code> is read; another is refused, never read as this
-one. <code>stops init --carry</code> alone also reads a <code>v1alpha2</code> route and its
+lift.</strong> Readers accept only the exact <code>kind</code> for each format.
+<code>stops init --carry</code> alone also reads a <code>v1alpha2</code> route and its
 <code>v1alpha2</code> lifts, to carry a 0.17 list (above).</li>
 <li><strong>Procedure.</strong> A <code>0.1</code> document reads as before, with the same digest,
-rules and findings, and the records it gives keep schema <code>0.1</code>, unless the
-report names a source in doubt.</li>
+rules and findings. Its records keep schema <code>0.1</code> unless the report names
+a source in doubt.</li>
 <li><strong>Finding log.</strong> Segmented logs have a manifest <code>log_id</code> and no header line.
 Single files are read as before, including headerless files. A release
 encountering an unknown line member refuses the whole log as damaged at that
@@ -647,6 +677,7 @@ versions accepted by a reader it can call.</p>
 <li><a href="/docs/reference/failure-modes">Failure modes</a></li>
 <li><a href="/docs/reference/findings">Findings</a></li>
 <li><a href="/docs/reference/host-process-events">Host process events</a></li>
+<li><a href="/docs/reference/incident">Incident packages</a></li>
 <li><a href="/docs/reference/mcp-coverage">MCP enforcement coverage</a></li>
 <li><a href="/docs/reference/metrics">Metrics</a></li>
 <li><a href="/docs/reference/notices">Notices and webhooks</a></li>
@@ -659,6 +690,7 @@ versions accepted by a reader it can call.</p>
 <li><a href="/docs/reference/reaction-signed">Signed reaction</a></li>
 <li><a href="/docs/reference/reaction">Reaction</a></li>
 <li><a href="/docs/reference/reason-codes">Reason codes</a></li>
+<li><a href="/docs/reference/reviews">Finding reviews</a></li>
 <li><a href="/docs/reference/risks/advisories">Advisories on agentic attacks</a></li>
 <li><a href="/docs/reference/risks/owasp-agentic-top-10">OWASP Top 10 for Agentic Applications</a></li>
 <li><a href="/docs/reference/risks/owasp-llm-top-10">OWASP Top 10 for LLM Applications</a></li>

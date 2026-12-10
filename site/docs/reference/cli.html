@@ -92,6 +92,7 @@
 <li><a href="/docs/reference/failure-modes">Failure modes</a></li>
 <li><a href="/docs/reference/findings">Findings</a></li>
 <li><a href="/docs/reference/host-process-events">Host process events</a></li>
+<li><a href="/docs/reference/incident">Incident packages</a></li>
 <li><a href="/docs/reference/mcp-coverage">MCP enforcement coverage</a></li>
 <li><a href="/docs/reference/metrics">Metrics</a></li>
 <li><a href="/docs/reference/notices">Notices and webhooks</a></li>
@@ -104,6 +105,7 @@
 <li><a href="/docs/reference/reaction-signed">Signed reaction</a></li>
 <li><a href="/docs/reference/reaction">Reaction</a></li>
 <li><a href="/docs/reference/reason-codes">Reason codes</a></li>
+<li><a href="/docs/reference/reviews">Finding reviews</a></li>
 <li><a href="/docs/reference/risks/advisories">Advisories on agentic attacks</a></li>
 <li><a href="/docs/reference/risks/owasp-agentic-top-10">OWASP Top 10 for Agentic Applications</a></li>
 <li><a href="/docs/reference/risks/owasp-llm-top-10">OWASP Top 10 for LLM Applications</a></li>
@@ -327,6 +329,7 @@ profile's statuses, <a href="/docs/extending/runtime-profiles">extending/runtime
   guardana-control coverage --inventory &lt;file&gt; [--plane &lt;config&gt; [--evidence &lt;export&gt;]]...
       [--source &lt;descriptor&gt; --log &lt;dir&gt;]...
       [--runs &lt;dir&gt; [--roster &lt;file&gt; --root-key &lt;file&gt; --tenant &lt;t&gt; --project &lt;p&gt;]]
+      [--format text|jsonl]
   guardana-control procedure lint &lt;file&gt;
   guardana-control procedure test &lt;cases&gt;
   guardana-control supervise --procedure &lt;file&gt; --runs &lt;dir&gt; --run &lt;run-id&gt; --findings &lt;dir&gt;
@@ -341,6 +344,15 @@ profile's statuses, <a href="/docs/extending/runtime-profiles">extending/runtime
       [--max-bytes &lt;n&gt;]
   guardana-control findings import --batch &lt;file&gt; --descriptor &lt;file&gt; --findings &lt;dir&gt; --state &lt;dir&gt;
       (--public-key &lt;f&gt; | --roster &lt;f&gt; --root-key &lt;f&gt; --roster-floor &lt;dir&gt;)
+  guardana-control findings review --reviews &lt;dir&gt; --findings &lt;dir&gt; --finding &lt;id&gt;
+      [--group-by &lt;key&gt;] --state &lt;state&gt; [--disposition &lt;d&gt;] [--note &lt;text&gt;] --base &lt;n&gt;
+      (--author &lt;name&gt; | --key &lt;f&gt; --roster &lt;f&gt; --root-key &lt;f&gt; --roster-floor &lt;dir&gt;)
+  guardana-control findings history --reviews &lt;dir&gt; --findings &lt;dir&gt;
+      [--roster &lt;f&gt; --root-key &lt;f&gt; --roster-floor &lt;dir&gt;]
+  guardana-control incident export --tenant &lt;t&gt; --project &lt;p&gt;
+      (--finding &lt;id&gt; | --group &lt;id&gt; | --run &lt;id&gt;) [--findings &lt;dir&gt;]...
+      [--reviews &lt;dir&gt;] [--evidence &lt;export&gt;] [--coverage &lt;lines&gt;]
+      [--stops &lt;dir&gt;] [--preset &lt;file&gt;]
   guardana-control detector sign --key &lt;file&gt; --out &lt;file&gt; [--roster &lt;f&gt; --root-key &lt;f&gt;]
       &lt;descriptor.json&gt;
   guardana-control route sign --key &lt;file&gt; --out &lt;file&gt; &lt;route.json&gt;
@@ -571,6 +583,7 @@ attempts
 <li><a href="/docs/reference/failure-modes">Failure modes</a></li>
 <li><a href="/docs/reference/findings">Findings</a></li>
 <li><a href="/docs/reference/host-process-events">Host process events</a></li>
+<li><a href="/docs/reference/incident">Incident packages</a></li>
 <li><a href="/docs/reference/mcp-coverage">MCP enforcement coverage</a></li>
 <li><a href="/docs/reference/metrics">Metrics</a></li>
 <li><a href="/docs/reference/notices">Notices and webhooks</a></li>
@@ -583,6 +596,7 @@ attempts
 <li><a href="/docs/reference/reaction-signed">Signed reaction</a></li>
 <li><a href="/docs/reference/reaction">Reaction</a></li>
 <li><a href="/docs/reference/reason-codes">Reason codes</a></li>
+<li><a href="/docs/reference/reviews">Finding reviews</a></li>
 <li><a href="/docs/reference/risks/advisories">Advisories on agentic attacks</a></li>
 <li><a href="/docs/reference/risks/owasp-agentic-top-10">OWASP Top 10 for Agentic Applications</a></li>
 <li><a href="/docs/reference/risks/owasp-llm-top-10">OWASP Top 10 for LLM Applications</a></li>
