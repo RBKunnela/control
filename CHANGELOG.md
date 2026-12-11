@@ -11,6 +11,37 @@ verify one.
 
 ## [Unreleased]
 
+## [0.22.0] - 2026-12-11
+
+Upgrade every `guardana-gateway` and `guardana-control` binary together. Stop
+every writer and back up each findings and observation log with the 0.21
+binary. 0.22 `supervise` appends `0.4` finding records to the existing log.
+0.21 `supervise`, `findings export`, `notify` and `react` refuse that log as
+damaged. Rollback requires the pre-upgrade findings backup or a new log.
+`findings export` writes `0.3` with an `import_report` line type. Consumers
+pinned to `0.2` must change. The gateway uses go-sdk `v1.9.1`. On protocol
+versions before `2026-07-28`, requests before `initialize` except `ping`
+return JSON-RPC `-32600` on any transport. Adapter errors without a code reach
+agents as `-32603`. 0.21 refuses observation logs holding `0.5` records from
+an `observation-records` source. Never run 0.21 `prune` on a reviews log.
+0.22 refuses to prune it. See [upgrade a plane from
+0.21](docs/guides/upgrade-a-plane-from-0-21.md).
+
+An authority-signed descriptor admits an outside detector. `findings import`
+verifies its signed batches and writes accepted findings to a
+`detector-findings` log. The detector floor refuses an older descriptor and a replayed batch.
+`notify --held` announces a held call with a `notifier/v1alpha1` notice.
+`--webhook` posts it signed with `--hmac-file`. The notice grants no approval.
+`findings review` writes signed or claimed reviews to a separate reviews log,
+and `findings history` reads them. Reviews change no verdict, lift no stop
+and grant no approval. `incident export` writes a bounded, metadata-only
+package and marks each input `complete`, `gapped` or `missing`.
+`coverage --format jsonl` writes `coverage-lines/v1alpha1`. The experimental
+`observation-records` source imports records in the log's own form. The
+TypeScript client in `clients/typescript` runs on Node.js 24.19.0
+without dependencies. All five process ports (sensor, detector, notifier,
+reaction and incident) are published with suites run in Go and TypeScript.
+
 ### Added
 
 - A TypeScript client in `clients/typescript/` implements `digest_v1`, the
@@ -4260,7 +4291,8 @@ yet.
   independence of this project from Guardana
   ([ADR-0024](docs/adr/0024-control-and-guardana-are-independent.md)).
 
-[Unreleased]: https://github.com/guardana/control/compare/v0.21.0...HEAD
+[Unreleased]: https://github.com/guardana/control/compare/v0.22.0...HEAD
+[0.22.0]: https://github.com/guardana/control/releases/tag/v0.22.0
 [0.21.0]: https://github.com/guardana/control/releases/tag/v0.21.0
 [0.20.0]: https://github.com/guardana/control/releases/tag/v0.20.0
 [0.19.1]: https://github.com/guardana/control/releases/tag/v0.19.1
