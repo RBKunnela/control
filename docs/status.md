@@ -1321,7 +1321,7 @@ the backup; under `signed` both commands refuse a key the environment sets; a si
 
 ### go-module
 
-`go.mod` (`go 1.27.4`), `scripts/bootstrap.sh`.
+`go.mod` (`go 1.27.5`), `scripts/bootstrap.sh`.
 
 ### quality-gate
 

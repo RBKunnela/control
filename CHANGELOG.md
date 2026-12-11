@@ -110,6 +110,15 @@ verify one.
   checkpoint signing under any authority) so operators know to remove
   `plane_id` when rolling back checkpoint signing.
 
+### Security
+
+- Built with Go 1.27.5, which fixes GO-2026-7052 in `net/http/internal/http2`
+  (excessive CPU when forwarding many trailers), GO-2026-7051 in `net/http`
+  (excessive CPU in IDNA processing), GO-2026-7049 in `net/http` (an HTTPS
+  proxy's HTTP/2 connection pooled under the target's authority), and
+  GO-2026-7038 in `encoding/json` (excessive memory from unused JSON errors
+  while decoding). `govulncheck` found all four reachable under Go 1.27.4.
+
 ## [0.21.0] - 2026-12-06
 
 Upgrade every binary together, starting with the collector. A 0.20 collector

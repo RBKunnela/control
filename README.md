@@ -94,7 +94,7 @@ Read the risk references for [agentic applications](docs/reference/risks/owasp-a
 [recent advisories](docs/reference/risks/advisories.md).
 
 Each release has archives of both binaries for Linux and macOS on amd64 and
-arm64, with a signed `checksums.txt`. With Go 1.27.4 or later:
+arm64, with a signed `checksums.txt`. With Go 1.27.5 or later:
 
 ```bash
 go install github.com/guardana/control/cmd/guardana-gateway@latest
