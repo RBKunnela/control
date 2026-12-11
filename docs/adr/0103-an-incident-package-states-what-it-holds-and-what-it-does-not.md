@@ -1,6 +1,6 @@
 # ADR-0103: An incident package states what it holds and what it does not
 
-Status: proposed
+Status: accepted
 Date: 2026-12-10
 
 ## Context

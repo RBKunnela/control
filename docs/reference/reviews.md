@@ -21,13 +21,19 @@ digits.
 
 Each target has its own revision sequence within the log. Revision `1` starts
 the sequence. Each later revision uses the preceding revision as its base. The
-log returns `ErrConflict` for a stale base, `ErrUnknownBase` for a base it does
-not hold and `ErrBinding` for a review of another tenant or project.
+log returns `reviewlog: the target is past the revision the review was written
+over` for a stale base, `reviewlog: the log does not hold the revision the
+review was written over` for a base it does not hold and `reviewlog: a review of
+another tenant or project than the log` for a review of another tenant or
+project.
 
 The first review binds the log to claims or to one signing roster. A signed log
-refuses a claim or a review signed under another roster as `ErrSigned`. A claim
-log refuses a signed review as `ErrClaimed`. Reading a log that mixes claims and
-signed reviews fails with `ErrDamaged`.
+refuses a claim or a review signed under another roster with `reviewlog: the log
+holds reviews signed under a roster, and a review written to it is signed under
+the same roster`. A claim log refuses a signed review with `reviewlog: the log
+holds claimed reviews, and a signed review starts a log of its own`. Reading a
+log that mixes claims and signed reviews fails with `reviewlog: the log is
+damaged`.
 
 `findings review`, `findings history` and `incident export` read the log.
 `guardana-gateway log backup` and `guardana-gateway log restore` copy it with
@@ -72,7 +78,7 @@ bytes before base64 encoding. The `sha256:` line digest uses the domain
 
 A finding without a detector counts as `supervise`. A finding missing a part of
 the chosen key is counted and left out of the groups. Grouping across projects
-fails with `ErrCrossProject`.
+fails with `review: a finding of another tenant or project than the grouping's`.
 
 The group id starts with `grp-` followed by 32 hex digits from SHA-256 over a
 domain, `by`, tenant, project and the key parts. It stays the same as membership
@@ -164,13 +170,15 @@ logs, roster or floor are refused at the start or if nothing is printed.
 Ids are at most 128 bytes. Groups hold at most 256 members. Notes are at most
 512 bytes of valid UTF-8 on one line without control characters. A review line
 is at most 256 KiB. The default segment and log bounds are 8 MiB and 1 GiB. An
-append that would exceed the log bound fails with `recordlog.ErrBudget`.
+append that would exceed the log bound fails with `recordlog: the log is at its
+byte bound; an operator prunes sealed segments`.
 
 `guardana-gateway prune` refuses reviews logs. Opening or reading a log whose
-manifest names pruned segments or dropped tombstones fails with `ErrPruned`. A
-reviews log pruned by an older release cannot be read again. Recovery requires a
-new log with revisions starting at `1`, so a revision identifies a review only
-together with its log id.
+manifest names pruned segments or dropped tombstones fails with `reviewlog:
+segments of the log were pruned, and a review's revision needs every review
+before it`. A reviews log pruned by an older release cannot be read again.
+Recovery requires a new log with revisions starting at `1`, so a revision
+identifies a review only together with its log id.
 
 Truncation or restoration of an older copy can remove later revisions without
 detection. A signed review after revision `1` binds to the preceding revision of

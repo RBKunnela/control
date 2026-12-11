@@ -56,6 +56,7 @@
 <li><a href="/docs/guides/upgrade-a-plane-from-0-18">Upgrade a plane from 0.18</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-19">Upgrade a plane from 0.19</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-20">Upgrade a plane from 0.20</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-21">Upgrade a plane from 0.21</a></li>
 <li><a href="/docs/guides/watch-a-plane-without-a-collector">Watch a plane without a collector</a></li>
 <li><a href="/docs/guides/watch-an-egress-proxy">Watch an egress proxy</a></li>
 <li><a href="/docs/guides/write-and-test-a-policy">Write and test a policy</a></li>
@@ -209,6 +210,7 @@ not survive the next run.</p>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-18">Upgrade a plane from 0.18</a>: What a plane meets in 0.19, the route's deadline and retry rules first, and the steps a signed plane adds for its records, inbox and stop list.</li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-19">Upgrade a plane from 0.19</a>: Upgrade a plane's configuration, pause file, reaction route, stop list and observation and findings logs from 0.19 to 0.20.</li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-20">Upgrade a plane from 0.20</a>: Upgrade a plane, its collector and its operator commands from 0.20 to 0.21.</li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-21">Upgrade a plane from 0.21</a>: Upgrade a plane, its collector and its operator commands from 0.21 to 0.22, and roll back.</li>
 <li><a href="/docs/guides/watch-a-plane-without-a-collector">Watch a plane without a collector</a>: Run the collector the gateway binary ships, point a plane at it with its credential, read each request's trail in the segments it writes, and prune them.</li>
 <li><a href="/docs/guides/watch-an-egress-proxy">Watch an egress proxy</a>: Have Envoy or Squid write their access log as JSON lines, import it as observations, and see in the coverage map the destinations the proxy logged.</li>
 <li><a href="/docs/guides/write-and-test-a-policy">Write and test a policy</a>: Write an agent-policy/v1alpha1 document, lint it, prove what it decides with cases, sign it into the bundle a plane loads, and vouch that the bundle is current.</li>
@@ -394,13 +396,13 @@ not survive the next run.</p>
 <li><a href="/docs/adr/0094-an-egress-connection-names-its-run-through-the-proxys-authentication">ADR-0094: An egress connection names its run through the proxy's authentication</a>: accepted</li>
 <li><a href="/docs/adr/0095-process-events-from-the-agents-host-are-a-second-independent-sensor">ADR-0095: Process events from the agent's host are a second independent sensor</a>: accepted</li>
 <li><a href="/docs/adr/0096-the-trail-is-hash-linked-and-sealed-by-signed-checkpoints">ADR-0096: The trail is hash-linked and sealed by signed checkpoints</a>: accepted</li>
-<li><a href="/docs/adr/0097-a-stateless-listener-ignores-a-clients-session-id">ADR-0097: A stateless listener ignores a client's session id</a>: proposed</li>
-<li><a href="/docs/adr/0098-a-typescript-client-checks-the-digest-and-the-enforcement-api-with-no-dependency">ADR-0098: A TypeScript client checks the digest and the enforcement API with no dependency</a>: proposed</li>
-<li><a href="/docs/adr/0099-process-ports-are-programs-held-to-published-suites">ADR-0099: Process ports are programs held to published suites</a>: proposed</li>
+<li><a href="/docs/adr/0097-a-stateless-listener-ignores-a-clients-session-id">ADR-0097: A stateless listener ignores a client's session id</a>: accepted</li>
+<li><a href="/docs/adr/0098-a-typescript-client-checks-the-digest-and-the-enforcement-api-with-no-dependency">ADR-0098: A TypeScript client checks the digest and the enforcement API with no dependency</a>: accepted</li>
+<li><a href="/docs/adr/0099-process-ports-are-programs-held-to-published-suites">ADR-0099: Process ports are programs held to published suites</a>: accepted</li>
 <li><a href="/docs/adr/0100-an-outside-detector-is-admitted-by-an-authority-signed-descriptor">ADR-0100: An outside detector is admitted by an authority-signed descriptor</a>: accepted</li>
-<li><a href="/docs/adr/0101-a-held-call-is-announced-by-a-notice-and-a-signed-webhook">ADR-0101: A held call is announced by a notice and a signed webhook</a>: proposed</li>
-<li><a href="/docs/adr/0102-a-findings-review-is-a-signed-or-claimed-revision-in-a-reviews-log-of-its-own">ADR-0102: A finding's review is a signed or claimed revision in a reviews log of its own</a>: proposed</li>
-<li><a href="/docs/adr/0103-an-incident-package-states-what-it-holds-and-what-it-does-not">ADR-0103: An incident package states what it holds and what it does not</a>: proposed</li>
+<li><a href="/docs/adr/0101-a-held-call-is-announced-by-a-notice-and-a-signed-webhook">ADR-0101: A held call is announced by a notice and a signed webhook</a>: accepted</li>
+<li><a href="/docs/adr/0102-a-findings-review-is-a-signed-or-claimed-revision-in-a-reviews-log-of-its-own">ADR-0102: A finding's review is a signed or claimed revision in a reviews log of its own</a>: accepted</li>
+<li><a href="/docs/adr/0103-an-incident-package-states-what-it-holds-and-what-it-does-not">ADR-0103: An incident package states what it holds and what it does not</a>: accepted</li>
 </ul>
 <p class="src">Rendered from <a href="https://github.com/guardana/control/blob/main/docs/index.md">docs/index.md</a> on <code>main</code>. It describes the tree as it is now; a release's notes say what a tag holds. The latest release is v0.21.0, and <a href="https://github.com/guardana/control/tree/v0.21.0/docs">its documentation</a> is in its tag.</p>
 </main>
@@ -433,6 +435,7 @@ not survive the next run.</p>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-18">Upgrade a plane from 0.18</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-19">Upgrade a plane from 0.19</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-20">Upgrade a plane from 0.20</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-21">Upgrade a plane from 0.21</a></li>
 <li><a href="/docs/guides/watch-a-plane-without-a-collector">Watch a plane without a collector</a></li>
 <li><a href="/docs/guides/watch-an-egress-proxy">Watch an egress proxy</a></li>
 <li><a href="/docs/guides/write-and-test-a-policy">Write and test a policy</a></li>

@@ -107,42 +107,40 @@ policy is not confirmed, rerun `policy renew` and copy the statement
 if the stop list is degraded, start a new one with `stops init --carry` and
 restart ([reaction](../reference/reaction.md)).
 
-## Calls or imports are refused after 0.21
+## Calls or logs are refused after 0.22
 
-**Symptom.** After upgrading from 0.20, calls may be refused with `INDETERMINATE`
-and reason `INVALID_FIELD_VALUE`. Under `TRUST_INDEPENDENT`, `observe import`
-may exit `2`. `coverage` may refuse its inventory, or `run` and `doctor` may
-refuse `export.authorization_file`.
+**Symptom.** After upgrading from 0.21, an MCP client on any transport using a
+protocol version before `2026-07-28` (such as `2025-11-25`) gets JSON-RPC
+`-32600` for requests sent before `initialize`, except `ping`. Adapter errors
+without a code reach agents as `-32603`. Both codes were `0` in 0.21. On
+protocol `2026-07-28`, the gateway's own blocked, pending and stopped answers
+end `"isError":true,"resultType":"complete"`.
 
-**Cause.** A call reused a request id whose trail is still open. An id stays
-open from its first event to its closing record.
+`guardana-gateway prune` exits `1` on a reviews log with
+`a reviews log is never pruned: a review's revision needs every review
+before it`.
 
-Under `TRUST_INDEPENDENT`, `observe import` exits `2` when a directory
-writable by its group or others on an egress or process input path lacks the
-sticky bit. It also exits `2` when that directory contains an entry owned by
-someone other than root, the directory owner or the importing account.
-`observe import` also exits `2` when the input file has more than one name in
-a directory writable by its group or others.
+After rolling back to 0.21, `supervise`, `findings export` and `notify` exit
+`2`, and `react` exits `1`, with
+`findinglog: the log is damaged: line N, at byte B` at the first line 0.22
+wrote. In 0.21, `observe import`, `observe export` and `coverage` also refuse
+an observation log that holds an `observation-records` source's 0.5 records.
 
-In a `coverage` inventory, a `process` path's `name` must be an absolute,
-clean path to an executable.
-Each source must repeat that name and omit `server_address`.
+**Cause.** The gateway uses go-sdk v1.9.1. A review's revision needs every
+review before it, so leave reviews logs out of prune jobs. Version 0.22 appends
+finding records 0.4, which 0.21 cannot read. To roll back, restore the
+pre-upgrade backups.
 
-`run` and `doctor` refuse `export.authorization_file` when it is a symbolic
-link, has more than one name, or carries group or other permission bits or
-an access control list. Setting
-an `Authorization` header alongside the file also causes refusal.
-
-**Show it.**
+**Show it.** Run both with the 0.21 binary: the first prints the damaged
+line, and the second restores a backup into a directory that does not exist.
 
 ```sh
-guardana-gateway doctor --config gateway.yaml
+guardana-control findings export --findings '<dir>'
+guardana-gateway log restore '<backup>' '<new dir>'
 ```
 
-`doctor` checks `export.authorization_file`. `observe import` writes the
-resolved directory and its mode, or both owner ids, to standard error.
-See [upgrade a plane from 0.20](upgrade-a-plane-from-0-20.md)
-for every step.
+See [upgrade a plane from 0.21](upgrade-a-plane-from-0-21.md) for every step,
+including the rollback.
 
 ## A signed plane will not start
 

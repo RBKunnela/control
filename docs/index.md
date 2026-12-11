@@ -77,6 +77,7 @@ Have a tool ask before it acts or a sensor report what happened, hold a client t
 - [Upgrade a plane from 0.18](guides/upgrade-a-plane-from-0-18.md): What a plane meets in 0.19, the route's deadline and retry rules first, and the steps a signed plane adds for its records, inbox and stop list.
 - [Upgrade a plane from 0.19](guides/upgrade-a-plane-from-0-19.md): Upgrade a plane's configuration, pause file, reaction route, stop list and observation and findings logs from 0.19 to 0.20.
 - [Upgrade a plane from 0.20](guides/upgrade-a-plane-from-0-20.md): Upgrade a plane, its collector and its operator commands from 0.20 to 0.21.
+- [Upgrade a plane from 0.21](guides/upgrade-a-plane-from-0-21.md): Upgrade a plane, its collector and its operator commands from 0.21 to 0.22, and roll back.
 - [Watch a plane without a collector](guides/watch-a-plane-without-a-collector.md): Run the collector the gateway binary ships, point a plane at it with its credential, read each request's trail in the segments it writes, and prune them.
 - [Watch an egress proxy](guides/watch-an-egress-proxy.md): Have Envoy or Squid write their access log as JSON lines, import it as observations, and see in the coverage map the destinations the proxy logged.
 - [Write and test a policy](guides/write-and-test-a-policy.md): Write an agent-policy/v1alpha1 document, lint it, prove what it decides with cases, sign it into the bundle a plane loads, and vouch that the bundle is current.
@@ -262,10 +263,10 @@ Have a tool ask before it acts or a sensor report what happened, hold a client t
 - [ADR-0094: An egress connection names its run through the proxy's authentication](adr/0094-an-egress-connection-names-its-run-through-the-proxys-authentication.md): accepted
 - [ADR-0095: Process events from the agent's host are a second independent sensor](adr/0095-process-events-from-the-agents-host-are-a-second-independent-sensor.md): accepted
 - [ADR-0096: The trail is hash-linked and sealed by signed checkpoints](adr/0096-the-trail-is-hash-linked-and-sealed-by-signed-checkpoints.md): accepted
-- [ADR-0097: A stateless listener ignores a client's session id](adr/0097-a-stateless-listener-ignores-a-clients-session-id.md): proposed
-- [ADR-0098: A TypeScript client checks the digest and the enforcement API with no dependency](adr/0098-a-typescript-client-checks-the-digest-and-the-enforcement-api-with-no-dependency.md): proposed
-- [ADR-0099: Process ports are programs held to published suites](adr/0099-process-ports-are-programs-held-to-published-suites.md): proposed
+- [ADR-0097: A stateless listener ignores a client's session id](adr/0097-a-stateless-listener-ignores-a-clients-session-id.md): accepted
+- [ADR-0098: A TypeScript client checks the digest and the enforcement API with no dependency](adr/0098-a-typescript-client-checks-the-digest-and-the-enforcement-api-with-no-dependency.md): accepted
+- [ADR-0099: Process ports are programs held to published suites](adr/0099-process-ports-are-programs-held-to-published-suites.md): accepted
 - [ADR-0100: An outside detector is admitted by an authority-signed descriptor](adr/0100-an-outside-detector-is-admitted-by-an-authority-signed-descriptor.md): accepted
-- [ADR-0101: A held call is announced by a notice and a signed webhook](adr/0101-a-held-call-is-announced-by-a-notice-and-a-signed-webhook.md): proposed
-- [ADR-0102: A finding's review is a signed or claimed revision in a reviews log of its own](adr/0102-a-findings-review-is-a-signed-or-claimed-revision-in-a-reviews-log-of-its-own.md): proposed
-- [ADR-0103: An incident package states what it holds and what it does not](adr/0103-an-incident-package-states-what-it-holds-and-what-it-does-not.md): proposed
+- [ADR-0101: A held call is announced by a notice and a signed webhook](adr/0101-a-held-call-is-announced-by-a-notice-and-a-signed-webhook.md): accepted
+- [ADR-0102: A finding's review is a signed or claimed revision in a reviews log of its own](adr/0102-a-findings-review-is-a-signed-or-claimed-revision-in-a-reviews-log-of-its-own.md): accepted
+- [ADR-0103: An incident package states what it holds and what it does not](adr/0103-an-incident-package-states-what-it-holds-and-what-it-does-not.md): accepted

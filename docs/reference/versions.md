@@ -111,29 +111,32 @@ format 0.18 writes under `signed`
 A `1.0` list is not carried into `3.0`: start a new list, and `react` stops
 again the findings that still may stop a run.
 
-## What 0.21 changed
+## What 0.22 changed
 
-See [Upgrade a plane from 0.20](../guides/upgrade-a-plane-from-0-20.md).
+See [Upgrade a plane from 0.21](../guides/upgrade-a-plane-from-0-21.md).
 
-- Hold journal `1.1` stores the last line's digest beside its event id.
-  When 0.21 resumes from a `1.0` entry, the first new event has an empty
-  link. 0.20 refuses `1.1` entries.
-- Observation records at `0.4` carry a process observation or an import
-  report of kind `host-process-events`. Source descriptor `0.3` carries the
-  process mapping. 0.20 refuses a log with a `0.4` line as damaged and a
-  `0.3` descriptor as an unknown version.
-- A `SuperviseReport` carrying `egress` is finding schema `0.3`. The 0.20
-  `react`, `notify` and `findings export` commands refuse a log with a
-  `0.3` record as damaged.
-- Checkpoint export `guardana.control.checkpoint-export` `0.1` is new. The
-  new checkpoint message `guardana.control.evidence.v1alpha1` is outside
-  the v1 promise. A 0.20 collector refuses checkpoint records.
-- Wire messages stay `1.0`. `Event.prev_event_digest` (field 31) holds the link.
-- The health answer stays at schema `3` and gains the seal failure counts
-  and `checkpoints`.
-- Unchanged formats include evidence export `1.1`, segment manifest, pause
-  file, route, stop list, lift, approvals directory, spent ledger, floor
-  directories and state backup manifest.
+- Finding records `0.4` carry `detector` and `anchor`. `supervise` appends
+  them to an existing log. The 0.21 `supervise`, `react`, `notify`, and
+  `findings export` commands refuse such a log as damaged.
+- Findings export `0.3` adds the `import_report` line type and also reads
+  `detector-findings` logs.
+- The `observation-records` source kind uses records in the log's own form
+  and writes observation records `0.5`. 0.21 refuses a log containing one.
+- New formats include `detector-descriptor/v1alpha1`,
+  `detector-batch/v1alpha1` (DSSE), the `detector-findings` log kind and its
+  import report, the detector floor directory, `notifier/v1alpha1` notices,
+  the signed webhook, `finding-review/v1alpha1` in a `reviews` log,
+  `incident-package/v1alpha1`, `incident-preset/v1alpha1`, and
+  `coverage-lines/v1alpha1`. 0.21 reads none of them.
+- 0.22 never prunes `reviews` logs. The 0.21 `prune` command does not refuse
+  one.
+- The [process ports](../contracts.md#process-ports) suites in `testdata/ports`
+  use format `0.1`. All five are published, with Go and TypeScript runners.
+- Unchanged formats include wire messages `1.0`, evidence export `1.1`,
+  source descriptor `0.3`, hold journal `1.1`, checkpoint export `0.1`,
+  segment manifest, pause file, route, stop list, lift, approvals directory,
+  spent ledger, existing floor directories, state backup manifest, and
+  health schema `3`.
 
 ## Reading files an older release wrote
 

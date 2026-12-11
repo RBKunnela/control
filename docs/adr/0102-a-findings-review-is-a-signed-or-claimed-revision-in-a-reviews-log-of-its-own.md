@@ -1,6 +1,6 @@
 # ADR-0102: A finding's review is a signed or claimed revision in a reviews log of its own
 
-Status: proposed
+Status: accepted
 Date: 2026-12-10
 
 ## Context

@@ -41,10 +41,10 @@ a scoped finding, events of the run and the project's `POLICY_RELOADED` events.
 Reviews in scope include those of a scoped finding, the scope's group or any
 group that holds a scoped finding.
 
-A record from another tenant or project causes `ErrCrossProject`. Trail events
-naming neither tenant nor project are outside every scope. Coverage lines carry
-neither id, so the exporter cannot check them against the incident's tenant or
-project.
+A record from another tenant or project causes `incident: an input holds a
+record of another tenant or project`. Trail events naming neither tenant nor
+project are outside every scope. Coverage lines carry neither id, so the
+exporter cannot check them against the incident's tenant or project.
 
 ## Inputs and their states
 
@@ -88,15 +88,17 @@ A review record carries `type`, `from`, `target`, `state`, `disposition`,
 key id, serial and digest as written. The export verifies neither the review
 signature nor the grant.
 
-The reader returns `ErrVersion` for another kind or version. It refuses member
-names containing any character other than a lower-case letter, a digit or an
-underscore, unknown or duplicate members, out-of-order records, wrong trailer
-counts, inputs without the fields their state requires and records from unnamed
-or missing inputs. The reader also refuses a line that is not valid UTF-8,
-escapes an unpaired surrogate such as `\ud800` or writes an unsigned integer
-member with a minus sign, such as `-0`. It requires `reaction_attempts` and
-`notification_delivery` to be stated missing. It accepts a `checkpoints` input
-stated complete. Each checkpoint record must be stated `not verified`.
+The reader returns `incident: a package of a kind or version this build does not
+read` for another kind or version and `incident: not an incident package this
+build reads` for other refusals. It refuses member names containing any
+character other than a lower-case letter, a digit or an underscore, unknown or
+duplicate members, out-of-order records, wrong trailer counts, inputs without
+the fields their state requires and records from unnamed or missing inputs. The
+reader also refuses a line that is not valid UTF-8, escapes an unpaired
+surrogate such as `\ud800` or writes an unsigned integer member with a minus
+sign, such as `-0`. It requires `reaction_attempts` and `notification_delivery`
+to be stated missing. It accepts a `checkpoints` input stated complete. Each
+checkpoint record must be stated `not verified`.
 
 ## Presets
 
@@ -115,14 +117,14 @@ A preset has 1 to 64 requirements and at most 16 kinds per requirement. Ids are
 1 to 64 bytes of lowercase ASCII letters, digits, `.`, `_` and `-`. Titles are
 at most 200 printable bytes on one line.
 
-The reader returns `ErrPreset` for another kind, invalid ids or titles,
-duplicate requirement ids, unknown members such as `verdict`, `pass` or `score`,
-unknown or repeated record kinds and counts outside the bounds. The reader
-applies the same rules as for package lines: member names may contain only
-lower-case letters, digits and underscores, the input must be valid UTF-8 and
-unpaired surrogate escapes are refused. A missing or refused preset file makes
-the export exit `1`. The `example-incident-review` preset names every record
-kind. [Example preset](../../testdata/incident/example-preset.json)
+The reader returns `incident: the preset is refused` for another kind, invalid
+ids or titles, duplicate requirement ids, unknown members such as `verdict`,
+`pass` or `score`, unknown or repeated record kinds and counts outside the
+bounds. The reader applies the same rules as for package lines: member names may
+contain only lower-case letters, digits and underscores, the input must be valid
+UTF-8 and unpaired surrogate escapes are refused. A missing or refused preset
+file makes the export exit `1`. The `example-incident-review` preset names every
+record kind. [Example preset](../../testdata/incident/example-preset.json)
 
 ## Coverage lines
 
@@ -139,13 +141,15 @@ The row types are `path`, `undeclared_egress`, `undeclared_egress_cut`,
 
 Both formats exit `0` when covered, `1` for gaps and `2` on refusal. An unknown
 format is a usage error and exits `2`. The reader checks the summary against the
-counts and returns `ErrLinesVersion` for another kind or version.
+counts and returns `coverage: map lines of a kind or version this build does not
+read` for another kind or version.
 
 ## Limits
 
 A package is at most 10,000 lines and 16 MiB. Every line counts. Exceeding
-either bound causes `ErrBound` before the writer returns any bytes. Coverage
-input is at most 64 MiB and a preset is at most 64 KiB.
+either bound causes `incident: the package would pass its bound` before the
+writer returns any bytes. Coverage input is at most 64 MiB and a preset is at
+most 64 KiB.
 
 This release's CLI reads no checkpoint envelopes. A `0.21` build has neither
 `incident export` nor `coverage --format`. The TypeScript client reads packages

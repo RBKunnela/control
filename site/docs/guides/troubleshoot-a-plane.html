@@ -56,6 +56,7 @@
 <li><a href="/docs/guides/upgrade-a-plane-from-0-18">Upgrade a plane from 0.18</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-19">Upgrade a plane from 0.19</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-20">Upgrade a plane from 0.20</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-21">Upgrade a plane from 0.21</a></li>
 <li><a href="/docs/guides/watch-a-plane-without-a-collector">Watch a plane without a collector</a></li>
 <li><a href="/docs/guides/watch-an-egress-proxy">Watch an egress proxy</a></li>
 <li><a href="/docs/guides/write-and-test-a-policy">Write and test a policy</a></li>
@@ -227,33 +228,31 @@ policy is not confirmed, rerun <code>policy renew</code> and copy the statement
 (<a href="/docs/reference/failure-modes#a-policy-that-is-not-confirmed">a policy that is not confirmed</a>);
 if the stop list is degraded, start a new one with <code>stops init --carry</code> and
 restart (<a href="/docs/reference/reaction">reaction</a>).</p>
-<h2 id="calls-or-imports-are-refused-after-021">Calls or imports are refused after 0.21</h2>
-<p><strong>Symptom.</strong> After upgrading from 0.20, calls may be refused with <code>INDETERMINATE</code>
-and reason <code>INVALID_FIELD_VALUE</code>. Under <code>TRUST_INDEPENDENT</code>, <code>observe import</code>
-may exit <code>2</code>. <code>coverage</code> may refuse its inventory, or <code>run</code> and <code>doctor</code> may
-refuse <code>export.authorization_file</code>.</p>
-<p><strong>Cause.</strong> A call reused a request id whose trail is still open. An id stays
-open from its first event to its closing record.</p>
-<p>Under <code>TRUST_INDEPENDENT</code>, <code>observe import</code> exits <code>2</code> when a directory
-writable by its group or others on an egress or process input path lacks the
-sticky bit. It also exits <code>2</code> when that directory contains an entry owned by
-someone other than root, the directory owner or the importing account.
-<code>observe import</code> also exits <code>2</code> when the input file has more than one name in
-a directory writable by its group or others.</p>
-<p>In a <code>coverage</code> inventory, a <code>process</code> path's <code>name</code> must be an absolute,
-clean path to an executable.
-Each source must repeat that name and omit <code>server_address</code>.</p>
-<p><code>run</code> and <code>doctor</code> refuse <code>export.authorization_file</code> when it is a symbolic
-link, has more than one name, or carries group or other permission bits or
-an access control list. Setting
-an <code>Authorization</code> header alongside the file also causes refusal.</p>
-<p><strong>Show it.</strong></p>
-<pre><code class="language-sh">guardana-gateway doctor --config gateway.yaml
+<h2 id="calls-or-logs-are-refused-after-022">Calls or logs are refused after 0.22</h2>
+<p><strong>Symptom.</strong> After upgrading from 0.21, an MCP client on any transport using a
+protocol version before <code>2026-07-28</code> (such as <code>2025-11-25</code>) gets JSON-RPC
+<code>-32600</code> for requests sent before <code>initialize</code>, except <code>ping</code>. Adapter errors
+without a code reach agents as <code>-32603</code>. Both codes were <code>0</code> in 0.21. On
+protocol <code>2026-07-28</code>, the gateway's own blocked, pending and stopped answers
+end <code>&quot;isError&quot;:true,&quot;resultType&quot;:&quot;complete&quot;</code>.</p>
+<p><code>guardana-gateway prune</code> exits <code>1</code> on a reviews log with
+<code>a reviews log is never pruned: a review's revision needs every review before it</code>.</p>
+<p>After rolling back to 0.21, <code>supervise</code>, <code>findings export</code> and <code>notify</code> exit
+<code>2</code>, and <code>react</code> exits <code>1</code>, with
+<code>findinglog: the log is damaged: line N, at byte B</code> at the first line 0.22
+wrote. In 0.21, <code>observe import</code>, <code>observe export</code> and <code>coverage</code> also refuse
+an observation log that holds an <code>observation-records</code> source's 0.5 records.</p>
+<p><strong>Cause.</strong> The gateway uses go-sdk v1.9.1. A review's revision needs every
+review before it, so leave reviews logs out of prune jobs. Version 0.22 appends
+finding records 0.4, which 0.21 cannot read. To roll back, restore the
+pre-upgrade backups.</p>
+<p><strong>Show it.</strong> Run both with the 0.21 binary: the first prints the damaged
+line, and the second restores a backup into a directory that does not exist.</p>
+<pre><code class="language-sh">guardana-control findings export --findings &#39;&lt;dir&gt;&#39;
+guardana-gateway log restore &#39;&lt;backup&gt;&#39; &#39;&lt;new dir&gt;&#39;
 </code></pre>
-<p><code>doctor</code> checks <code>export.authorization_file</code>. <code>observe import</code> writes the
-resolved directory and its mode, or both owner ids, to standard error.
-See <a href="/docs/guides/upgrade-a-plane-from-0-20">upgrade a plane from 0.20</a>
-for every step.</p>
+<p>See <a href="/docs/guides/upgrade-a-plane-from-0-21">upgrade a plane from 0.21</a> for every step,
+including the rollback.</p>
 <h2 id="a-signed-plane-will-not-start">A signed plane will not start</h2>
 <p><strong>Symptom.</strong> Under <code>approvals.authority: signed</code>, <code>run</code> exits naming a key and
 <code>under the signed authority the plane's own account may not be able to change it</code>, or naming the environment, <code>approvals.inbox_dir</code> or <code>records/</code>.</p>
@@ -308,6 +307,7 @@ lists the layout that passes.</p>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-18">Upgrade a plane from 0.18</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-19">Upgrade a plane from 0.19</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-20">Upgrade a plane from 0.20</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-21">Upgrade a plane from 0.21</a></li>
 <li><a href="/docs/guides/watch-a-plane-without-a-collector">Watch a plane without a collector</a></li>
 <li><a href="/docs/guides/watch-an-egress-proxy">Watch an egress proxy</a></li>
 <li><a href="/docs/guides/write-and-test-a-policy">Write and test a policy</a></li>

@@ -56,6 +56,7 @@
 <li><a href="/docs/guides/upgrade-a-plane-from-0-18">Upgrade a plane from 0.18</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-19">Upgrade a plane from 0.19</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-20">Upgrade a plane from 0.20</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-21">Upgrade a plane from 0.21</a></li>
 <li><a href="/docs/guides/watch-a-plane-without-a-collector">Watch a plane without a collector</a></li>
 <li><a href="/docs/guides/watch-an-egress-proxy">Watch an egress proxy</a></li>
 <li><a href="/docs/guides/write-and-test-a-policy">Write and test a policy</a></li>
@@ -155,12 +156,11 @@ for one tenant and project. Its id starts with <code>log-</code> followed by 32 
 digits.</p>
 <p>Each target has its own revision sequence within the log. Revision <code>1</code> starts
 the sequence. Each later revision uses the preceding revision as its base. The
-log returns <code>ErrConflict</code> for a stale base, <code>ErrUnknownBase</code> for a base it does
-not hold and <code>ErrBinding</code> for a review of another tenant or project.</p>
+log returns <code>reviewlog: the target is past the revision the review was written over</code> for a stale base, <code>reviewlog: the log does not hold the revision the review was written over</code> for a base it does not hold and <code>reviewlog: a review of another tenant or project than the log</code> for a review of another tenant or
+project.</p>
 <p>The first review binds the log to claims or to one signing roster. A signed log
-refuses a claim or a review signed under another roster as <code>ErrSigned</code>. A claim
-log refuses a signed review as <code>ErrClaimed</code>. Reading a log that mixes claims and
-signed reviews fails with <code>ErrDamaged</code>.</p>
+refuses a claim or a review signed under another roster with <code>reviewlog: the log holds reviews signed under a roster, and a review written to it is signed under the same roster</code>. A claim log refuses a signed review with <code>reviewlog: the log holds claimed reviews, and a signed review starts a log of its own</code>. Reading a
+log that mixes claims and signed reviews fails with <code>reviewlog: the log is damaged</code>.</p>
 <p><code>findings review</code>, <code>findings history</code> and <code>incident export</code> read the log.
 <code>guardana-gateway log backup</code> and <code>guardana-gateway log restore</code> copy it with
 its id and revisions. The restored log takes a target's next revision over the
@@ -221,7 +221,7 @@ bytes before base64 encoding. The <code>sha256:</code> line digest uses the doma
 </div>
 <p>A finding without a detector counts as <code>supervise</code>. A finding missing a part of
 the chosen key is counted and left out of the groups. Grouping across projects
-fails with <code>ErrCrossProject</code>.</p>
+fails with <code>review: a finding of another tenant or project than the grouping's</code>.</p>
 <p>The group id starts with <code>grp-</code> followed by 32 hex digits from SHA-256 over a
 domain, <code>by</code>, tenant, project and the key parts. It stays the same as membership
 changes. <code>members_digest</code> is SHA-256 over the sorted, deduplicated finding ids.
@@ -291,12 +291,11 @@ logs, roster or floor are refused at the start or if nothing is printed.</p>
 <p>Ids are at most 128 bytes. Groups hold at most 256 members. Notes are at most
 512 bytes of valid UTF-8 on one line without control characters. A review line
 is at most 256 KiB. The default segment and log bounds are 8 MiB and 1 GiB. An
-append that would exceed the log bound fails with <code>recordlog.ErrBudget</code>.</p>
+append that would exceed the log bound fails with <code>recordlog: the log is at its byte bound; an operator prunes sealed segments</code>.</p>
 <p><code>guardana-gateway prune</code> refuses reviews logs. Opening or reading a log whose
-manifest names pruned segments or dropped tombstones fails with <code>ErrPruned</code>. A
-reviews log pruned by an older release cannot be read again. Recovery requires a
-new log with revisions starting at <code>1</code>, so a revision identifies a review only
-together with its log id.</p>
+manifest names pruned segments or dropped tombstones fails with <code>reviewlog: segments of the log were pruned, and a review's revision needs every review before it</code>. A reviews log pruned by an older release cannot be read again.
+Recovery requires a new log with revisions starting at <code>1</code>, so a revision
+identifies a review only together with its log id.</p>
 <p>Truncation or restoration of an older copy can remove later revisions without
 detection. A signed review after revision <code>1</code> binds to the preceding revision of
 the same target. The unsigned manifest cannot establish which revision was
@@ -333,6 +332,7 @@ reader for reviews.</p>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-18">Upgrade a plane from 0.18</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-19">Upgrade a plane from 0.19</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-20">Upgrade a plane from 0.20</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-21">Upgrade a plane from 0.21</a></li>
 <li><a href="/docs/guides/watch-a-plane-without-a-collector">Watch a plane without a collector</a></li>
 <li><a href="/docs/guides/watch-an-egress-proxy">Watch an egress proxy</a></li>
 <li><a href="/docs/guides/write-and-test-a-policy">Write and test a policy</a></li>

@@ -29,16 +29,18 @@ In short:
   the policy version that made it. An external AuthZEN decision point can veto
   configured calls without granting authority. A tool outside MCP can ask a
   plane serving the enforcement API before it acts and enforce the answer
-  itself. You can import runtime traces, process starts from the agent's host, and an
-  egress proxy's access log as observations, with each egress connection
-  counted under its run when the proxy authenticates the caller. You can
-  inspect coverage and check one opened run against its procedure, draw it as
-  a page, hand its findings to a program, and stop that run, its agent, or its
-  principal where a signed route allows it. A plane can sign checkpoints over
-  its evidence trail, and `trail verify` checks them. You can
-  compare a candidate policy with the current one over test cases and a plane's
-  recorded requests, every result simulated, and run scripted attempts against
-  the demo's victims, counted at the victims.
+  itself. You can import runtime traces, process starts from the agent's host,
+  and an egress proxy's access log as observations, with each egress connection
+  counted under its run when the proxy authenticates the caller. You can inspect
+  coverage and check one opened run against its procedure, draw it as a page,
+  hand its findings to a program, and stop that run, its agent, or its principal
+  where a signed route allows it. You can import signed batches from outside
+  detectors into a detector-findings log, announce held calls and findings
+  through notices or a signed webhook, review findings, and export an incident
+  package. A plane can sign checkpoints over its evidence trail, and `trail
+  verify` checks them. You can compare a candidate policy with the current one
+  over test cases and a plane's recorded requests, every result simulated, and
+  run scripted attempts against the demo's victims, counted at the victims.
 - The limits: the gateway sees only the calls routed through it, the caller's
   principal comes from configuration or an MCP HTTP listener's token file
   rather than a login, and the evidence trail is tamper-evident only for events
@@ -93,7 +95,7 @@ Nothing here is a security boundary. Do not deploy it as one.
 | credential-echo | Withholding an answer that quotes a credential | `experimental` | Withholds an upstream answer that quotes a credential the plane sends, raw, escaped or in base64; it catches an echo, not an upstream set on leaking. [details](#credential-echo) |
 | enforce-client | Enforcement API reference client and conformance cases | `experimental` | A Go client that admits, completes and aborts a tool call over the enforcement API, and the cases and answer vectors a client must pass. [details](#enforce-client) |
 | python-client | Python client of the enforcement API | `experimental` | A Python package, `guardana-control`, that admits a tool call, runs the tool with the authorized bytes only and closes the call, and verifies evidence trails; it cooperates rather than enforces. [details](#python-client) |
-| typescript-client | TypeScript client of the enforcement API and the digest | `experimental` | Without dependencies: computes `digest_v1`, the arguments hash and the approval binding; admits, runs and closes one enforcement call; reads notices; checks signed webhook posts; builds sensor lines. [details](#typescript-client) |
+| typescript-client | TypeScript client of the enforcement API and the digest | `experimental` | Without dependencies: computes `digest_v1` and the approval binding; makes one enforcement call; reads notices and incident packages; checks webhook posts; builds sensor lines; signs detector batches; judges stop lists. [details](#typescript-client) |
 | enforce-receiver | Enforcement API receiver | `experimental` | Lets a tool outside MCP ask the plane over a Unix socket before it acts; the client enforces the answer, so nothing proves it obeyed. [details](#enforce-receiver) |
 | hook-bridge | Coding-agent hook integration | `experimental` | Admits a coding agent's tool calls through the enforcement API from the runtime's own hooks, with one built-in runtime profile qualified on two of its releases. [details](#hook-bridge) |
 | connect-filesystem | Connect an existing MCP setup | `experimental` | A guide and a profile that put the reference filesystem server's tools behind the gateway under the approval-for-writes pack, which an external client runs on every pull request. [details](#connect-filesystem) |
@@ -1154,8 +1156,8 @@ blocks every enforcement API call with `INDETERMINATE` and
 
 ### finding-review
 
-[backlog B26](backlog.md),
-[adoption requirements](adoption-and-incident-workflows.md#b26-review-findings-and-export-an-incident-package).
+[Adoption
+requirements](adoption-and-incident-workflows.md#b26-review-findings-and-export-an-incident-package).
 
 `findings review` writes review revisions for findings and groups. With a
 roster, `findings history` can verify signatures and judge grants under the

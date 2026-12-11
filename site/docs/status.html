@@ -56,6 +56,7 @@
 <li><a href="/docs/guides/upgrade-a-plane-from-0-18">Upgrade a plane from 0.18</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-19">Upgrade a plane from 0.19</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-20">Upgrade a plane from 0.20</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-21">Upgrade a plane from 0.21</a></li>
 <li><a href="/docs/guides/watch-a-plane-without-a-collector">Watch a plane without a collector</a></li>
 <li><a href="/docs/guides/watch-an-egress-proxy">Watch an egress proxy</a></li>
 <li><a href="/docs/guides/write-and-test-a-policy">Write and test a policy</a></li>
@@ -164,16 +165,17 @@ holding it for one approval of that exact call. Each decision is recorded with
 the policy version that made it. An external AuthZEN decision point can veto
 configured calls without granting authority. A tool outside MCP can ask a
 plane serving the enforcement API before it acts and enforce the answer
-itself. You can import runtime traces, process starts from the agent's host, and an
-egress proxy's access log as observations, with each egress connection
-counted under its run when the proxy authenticates the caller. You can
-inspect coverage and check one opened run against its procedure, draw it as
-a page, hand its findings to a program, and stop that run, its agent, or its
-principal where a signed route allows it. A plane can sign checkpoints over
-its evidence trail, and <code>trail verify</code> checks them. You can
-compare a candidate policy with the current one over test cases and a plane's
-recorded requests, every result simulated, and run scripted attempts against
-the demo's victims, counted at the victims.</li>
+itself. You can import runtime traces, process starts from the agent's host,
+and an egress proxy's access log as observations, with each egress connection
+counted under its run when the proxy authenticates the caller. You can inspect
+coverage and check one opened run against its procedure, draw it as a page,
+hand its findings to a program, and stop that run, its agent, or its principal
+where a signed route allows it. You can import signed batches from outside
+detectors into a detector-findings log, announce held calls and findings
+through notices or a signed webhook, review findings, and export an incident
+package. A plane can sign checkpoints over its evidence trail, and <code>trail verify</code> checks them. You can compare a candidate policy with the current one
+over test cases and a plane's recorded requests, every result simulated, and
+run scripted attempts against the demo's victims, counted at the victims.</li>
 <li>The limits: the gateway sees only the calls routed through it, the caller's
 principal comes from configuration or an MCP HTTP listener's token file
 rather than a login, and the evidence trail is tamper-evident only for events
@@ -353,7 +355,7 @@ already holds a package doc and a test holds nothing that decides.</li>
 <td>typescript-client</td>
 <td>TypeScript client of the enforcement API and the digest</td>
 <td><code>experimental</code></td>
-<td>Without dependencies: computes <code>digest_v1</code>, the arguments hash and the approval binding; admits, runs and closes one enforcement call; reads notices; checks signed webhook posts; builds sensor lines. <a href="#typescript-client">details</a></td>
+<td>Without dependencies: computes <code>digest_v1</code> and the approval binding; makes one enforcement call; reads notices and incident packages; checks webhook posts; builds sensor lines; signs detector batches; judges stop lists. <a href="#typescript-client">details</a></td>
 </tr>
 <tr>
 <td>enforce-receiver</td>
@@ -1550,8 +1552,8 @@ blocks every enforcement API call with <code>INDETERMINATE</code> and
 <h3 id="outside-detectors">outside-detectors</h3>
 <p><code>findings import</code> verifies the authority-signed descriptor and the detector-signed batch, checks each finding against the descriptor's source cap and derived id, and appends accepted findings and an import report to a <code>detector-findings</code> log. The detector floor tracks the highest descriptor serial and digest and the last accepted batch sequence. <code>notify</code> and <code>findings export</code> read the log; <code>react --findings</code> refuses it, and no outside finding stops anything in this release. <code>cmd/guardana-control/findings_import_port_test.go</code> runs the <code>testdata/ports/detector</code> conformance suite; the port is unpublished. See <a href="/docs/reference/detectors">Outside detectors</a>.</p>
 <h3 id="finding-review">finding-review</h3>
-<p><a href="/docs/backlog">backlog B26</a>,
-<a href="/docs/adoption-and-incident-workflows#b26-review-findings-and-export-an-incident-package">adoption requirements</a>.</p>
+<p><a href="/docs/adoption-and-incident-workflows#b26-review-findings-and-export-an-incident-package">Adoption
+requirements</a>.</p>
 <p><code>findings review</code> writes review revisions for findings and groups. With a
 roster, <code>findings history</code> can verify signatures and judge grants under the
 current roster.</p>
@@ -1934,6 +1936,7 @@ never withheld from the open build, whatever its status above.</p>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-18">Upgrade a plane from 0.18</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-19">Upgrade a plane from 0.19</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-20">Upgrade a plane from 0.20</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-21">Upgrade a plane from 0.21</a></li>
 <li><a href="/docs/guides/watch-a-plane-without-a-collector">Watch a plane without a collector</a></li>
 <li><a href="/docs/guides/watch-an-egress-proxy">Watch an egress proxy</a></li>
 <li><a href="/docs/guides/write-and-test-a-policy">Write and test a policy</a></li>

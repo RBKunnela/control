@@ -4,7 +4,7 @@
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
 <title>ADR-0098: A TypeScript client checks the digest and the enforcement API with no dependency · Guardana Control</title>
-<meta name="description" content="Decision record, proposed."/>
+<meta name="description" content="Decision record, accepted."/>
 <link rel="canonical" href="https://control.guardana.dev/docs/adr/0098-a-typescript-client-checks-the-digest-and-the-enforcement-api-with-no-dependency"/>
 <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)"/>
 <meta name="theme-color" content="#0A0A0A" media="(prefers-color-scheme: dark)"/>
@@ -56,6 +56,7 @@
 <li><a href="/docs/guides/upgrade-a-plane-from-0-18">Upgrade a plane from 0.18</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-19">Upgrade a plane from 0.19</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-20">Upgrade a plane from 0.20</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-21">Upgrade a plane from 0.21</a></li>
 <li><a href="/docs/guides/watch-a-plane-without-a-collector">Watch a plane without a collector</a></li>
 <li><a href="/docs/guides/watch-an-egress-proxy">Watch an egress proxy</a></li>
 <li><a href="/docs/guides/write-and-test-a-policy">Write and test a policy</a></li>
@@ -145,7 +146,7 @@
 </details>
 <main id="main" class="prose">
 <h1 id="adr-0098-a-typescript-client-checks-the-digest-and-the-enforcement-api-with-no-dependency">ADR-0098: A TypeScript client checks the digest and the enforcement API with no dependency</h1>
-<p>Status: proposed
+<p>Status: accepted
 Date: 2026-12-08</p>
 <p>Amends
 <a href="/docs/adr/0053-a-python-client-of-the-enforcement-api-in-this-repository">ADR-0053</a>
@@ -206,7 +207,7 @@ and no npm package, and the client does not verify evidence trails (the Python
 client does).</p>
 <h2 id="validation">Validation</h2>
 <ul>
-<li><code>make check-typescript</code> runs 342 tests: every golden, number literal and
+<li><code>make check-typescript</code> runs every golden, number literal and
 refusal vector in <code>testdata/digest/</code>, every client case and answer vector in
 <code>testdata/enforce/</code>, and a test pinning the fold table to the same SHA-256
 as the Go fold test.</li>
@@ -215,8 +216,8 @@ index that disagrees with its directory. The check refuses another <code>node</c
 version, a dependency, an import from outside the project or from
 <code>node_modules</code>, a file the tests write into the tree, and syntax that cannot
 be stripped.</li>
-<li><code>make check-typescript-probe</code> plants each of those failure conditions across
-21 cases and requires <code>make check-typescript</code> to fail on each.</li>
+<li><code>make check-typescript-probe</code> plants each of those failure conditions and
+requires <code>make check-typescript</code> to fail on each.</li>
 </ul>
 <p class="src">Rendered from <a href="https://github.com/guardana/control/blob/main/docs/adr/0098-a-typescript-client-checks-the-digest-and-the-enforcement-api-with-no-dependency.md">docs/adr/0098-a-typescript-client-checks-the-digest-and-the-enforcement-api-with-no-dependency.md</a> on <code>main</code>. It describes the tree as it is now; a release's notes say what a tag holds. The latest release is v0.21.0, and <a href="https://github.com/guardana/control/tree/v0.21.0/docs">its documentation</a> is in its tag.</p>
 </main>
@@ -249,6 +250,7 @@ be stripped.</li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-18">Upgrade a plane from 0.18</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-19">Upgrade a plane from 0.19</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-20">Upgrade a plane from 0.20</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-21">Upgrade a plane from 0.21</a></li>
 <li><a href="/docs/guides/watch-a-plane-without-a-collector">Watch a plane without a collector</a></li>
 <li><a href="/docs/guides/watch-an-egress-proxy">Watch an egress proxy</a></li>
 <li><a href="/docs/guides/write-and-test-a-policy">Write and test a policy</a></li>

@@ -1,6 +1,6 @@
 # ADR-0101: A held call is announced by a notice and a signed webhook
 
-Status: proposed
+Status: accepted
 Date: 2026-12-09
 
 ## Context

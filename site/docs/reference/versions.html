@@ -56,6 +56,7 @@
 <li><a href="/docs/guides/upgrade-a-plane-from-0-18">Upgrade a plane from 0.18</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-19">Upgrade a plane from 0.19</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-20">Upgrade a plane from 0.20</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-21">Upgrade a plane from 0.21</a></li>
 <li><a href="/docs/guides/watch-a-plane-without-a-collector">Watch a plane without a collector</a></li>
 <li><a href="/docs/guides/watch-an-egress-proxy">Watch an egress proxy</a></li>
 <li><a href="/docs/guides/write-and-test-a-policy">Write and test a policy</a></li>
@@ -536,28 +537,31 @@ schema <code>2</code> named <code>unheld_runs</code> and <code>unread_runs</code
 </ul>
 <p>A <code>1.0</code> list is not carried into <code>3.0</code>: start a new list, and <code>react</code> stops
 again the findings that still may stop a run.</p>
-<h2 id="what-021-changed">What 0.21 changed</h2>
-<p>See <a href="/docs/guides/upgrade-a-plane-from-0-20">Upgrade a plane from 0.20</a>.</p>
+<h2 id="what-022-changed">What 0.22 changed</h2>
+<p>See <a href="/docs/guides/upgrade-a-plane-from-0-21">Upgrade a plane from 0.21</a>.</p>
 <ul>
-<li>Hold journal <code>1.1</code> stores the last line's digest beside its event id.
-When 0.21 resumes from a <code>1.0</code> entry, the first new event has an empty
-link. 0.20 refuses <code>1.1</code> entries.</li>
-<li>Observation records at <code>0.4</code> carry a process observation or an import
-report of kind <code>host-process-events</code>. Source descriptor <code>0.3</code> carries the
-process mapping. 0.20 refuses a log with a <code>0.4</code> line as damaged and a
-<code>0.3</code> descriptor as an unknown version.</li>
-<li>A <code>SuperviseReport</code> carrying <code>egress</code> is finding schema <code>0.3</code>. The 0.20
-<code>react</code>, <code>notify</code> and <code>findings export</code> commands refuse a log with a
-<code>0.3</code> record as damaged.</li>
-<li>Checkpoint export <code>guardana.control.checkpoint-export</code> <code>0.1</code> is new. The
-new checkpoint message <code>guardana.control.evidence.v1alpha1</code> is outside
-the v1 promise. A 0.20 collector refuses checkpoint records.</li>
-<li>Wire messages stay <code>1.0</code>. <code>Event.prev_event_digest</code> (field 31) holds the link.</li>
-<li>The health answer stays at schema <code>3</code> and gains the seal failure counts
-and <code>checkpoints</code>.</li>
-<li>Unchanged formats include evidence export <code>1.1</code>, segment manifest, pause
-file, route, stop list, lift, approvals directory, spent ledger, floor
-directories and state backup manifest.</li>
+<li>Finding records <code>0.4</code> carry <code>detector</code> and <code>anchor</code>. <code>supervise</code> appends
+them to an existing log. The 0.21 <code>supervise</code>, <code>react</code>, <code>notify</code>, and
+<code>findings export</code> commands refuse such a log as damaged.</li>
+<li>Findings export <code>0.3</code> adds the <code>import_report</code> line type and also reads
+<code>detector-findings</code> logs.</li>
+<li>The <code>observation-records</code> source kind uses records in the log's own form
+and writes observation records <code>0.5</code>. 0.21 refuses a log containing one.</li>
+<li>New formats include <code>detector-descriptor/v1alpha1</code>,
+<code>detector-batch/v1alpha1</code> (DSSE), the <code>detector-findings</code> log kind and its
+import report, the detector floor directory, <code>notifier/v1alpha1</code> notices,
+the signed webhook, <code>finding-review/v1alpha1</code> in a <code>reviews</code> log,
+<code>incident-package/v1alpha1</code>, <code>incident-preset/v1alpha1</code>, and
+<code>coverage-lines/v1alpha1</code>. 0.21 reads none of them.</li>
+<li>0.22 never prunes <code>reviews</code> logs. The 0.21 <code>prune</code> command does not refuse
+one.</li>
+<li>The <a href="/docs/contracts#process-ports">process ports</a> suites in <code>testdata/ports</code>
+use format <code>0.1</code>. All five are published, with Go and TypeScript runners.</li>
+<li>Unchanged formats include wire messages <code>1.0</code>, evidence export <code>1.1</code>,
+source descriptor <code>0.3</code>, hold journal <code>1.1</code>, checkpoint export <code>0.1</code>,
+segment manifest, pause file, route, stop list, lift, approvals directory,
+spent ledger, existing floor directories, state backup manifest, and
+health schema <code>3</code>.</li>
 </ul>
 <h2 id="reading-files-an-older-release-wrote">Reading files an older release wrote</h2>
 <ul>
@@ -641,6 +645,7 @@ versions accepted by a reader it can call.</p>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-18">Upgrade a plane from 0.18</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-19">Upgrade a plane from 0.19</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-20">Upgrade a plane from 0.20</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-21">Upgrade a plane from 0.21</a></li>
 <li><a href="/docs/guides/watch-a-plane-without-a-collector">Watch a plane without a collector</a></li>
 <li><a href="/docs/guides/watch-an-egress-proxy">Watch an egress proxy</a></li>
 <li><a href="/docs/guides/write-and-test-a-policy">Write and test a policy</a></li>

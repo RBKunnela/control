@@ -56,6 +56,7 @@
 <li><a href="/docs/guides/upgrade-a-plane-from-0-18">Upgrade a plane from 0.18</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-19">Upgrade a plane from 0.19</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-20">Upgrade a plane from 0.20</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-21">Upgrade a plane from 0.21</a></li>
 <li><a href="/docs/guides/watch-a-plane-without-a-collector">Watch a plane without a collector</a></li>
 <li><a href="/docs/guides/watch-an-egress-proxy">Watch an egress proxy</a></li>
 <li><a href="/docs/guides/write-and-test-a-policy">Write and test a policy</a></li>
@@ -170,10 +171,9 @@ run with no findings is allowed.</p>
 a scoped finding, events of the run and the project's <code>POLICY_RELOADED</code> events.
 Reviews in scope include those of a scoped finding, the scope's group or any
 group that holds a scoped finding.</p>
-<p>A record from another tenant or project causes <code>ErrCrossProject</code>. Trail events
-naming neither tenant nor project are outside every scope. Coverage lines carry
-neither id, so the exporter cannot check them against the incident's tenant or
-project.</p>
+<p>A record from another tenant or project causes <code>incident: an input holds a record of another tenant or project</code>. Trail events naming neither tenant nor
+project are outside every scope. Coverage lines carry neither id, so the
+exporter cannot check them against the incident's tenant or project.</p>
 <h2 id="inputs-and-their-states">Inputs and their states</h2>
 <p>An input is <code>missing</code> if it is omitted or its supplied path does not exist. A
 failed log read causes the export to fail, even if the reader returned some
@@ -235,15 +235,15 @@ no clock, and the same inputs produce the same bytes and digest.</p>
 <code>by</code>, members and <code>members_digest</code>. The roster fields give the issuer, subject,
 key id, serial and digest as written. The export verifies neither the review
 signature nor the grant.</p>
-<p>The reader returns <code>ErrVersion</code> for another kind or version. It refuses member
-names containing any character other than a lower-case letter, a digit or an
-underscore, unknown or duplicate members, out-of-order records, wrong trailer
-counts, inputs without the fields their state requires and records from unnamed
-or missing inputs. The reader also refuses a line that is not valid UTF-8,
-escapes an unpaired surrogate such as <code>\ud800</code> or writes an unsigned integer
-member with a minus sign, such as <code>-0</code>. It requires <code>reaction_attempts</code> and
-<code>notification_delivery</code> to be stated missing. It accepts a <code>checkpoints</code> input
-stated complete. Each checkpoint record must be stated <code>not verified</code>.</p>
+<p>The reader returns <code>incident: a package of a kind or version this build does not read</code> for another kind or version and <code>incident: not an incident package this build reads</code> for other refusals. It refuses member names containing any
+character other than a lower-case letter, a digit or an underscore, unknown or
+duplicate members, out-of-order records, wrong trailer counts, inputs without
+the fields their state requires and records from unnamed or missing inputs. The
+reader also refuses a line that is not valid UTF-8, escapes an unpaired
+surrogate such as <code>\ud800</code> or writes an unsigned integer member with a minus
+sign, such as <code>-0</code>. It requires <code>reaction_attempts</code> and <code>notification_delivery</code>
+to be stated missing. It accepts a <code>checkpoints</code> input stated complete. Each
+checkpoint record must be stated <code>not verified</code>.</p>
 <h2 id="presets">Presets</h2>
 <p>A preset of kind <code>incident-preset/v1alpha1</code> has exactly <code>kind</code>, <code>preset_id</code> and
 <code>requirements</code>. Each requirement has exactly <code>requirement_id</code>, <code>title</code> and
@@ -257,14 +257,14 @@ requirement record gives the scope, the records found, <code>inputs_missing</cod
 <p>A preset has 1 to 64 requirements and at most 16 kinds per requirement. Ids are
 1 to 64 bytes of lowercase ASCII letters, digits, <code>.</code>, <code>_</code> and <code>-</code>. Titles are
 at most 200 printable bytes on one line.</p>
-<p>The reader returns <code>ErrPreset</code> for another kind, invalid ids or titles,
-duplicate requirement ids, unknown members such as <code>verdict</code>, <code>pass</code> or <code>score</code>,
-unknown or repeated record kinds and counts outside the bounds. The reader
-applies the same rules as for package lines: member names may contain only
-lower-case letters, digits and underscores, the input must be valid UTF-8 and
-unpaired surrogate escapes are refused. A missing or refused preset file makes
-the export exit <code>1</code>. The <code>example-incident-review</code> preset names every record
-kind. <a href="https://github.com/guardana/control/blob/main/testdata/incident/example-preset.json">Example preset</a></p>
+<p>The reader returns <code>incident: the preset is refused</code> for another kind, invalid
+ids or titles, duplicate requirement ids, unknown members such as <code>verdict</code>,
+<code>pass</code> or <code>score</code>, unknown or repeated record kinds and counts outside the
+bounds. The reader applies the same rules as for package lines: member names may
+contain only lower-case letters, digits and underscores, the input must be valid
+UTF-8 and unpaired surrogate escapes are refused. A missing or refused preset
+file makes the export exit <code>1</code>. The <code>example-incident-review</code> preset names every
+record kind. <a href="https://github.com/guardana/control/blob/main/testdata/incident/example-preset.json">Example preset</a></p>
 <h2 id="coverage-lines">Coverage lines</h2>
 <p><code>coverage --format text</code> is the default. <code>coverage --format jsonl</code> writes one
 <code>coverage-lines/v1alpha1</code> line per text row, in the same order, followed by a
@@ -277,11 +277,12 @@ the exit status <code>1</code> is marked <code>gap</code>.</p>
 <code>undeclared_paths</code>.</p>
 <p>Both formats exit <code>0</code> when covered, <code>1</code> for gaps and <code>2</code> on refusal. An unknown
 format is a usage error and exits <code>2</code>. The reader checks the summary against the
-counts and returns <code>ErrLinesVersion</code> for another kind or version.</p>
+counts and returns <code>coverage: map lines of a kind or version this build does not read</code> for another kind or version.</p>
 <h2 id="limits">Limits</h2>
 <p>A package is at most 10,000 lines and 16 MiB. Every line counts. Exceeding
-either bound causes <code>ErrBound</code> before the writer returns any bytes. Coverage
-input is at most 64 MiB and a preset is at most 64 KiB.</p>
+either bound causes <code>incident: the package would pass its bound</code> before the
+writer returns any bytes. Coverage input is at most 64 MiB and a preset is at
+most 64 KiB.</p>
 <p>This release's CLI reads no checkpoint envelopes. A <code>0.21</code> build has neither
 <code>incident export</code> nor <code>coverage --format</code>. The TypeScript client reads packages
 in <code>clients/typescript/src/incident.ts</code> and has no reader for coverage lines.</p>
@@ -321,6 +322,7 @@ cases</a></p>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-18">Upgrade a plane from 0.18</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-19">Upgrade a plane from 0.19</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-20">Upgrade a plane from 0.20</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-21">Upgrade a plane from 0.21</a></li>
 <li><a href="/docs/guides/watch-a-plane-without-a-collector">Watch a plane without a collector</a></li>
 <li><a href="/docs/guides/watch-an-egress-proxy">Watch an egress proxy</a></li>
 <li><a href="/docs/guides/write-and-test-a-policy">Write and test a policy</a></li>

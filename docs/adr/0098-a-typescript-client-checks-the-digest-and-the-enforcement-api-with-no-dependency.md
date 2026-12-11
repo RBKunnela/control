@@ -1,6 +1,6 @@
 # ADR-0098: A TypeScript client checks the digest and the enforcement API with no dependency
 
-Status: proposed
+Status: accepted
 Date: 2026-12-08
 
 Amends
@@ -73,7 +73,7 @@ client does).
 
 ## Validation
 
-- `make check-typescript` runs 342 tests: every golden, number literal and
+- `make check-typescript` runs every golden, number literal and
   refusal vector in `testdata/digest/`, every client case and answer vector in
   `testdata/enforce/`, and a test pinning the fold table to the same SHA-256
   as the Go fold test.
@@ -82,5 +82,5 @@ client does).
   version, a dependency, an import from outside the project or from
   `node_modules`, a file the tests write into the tree, and syntax that cannot
   be stripped.
-- `make check-typescript-probe` plants each of those failure conditions across
-  21 cases and requires `make check-typescript` to fail on each.
+- `make check-typescript-probe` plants each of those failure conditions and
+  requires `make check-typescript` to fail on each.

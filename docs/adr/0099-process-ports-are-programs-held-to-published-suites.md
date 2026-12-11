@@ -1,6 +1,6 @@
 # ADR-0099: Process ports are programs held to published suites
 
-Status: proposed
+Status: accepted
 Date: 2026-12-09
 
 ## Context

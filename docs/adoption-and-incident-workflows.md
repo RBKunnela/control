@@ -7,16 +7,19 @@ covers: [adapters/**, cmd/**, internal/gateway/**, internal/gatewayconfig/**, in
 
 # Adoption and incident workflows
 
-Status: `planned`. These requirements define backlog B23, B25 and B26 and the
-bar for a further coding runtime's hooks; they do not describe commands or
-contracts available today. B27 is built as `policy compare`
-([status](status.md#candidate-policy)); its section is the requirement it
-was built against. [status.md](status.md)
-is the implementation inventory, [the backlog](backlog.md) holds acceptance
-checks, and [ROADMAP.md](../ROADMAP.md) owns milestone order. The delivery
-decision is proposed in [ADR-0050](adr/0050-adoption-workflows-preserve-authority-and-evidence.md).
-Each implementation that introduces a format, an adapter or authority needs
-its own accepted design record before code.
+Status: `planned` for B23, B25 and the requirements for a further coding
+runtime's hooks; they describe no command or contract available today. The B26
+section states the requirements behind `findings review`, `findings history` and
+`incident export` ([status](status.md#finding-review)); each package lists
+reaction attempts and notification delivery as missing, and an export does not
+resume. B27 is built as `policy compare` ([status](status.md#candidate-policy));
+its section is the requirement it was built against. [status.md](status.md) is
+the implementation inventory, [the backlog](backlog.md) holds acceptance checks,
+and [ROADMAP.md](../ROADMAP.md) owns milestone order. The delivery decision is
+accepted in
+[ADR-0050](adr/0050-adoption-workflows-preserve-authority-and-evidence.md).
+Each implementation that introduces a format, an adapter or authority needs its
+own accepted design record before code.
 
 The first users are engineers connecting a tool to an agent and operators
 investigating a run. Each workflow must answer: what path was covered, what
@@ -187,27 +190,28 @@ unconfirmed delivery is named, never reconstructed as fact. No prompts, tool
 content or hidden reasoning are added for the convenience of investigation.
 
 A consumer can read the package independently, check references and report
-missing inputs. Export resumes with stable identifiers and explicit gaps.
-Ordering or a digest of a package alone is not tamper evidence; hash links and
-signed checkpoints require their own implementation. Acceptance includes
-duplicate delivery, later occurrences after closure, reopening, conflicting
-review revisions, cross-project access, lost inputs, hostile text, bounds
-and a failed reaction that must not be displayed as a successful stop.
+missing inputs. An export does not resume. From 0.21 onward, hash links connect
+the trail and signed checkpoints seal it
+([status](status.md#trail-checkpoints)). A package's ordering or digest alone is
+not tamper evidence. Acceptance includes duplicate delivery, later occurrences
+after closure, reopening, conflicting review revisions, cross-project access,
+lost inputs, hostile text, bounds and a failed reaction that must not be
+displayed as a successful stop.
 
 ## Delivery and communication
 
-B23 belongs to first value. B25 belongs to integrations; B26
-belongs to a small team. Existing trust, API and identity work
-remain prerequisites. No schedule or SLA is implied.
+B23 belongs to first value and B25 to integrations. Existing trust, API and
+identity work remain prerequisites. No schedule or SLA is implied.
 
 Describe a capability with its consequence, covered path, enforcing mode,
-failure behavior and a runnable example. Use exact-action approval, a changed
-tool definition and a denied refund retried another way as current examples.
-Describe the coding-runtime hooks only as far as their qualification and
-failure gaps go, and keep incident review out of claims about what runs today. Measure gateway overhead separately from end-to-end policy/evidence
-latency, with workload, platform, concurrency, percentile and failures named.
-Do not claim universal agent coverage, autonomous real-time supervision,
-tamper-evident evidence or regulatory compliance from these requirements.
+failure behavior and a runnable example. Use exact-action approval, changed tool
+definitions and denied refunds retried another way as current examples, limit
+coding-runtime hooks to their qualification and failure gaps, and describe
+incident review as documented in [status](status.md#finding-review). Measure
+gateway overhead separately from end-to-end policy/evidence latency, with
+workload, platform, concurrency, percentile and failures named. Do not claim
+universal agent coverage, autonomous real-time supervision, tamper-evident
+evidence or regulatory compliance from these requirements.
 
 Reversible PII tokenization, a vault, model-based content classifiers and
 automatic policy tuning are outside this delivery scope. A later proposal

@@ -25,11 +25,13 @@ verify one.
   `detector-batch/v1alpha1` DSSE envelopes for authority-signed descriptors,
   judges stop lists against routes and reads `incident-package/v1alpha1`
   packages.
-- The `observation-records` source kind (`experimental`) imports JSON lines
-  an outside sensor writes in the log's own form. The sensor suite and
-  `scripts/process-ports.txt` come with a gate that checks suites and
-  runners against the tree and publishes a port only with runners in two
-  languages. See [observation records](docs/reference/observation-records.md).
+- The `observation-records` source kind (`experimental`) imports JSON lines an
+  outside sensor writes in the log's own form. Its records use observation
+  schema `0.5`, and a 0.21 build refuses any observation log that holds one. The
+  sensor suite and `scripts/process-ports.txt` come with a gate that checks
+  suites and runners against the tree and publishes a port only with runners in
+  two languages. See [observation
+  records](docs/reference/observation-records.md).
 - `notify --format notice` sends `notifier/v1alpha1` notices, and `--webhook`
   posts them (signed when `--hmac-file` is set) over `https` or loopback
   `http` with no proxy and no redirects. `--held` announces held calls and
@@ -79,21 +81,22 @@ verify one.
   that each TypeScript runner's suite is among the tests the TypeScript run
   requires
   ([ADR-0099](docs/adr/0099-process-ports-are-programs-held-to-published-suites.md)).
-- The MCP gateway updates `github.com/modelcontextprotocol/go-sdk` from
-  `v1.8.0` to `v1.9.1`. On stdio (`2025-11-25`), requests before
-  `initialize` (except `ping`) return JSON-RPC `-32600`, and adapter
-  errors without a code reach agents as `-32603`; both previously used
-  `0`. Result hashes cover library-encoded answers and can differ from
-  0.21: for example, zero `priority` and explicit
-  `"structuredContent":null` are kept, `1e2` is kept as written, and empty
-  text resources write `"text":""`. Action digests, the arguments hash and
-  the approval binding are unchanged. A request state alone ends
-  `input_required` after one send, and an upstream `-32020` is no longer
-  followed by a second send of the call. An admitted `resources/read`
-  always reaches the upstream instead of a cached answer and reaches the
-  agent with `cacheScope` `private`. The HTTP transport never resends an
-  upstream `POST`. See [ADR-0097](docs/adr/0097-a-stateless-listener-ignores-a-clients-session-id.md).
-
+- The MCP gateway updates `github.com/modelcontextprotocol/go-sdk` from `v1.8.0`
+  to `v1.9.1`. Before protocol `2026-07-28` (e.g. `2025-11-25`), requests before
+  `initialize` except `ping` return JSON-RPC `-32600` on any transport. Adapter
+  errors without a code reach agents as `-32603`. Both previously used `0`. On
+  protocol `2026-07-28`, every result carries `resultType`, including the
+  gateway's blocked, pending and stopped answers, which now end
+  `"isError":true,"resultType":"complete"`. Result hashes cover library-encoded
+  answers and can differ from 0.21: for example, zero `priority` and explicit
+  `"structuredContent":null` are kept, `1e2` is kept as written, and empty text
+  resources write `"text":""`. Action digests, the arguments hash and the
+  approval binding are unchanged. A request state alone ends `input_required`
+  after one send, and an upstream `-32020` is no longer followed by a second
+  send of the call. An admitted `resources/read` always reaches the upstream
+  instead of a cached answer and reaches the agent with `cacheScope` `private`.
+  The HTTP transport never resends an upstream `POST`. See
+  [ADR-0097](docs/adr/0097-a-stateless-listener-ignores-a-clients-session-id.md).
 - `supervise` writes version `0.4` finding records with `detector` and
   `anchor`, appended to an existing log. A `0.21` build refuses a log holding
   a `0.4` record; rolling back needs the pre-upgrade backup of the log or a

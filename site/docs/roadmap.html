@@ -56,6 +56,7 @@
 <li><a href="/docs/guides/upgrade-a-plane-from-0-18">Upgrade a plane from 0.18</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-19">Upgrade a plane from 0.19</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-20">Upgrade a plane from 0.20</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-21">Upgrade a plane from 0.21</a></li>
 <li><a href="/docs/guides/watch-a-plane-without-a-collector">Watch a plane without a collector</a></li>
 <li><a href="/docs/guides/watch-an-egress-proxy">Watch an egress proxy</a></li>
 <li><a href="/docs/guides/write-and-test-a-policy">Write and test a policy</a></li>
@@ -172,22 +173,22 @@ the product model and today's limits.</p>
 <tr>
 <td>Observe</td>
 <td>Join tool and API evidence with runtime, proxy and process observations; show coverage, sampling and silence.</td>
-<td>Existing sensors, B12</td>
+<td>Existing sensors, sensor contract</td>
 </tr>
 <tr>
 <td>Supervise</td>
 <td>Check procedures, permissions, resources, exceptions and child runs; report deviations and uncertain outcomes.</td>
-<td>Existing supervision, B12, B26, B28</td>
+<td>Existing supervision, detector findings, reviews and incident packages, B28</td>
 </tr>
 <tr>
 <td>React</td>
 <td>Inform, alert, request review, approve one exact action, pause calls or stop later actions within authenticated run, agent or principal scopes.</td>
-<td>Existing controls, B12, B13, B26, B28, B38</td>
+<td>Existing controls, notices and signed webhooks, B12, B13, B28, B38</td>
 </tr>
 <tr>
 <td>Integrate</td>
 <td>MCP and custom tools share policy, approvals and evidence; publish each integration's enforcement and bypasses.</td>
-<td>Existing hook bridge, B11, B12</td>
+<td>Existing hook bridge, port contracts and TypeScript client, B11, B12</td>
 </tr>
 </tbody>
 </table>
@@ -206,14 +207,15 @@ Connecting an existing MCP setup ends in a local report with coverage and
 identity assumptions stated. Preview, apply and undo are B23; setup never
 silently widens authority.</p>
 <h2 id="2-integrations-without-a-fork">2. Integrations without a fork</h2>
-<p>The port contracts and a TypeScript client (B12) come first. Continuous
-supervision (B28) builds on them. A framework integration (B11) follows,
-chosen by the maintainer. B25, B36, B37 and B44 go alongside.</p>
+<p>Continuous supervision (B28) builds on the <a href="/docs/contracts#process-ports">port
+contracts</a> and TypeScript client. The
+maintainer chooses a framework integration (B11). B12 adds chat and mail
+notifiers alongside B25, B36, B37 and B44.</p>
 <h2 id="3-a-small-team">3. A small team</h2>
-<p>Authenticated operators hold scoped read, approve, pause and stop rights.
-Finding review and incident packages (B26) do not change verdicts or lift
-stops. Approvals may need several operators (B41). A run is drawn as a graph
-beside a rule editor (B39).</p>
+<p>Authenticated operators have scoped read, approve, pause and stop rights.
+Finding reviews change no verdict, lift no stop and grant no approval. Incident
+packages state their gaps. Approvals may require several operators (B41). A run
+is drawn as a graph beside a rule editor (B39).</p>
 <h2 id="4-a-fleet-and-wider-protocols-when-adopters-need-them">4. A fleet and wider protocols, when adopters need them</h2>
 <p>Multiple planes feed a self-hosted inventory with signed distribution and
 tenant isolation. HTTP and agent-to-agent adapters preserve authority across
@@ -266,6 +268,7 @@ Its items are B06, B11, B23, B29, B31 to B34, B38 and B43; the
 <li><a href="/docs/guides/upgrade-a-plane-from-0-18">Upgrade a plane from 0.18</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-19">Upgrade a plane from 0.19</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-20">Upgrade a plane from 0.20</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-21">Upgrade a plane from 0.21</a></li>
 <li><a href="/docs/guides/watch-a-plane-without-a-collector">Watch a plane without a collector</a></li>
 <li><a href="/docs/guides/watch-an-egress-proxy">Watch an egress proxy</a></li>
 <li><a href="/docs/guides/write-and-test-a-policy">Write and test a policy</a></li>

@@ -1,6 +1,6 @@
 # ADR-0097: A stateless listener ignores a client's session id
 
-Status: proposed
+Status: accepted
 Date: 2026-12-08
 
 Amends [ADR-0021](0021-a-run-carries-what-it-took-in.md)
