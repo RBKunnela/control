@@ -270,3 +270,4 @@ Have a tool ask before it acts or a sensor report what happened, hold a client t
 - [ADR-0101: A held call is announced by a notice and a signed webhook](adr/0101-a-held-call-is-announced-by-a-notice-and-a-signed-webhook.md): accepted
 - [ADR-0102: A finding's review is a signed or claimed revision in a reviews log of its own](adr/0102-a-findings-review-is-a-signed-or-claimed-revision-in-a-reviews-log-of-its-own.md): accepted
 - [ADR-0103: An incident package states what it holds and what it does not](adr/0103-an-incident-package-states-what-it-holds-and-what-it-does-not.md): accepted
+- [ADR-0105: Every format names its owner, its class and the rule an upgrade reads it by](adr/0105-every-format-names-its-owner-its-class-and-the-rule-an-upgrade-reads-it-by.md): proposed

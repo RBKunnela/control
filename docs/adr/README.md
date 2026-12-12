@@ -112,3 +112,4 @@ request with `Status: proposed`, and set it to `accepted` when it merges.
 | [0101](0101-a-held-call-is-announced-by-a-notice-and-a-signed-webhook.md) | A held call is announced by a notice and a signed webhook |
 | [0102](0102-a-findings-review-is-a-signed-or-claimed-revision-in-a-reviews-log-of-its-own.md) | A finding's review is a signed or claimed revision in a reviews log of its own |
 | [0103](0103-an-incident-package-states-what-it-holds-and-what-it-does-not.md) | An incident package states what it holds and what it does not |
+| [0105](0105-every-format-names-its-owner-its-class-and-the-rule-an-upgrade-reads-it-by.md) | Every format names its owner, its class and the rule an upgrade reads it by |

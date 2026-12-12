@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -49,9 +50,10 @@ import (
 // versionSpecs is every row the page must hold, keyed by its Format cell's
 // text before the parentheses.
 func versionSpecs() map[string]versionSpec {
-	return map[string]versionSpec{
+	specs := map[string]versionSpec{
 		wireRowKey: {
-			name: func() string { return protoPackage(&controlv1.Event{}) },
+			owner: "wire-contracts",
+			name:  func() string { return protoPackage(&controlv1.Event{}) },
 			cites: []versionCite{
 				{"internal/evidence/event.go#SchemaVersion", writes},
 				{"internal/core/codes.go#schemaVersion", writes},
@@ -67,7 +69,8 @@ func versionSpecs() map[string]versionSpec {
 			},
 		},
 		"Evidence export": {
-			name: func() string { return trailfile.ExportFormat },
+			owner: "evidence-export",
+			name:  func() string { return trailfile.ExportFormat },
 			cites: []versionCite{
 				{"internal/trailfile/export.go#ExportVersion", writes},
 				{"internal/coverage/export.go#exportMajor", readsMajor},
@@ -76,7 +79,8 @@ func versionSpecs() map[string]versionSpec {
 			refuses: evidenceExportRefuses,
 		},
 		"Checkpoint export": {
-			name: func() string { return checkpointfile.ExportFormat },
+			owner: "trail-checkpoints",
+			name:  func() string { return checkpointfile.ExportFormat },
 			cites: []versionCite{
 				{"internal/checkpointfile/export.go#ExportVersion", writes},
 				{"internal/checkpointfile/export.go#exportMajor", readsMajor},
@@ -84,13 +88,15 @@ func versionSpecs() map[string]versionSpec {
 			refuses: checkpointExportRefuses,
 		},
 		"Segment manifest": {
-			name: func() string { return segmentlog.ManifestFormat },
+			owner: "trail-collector",
+			name:  func() string { return segmentlog.ManifestFormat },
 			cites: []versionCite{
 				{"internal/segmentlog/manifest.go#ManifestVersion", writes | reads},
 				{"internal/segmentlog/manifest.go#ManifestVersionNamed", writes | reads},
 			},
 		},
 		"Policy document": {
+			owner: "policy-matcher",
 			cites: []versionCite{{"internal/policy/rules/rules.go#apiVersion", reads}},
 			refuses: func(v string) (bool, error) {
 				_, _, err := rules.Parse([]byte(`{"apiVersion":` + strconv.Quote(v) + `,"bundle":{},"rules":[]}`))
@@ -98,9 +104,11 @@ func versionSpecs() map[string]versionSpec {
 			},
 		},
 		"Freshness statement": {
+			owner: "policy-matcher",
 			cites: []versionCite{{"internal/policy/statement.go#StatementKind", writes | reads}},
 		},
 		"Trust roster": {
+			owner: "trust-roster",
 			cites: []versionCite{{"internal/trust/format.go#DocumentKind", writes | reads}},
 			refuses: func(v string) (bool, error) {
 				root := ed25519.NewKeyFromSeed(make([]byte, ed25519.SeedSize))
@@ -109,6 +117,7 @@ func versionSpecs() map[string]versionSpec {
 			},
 		},
 		"Notifier": {
+			owner: "run-supervision",
 			name:  func() string { return notify.NoticeKind },
 			cites: []versionCite{{"internal/notify/notice.go#NoticeKind", writes | reads}},
 			refuses: func(v string) (bool, error) {
@@ -118,6 +127,7 @@ func versionSpecs() map[string]versionSpec {
 			},
 		},
 		"Approval answer": {
+			owner: "approval-authority",
 			cites: []versionCite{{"internal/approvals/answer.go#AnswerKind", writes | reads}},
 			refuses: func(v string) (bool, error) {
 				body, err := approvals.MarshalAnswer(approvals.Answer{
@@ -134,12 +144,14 @@ func versionSpecs() map[string]versionSpec {
 			},
 		},
 		"Floor directories": {
+			owner: "policy-floor",
 			cites: []versionCite{
 				{"internal/policystate/format.go#SchemaVersion", writes},
 				{"internal/policystate/format.go#checkSchemaVersion/major", readsMajor},
 			},
 		},
 		"State backup manifest": {
+			owner: "backup-restore",
 			cites: []versionCite{
 				{"internal/recovery/manifest.go#ManifestVersion", writes},
 				{"internal/recovery/manifest.go#unboundVersion", reads},
@@ -152,6 +164,7 @@ func versionSpecs() map[string]versionSpec {
 			},
 		},
 		"Scenario": {
+			owner: "scenario-runs",
 			cites: []versionCite{{"internal/scenario/scenario.go#Kind", reads}},
 			refuses: func(v string) (bool, error) {
 				_, err := scenario.Read("probe.json", []byte(`{"kind":`+strconv.Quote(v)+`}`))
@@ -159,6 +172,7 @@ func versionSpecs() map[string]versionSpec {
 			},
 		},
 		"Attempt manifest": {
+			owner: "controlled-attempts",
 			cites: []versionCite{{"internal/attempts/manifest.go#ManifestKind", reads}},
 			refuses: func(v string) (bool, error) {
 				_, err := attempts.ReadManifest([]byte(`{"kind":` + strconv.Quote(v) + `}`))
@@ -166,9 +180,11 @@ func versionSpecs() map[string]versionSpec {
 			},
 		},
 		"Attempt report": {
+			owner: "controlled-attempts",
 			cites: []versionCite{{"internal/attempts/report.go#ReportKind", writes}},
 		},
 		"Pause file": {
+			owner: "mcp-gateway",
 			cites: []versionCite{
 				{"internal/pause/document.go#SchemaVersion", writes | reads},
 				{"internal/pause/document.go#carryVersion", reads},
@@ -194,6 +210,7 @@ func versionSpecs() map[string]versionSpec {
 			},
 		},
 		"Approvals directory": {
+			owner: "approval-authority",
 			cites: []versionCite{
 				{"internal/approvals/record.go#SchemaVersion", writes},
 				{"internal/approvals/record.go#legacyVersion", reads},
@@ -201,6 +218,7 @@ func versionSpecs() map[string]versionSpec {
 			},
 		},
 		"Hold journal": {
+			owner: "approval-authority",
 			cites: []versionCite{
 				{"internal/holdjournal/entry.go#SchemaVersion", writes},
 				{"internal/holdjournal/entry.go#SchemaVersionNoLink", writes | reads},
@@ -210,12 +228,14 @@ func versionSpecs() map[string]versionSpec {
 			},
 		},
 		"Spent ledger": {
+			owner: "approval-authority",
 			cites: []versionCite{
 				{"internal/holdjournal/ledgercodec.go#LedgerSchemaVersion", writes},
 				{"internal/holdjournal/codec.go#checkSchemaVersion/major", readsMajor},
 			},
 		},
 		"Hook profile": {
+			owner: "hook-bridge",
 			cites: []versionCite{{"internal/hookbridge/profile.go#Kind", reads}},
 			refuses: func(v string) (bool, error) {
 				_, err := hookbridge.ParseProfile([]byte(`{"kind":` + strconv.Quote(v) + `}`))
@@ -223,38 +243,44 @@ func versionSpecs() map[string]versionSpec {
 			},
 		},
 		"Hook bridge handles": {
+			owner: "hook-bridge",
 			cites: []versionCite{
 				{"internal/hookbridge/store.go#entryVersion", writes},
 				{"internal/hookbridge/store.go#parseEntry/major", readsMajor},
 			},
 		},
 		"Runs directory marker and root state": {
+			owner: "operator-runs",
 			cites: []versionCite{
 				{"internal/runs/strict.go#SchemaVersion", writes},
 				{"internal/runs/strict.go#checkSchemaVersion/major", readsMajor},
 			},
 		},
 		"Run record": {
+			owner: "operator-runs",
 			cites: []versionCite{
 				{"internal/runs/strict.go#RecordVersion", writes},
 				{"internal/runs/strict.go#checkRecordVersion/major", readsMajor},
 			},
 		},
 		"Signed run record": {
+			owner: "operator-runs",
 			cites: []versionCite{
 				{"internal/runs/signed.go#SignedRecordVersion", writes},
 				{"internal/runs/signed.go#decodeSignedBody/major", readsMajor},
 			},
 		},
 		"Enforcement API": {
-			name: func() string { return protoPackage(&enforcev1alpha1.AdmitRequest{}) },
+			owner: "enforce-receiver",
+			name:  func() string { return protoPackage(&enforcev1alpha1.AdmitRequest{}) },
 			cites: []versionCite{
 				{"adapters/enforce/adapter.go#APIVersion", writes | reads},
 				{"internal/enforceclient/client.go#APIVersion", writes | reads},
 			},
 		},
 		"Observation records and log": {
-			name: func() string { return protoPackage(&observev1.Record{}) },
+			owner: "observations",
+			name:  func() string { return protoPackage(&observev1.Record{}) },
 			cites: []versionCite{
 				{"internal/observe/version.go#SchemaVersion", writes | reads},
 				{"internal/observe/version.go#SchemaVersion02", writes | reads},
@@ -266,6 +292,7 @@ func versionSpecs() map[string]versionSpec {
 			refuses: func(v string) (bool, error) { return errors.Is(observe.CheckVersion(v), observe.ErrVersion), nil },
 		},
 		"Source descriptor": {
+			owner: "observations",
 			cites: []versionCite{
 				{"internal/observe/version.go#descriptorSchema01", reads},
 				{"internal/observe/version.go#descriptorSchema02", reads},
@@ -278,19 +305,23 @@ func versionSpecs() map[string]versionSpec {
 			},
 		},
 		"OpenTelemetry GenAI spans, imported": {
+			owner: "observations",
 			cites: []versionCite{
 				{"internal/ingest/otelgenai/descriptor.go#ConventionVersion", reads},
 				{"internal/ingest/otelgenai/descriptor.go#OTLPVersion", reads},
 			},
 		},
 		"Egress access log, imported": {
+			owner:   "observations",
 			refuses: egressFormatRefuses,
 		},
 		"Observation export": {
+			owner: "observations",
 			name:  func() string { return observelog.ExportFormat },
 			cites: []versionCite{{"internal/observelog/export.go#ExportVersion", writes}},
 		},
 		"Coverage inventory": {
+			owner: "coverage-map",
 			cites: []versionCite{{"internal/coverage/inventory.go#InventoryVersion", reads}},
 			refuses: func(v string) (bool, error) {
 				_, err := coverage.ReadInventory([]byte(`{"schema_version":` + strconv.Quote(v) + `,"paths":[]}`))
@@ -298,6 +329,7 @@ func versionSpecs() map[string]versionSpec {
 			},
 		},
 		"Procedure": {
+			owner: "run-supervision",
 			cites: []versionCite{
 				{"internal/supervise/ruletable.go#ProcedureSchema01", reads},
 				{"internal/supervise/ruletable.go#ProcedureSchema02", reads},
@@ -308,10 +340,12 @@ func versionSpecs() map[string]versionSpec {
 			},
 		},
 		"Procedure test cases": {
+			owner: "run-supervision",
 			cites: []versionCite{{"cmd/" + brand.CLI + "/procedure_cases.go#casesSchema", reads}},
 		},
 		"Finding records and log": {
-			name: func() string { return protoPackage(&findingv1alpha1.Record{}) },
+			owner: "run-supervision",
+			name:  func() string { return protoPackage(&findingv1alpha1.Record{}) },
 			cites: []versionCite{
 				{"internal/supervise/evaluate.go#RecordSchemaVersion", writes},
 				{"internal/supervise/record.go#recordSchema04", writes},
@@ -324,38 +358,49 @@ func versionSpecs() map[string]versionSpec {
 			},
 		},
 		"Rule pack": {
+			owner: "run-supervision",
 			cites: []versionCite{{"internal/supervise/rulepack.go#RulePackKind", writes}},
 		},
 		"Detector descriptor": {
+			owner:   "outside-detectors",
 			cites:   []versionCite{{"internal/detector/descriptor.go#DescriptorKind", reads}},
 			refuses: descriptorKindRefuses,
 		},
 		"Detector batch": {
+			owner: "outside-detectors",
 			cites: []versionCite{{"internal/detector/batch.go#BatchKind", reads}},
 		},
 		"Finding review": {
+			owner: "finding-review",
 			cites: []versionCite{{"internal/reviewlog/review/review.go#Kind", writes | reads}},
 		},
 		"Coverage lines": {
+			owner: "coverage-map",
 			cites: []versionCite{{"internal/coverage/jsonlines.go#LinesKind", writes | reads}},
 		},
 		"Incident package": {
+			owner: "finding-review",
 			cites: []versionCite{{"internal/incident/format.go#Kind", writes | reads}},
 		},
 		"Incident preset": {
+			owner: "finding-review",
 			cites: []versionCite{{"internal/incident/preset.go#PresetKind", reads}},
 		},
 		"Health answer": {
+			owner: "mcp-gateway",
 			cites: []versionCite{{"cmd/" + brand.Gateway + "/health.go#healthSchema", writes}},
 		},
 		"Findings export": {
+			owner: "run-supervision",
 			name:  func() string { return findinglog.ExportFormat },
 			cites: []versionCite{{"internal/findinglog/export.go#ExportVersion", writes}},
 		},
 		"Policy comparison report": {
+			owner: "candidate-policy",
 			cites: []versionCite{{"internal/policycompare/report.go#ReportKind", writes}},
 		},
 		"Policy case labels": {
+			owner: "candidate-policy",
 			cites: []versionCite{{"internal/policycompare/labels.go#LabelsKind", reads}},
 			refuses: func(v string) (bool, error) {
 				_, err := policycompare.ReadLabels([]byte(`{"kind":` + strconv.Quote(v) + `}`))
@@ -363,6 +408,7 @@ func versionSpecs() map[string]versionSpec {
 			},
 		},
 		"Reaction route": {
+			owner: "run-stop",
 			cites: []versionCite{
 				{"internal/reaction/route.go#RouteKind", reads},
 				{"internal/reaction/route2.go#SignedRouteKind", reads},
@@ -374,6 +420,7 @@ func versionSpecs() map[string]versionSpec {
 			},
 		},
 		"Stop list": {
+			owner: "run-stop",
 			cites: []versionCite{
 				{"internal/reaction/line.go#ListVersion", writes | reads},
 				{"internal/reaction/line.go#SignedListVersion", reads},
@@ -385,6 +432,7 @@ func versionSpecs() map[string]versionSpec {
 			},
 		},
 		"Lift": {
+			owner: "run-stop",
 			cites: []versionCite{
 				{"internal/reaction/lift.go#LiftKind", writes | reads},
 				{"internal/reaction/lift2.go#SignedLiftKind", reads},
@@ -392,6 +440,15 @@ func versionSpecs() map[string]versionSpec {
 			},
 		},
 	}
+	specs["`notify` state directory"] = versionSpec{
+		owner: "run-supervision",
+		cites: []versionCite{
+			{"internal/notify/state.go#markerBody", writes | reads},
+			{"internal/notify/state.go#heldMarkerBody", writes | reads},
+		},
+	}
+	maps.Copy(specs, unversionedSpecs())
+	return specs
 }
 
 // descriptorKindRefuses reads a descriptor whose every member but its kind

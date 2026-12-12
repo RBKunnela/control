@@ -11,6 +11,18 @@ verify one.
 
 ## [Unreleased]
 
+### Changed
+
+- `docs/reference/versions.md` adds an `Owner` column naming the status
+  component whose code defines each format. An `internal/docscheck` test
+  enforces each format's pinned owner. Separate `unversioned` rows name reader
+  or writer functions for gateway configuration, `policy test` cases, private
+  and public key files, the checkpoint key, the evidence spool, and four
+  signed-envelope codecs (shared, pause, run record, checkpoint). `notify`
+  state markers carry version `1`. The policy bundle file is the v1
+  `PolicyBundle` wire message. The page drops "What 0.22 changed", covered in
+  the 0.21 upgrade guide and this changelog.
+
 ### Fixed
 
 - The nightly workflow now opens or updates an issue when a scheduled race job

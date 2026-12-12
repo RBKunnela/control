@@ -18,7 +18,7 @@ import (
 
 const (
 	versionsDoc    = "docs/reference/versions.md"
-	versionsHeader = "| Format | Written | Read | Stability | Defined in |"
+	versionsHeader = "| Format | Owner | Written | Read | Stability | Defined in |"
 	versionsStable = "`stable`"
 	wireRowKey     = "Wire messages"
 )
@@ -39,22 +39,28 @@ type versionCite struct {
 	role int
 }
 
-// versionSpec is what the test knows of one row: the name in its Format
-// cell's parentheses, where the code holds its versions, and the reader's
-// own verdict on a version where a reader is exported.
+// versionSpec is what the test knows of one row: the status id that owns
+// it, the name in its Format cell's parentheses, where the code holds its
+// versions, and the reader's own verdict on a version where a reader is
+// exported. An unversioned format cites no version and names instead the
+// functions that read or write it, "<file>#<func>" or "<file>#<type>.<method>".
 type versionSpec struct {
+	owner   string
 	name    func() string
 	cites   []versionCite
 	refuses func(v string) (bool, error)
+	code    []string
 }
 
 // versionRow is one row of the page's table as a reader reads it.
 type versionRow struct {
-	line               int
-	key, name          string
-	written, read      []string
-	readMajor          string
-	stability, rawRead string
+	line                   int
+	key, name, owner       string
+	written, read          []string
+	readMajor              string
+	stability, rawRead     string
+	rawWritten             string
+	unversioned, halfSpelt bool
 }
 
 var (
@@ -85,13 +91,13 @@ func TestVersionsPageIsTheCode(t *testing.T) {
 	if !strings.Contains(frontmatterOf(string(contracts)), "\nstability: stable\n") {
 		t.Errorf("docs/contracts.md no longer says stability: stable, which the wire row repeats")
 	}
-	for _, p := range versionProblems(page, versionSources(t), versionSpecs()) {
+	for _, p := range versionProblems(page, versionFactsOf(t), versionSpecs()) {
 		t.Error(p)
 	}
 }
 
 // versionProblems judges the page against the found versions and the specs.
-func versionProblems(page []byte, found map[string]string, specs map[string]versionSpec) []string {
+func versionProblems(page []byte, facts versionFacts, specs map[string]versionSpec) []string {
 	rows, problems := versionRows(string(page))
 	for _, key := range slices.Sorted(maps.Keys(specs)) {
 		if _, ok := rows[key]; !ok {
@@ -105,9 +111,10 @@ func versionProblems(page []byte, found map[string]string, specs map[string]vers
 			problems = append(problems, fmt.Sprintf("%s:%d: %q is a format this test does not know", versionsDoc, row.line, key))
 			continue
 		}
-		problems = append(problems, rowProblems(row, spec, found)...)
+		problems = append(problems, ownerProblems(row, spec, facts.ids)...)
+		problems = append(problems, rowProblems(row, spec, facts)...)
 	}
-	return append(problems, uncitedProblems(found, specs)...)
+	return append(problems, uncitedProblems(facts.found, specs)...)
 }
 
 // versionRows reads the table after its header, keyed by the Format cell's
@@ -136,18 +143,23 @@ func versionRows(page string) (map[string]versionRow, []string) {
 
 func parseVersionRow(line string, n int) (versionRow, error) {
 	cells := strings.Split(strings.TrimSuffix(strings.TrimPrefix(line, "| "), " |"), " | ")
-	if len(cells) != 5 {
-		return versionRow{}, fmt.Errorf("%s:%d: %d cells, want 5", versionsDoc, n, len(cells))
+	if len(cells) != 6 {
+		return versionRow{}, fmt.Errorf("%s:%d: %d cells, want 6", versionsDoc, n, len(cells))
 	}
-	row := versionRow{line: n, key: cells[0], stability: cells[3], rawRead: cells[2]}
+	row := versionRow{line: n, key: cells[0], stability: cells[4], rawWritten: cells[2], rawRead: cells[3]}
+	if m := backtickedRE.FindStringSubmatch(cells[1]); m != nil && m[0] == cells[1] {
+		row.owner = m[1]
+	}
+	row.unversioned = cells[2] == unversionedCell && cells[3] == unversionedCell
+	row.halfSpelt = !row.unversioned && (cells[2] == unversionedCell || cells[3] == unversionedCell)
 	if before, inside, ok := strings.Cut(cells[0], " ("); ok {
 		row.key = before
 		if m := backtickedRE.FindStringSubmatch(inside); m != nil {
 			row.name = m[1]
 		}
 	}
-	row.written = cellVersions(cells[1])
-	row.read = cellVersions(cells[2])
+	row.written = cellVersions(cells[2])
+	row.read = cellVersions(cells[3])
 	if len(row.read) == 1 {
 		if m := majorRuleRE.FindStringSubmatch(row.read[0]); m != nil {
 			row.read, row.readMajor = nil, m[1]
@@ -166,7 +178,7 @@ func cellVersions(cell string) []string {
 	return slices.Compact(out)
 }
 
-func rowProblems(row versionRow, spec versionSpec, found map[string]string) []string {
+func rowProblems(row versionRow, spec versionSpec, facts versionFacts) []string {
 	at := fmt.Sprintf("%s:%d: %s", versionsDoc, row.line, row.key)
 	var problems []string
 	if spec.name != nil && row.name != spec.name() {
@@ -178,7 +190,10 @@ func rowProblems(row versionRow, spec versionSpec, found map[string]string) []st
 	case !stable && row.stability != "`experimental`" && row.stability != "alpha":
 		problems = append(problems, fmt.Sprintf("%s: stability %q is neither `experimental` nor alpha", at, row.stability))
 	}
-	values, missing := citedValues(spec, found)
+	if row.unversioned || row.halfSpelt || len(spec.code) > 0 {
+		return append(problems, unversionedProblems(at, row, spec, facts.funcs)...)
+	}
+	values, missing := citedValues(spec, facts.found)
 	for _, m := range missing {
 		problems = append(problems, fmt.Sprintf("%s: %s is no longer in the code", at, m))
 	}
@@ -356,16 +371,16 @@ func uncitedProblems(found map[string]string, specs map[string]versionSpec) []st
 // versionSources scans the module's hand-written Go for the versions it
 // spells: each constant whose name speaks of a version, schema, kind or
 // major and whose value reads as a version, and each major a function
-// compares a version against as a literal.
-func versionSources(t *testing.T) map[string]string {
+// compares a version against as a literal. It also gives every function the
+// scan read, which an unversioned row names.
+func versionSources(t *testing.T) (map[string]string, map[string]bool) {
 	t.Helper()
 	root := repoRoot(t)
 	fsys := repoFS(t)
 	found := map[string]string{}
+	funcs := map[string]bool{}
 	for _, file := range repoFiles(t, root) {
-		if !strings.HasSuffix(file, ".go") || strings.HasSuffix(file, "_test.go") ||
-			strings.HasPrefix(file, "api/gen/") || strings.HasPrefix(file, "internal/docscheck/") ||
-			strings.Contains("/"+file, "/testdata/") {
+		if !scannedForVersions(file) {
 			continue
 		}
 		src, err := fs.ReadFile(fsys, file)
@@ -382,8 +397,19 @@ func versionSources(t *testing.T) map[string]string {
 			}
 			found[at] = v
 		}
+		for _, at := range fileFuncs(file, f) {
+			funcs[at] = true
+		}
 	}
-	return found
+	return found, funcs
+}
+
+// scannedForVersions is whether the scan reads a file: hand-written Go
+// outside tests, test data and this package.
+func scannedForVersions(file string) bool {
+	return strings.HasSuffix(file, ".go") && !strings.HasSuffix(file, "_test.go") &&
+		!strings.HasPrefix(file, "api/gen/") && !strings.HasPrefix(file, "internal/docscheck/") &&
+		!strings.Contains("/"+file, "/testdata/")
 }
 
 func fileVersions(file string, f *ast.File) map[string]string {
@@ -482,8 +508,9 @@ func TestVersionsPinRefusesAPageThatDisagrees(t *testing.T) {
 	if err != nil {
 		t.Fatalf("reading %s: %v", versionsDoc, err)
 	}
-	found := versionSources(t)
-	if p := versionProblems(page, found, versionSpecs()); len(p) != 0 {
+	facts := versionFactsOf(t)
+	found := facts.found
+	if p := versionProblems(page, facts, versionSpecs()); len(p) != 0 {
 		t.Fatalf("the base the cases change does not pass: %v", p)
 	}
 	edit := func(from, to string) func(string, map[string]string) string {
@@ -493,11 +520,11 @@ func TestVersionsPinRefusesAPageThatDisagrees(t *testing.T) {
 		change func(page string, found map[string]string) string
 		want   string
 	}{
-		"a written version edited":          {edit("| Stop list (`version`) | `3.0`, `4.0` |", "| Stop list (`version`) | `3.0`, `4.1` |"), "written [3.0 4.1], the code writes [3.0 4.0]"},
+		"a written version edited":          {edit("| `run-stop` | `3.0`, `4.0` |", "| `run-stop` | `3.0`, `4.1` |"), "written [3.0 4.1], the code writes [3.0 4.0]"},
 		"a read version dropped":            {edit("| — | `0.1`, `0.2` | `experimental` | [supervision.md]", "| — | `0.1` | `experimental` | [supervision.md]"), "the code reads [0.1 0.2]"},
 		"a read version the reader refuses": {edit("| — | `0.1`, `0.2` | `experimental` | [supervision.md]", "| — | `0.1`, `0.2`, `0.3` | `experimental` | [supervision.md]"), "0.3 is read, and the reader refuses it"},
 		"a major the reader refuses":        {edit("| `1.0` | `1.x` | `stable` |", "| `1.0` | `2.x` | `stable` |"), "the reader refuses it"},
-		"a row this test does not know":     {edit("\n\nThe gateway's", "\n| Notes file (`v`) | — | `1` | `experimental` | [x](x.md) |\n\nThe gateway's"), `"Notes file" is a format this test does not know`},
+		"a row this test does not know":     {edit("\n\n"+versionsAfterTable, "\n| Notes file (`v`) | `run-stop` | — | `1` | `experimental` | [x](x.md) |\n\n"+versionsAfterTable), `"Notes file" is a format this test does not know`},
 		"a row removed":                     {edit("| Lift (`kind`) |", "Lift (`kind`) |"), `has no row for "Lift"`},
 		"another row claiming stable":       {edit("| `3.0`, `4.0` | `2.0`, `3.0`, `4.0` | `experimental` |", "| `3.0`, `4.0` | `2.0`, `3.0`, `4.0` | `stable` |"), "only the wire messages are stable"},
 		"a wrong format name":               {edit("(`"+findinglog.ExportFormat+"`)", "(`findings-export`)"), `names "findings-export"`},
@@ -518,6 +545,13 @@ func TestVersionsPinRefusesAPageThatDisagrees(t *testing.T) {
 			return s
 		}, `internal/notes/notes.go#SchemaVersion holds version "0.1"`},
 	}
+	t.Run("the base as a case is given it", func(t *testing.T) {
+		fx := facts
+		fx.found = maps.Clone(found)
+		if p := versionProblems(page, fx, versionSpecs()); len(p) != 0 {
+			t.Errorf("an unchanged page and tree give problems: %v", p)
+		}
+	})
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
 			f := maps.Clone(found)
@@ -525,7 +559,9 @@ func TestVersionsPinRefusesAPageThatDisagrees(t *testing.T) {
 			if changed == string(page) && maps.Equal(f, found) {
 				t.Fatal("the change changed nothing")
 			}
-			problems := versionProblems([]byte(changed), f, versionSpecs())
+			fx := facts
+			fx.found = f
+			problems := versionProblems([]byte(changed), fx, versionSpecs())
 			if !slices.ContainsFunc(problems, func(p string) bool { return strings.Contains(p, c.want) }) {
 				t.Errorf("no problem says %q; got %v", c.want, problems)
 			}

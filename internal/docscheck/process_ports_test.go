@@ -182,12 +182,13 @@ func versionFormats(fsys fs.FS) (map[string]bool, error) {
 	return formats, nil
 }
 
-// rowFormats reads the formats one versions table row names: the identifier
-// in its first cell, or, where that cell names a member such as `kind` or
-// `version`, the format identifiers its two version cells hold.
+// rowFormats reads the formats one versions table row of six cells names:
+// the identifier in its first cell, or, where that cell names a member such
+// as `kind` or `version`, the format identifiers its Written and Read cells
+// hold.
 func rowFormats(line string) []string {
 	cells := strings.Split(line, "|")
-	if !strings.HasPrefix(line, "| ") || len(cells) < 3 {
+	if !strings.HasPrefix(line, "| ") || len(cells) != 8 {
 		return nil
 	}
 	_, rest, ok := strings.Cut(cells[1], "(`")
@@ -201,11 +202,8 @@ func rowFormats(line string) []string {
 	if isFormatID(named) {
 		return []string{named}
 	}
-	if len(cells) < 5 {
-		return nil
-	}
 	var held []string
-	for _, value := range strings.Split(cells[2]+","+cells[3], ",") {
+	for _, value := range strings.Split(cells[3]+","+cells[4], ",") {
 		if value = strings.Trim(strings.TrimSpace(value), "`"); isFormatID(value) {
 			held = append(held, value)
 		}
@@ -462,4 +460,24 @@ func cloneStage(src fstest.MapFS) fstest.MapFS {
 		out[rel] = f
 	}
 	return out
+}
+
+// A row names the kinds of its Written and Read cells, after the Owner cell;
+// a row of another width names none.
+func TestRowFormatsReadsTheVersionCells(t *testing.T) {
+	cases := map[string]struct {
+		line string
+		want []string
+	}{
+		"read only":            {"| Batch (`kind`) | `outside-detectors` | — | `detector-batch/v1alpha1` | `experimental` | [x](x.md) |", []string{"detector-batch/v1alpha1"}},
+		"written and read":     {"| Lift (`kind`) | `run-stop` | `lift/v1alpha3` | `lift/v1alpha2`, `lift/v1alpha3` | `experimental` | [x](x.md) |", []string{"lift/v1alpha3", "lift/v1alpha2", "lift/v1alpha3"}},
+		"the owner is no kind": {"| Batch (`kind`) | `a/b.c` | — | — | `experimental` | [x](x.md) |", nil},
+		"five cells":           {"| Batch (`kind`) | — | `detector-batch/v1alpha1` | `experimental` | [x](x.md) |", nil},
+		"named in the format":  {"| Export (`example.notes-export`) | `run-supervision` | `0.3` | — | `experimental` | [x](x.md) |", []string{"example.notes-export"}},
+	}
+	for name, c := range cases {
+		if got := rowFormats(c.line); !slices.Equal(got, c.want) {
+			t.Errorf("%s: %v, want %v", name, got, c.want)
+		}
+	}
 }

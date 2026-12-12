@@ -52,8 +52,9 @@ new hold. A used approval stays used. See
 ### 3. Update consumers
 
 - Update [findings](../reference/findings.md) consumers pinned to export version
-  `0.2`. `findings export` writes version `0.3` with a new line type,
-  `import_report`, and still reads the 0.21 lines.
+  `0.2`. In 0.22, `findings export` writes version `0.3` with a new line type,
+  `import_report`. It still reads the 0.21 lines and also reads
+  `detector-findings` logs.
 - Update MCP clients for go-sdk v1.9.1 behavior. On any transport with a
   protocol version before 2026-07-28 (such as 2025-11-25), requests before
   initialize except ping get JSON-RPC `-32600`. Adapter errors without a code
@@ -134,3 +135,14 @@ appends to.
    They have no 0.21 reader. Never run 0.21 `guardana-gateway prune` on a
    reviews log. 0.21 does not refuse a reviews log. 0.22 refuses a pruned
    reviews log. Start a new reviews log to recover.
+6. 0.21 cannot read the detector formats added in 0.22, including
+   `detector-descriptor/v1alpha1`, `detector-batch/v1alpha1`, the
+   `detector-findings` log and its import report, and the detector floor
+   directory. It also cannot read the new `notifier/v1alpha1` notices, the
+   signed webhook, `finding-review/v1alpha1` in a `reviews` log,
+   `incident-package/v1alpha1`, `incident-preset/v1alpha1` or
+   `coverage-lines/v1alpha1`. 0.21 still reads the unchanged wire messages
+   `1.0`, evidence export `1.1`, source descriptor `0.3`, hold journal `1.1`
+   and checkpoint export `0.1`. It also reads the unchanged segment manifest,
+   pause file, route, stop list, lift, approvals directory, spent ledger,
+   existing floor directories, state backup manifest and health schema `3`.

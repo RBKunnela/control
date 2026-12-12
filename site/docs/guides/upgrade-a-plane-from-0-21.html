@@ -182,8 +182,9 @@ new hold. A used approval stays used. See
 <h3 id="3-update-consumers">3. Update consumers</h3>
 <ul>
 <li>Update <a href="/docs/reference/findings">findings</a> consumers pinned to export version
-<code>0.2</code>. <code>findings export</code> writes version <code>0.3</code> with a new line type,
-<code>import_report</code>, and still reads the 0.21 lines.</li>
+<code>0.2</code>. In 0.22, <code>findings export</code> writes version <code>0.3</code> with a new line type,
+<code>import_report</code>. It still reads the 0.21 lines and also reads
+<code>detector-findings</code> logs.</li>
 <li>Update MCP clients for go-sdk v1.9.1 behavior. On any transport with a
 protocol version before 2026-07-28 (such as 2025-11-25), requests before
 initialize except ping get JSON-RPC <code>-32600</code>. Adapter errors without a code
@@ -258,6 +259,19 @@ pre-upgrade backup to a new directory, or start a new log.</p>
 They have no 0.21 reader. Never run 0.21 <code>guardana-gateway prune</code> on a
 reviews log. 0.21 does not refuse a reviews log. 0.22 refuses a pruned
 reviews log. Start a new reviews log to recover.</p>
+</li>
+<li>
+<p>0.21 cannot read the detector formats added in 0.22, including
+<code>detector-descriptor/v1alpha1</code>, <code>detector-batch/v1alpha1</code>, the
+<code>detector-findings</code> log and its import report, and the detector floor
+directory. It also cannot read the new <code>notifier/v1alpha1</code> notices, the
+signed webhook, <code>finding-review/v1alpha1</code> in a <code>reviews</code> log,
+<code>incident-package/v1alpha1</code>, <code>incident-preset/v1alpha1</code> or
+<code>coverage-lines/v1alpha1</code>. 0.21 still reads the unchanged wire messages
+<code>1.0</code>, evidence export <code>1.1</code>, source descriptor <code>0.3</code>, hold journal <code>1.1</code>
+and checkpoint export <code>0.1</code>. It also reads the unchanged segment manifest,
+pause file, route, stop list, lift, approvals directory, spent ledger,
+existing floor directories, state backup manifest and health schema <code>3</code>.</p>
 </li>
 </ol>
 <p class="src">Rendered from <a href="https://github.com/guardana/control/blob/main/docs/guides/upgrade-a-plane-from-0-21.md">docs/guides/upgrade-a-plane-from-0-21.md</a> on <code>main</code>. It describes the tree as it is now; a release's notes say what a tag holds. The latest release is v0.22.0, and <a href="https://github.com/guardana/control/tree/v0.22.0/docs">its documentation</a> is in its tag.</p>

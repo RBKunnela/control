@@ -152,9 +152,11 @@ Each format has its own version. Readers reject unsupported versions,
 including new major versions, without fallback
 (invariant 3 in <a href="https://github.com/guardana/control/blob/main/AGENTS.md">AGENTS.md</a>).</p>
 <h2 id="the-formats">The formats</h2>
-<p>Written is what this tree writes, <code>—</code> where only the operator writes the
-file. Read is what this tree accepts: <code>1.x</code> is any minor of major 1, and <code>—</code>
-means nothing here reads the format back. <code>stable</code> is the frozen v1 wire
+<p>Owner is the <a href="/docs/status">status.md</a> component whose code defines the
+format. Written is what this tree writes, <code>—</code> where only the operator writes
+the file. Read is what this tree accepts: <code>1.x</code> is any minor of major 1, and
+<code>—</code> means nothing here reads the format back. Both read unversioned where a
+format carries no version. <code>stable</code> is the frozen v1 wire
 contract alone; an <code>experimental</code> or alpha format may change without a major
 version. <a href="/docs/status">status.md</a> is the inventory.</p>
 <div class="tbl">
@@ -162,6 +164,7 @@ version. <a href="/docs/status">status.md</a> is the inventory.</p>
 <thead>
 <tr>
 <th>Format</th>
+<th>Owner</th>
 <th>Written</th>
 <th>Read</th>
 <th>Stability</th>
@@ -171,6 +174,7 @@ version. <a href="/docs/status">status.md</a> is the inventory.</p>
 <tbody>
 <tr>
 <td>Wire messages (<code>guardana.control.v1</code>, <code>schema_version</code>)</td>
+<td><code>wire-contracts</code></td>
 <td><code>1.0</code></td>
 <td><code>1.x</code></td>
 <td><code>stable</code></td>
@@ -178,6 +182,7 @@ version. <a href="/docs/status">status.md</a> is the inventory.</p>
 </tr>
 <tr>
 <td>Evidence export (<code>guardana.control.evidence-export</code>)</td>
+<td><code>evidence-export</code></td>
 <td><code>1.1</code></td>
 <td><code>1.x</code></td>
 <td><code>experimental</code></td>
@@ -185,6 +190,7 @@ version. <a href="/docs/status">status.md</a> is the inventory.</p>
 </tr>
 <tr>
 <td>Checkpoint export (<code>guardana.control.checkpoint-export</code>)</td>
+<td><code>trail-checkpoints</code></td>
 <td><code>0.1</code></td>
 <td><code>0.x</code></td>
 <td><code>experimental</code></td>
@@ -192,6 +198,7 @@ version. <a href="/docs/status">status.md</a> is the inventory.</p>
 </tr>
 <tr>
 <td>Segment manifest (<code>guardana.control.segments</code>)</td>
+<td><code>trail-collector</code></td>
 <td><code>0.1</code>, <code>0.2</code></td>
 <td><code>0.1</code>, <code>0.2</code></td>
 <td><code>experimental</code></td>
@@ -199,6 +206,7 @@ version. <a href="/docs/status">status.md</a> is the inventory.</p>
 </tr>
 <tr>
 <td>Policy document (<code>apiVersion</code>)</td>
+<td><code>policy-matcher</code></td>
 <td>—</td>
 <td><code>agent-policy/<wbr/>v1alpha1</code></td>
 <td>alpha</td>
@@ -206,6 +214,7 @@ version. <a href="/docs/status">status.md</a> is the inventory.</p>
 </tr>
 <tr>
 <td>Freshness statement (<code>kind</code>)</td>
+<td><code>policy-matcher</code></td>
 <td><code>agent-policy-freshness/<wbr/>v1alpha1</code></td>
 <td><code>agent-policy-freshness/<wbr/>v1alpha1</code></td>
 <td><code>experimental</code></td>
@@ -213,6 +222,7 @@ version. <a href="/docs/status">status.md</a> is the inventory.</p>
 </tr>
 <tr>
 <td>Trust roster (<code>kind</code>)</td>
+<td><code>trust-roster</code></td>
 <td><code>trust-roster/<wbr/>v1alpha1</code></td>
 <td><code>trust-roster/<wbr/>v1alpha1</code></td>
 <td><code>experimental</code></td>
@@ -220,6 +230,7 @@ version. <a href="/docs/status">status.md</a> is the inventory.</p>
 </tr>
 <tr>
 <td>Approval answer (<code>kind</code>)</td>
+<td><code>approval-authority</code></td>
 <td><code>approval-answer/<wbr/>v1alpha1</code></td>
 <td><code>approval-answer/<wbr/>v1alpha1</code></td>
 <td><code>experimental</code></td>
@@ -227,6 +238,7 @@ version. <a href="/docs/status">status.md</a> is the inventory.</p>
 </tr>
 <tr>
 <td>Floor directories (<code>schema_version</code>)</td>
+<td><code>policy-floor</code></td>
 <td><code>1.0</code></td>
 <td><code>1.x</code></td>
 <td><code>experimental</code></td>
@@ -234,6 +246,7 @@ version. <a href="/docs/status">status.md</a> is the inventory.</p>
 </tr>
 <tr>
 <td>State backup manifest (<code>schema_version</code>)</td>
+<td><code>backup-restore</code></td>
 <td><code>0.2</code></td>
 <td><code>0.x</code></td>
 <td><code>experimental</code></td>
@@ -241,6 +254,7 @@ version. <a href="/docs/status">status.md</a> is the inventory.</p>
 </tr>
 <tr>
 <td>Scenario (<code>kind</code>)</td>
+<td><code>scenario-runs</code></td>
 <td>—</td>
 <td><code>agent-scenario/<wbr/>v1alpha1</code></td>
 <td><code>experimental</code></td>
@@ -248,6 +262,7 @@ version. <a href="/docs/status">status.md</a> is the inventory.</p>
 </tr>
 <tr>
 <td>Attempt manifest (<code>kind</code>)</td>
+<td><code>controlled-attempts</code></td>
 <td>—</td>
 <td><code>attempt-manifest/<wbr/>v1alpha1</code></td>
 <td><code>experimental</code></td>
@@ -255,6 +270,7 @@ version. <a href="/docs/status">status.md</a> is the inventory.</p>
 </tr>
 <tr>
 <td>Attempt report (<code>kind</code>)</td>
+<td><code>controlled-attempts</code></td>
 <td><code>attempt-report/<wbr/>v1alpha1</code></td>
 <td>—</td>
 <td><code>experimental</code></td>
@@ -262,6 +278,7 @@ version. <a href="/docs/status">status.md</a> is the inventory.</p>
 </tr>
 <tr>
 <td>Pause file (<code>schema_version</code>)</td>
+<td><code>mcp-gateway</code></td>
 <td><code>4</code>, <code>5</code></td>
 <td><code>1</code>, <code>2</code>, <code>3</code>, <code>4</code>, <code>5</code></td>
 <td><code>experimental</code></td>
@@ -269,6 +286,7 @@ version. <a href="/docs/status">status.md</a> is the inventory.</p>
 </tr>
 <tr>
 <td>Approvals directory (<code>schema_version</code>)</td>
+<td><code>approval-authority</code></td>
 <td><code>2.1</code></td>
 <td><code>2.x</code></td>
 <td><code>experimental</code></td>
@@ -276,6 +294,7 @@ version. <a href="/docs/status">status.md</a> is the inventory.</p>
 </tr>
 <tr>
 <td>Hold journal (<code>schema_version</code>)</td>
+<td><code>approval-authority</code></td>
 <td><code>1.0</code>, <code>1.1</code></td>
 <td><code>1.x</code></td>
 <td><code>experimental</code></td>
@@ -283,6 +302,7 @@ version. <a href="/docs/status">status.md</a> is the inventory.</p>
 </tr>
 <tr>
 <td>Spent ledger (<code>schema_version</code>)</td>
+<td><code>approval-authority</code></td>
 <td><code>1.0</code></td>
 <td><code>1.x</code></td>
 <td><code>experimental</code></td>
@@ -290,6 +310,7 @@ version. <a href="/docs/status">status.md</a> is the inventory.</p>
 </tr>
 <tr>
 <td>Hook profile (<code>kind</code>)</td>
+<td><code>hook-bridge</code></td>
 <td>—</td>
 <td><code>hook-profile/<wbr/>v1alpha1</code></td>
 <td><code>experimental</code></td>
@@ -297,6 +318,7 @@ version. <a href="/docs/status">status.md</a> is the inventory.</p>
 </tr>
 <tr>
 <td>Hook bridge handles (<code>version</code>)</td>
+<td><code>hook-bridge</code></td>
 <td><code>1.0</code></td>
 <td><code>1.x</code></td>
 <td><code>experimental</code></td>
@@ -304,6 +326,7 @@ version. <a href="/docs/status">status.md</a> is the inventory.</p>
 </tr>
 <tr>
 <td>Runs directory marker and root state (<code>schema_version</code>)</td>
+<td><code>operator-runs</code></td>
 <td><code>1.0</code></td>
 <td><code>1.x</code></td>
 <td><code>experimental</code></td>
@@ -311,6 +334,7 @@ version. <a href="/docs/status">status.md</a> is the inventory.</p>
 </tr>
 <tr>
 <td>Run record (<code>schema_version</code>)</td>
+<td><code>operator-runs</code></td>
 <td><code>2.0</code></td>
 <td><code>2.x</code></td>
 <td><code>experimental</code></td>
@@ -318,6 +342,7 @@ version. <a href="/docs/status">status.md</a> is the inventory.</p>
 </tr>
 <tr>
 <td>Signed run record (<code>schema_version</code>)</td>
+<td><code>operator-runs</code></td>
 <td><code>3.0</code></td>
 <td><code>3.x</code></td>
 <td><code>experimental</code></td>
@@ -325,6 +350,7 @@ version. <a href="/docs/status">status.md</a> is the inventory.</p>
 </tr>
 <tr>
 <td>Observation records and log (<code>guardana.control.observe.v1alpha1</code>)</td>
+<td><code>observations</code></td>
 <td><code>0.1</code>, <code>0.2</code>, <code>0.3</code>, <code>0.4</code>, <code>0.5</code></td>
 <td><code>0.1</code>, <code>0.2</code>, <code>0.3</code>, <code>0.4</code>, <code>0.5</code></td>
 <td><code>experimental</code></td>
@@ -332,6 +358,7 @@ version. <a href="/docs/status">status.md</a> is the inventory.</p>
 </tr>
 <tr>
 <td>Source descriptor (<code>schema_version</code>)</td>
+<td><code>observations</code></td>
 <td>—</td>
 <td><code>0.1</code>, <code>0.2</code>, <code>0.3</code></td>
 <td><code>experimental</code></td>
@@ -339,6 +366,7 @@ version. <a href="/docs/status">status.md</a> is the inventory.</p>
 </tr>
 <tr>
 <td>OpenTelemetry GenAI spans, imported</td>
+<td><code>observations</code></td>
 <td>—</td>
 <td>conventions <code>1.41.0</code>, OTLP <code>1.11.1</code></td>
 <td><code>experimental</code></td>
@@ -346,6 +374,7 @@ version. <a href="/docs/status">status.md</a> is the inventory.</p>
 </tr>
 <tr>
 <td>Egress access log, imported</td>
+<td><code>observations</code></td>
 <td>—</td>
 <td><code>json-lines</code> under the descriptor's mapping, no version of its own</td>
 <td><code>experimental</code></td>
@@ -353,6 +382,7 @@ version. <a href="/docs/status">status.md</a> is the inventory.</p>
 </tr>
 <tr>
 <td>Observation export (<code>guardana.control.observation-export</code>)</td>
+<td><code>observations</code></td>
 <td><code>0.2</code></td>
 <td>—</td>
 <td><code>experimental</code></td>
@@ -360,6 +390,7 @@ version. <a href="/docs/status">status.md</a> is the inventory.</p>
 </tr>
 <tr>
 <td>Coverage inventory (<code>schema_version</code>)</td>
+<td><code>coverage-map</code></td>
 <td>—</td>
 <td><code>0.1</code></td>
 <td><code>experimental</code></td>
@@ -367,6 +398,7 @@ version. <a href="/docs/status">status.md</a> is the inventory.</p>
 </tr>
 <tr>
 <td>Procedure (<code>schema_version</code>)</td>
+<td><code>run-supervision</code></td>
 <td>—</td>
 <td><code>0.1</code>, <code>0.2</code></td>
 <td><code>experimental</code></td>
@@ -374,6 +406,7 @@ version. <a href="/docs/status">status.md</a> is the inventory.</p>
 </tr>
 <tr>
 <td>Procedure test cases (<code>schema_version</code>)</td>
+<td><code>run-supervision</code></td>
 <td>—</td>
 <td><code>0.1</code></td>
 <td><code>experimental</code></td>
@@ -381,6 +414,7 @@ version. <a href="/docs/status">status.md</a> is the inventory.</p>
 </tr>
 <tr>
 <td>Finding records and log (<code>guardana.control.finding.v1alpha1</code>)</td>
+<td><code>run-supervision</code></td>
 <td><code>0.1</code>, <code>0.2</code>, <code>0.3</code>, <code>0.4</code></td>
 <td><code>0.1</code>, <code>0.2</code>, <code>0.3</code>, <code>0.4</code></td>
 <td><code>experimental</code></td>
@@ -388,6 +422,7 @@ version. <a href="/docs/status">status.md</a> is the inventory.</p>
 </tr>
 <tr>
 <td>Rule pack (<code>kind</code>)</td>
+<td><code>run-supervision</code></td>
 <td><code>rule-pack/<wbr/>v1alpha1</code></td>
 <td>—</td>
 <td><code>experimental</code></td>
@@ -395,6 +430,7 @@ version. <a href="/docs/status">status.md</a> is the inventory.</p>
 </tr>
 <tr>
 <td>Detector descriptor (<code>kind</code>)</td>
+<td><code>outside-detectors</code></td>
 <td>—</td>
 <td><code>detector-descriptor/<wbr/>v1alpha1</code></td>
 <td><code>experimental</code></td>
@@ -402,6 +438,7 @@ version. <a href="/docs/status">status.md</a> is the inventory.</p>
 </tr>
 <tr>
 <td>Detector batch (<code>kind</code>)</td>
+<td><code>outside-detectors</code></td>
 <td>—</td>
 <td><code>detector-batch/<wbr/>v1alpha1</code></td>
 <td><code>experimental</code></td>
@@ -409,6 +446,7 @@ version. <a href="/docs/status">status.md</a> is the inventory.</p>
 </tr>
 <tr>
 <td>Finding review (<code>kind</code>)</td>
+<td><code>finding-review</code></td>
 <td><code>finding-review/<wbr/>v1alpha1</code></td>
 <td><code>finding-review/<wbr/>v1alpha1</code></td>
 <td><code>experimental</code></td>
@@ -416,6 +454,7 @@ version. <a href="/docs/status">status.md</a> is the inventory.</p>
 </tr>
 <tr>
 <td>Coverage lines (<code>kind</code>)</td>
+<td><code>coverage-map</code></td>
 <td><code>coverage-lines/<wbr/>v1alpha1</code></td>
 <td><code>coverage-lines/<wbr/>v1alpha1</code></td>
 <td><code>experimental</code></td>
@@ -423,6 +462,7 @@ version. <a href="/docs/status">status.md</a> is the inventory.</p>
 </tr>
 <tr>
 <td>Incident package (<code>kind</code>)</td>
+<td><code>finding-review</code></td>
 <td><code>incident-package/<wbr/>v1alpha1</code></td>
 <td><code>incident-package/<wbr/>v1alpha1</code></td>
 <td><code>experimental</code></td>
@@ -430,6 +470,7 @@ version. <a href="/docs/status">status.md</a> is the inventory.</p>
 </tr>
 <tr>
 <td>Incident preset (<code>kind</code>)</td>
+<td><code>finding-review</code></td>
 <td>—</td>
 <td><code>incident-preset/<wbr/>v1alpha1</code></td>
 <td><code>experimental</code></td>
@@ -437,6 +478,7 @@ version. <a href="/docs/status">status.md</a> is the inventory.</p>
 </tr>
 <tr>
 <td>Findings export (<code>guardana.control.findings-export</code>)</td>
+<td><code>run-supervision</code></td>
 <td><code>0.3</code></td>
 <td>—</td>
 <td><code>experimental</code></td>
@@ -444,6 +486,7 @@ version. <a href="/docs/status">status.md</a> is the inventory.</p>
 </tr>
 <tr>
 <td>Notifier (<code>notifier/<wbr/>v1alpha1</code>)</td>
+<td><code>run-supervision</code></td>
 <td><code>notifier/<wbr/>v1alpha1</code></td>
 <td><code>notifier/<wbr/>v1alpha1</code></td>
 <td><code>experimental</code></td>
@@ -451,6 +494,7 @@ version. <a href="/docs/status">status.md</a> is the inventory.</p>
 </tr>
 <tr>
 <td>Enforcement API (<code>guardana.control.enforce.v1alpha1</code>)</td>
+<td><code>enforce-receiver</code></td>
 <td><code>v1alpha1</code></td>
 <td><code>v1alpha1</code></td>
 <td><code>experimental</code></td>
@@ -458,6 +502,7 @@ version. <a href="/docs/status">status.md</a> is the inventory.</p>
 </tr>
 <tr>
 <td>Reaction route (<code>kind</code>)</td>
+<td><code>run-stop</code></td>
 <td>—</td>
 <td><code>reaction-route/<wbr/>v1alpha2</code>, <code>reaction-route/<wbr/>v1alpha3</code>, <code>reaction-route/<wbr/>v1alpha4</code></td>
 <td><code>experimental</code></td>
@@ -465,6 +510,7 @@ version. <a href="/docs/status">status.md</a> is the inventory.</p>
 </tr>
 <tr>
 <td>Stop list (<code>version</code>)</td>
+<td><code>run-stop</code></td>
 <td><code>3.0</code>, <code>4.0</code></td>
 <td><code>2.0</code>, <code>3.0</code>, <code>4.0</code></td>
 <td><code>experimental</code></td>
@@ -472,6 +518,7 @@ version. <a href="/docs/status">status.md</a> is the inventory.</p>
 </tr>
 <tr>
 <td>Lift (<code>kind</code>)</td>
+<td><code>run-stop</code></td>
 <td><code>reaction-lift/<wbr/>v1alpha3</code>, <code>reaction-lift/<wbr/>v1alpha4</code></td>
 <td><code>reaction-lift/<wbr/>v1alpha2</code>, <code>reaction-lift/<wbr/>v1alpha3</code>, <code>reaction-lift/<wbr/>v1alpha4</code></td>
 <td><code>experimental</code></td>
@@ -479,6 +526,7 @@ version. <a href="/docs/status">status.md</a> is the inventory.</p>
 </tr>
 <tr>
 <td>Health answer (<code>schema</code>)</td>
+<td><code>mcp-gateway</code></td>
 <td><code>3</code></td>
 <td>—</td>
 <td><code>experimental</code></td>
@@ -486,6 +534,7 @@ version. <a href="/docs/status">status.md</a> is the inventory.</p>
 </tr>
 <tr>
 <td>Policy comparison report (<code>kind</code>)</td>
+<td><code>candidate-policy</code></td>
 <td><code>policy-comparison/<wbr/>v1alpha1</code></td>
 <td>—</td>
 <td><code>experimental</code></td>
@@ -493,21 +542,107 @@ version. <a href="/docs/status">status.md</a> is the inventory.</p>
 </tr>
 <tr>
 <td>Policy case labels (<code>kind</code>)</td>
+<td><code>candidate-policy</code></td>
 <td>—</td>
 <td><code>policy-case-labels/<wbr/>v1alpha1</code></td>
 <td><code>experimental</code></td>
 <td><a href="/docs/reference/policy-compare#the-labels-file">policy-compare.md</a></td>
 </tr>
+<tr>
+<td>Configuration file</td>
+<td><code>mcp-gateway</code></td>
+<td>unversioned</td>
+<td>unversioned</td>
+<td><code>experimental</code></td>
+<td><a href="/docs/reference/configuration">configuration.md</a></td>
+</tr>
+<tr>
+<td>Policy test case</td>
+<td><code>policy-cli</code></td>
+<td>unversioned</td>
+<td>unversioned</td>
+<td><code>experimental</code></td>
+<td><a href="/docs/guides/write-and-test-a-policy">write and test a policy</a></td>
+</tr>
+<tr>
+<td>Private key file</td>
+<td><code>policy-keys</code></td>
+<td>unversioned</td>
+<td>unversioned</td>
+<td><code>experimental</code></td>
+<td><a href="/docs/adr/0018-keys-and-bundles-on-disk">ADR-0018</a></td>
+</tr>
+<tr>
+<td>Signed envelope (DSSE JSON around the freshness statement, roster, approval answer, route, stop list header, lift and detector kinds)</td>
+<td><code>policy-keys</code></td>
+<td>unversioned</td>
+<td>unversioned</td>
+<td><code>experimental</code></td>
+<td><a href="/docs/contracts#signed-files-and-their-project-checks">contracts.md</a></td>
+</tr>
+<tr>
+<td>Signed pause envelope</td>
+<td><code>mcp-gateway</code></td>
+<td>unversioned</td>
+<td>unversioned</td>
+<td><code>experimental</code></td>
+<td><a href="/docs/concepts/enforcement-modes#pausing-calls">pausing calls</a></td>
+</tr>
+<tr>
+<td>Signed run record envelope</td>
+<td><code>operator-runs</code></td>
+<td>unversioned</td>
+<td>unversioned</td>
+<td><code>experimental</code></td>
+<td><a href="/docs/reference/runs#a-signed-runs-directory">runs.md</a></td>
+</tr>
+<tr>
+<td>Checkpoint envelope</td>
+<td><code>trail-checkpoints</code></td>
+<td>unversioned</td>
+<td>unversioned</td>
+<td><code>experimental</code></td>
+<td><a href="/docs/spec/trail-verification#the-checkpoint-export">trail verification</a></td>
+</tr>
+<tr>
+<td>Public key line</td>
+<td><code>policy-keys</code></td>
+<td>unversioned</td>
+<td>unversioned</td>
+<td><code>experimental</code></td>
+<td><a href="/docs/adr/0018-keys-and-bundles-on-disk">ADR-0018</a></td>
+</tr>
+<tr>
+<td>Checkpoint key file</td>
+<td><code>trail-checkpoints</code></td>
+<td>unversioned</td>
+<td>unversioned</td>
+<td><code>experimental</code></td>
+<td><a href="/docs/guides/sign-a-planes-trail">sign a plane's trail</a></td>
+</tr>
+<tr>
+<td>Evidence spool frames</td>
+<td><code>evidence-spool</code></td>
+<td>unversioned</td>
+<td>unversioned</td>
+<td><code>experimental</code></td>
+<td><a href="/docs/adr/0014-evidence-spool-and-sinks">ADR-0014</a></td>
+</tr>
+<tr>
+<td><code>notify</code> state directory</td>
+<td><code>run-supervision</code></td>
+<td><code>1</code></td>
+<td><code>1</code></td>
+<td><code>experimental</code></td>
+<td><a href="/docs/reference/findings#notify">findings.md</a></td>
+</tr>
 </tbody>
 </table>
 </div>
-<p>The gateway's configuration file and a <code>policy test</code> case carry no version.
-Both reject the entire file if it contains unknown keys, including keys added
-in later releases. Unversioned policy bundle, freshness
-statement, route and lift envelopes carry their signed payload type.
-Unversioned evidence spool segment frames have no cross-release readability
-guarantee. <code>notify</code>'s unversioned <code>--state</code> lists delivered alerts, one quoted
-key per line.</p>
+<p>The configuration file and a <code>policy test</code> case are refused whole for an
+unknown key, including one a later release added. Each signed envelope names
+its payload type. Spool frames have no cross-release readability guarantee.
+A policy bundle file is the wire message <code>PolicyBundle</code>.</p>
 <p>Which version a plane reads depends on its authority. 0.17 refuses each
 format 0.18 writes under <code>signed</code>
 (<a href="/docs/guides/upgrade-a-plane-from-0-17">upgrade a plane</a>).</p>
@@ -537,32 +672,6 @@ schema <code>2</code> named <code>unheld_runs</code> and <code>unread_runs</code
 </ul>
 <p>A <code>1.0</code> list is not carried into <code>3.0</code>: start a new list, and <code>react</code> stops
 again the findings that still may stop a run.</p>
-<h2 id="what-022-changed">What 0.22 changed</h2>
-<p>See <a href="/docs/guides/upgrade-a-plane-from-0-21">Upgrade a plane from 0.21</a>.</p>
-<ul>
-<li>Finding records <code>0.4</code> carry <code>detector</code> and <code>anchor</code>. <code>supervise</code> appends
-them to an existing log. The 0.21 <code>supervise</code>, <code>react</code>, <code>notify</code>, and
-<code>findings export</code> commands refuse such a log as damaged.</li>
-<li>Findings export <code>0.3</code> adds the <code>import_report</code> line type and also reads
-<code>detector-findings</code> logs.</li>
-<li>The <code>observation-records</code> source kind uses records in the log's own form
-and writes observation records <code>0.5</code>. 0.21 refuses a log containing one.</li>
-<li>New formats include <code>detector-descriptor/v1alpha1</code>,
-<code>detector-batch/v1alpha1</code> (DSSE), the <code>detector-findings</code> log kind and its
-import report, the detector floor directory, <code>notifier/v1alpha1</code> notices,
-the signed webhook, <code>finding-review/v1alpha1</code> in a <code>reviews</code> log,
-<code>incident-package/v1alpha1</code>, <code>incident-preset/v1alpha1</code>, and
-<code>coverage-lines/v1alpha1</code>. 0.21 reads none of them.</li>
-<li>0.22 never prunes <code>reviews</code> logs. The 0.21 <code>prune</code> command does not refuse
-one.</li>
-<li>The <a href="/docs/contracts#process-ports">process ports</a> suites in <code>testdata/ports</code>
-use format <code>0.1</code>. All five are published, with Go and TypeScript runners.</li>
-<li>Unchanged formats include wire messages <code>1.0</code>, evidence export <code>1.1</code>,
-source descriptor <code>0.3</code>, hold journal <code>1.1</code>, checkpoint export <code>0.1</code>,
-segment manifest, pause file, route, stop list, lift, approvals directory,
-spent ledger, existing floor directories, state backup manifest, and
-health schema <code>3</code>.</li>
-</ul>
 <h2 id="reading-files-an-older-release-wrote">Reading files an older release wrote</h2>
 <ul>
 <li><strong>Wire messages, the evidence export, the runs directory's marker and
