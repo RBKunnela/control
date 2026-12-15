@@ -170,6 +170,14 @@ fixtures of formats they read by the same rule. Golden outcomes in
 starter-pack rule and <code>policy test</code> case under <code>agent-policy/v1alpha1</code>. The
 policy document, freshness statement, signed envelope, private key file,
 public key line and policy test case are now <code>stable</code>.</li>
+<li>Each <code>implemented</code> row in <code>docs/status.md</code> carries a <code>Promotion checklist:</code>
+block naming evidence for adversarial, bounds, fail-closed, formats, docs,
+qualification and limits. An <code>internal/docscheck</code> test resolves named tests,
+requiring top-level tests under cited paths, in packages <code>go test ./...</code>
+runs, built on Linux and macOS, and not expected skips. It refuses an <code>n/a</code>
+that proves nothing and requires every row-owned format to be named and
+<code>stable</code>. <code>scripts/test-report.go -evidence docs/status.md</code> fails <code>make test</code> when a named test skips, fails, is absent or passes only as a subtest.
+ADR-0104 records the rule.</li>
 </ul>
 <h3 id="changed">Changed</h3>
 <ul>
@@ -182,6 +190,10 @@ signed-envelope codecs (shared, pause, run record, checkpoint). <code>notify</co
 state markers carry version <code>1</code>. The policy bundle file is the v1
 <code>PolicyBundle</code> wire message. The page drops &quot;What 0.22 changed&quot;, covered in
 the 0.21 upgrade guide and this changelog.</li>
+<li><code>ROADMAP.md</code> and <code>docs/backlog.md</code> record that until 1.0 scope is frozen to
+the release bar, promotions under ADR-0104 and the first integration set.
+B16, B25, B37, B39, B41, B42, B44 and B45 move to the backlog's new &quot;After
+1.0&quot; section. The status legend and <code>RELEASING.md</code> name the checklist.</li>
 </ul>
 <h3 id="fixed">Fixed</h3>
 <ul>

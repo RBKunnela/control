@@ -5,10 +5,12 @@ Date: 2026-12-12
 
 This record builds on the wire contracts in
 [ADR-0002](0002-wire-contracts-and-versioning.md) and the promotion checklist
-of ADR-0104. [ADR-0008](0008-branching-and-release-policy.md) makes no
-compatibility promise between minors in the 0.x series. This record closes the
-rule half of B31; later records apply it to the observation, finding and
-enforcement contracts and to the checkpoint anchor.
+of
+[ADR-0104](0104-a-component-is-promoted-by-a-checklist-whose-evidence-the-gate-resolves.md).
+[ADR-0008](0008-branching-and-release-policy.md) makes no compatibility
+promise between minors in the 0.x series. This record closes the rule half of
+B31; later records apply it to the observation, finding and enforcement
+contracts and to the checkpoint anchor.
 
 ## Context
 

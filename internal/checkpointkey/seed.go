@@ -10,6 +10,7 @@ import (
 	"crypto/ed25519"
 	"encoding/base64"
 	"errors"
+	"fmt"
 )
 
 // The names keygen gives the two halves of a checkpoint key.
@@ -41,6 +42,9 @@ func FormatSeed(key ed25519.PrivateKey) []byte {
 // padding bits, so a line is taken only when it re-encodes to itself.
 func ParseSeed(raw []byte) (ed25519.PrivateKey, error) {
 	line := bytes.TrimSuffix(raw, []byte("\n"))
+	if bytes.HasPrefix(line, []byte("-----BEGIN ")) {
+		return nil, fmt.Errorf("%w; this is PEM armour", ErrFormat)
+	}
 	if len(line) != seedLineBytes {
 		return nil, ErrFormat
 	}

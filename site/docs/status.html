@@ -190,7 +190,11 @@ tutorial</a> starts there.</li>
 </ul>
 <p>What the labels mean:</p>
 <ul>
-<li><code>implemented</code>: it exists and a command in this repository exercises it.</li>
+<li><code>implemented</code>: it exists, a command in this repository exercises it, and
+its details carry a <code>Promotion checklist:</code> whose seven items name evidence
+the gate resolves
+(<a href="/docs/adr/0104-a-component-is-promoted-by-a-checklist-whose-evidence-the-gate-resolves">ADR-0104</a>).
+At 1.0, <code>stable</code> means <code>implemented</code> under that checklist.</li>
 <li><code>experimental</code>: it exists and can still change without a major version.</li>
 <li><code>planned</code>: it is not built. Its details name the path it will take, the
 record that defines it, or say that no path has been chosen yet. A path that
@@ -666,20 +670,64 @@ exact set rather than a list in prose, which drifts.</p>
 <h3 id="wire-contracts">wire-contracts</h3>
 <p><code>api/proto/guardana/control/v1/</code> (8 files), generated Go in <code>api/gen/go/</code>.
 <code>make proto-check</code> regenerates and diffs; <code>buf breaking</code> runs against the latest
-release tag, in CI on every push and pull request and in <code>make proto-breaking</code>.</p>
+release tag, in CI on every push and pull request and in <code>make proto-breaking</code>.
+<code>pkg/contract/</code> refuses a schema version of another major and holds the
+documented limits.</p>
+<p>Promotion checklist:</p>
+<ul>
+<li>adversarial: <code>pkg/contract</code> <code>TestValidateSchemaVersion</code></li>
+<li>bounds: <code>pkg/contract</code> <code>TestValidateStringLimits</code>; <code>pkg/contract</code> <code>TestValidateCollectionLimits</code></li>
+<li>fail-closed: <code>pkg/contract</code> <code>TestValidateRequiredAlways</code>; <code>pkg/contract</code> <code>TestValidateEffectUnspecified</code></li>
+<li>formats: Wire messages</li>
+<li>docs: <a href="/docs/contracts">contracts</a>; <a href="/docs/reference/versions">format versions</a></li>
+<li>qualification: n/a: no qualification run applies here</li>
+<li>limits: none known</li>
+</ul>
 <h3 id="strict-decoding">strict-decoding</h3>
 <p><code>pkg/contract/</code>. Unknown fields and undeclared enum numbers refused on both wire
 paths, inside map entries too, which <code>Decode</code> reads before the runtime parses
 them (<a href="/docs/adr/0002-wire-contracts-and-versioning">ADR-0002</a>).</p>
+<p>Promotion checklist:</p>
+<ul>
+<li>adversarial: <code>pkg/contract</code> <code>TestDecodeRefusesAnUnknownFieldOnANestedMessage</code>; <code>pkg/contract</code> <code>TestDecodeRefusesWhatAMapEntryWouldDrop</code></li>
+<li>bounds: <code>pkg/contract</code> <code>TestTheEnvelopeBoundIsInclusive</code>; <code>pkg/contract</code> <code>TestWalkRefusesATreeDeeperThanMaxNesting</code></li>
+<li>fail-closed: <code>pkg/contract</code> <code>TestValidateUndeclaredEnumNumber</code>; <code>pkg/contract</code> <code>TestDecodeRefusesBytesThatAreNotWireFormatBeforeTheParse</code></li>
+<li>formats: n/a: owns no versioned format</li>
+<li>docs: <a href="/docs/contracts">contracts</a></li>
+<li>qualification: n/a: no qualification run applies here</li>
+<li>limits: none known</li>
+</ul>
 <h3 id="effect-labels">effect-labels</h3>
-<p><code>pkg/contract/effect.go</code>, <code>labels.go</code>; the kernel's tenant rule and fail-closed
-table read materiality, the matcher reads the floors.</p>
+<p><code>pkg/contract/effect.go</code>, <code>labels.go</code>, tested in
+<code>pkg/contract/effect_test.go</code> and <code>pkg/contract/labels_test.go</code>; the kernel's
+tenant rule and fail-closed table read materiality, the matcher reads the
+floors.</p>
+<p>Promotion checklist:</p>
+<ul>
+<li>adversarial: <code>pkg/contract</code> <code>TestParseEffectRefusesEverythingItDoesNotDeclare</code>; <code>pkg/contract</code> <code>TestToxicFlowRefusesAFloorItCannotEvaluate</code></li>
+<li>bounds: n/a: the component states no bound</li>
+<li>fail-closed: <code>pkg/contract</code> <code>TestIsMaterialUndeclaredNumber</code>; <code>pkg/contract</code> <code>TestToxicFlowTreatsSilenceAsTheRestrictiveCase</code></li>
+<li>formats: n/a: owns no versioned format</li>
+<li>docs: <a href="/docs/concepts/how-a-call-is-decided">how a call is decided</a></li>
+<li>qualification: n/a: no qualification run applies here</li>
+<li>limits: none known</li>
+</ul>
 <h3 id="reason-codes">reason-codes</h3>
 <p><code>internal/policy/reasons/</code>,
 <a href="/docs/reference/reason-codes">reference/reason-codes.md</a>, which the registry
 generates. The kernel and the matcher emit codes as their own literals, each
 held to the registry by a test; nothing on the decision path imports the
 registry.</p>
+<p>Promotion checklist:</p>
+<ul>
+<li>adversarial: <code>internal/policy/reasons</code> <code>TestLookupMissesUnregisteredIDs</code></li>
+<li>bounds: n/a: the registry states no bound</li>
+<li>fail-closed: <code>internal/policy/reasons</code> <code>TestLookupMissesUnregisteredIDs</code>; <code>internal/policy/reasons</code> <code>TestDocumentedVerdictsAreDeclared</code></li>
+<li>formats: n/a: owns no versioned format</li>
+<li>docs: <a href="/docs/reference/reason-codes">reason codes</a></li>
+<li>qualification: n/a: no qualification run applies here</li>
+<li>limits: none known</li>
+</ul>
 <h3 id="decision-kernel">decision-kernel</h3>
 <p><code>internal/core/</code>, <code>internal/core/delegation/</code>,
 <a href="/docs/adr/0012-policy-kernel-semantics">ADR-0012</a>. <code>policy test</code> and 25 fixtures
@@ -697,6 +745,16 @@ bundle replaced or stale by then blocks the call with <code>POLICY_STALE</code> 
 (<a href="/docs/adr/0055-a-call-is-handed-out-only-while-its-policy-stands">ADR-0055</a>);
 <code>internal/core/recheck_test.go</code> holds <code>Recheck</code> to a second decision at the
 hand-out reading.</p>
+<p>Promotion checklist:</p>
+<ul>
+<li>adversarial: <code>internal/core</code> <code>TestEveryRefusalAgainstEveryEffectClass</code>; <code>internal/core/delegation</code> <code>TestCheckNamesOneFaultInAFixedOrder</code></li>
+<li>bounds: <code>internal/core</code> <code>TestFreshnessBoundary</code>; <code>internal/core</code> <code>TestAClockAtItsBoundsDecides</code></li>
+<li>fail-closed: <code>internal/core</code> <code>TestFailClosedTableExhaustively</code>; <code>internal/core</code> <code>TestNilKernelFailsClosed</code></li>
+<li>formats: n/a: owns no versioned format</li>
+<li>docs: <a href="/docs/concepts/how-a-call-is-decided">how a call is decided</a></li>
+<li>qualification: n/a: no qualification run applies here</li>
+<li>limits: <a href="#decision-kernel">decision kernel</a></li>
+</ul>
 <h3 id="action-digest">action-digest</h3>
 <p><code>internal/canon/</code>, goldens in <code>testdata/digest/</code>,
 <a href="/docs/adr/0005-canonical-action-digest">ADR-0005</a> and
@@ -704,6 +762,16 @@ hand-out reading.</p>
 TypeScript client in <code>clients/typescript/</code> also implements <code>digest_v1</code>, the
 arguments hash and the approval binding. Parity is shown on the test vectors
 and remains unproved for all inputs.</p>
+<p>Promotion checklist:</p>
+<ul>
+<li>adversarial: <code>internal/canon</code> <code>TestFoldedKeysAreRefused</code>; <code>internal/canon</code> <code>TestRefusesUnknownFields</code></li>
+<li>bounds: <code>internal/canon</code> <code>TestArgumentsBound</code>; <code>internal/canon</code> <code>TestCanonicalizeDepthBoundary</code></li>
+<li>fail-closed: <code>internal/canon</code> <code>TestRefusesUndeclaredEnumNumber</code>; <code>internal/canon</code> <code>TestRefusesNilEnvelope</code></li>
+<li>formats: n/a: owns no versioned format</li>
+<li>docs: <a href="/docs/contracts">contracts</a></li>
+<li>qualification: n/a: no qualification run applies here</li>
+<li>limits: <a href="#action-digest">action digest</a></li>
+</ul>
 <h3 id="policy-cli">policy-cli</h3>
 <p><code>cmd/guardana-control/</code>,
 <a href="/docs/guides/write-and-test-a-policy">guides/write-and-test-a-policy.md</a>,
@@ -722,6 +790,16 @@ the rules that matched and the inputs a rule lacked
 <a href="#approval-authority">approval authority row</a> below, and the page's loopback
 listener is its one server; <code>policy compare</code> is in the
 <a href="#candidate-policy">candidate-policy row</a>, <code>experimental</code>.</p>
+<p>Promotion checklist:</p>
+<ul>
+<li>adversarial: <code>cmd/guardana-control</code> <code>TestRenewRefusesABundleThatDoesNotVerify</code>; <code>cmd/guardana-control</code> <code>TestSignRefusesAnOutThroughALinkAndDotDot</code></li>
+<li>bounds: <code>cmd/guardana-control</code> <code>TestLintHoldsTheDocumentToTheParsersBound</code>; <code>cmd/guardana-control</code> <code>TestPolicyExplainBoundsItsOutput</code></li>
+<li>fail-closed: <code>cmd/guardana-control</code> <code>TestPolicyTestCountsACaseItCannotReadAsAMismatch</code>; <code>cmd/guardana-control</code> <code>TestPolicyExplainRefusesWhatItCannotRead</code></li>
+<li>formats: Policy test case</li>
+<li>docs: <a href="/docs/guides/write-and-test-a-policy">write and test a policy</a>; <a href="/docs/reference/policy-explain">policy explain</a></li>
+<li>qualification: n/a: no qualification run applies here</li>
+<li>limits: <a href="#policy-cli">policy command line</a></li>
+</ul>
 <h3 id="starter-packs">starter-packs</h3>
 <p><code>examples/starter-packs/</code>,
 <a href="/docs/reference/starter-packs">reference/starter-packs.md</a>. Each is a document and
@@ -744,6 +822,16 @@ step (<code>internal/files/judged.go</code>); outside Linux and macOS, or on a f
 that cannot exchange, they refuse to replace it. The lock binds this
 program's writers alone, and any account that can read the file can hold it
 until the write gives up.</p>
+<p>Promotion checklist:</p>
+<ul>
+<li>adversarial: <code>internal/policykey</code> <code>TestParsePrivateRefusals</code>; <code>internal/files</code> <code>TestReplaceJudgedRefusesAFileGoneOrComeSinceTheJudgement</code></li>
+<li>bounds: <code>internal/policykey</code> <code>TestReadPrivateBound</code>; <code>internal/policykey</code> <code>TestStatementFileBound</code></li>
+<li>fail-closed: <code>internal/policykey</code> <code>TestReadPrivateRefusesWhatIsNotAKeyFile</code>; <code>internal/policykey</code> <code>TestReadPrivateModeTable</code></li>
+<li>formats: Signed envelope; Private key file; Public key line</li>
+<li>docs: <a href="/docs/concepts/signed-operations">signed operations</a></li>
+<li>qualification: n/a: no qualification run applies here</li>
+<li>limits: <a href="#policy-keys">policy keys</a></li>
+</ul>
 <h3 id="policy-matcher">policy-matcher</h3>
 <p><code>internal/policy/rules/</code> parses <code>agent-policy/v1alpha1</code> strictly,
 <code>internal/policy/bundle/</code> signs and verifies bundle bytes (Ed25519 over the DSSE
@@ -757,6 +845,16 @@ bundle's, and its serial floor is ordered by serial and then <code>issuedAt</cod
 (<code>internal/policy/statement.go</code>, <code>floor.go</code>, <code>experimental</code>,
 <a href="/docs/adr/0038-a-signed-freshness-statement-and-a-serial-floor">ADR-0038</a>); an
 unconfirmed snapshot decides <code>POLICY_STALE</code>.</p>
+<p>Promotion checklist:</p>
+<ul>
+<li>adversarial: <code>internal/policy/rules</code> <code>TestParseRefusesGeneratedMutations</code>; <code>internal/policy/bundle</code> <code>TestVerifyBytesRefusesAnyOneBitChange</code></li>
+<li>bounds: <code>internal/policy/rules</code> <code>TestDocumentSizeBound</code>; <code>internal/policy/rules</code> <code>TestRuleCountBound</code></li>
+<li>fail-closed: <code>internal/policy/match</code> <code>TestAddingAnUnknownAllowMovesNoVerdict</code>; <code>internal/policy</code> <code>TestTheKernelDecidesAnUnconfirmedSnapshotStale</code></li>
+<li>formats: Policy document; Freshness statement</li>
+<li>docs: <a href="/docs/reference/policy-format">policy format</a></li>
+<li>qualification: n/a: no qualification run applies here</li>
+<li>limits: none known</li>
+</ul>
 <h3 id="policy-floor">policy-floor</h3>
 <p><code>internal/policystate/</code>. One strict-JSON file per bundle id in an owner-only
 directory whose marker names a plane's or a signer's kind; raised under the
@@ -806,6 +904,16 @@ approver outside the plane answers through the
 restart, and a plane that keeps a hold journal closes the trail of one it lost
 at its next start, and counts one it cannot close as left open
 (<a href="/docs/adr/0016-approval-providers-and-the-lost-hold">ADR-0016</a>).</p>
+<p>Promotion checklist:</p>
+<ul>
+<li>adversarial: <code>internal/core/approval</code> <code>TestOneByteApartIsAnotherBindingForAnyAction</code>; <code>internal/gateway</code> <code>TestConcurrentIdenticalRetriesExecuteOnce</code></li>
+<li>bounds: <code>internal/core/approval</code> <code>TestExpiredIsAtOrPastTheExpiry</code></li>
+<li>fail-closed: <code>internal/core/approval</code> <code>TestAZeroMomentRefusesEveryRow</code>; <code>internal/core/approval</code> <code>TestAMalformedExpiryIsExpired</code></li>
+<li>formats: n/a: owns no versioned format</li>
+<li>docs: <a href="/docs/concepts/approvals-and-the-held-call">approvals</a></li>
+<li>qualification: n/a: no qualification run applies here</li>
+<li>limits: <a href="#approval-binding">approval binding</a></li>
+</ul>
 <h3 id="approval-authority">approval-authority</h3>
 <ul>
 <li><code>internal/approvals/</code> (a directory of records an approver writes and the plane
@@ -1177,6 +1285,16 @@ wrote or wrote falsely, events after the newest checkpoint, tampering by
 whoever controls the plane host and its key, and, in the absence of an outside
 anchor, removal of the newest checkpoints together with the events after them
 (<a href="/docs/adr/0096-the-trail-is-hash-linked-and-sealed-by-signed-checkpoints">ADR-0096</a>).</p>
+<p>Promotion checklist:</p>
+<ul>
+<li>adversarial: <code>internal/evidence</code> <code>TestValidateChainDoesNotLaunderADefectBehindAKindItCannotPlace</code>; <code>internal/evidence</code> <code>TestSealRefusesAnEventItCannotLinkTruly</code></li>
+<li>bounds: <code>internal/evidence</code> <code>TestDecodeLineLengthBoundary</code>; <code>internal/evidence</code> <code>TestNewBuilderBoundsEachIdentifierAtMaxStringBytes</code></li>
+<li>fail-closed: <code>internal/evidence</code> <code>TestValidateChainIsIndeterminateForAKindItCannotPlace</code>; <code>internal/evidence</code> <code>TestValidateChainRefusesAnEmptySequence</code></li>
+<li>formats: n/a: owns no versioned format</li>
+<li>docs: <a href="/docs/concepts/evidence-and-the-spool">evidence and the spool</a>; <a href="/docs/spec/trail-verification">trail verification</a></li>
+<li>qualification: n/a: no qualification run applies here</li>
+<li>limits: <a href="#evidence-chain">evidence chain</a></li>
+</ul>
 <h3 id="trail-checkpoints">trail-checkpoints</h3>
 <p><code>internal/checkpointer/</code>, <code>internal/checkpointfile/</code>, <code>internal/checkpointlog/</code>,
 <code>internal/evidence/checkpoint/</code> and <code>clients/python/src/guardana_control/trail/</code>.
@@ -1690,6 +1808,16 @@ the backup; under <code>signed</code> both commands refuse a key the environment
 <p><code>internal/storage/</code>.</p>
 <h3 id="go-module">go-module</h3>
 <p><code>go.mod</code> (<code>go 1.27.5</code>), <code>scripts/bootstrap.sh</code>.</p>
+<p>Promotion checklist:</p>
+<ul>
+<li>adversarial: n/a: the module and its toolchain decide nothing</li>
+<li>bounds: n/a: the module and its toolchain take no input</li>
+<li>fail-closed: n/a: the module and its toolchain decide nothing</li>
+<li>formats: n/a: owns no versioned format</li>
+<li>docs: <a href="/docs/dependencies">dependencies</a>; <a href="/docs/adr/0001-language-and-toolchain">language and toolchain</a></li>
+<li>qualification: n/a: no qualification run applies here</li>
+<li>limits: none known</li>
+</ul>
 <h3 id="quality-gate">quality-gate</h3>
 <p><code>Makefile</code>, <code>.golangci.yml</code>, <code>internal/testreport/</code> (the test reporter
 <code>make test</code> and <code>make test-race</code> read; it refuses a package with no test files
@@ -1703,7 +1831,8 @@ under <code>testdata</code> or <code>_</code> is, and a module that builds code 
 directory or a local <code>replace</code> outside the repository's modules; a package only
 a test, a <code>//go:build ignore</code> program or another platform's file imports is not
 covered), <code>scripts/</code>,
-<code>internal/docscheck/</code>, <code>internal/core/layering_test.go</code>. The dependency rule is
+<code>internal/docscheck/</code>, <code>internal/core/layering_test.go</code>,
+<code>internal/core/layering_agreement_test.go</code>. The dependency rule is
 an allowlist over six trees, all examined, and every package of this module they
 reach is held to the same refusals by name; no non-test file under <code>adapters/</code>
 may import the reason-code registry, whatever its build constraints, or compose
@@ -1721,11 +1850,43 @@ is refused as named. The documentation check judges every
 page's frontmatter, type, <code>covers</code>, budget and diagrams and pins every rendered
 page and block to its generator
 (<a href="/docs/adr/0015-documentation-structure-and-checks">ADR-0015</a>); <code>make docs-impact</code>
-names the pages a change makes suspect.</p>
+names the pages a change makes suspect. <code>internal/formatcompat/</code> fails unless
+every row of <code>docs/reference/versions.md</code> has fixtures and each reader reads
+and refuses them as planted.</p>
+<p>Promotion checklist:</p>
+<ul>
+<li>adversarial: <code>internal/testreport</code> <code>TestSummarizeRefusesWhatDoesNotProveAPass</code>; <code>internal/docscheck</code> <code>TestEvidenceGateRefusesWhatProvesNothing</code>; <code>internal/formatcompat</code> <code>TestFixturesReadAndRefuse</code></li>
+<li>bounds: n/a: the gate holds no bound of its own</li>
+<li>fail-closed: <code>internal/core</code> <code>TestReadersRefuseShapesTheyDoNotKnow</code>; <code>internal/testreport</code> <code>TestSummarizeRunsRefusesAnEmptyList</code>; <code>internal/docscheck</code> <code>TestImplementedRowsCarryTheirEvidence</code>; <code>internal/formatcompat</code> <code>TestEveryFormatRowHasFixtures</code></li>
+<li>formats: n/a: owns no versioned format</li>
+<li>docs: <a href="/docs/adr/0052-a-change-is-gated-on-its-pull-request">a change is gated on its pull request</a>; <a href="/docs/concepts/architecture#layers-and-the-dependency-rule">the dependency rule</a></li>
+<li>qualification: n/a: no qualification run applies here</li>
+<li>limits: <a href="#quality-gate">quality gate</a></li>
+</ul>
 <h3 id="brand-rename">brand-rename</h3>
 <p><code>internal/brand/</code>, <code>scripts/check-brand.sh</code>, <code>scripts/rename-product.sh</code>.</p>
+<p>Promotion checklist:</p>
+<ul>
+<li>adversarial: n/a: the name check decides no action</li>
+<li>bounds: n/a: the name check takes no bounded input</li>
+<li>fail-closed: n/a: the name check decides no action</li>
+<li>formats: n/a: owns no versioned format</li>
+<li>docs: <a href="/docs/adr/0006-product-name-switch">the product name</a></li>
+<li>qualification: n/a: no qualification run applies here</li>
+<li>limits: none known</li>
+</ul>
 <h3 id="decision-records">decision-records</h3>
 <p><code>docs/adr/</code>.</p>
+<p>Promotion checklist:</p>
+<ul>
+<li>adversarial: n/a: records are prose and run nothing</li>
+<li>bounds: n/a: records are prose and run nothing</li>
+<li>fail-closed: n/a: records are prose and run nothing</li>
+<li>formats: n/a: owns no versioned format</li>
+<li>docs: <a href="https://github.com/guardana/control/blob/main/docs/adr/README.md">decision records</a></li>
+<li>qualification: n/a: no qualification run applies here</li>
+<li>limits: none known</li>
+</ul>
 <h3 id="continuous-integration">continuous-integration</h3>
 <p><code>.github/workflows/</code>: <code>ci.yml</code> runs <code>make quality</code> on Linux for every push to
 <code>main</code> and every pull request, naming the <code>Makefile</code>, which refuses a
@@ -1752,6 +1913,16 @@ night is red.</p>
 and functions an earlier step can set through <code>$GITHUB_ENV</code>; a bash script a
 step starts still reads them, and <code>make quality</code> refuses them
 (<a href="/docs/adr/0062-the-gate-is-guarded-at-its-entry-points-and-fuzzed-at-night">ADR-0062</a>).</p>
+<p>Promotion checklist:</p>
+<ul>
+<li>adversarial: n/a: workflows hold no test of their own</li>
+<li>bounds: n/a: workflows hold no test of their own</li>
+<li>fail-closed: n/a: workflows hold no test of their own</li>
+<li>formats: n/a: owns no versioned format</li>
+<li>docs: <a href="/docs/adr/0052-a-change-is-gated-on-its-pull-request">a change is gated on its pull request</a>; <a href="/docs/adr/0062-the-gate-is-guarded-at-its-entry-points-and-fuzzed-at-night">the gate's entry points</a></li>
+<li>qualification: n/a: no qualification run applies here</li>
+<li>limits: <a href="#continuous-integration">continuous integration</a></li>
+</ul>
 <h3 id="releases">releases</h3>
 <p><code>.goreleaser.yaml</code>, <code>.github/workflows/release.yml</code>,
 <a href="https://github.com/guardana/control/blob/main/RELEASING.md">RELEASING.md</a>,
@@ -1786,6 +1957,16 @@ and with obligations, and one MCP tool call through the gateway against the same
 call made directly, with guard tests in <code>make test</code>. <code>scripts/bench.sh</code> keeps a
 run in the ignored <code>bench/results/local/</code>; <code>--publish</code> writes a tracked
 <code>bench/results/&lt;stamp&gt;-&lt;os&gt;-&lt;arch&gt;.txt</code> that names the machine.</p>
+<p>Promotion checklist:</p>
+<ul>
+<li>adversarial: n/a: benchmarks measure and decide nothing</li>
+<li>bounds: n/a: benchmarks measure and decide nothing</li>
+<li>fail-closed: n/a: benchmarks measure and decide nothing</li>
+<li>formats: n/a: owns no versioned format</li>
+<li>docs: <a href="/docs/reference/benchmarks">benchmarks</a></li>
+<li>qualification: n/a: no qualification run applies here</li>
+<li>limits: none known</li>
+</ul>
 <h3 id="website">website</h3>
 <p><code>site/</code>, <code>wrangler.json</code>, <code>internal/docscheck/sitedoc/</code>,
 <a href="/docs/adr/0030-a-static-website-drawn-from-the-repository">ADR-0030</a>. One static

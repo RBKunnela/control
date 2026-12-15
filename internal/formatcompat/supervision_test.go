@@ -35,8 +35,7 @@ func supervisionFormats() map[string]format {
 			nameless: map[string]string{"kind": "the reader answers every review it refuses with review.ErrMalformed alone"},
 		},
 		"Incident package": {
-			read:  bytesOf(func(b []byte) error { _, err := incident.Read(b); return err }),
-			names: map[string]error{"kind": incident.ErrVersion},
+			read: bytesOf(func(b []byte) error { _, err := incident.Read(b); return err }),
 		},
 		"Incident preset": {read: bytesOf(func(b []byte) error { _, err := incident.ReadPreset(b); return err })},
 		"Findings export": {writeOnly: "findings export writes it and nothing in the tree reads it back"},

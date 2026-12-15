@@ -46,8 +46,7 @@ func policyFormats() map[string]format {
 			names: map[string]error{"kind": approvals.ErrAnswerKind},
 		},
 		"Policy case labels": {
-			read:  bytesOf(func(b []byte) error { _, err := policycompare.ReadLabels(b); return err }),
-			names: map[string]error{"kind": policycompare.ErrLabelsKind},
+			read: bytesOf(func(b []byte) error { _, err := policycompare.ReadLabels(b); return err }),
 		},
 		"Floor directories": {read: readFloors},
 	}

@@ -20,12 +20,10 @@ func runFormats() map[string]format {
 			names: map[string]error{"kind": hookbridge.ErrProfileVersion},
 		},
 		"Scenario": {
-			read:  func(path string) error { _, err := scenario.ReadFile(path); return err },
-			names: map[string]error{"kind": scenario.ErrKind},
+			read: func(path string) error { _, err := scenario.ReadFile(path); return err },
 		},
 		"Attempt manifest": {
-			read:  func(path string) error { _, _, err := attempts.ReadManifestFile(path); return err },
-			names: map[string]error{"kind": attempts.ErrKind},
+			read: func(path string) error { _, _, err := attempts.ReadManifestFile(path); return err },
 		},
 		"Attempt report":             {writeOnly: "the attempts command writes the report and nothing in the tree reads it back"},
 		"Signed run record":          {gap: "a signed record names the absolute records/ directory it was written in, and its reader judges every record by a plane's roster", gapRead: "`3.x`"},

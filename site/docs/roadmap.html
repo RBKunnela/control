@@ -147,19 +147,24 @@
 <main id="main" class="prose">
 <h1 id="roadmap">Roadmap</h1>
 <p>Guardana Control is meant to observe and supervise an organization's AI
-agents across connected channels, then react within the operator's authority.
-MCP is the first channel. <a href="/docs/adr/0039-many-channels-into-one-core">ADR-0039</a>
-records the architecture.</p>
-<p>Everything here is <code>planned</code> but what is named as existing, in
-delivery order, without dates. Finished
-tasks leave the <a href="/docs/backlog">backlog</a>;
+agents across connected channels, then react within the operator's authority;
+MCP is the first channel (<a href="/docs/adr/0039-many-channels-into-one-core">ADR-0039</a>).</p>
+<p>Everything here is <code>planned</code>, in delivery order, unless named as existing. Finished tasks leave the <a href="/docs/backlog">backlog</a>;
 <a href="/docs/status">status</a> is the inventory of what exists.</p>
 <h2 id="the-10-target-observation-supervision-and-authorized-reaction">The 1.0 target: observation, supervision and authorized reaction</h2>
-<p>1.0 targets observation from a proposed action through its known or uncertain
-outcome. Full observation means connected coverage with gaps and source trust
-visible.
+<p>1.0 targets observing a proposed action through its known or uncertain
+outcome, with coverage, gaps and source trust visible.
 <a href="/docs/concepts/control-and-supervision">Control and supervision</a> explains
-the product model and today's limits.</p>
+the model and its limits.</p>
+<p>Until 1.0, work is limited to the release bar, promotions under
+<a href="/docs/adr/0104-a-component-is-promoted-by-a-checklist-whose-evidence-the-gate-resolves">ADR-0104</a>
+and the first integration set: MCP client setup for desktop and editor clients
+(B23); <a href="/docs/reference/claude-code-hooks">Claude Code hooks</a> and Codex CLI
+hooks; LangGraph (B11); Slack and email (B12); OpenTelemetry; AuthZEN; the
+Python and TypeScript clients on PyPI and npm. B16, B25, B37, B39, B41, B42,
+B44 and B45 follow 1.0. The 1.0 boundary claim covers only MCP gateway calls,
+under a published threat model; the enforcement API, hooks and framework
+clients are cooperative.</p>
 <div class="tbl">
 <table>
 <thead>
@@ -193,35 +198,28 @@ the product model and today's limits.</p>
 </tbody>
 </table>
 </div>
-<p>Signatures exist today on the policy and its freshness, the operator roster,
-the answers, pauses, runs, routes and stops a signed plane takes, and the
-release archives (<a href="/docs/concepts/signed-operations">what each signature proves</a>).
-When configured, the plane signs checkpoints over its evidence trail with a
-key apart from the policy's (<a href="/docs/guides/sign-a-planes-trail">sign a plane's trail</a>).
-B36's signer and signature-algorithm ports are where another key store would
-plug in.</p>
 <h2 id="1-first-value-in-one-project">1. First value in one project</h2>
 <p>A new user sees an allow, a block with its reason and an exact-action
-approval within ten minutes of downloading the release demo: a target to measure.
-Connecting an existing MCP setup ends in a local report with coverage and
-identity assumptions stated. Preview, apply and undo are B23; setup never
-silently widens authority.</p>
+approval within ten minutes of downloading the demo: a target to measure.
+Connecting an existing MCP setup ends in a local report stating coverage and
+identity assumptions; B23 previews, applies and undoes it without widening
+authority.</p>
 <h2 id="2-integrations-without-a-fork">2. Integrations without a fork</h2>
 <p>Continuous supervision (B28) builds on the <a href="/docs/contracts#process-ports">port
-contracts</a> and TypeScript client. The
-maintainer chooses a framework integration (B11). B12 adds chat and mail
-notifiers alongside B25, B36, B37 and B44.</p>
+contracts</a> and TypeScript client. LangGraph
+(B11), chat and mail notifiers (B12) and ports for the remaining decisions
+about authority (B36) come before 1.0.</p>
 <h2 id="3-a-small-team">3. A small team</h2>
 <p>Authenticated operators have scoped read, approve, pause and stop rights.
-Finding reviews change no verdict, lift no stop and grant no approval. Incident
-packages state their gaps. Approvals may require several operators (B41). A run
-is drawn as a graph beside a rule editor (B39).</p>
+Finding reviews change no verdict, lift no stop and grant no approval;
+incident packages state their gaps. After 1.0, approvals may need several
+operators (B41) and a run is drawn as a graph beside a rule editor (B39).</p>
 <h2 id="4-a-fleet-and-wider-protocols-when-adopters-need-them">4. A fleet and wider protocols, when adopters need them</h2>
-<p>Multiple planes feed a self-hosted inventory with signed distribution and
-tenant isolation. HTTP and agent-to-agent adapters preserve authority across
-handoffs. Outcome and cost analysis grants nothing. The
-<a href="/docs/adr/0024-control-and-guardana-are-independent">Guardana bridge</a>
-stays optional and off unless configured.</p>
+<p>After 1.0, multiple planes feed a self-hosted inventory with signed
+distribution and tenant isolation (B16), HTTP and agent-to-agent adapters
+preserve authority across handoffs, and outcome and cost analysis grants
+nothing (B42). The <a href="/docs/adr/0024-control-and-guardana-are-independent">Guardana bridge</a>
+stays off unless configured.</p>
 <h2 id="release-bar-for-10">Release bar for 1.0</h2>
 <p>Supported coverage and reactions require conformance suites, adversarial
 tests, explicit bounds and visible failures. 1.0 also requires migration
@@ -230,10 +228,9 @@ independently maintained upstreams, evidence integrity, isolation, offline
 use, recovery, sustained tail latency and an exercised disclosure process.
 Content capture stays off by default; hidden reasoning is never stored.
 Feature counts do not meet this bar.</p>
-<p>What needs people from outside the project stays <code>not met</code> at 1.0, and the
-release notes say so: an outside threat-model review, trials with new users
-and new approvers' understanding. A model reading a page is a simulation with
-zero human participants. The rest is met by the project's own evidence
+<p>The 1.0 release notes record an outside threat-model review, trials with new
+users and new approvers' understanding as <code>not met</code>; a model reading a page is
+a simulation with zero human participants. The rest is met by the project's own evidence
 (<a href="/docs/adr/0085-the-1-0-bar-is-met-by-own-evidence-and-what-needs-outside-people-stays-not-met">ADR-0085</a>).
 Its items are B06, B11, B23, B29, B31 to B34, B38 and B43; the
 <a href="/docs/backlog#release-bar-for-10">backlog</a> gives each its disposition.</p>

@@ -99,13 +99,16 @@ test("the formats this runner reads are the ones the inventory requires", () => 
 test("every reader src exports is in the inventory, and each format reader is the one its fixtures run through", () => {
   const src = fileURLToPath(new URL("../src/", import.meta.url));
   const exported = readdirSync(src).filter((f) => f.endsWith(".ts")).flatMap((f) =>
-    [...readFileSync(join(src, f), "utf8").matchAll(/^export (?:async )?function ((?:read|parse|verify)\w*)/gm)].map((m) => m[1]));
+    [...readFileSync(join(src, f), "utf8").matchAll(/^export (?:async )?(?:function\s+|const\s+|let\s+)((?:read|parse|verify|load)\w*)/gm)].map((m) => m[1]));
   assert.ok(exported.length > 0, "src exports no reader");
   assert.deepEqual([...exported].sort(), Object.keys(SRC_READERS).sort());
   const self = readFileSync(fileURLToPath(import.meta.url), "utf8");
+  const body = self.replace(/^import [^;]*;$/gm, "");
   const imported = new Set([...self.matchAll(/^import \{([^}]*)\} from "\.\.\/src\//gm)].flatMap((m) => m[1].split(",").map((n) => n.trim())));
   for (const [name, r] of Object.entries(SRC_READERS)) {
-    if ("reads" in r) assert.ok(imported.has(name), `${name} reads ${r.reads}, and this runner does not import it`);
+    if (!("reads" in r)) continue;
+    assert.ok(imported.has(name), `${name} reads ${r.reads}, and this runner does not import it`);
+    assert.ok(new RegExp(`\\b${name}\\b`).test(body), `${name} reads ${r.reads}, and this runner never uses it`);
   }
 });
 

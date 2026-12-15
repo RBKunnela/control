@@ -15,6 +15,16 @@ const GeneratedDir = "api/gen/"
 // go.mod with no module directive, more than one, or one whose path it cannot
 // read is refused with ErrModulePath.
 func GeneratedPrefix(gomod []byte) (string, error) {
+	path, err := ModulePath(gomod)
+	if err != nil {
+		return "", err
+	}
+	return path + "/" + GeneratedDir, nil
+}
+
+// ModulePath returns the module path the go.mod given declares, refused as
+// GeneratedPrefix refuses it.
+func ModulePath(gomod []byte) (string, error) {
 	var paths []string
 	for line := range strings.Lines(string(gomod)) {
 		code, _, _ := strings.Cut(line, "//")
@@ -41,5 +51,5 @@ func GeneratedPrefix(gomod []byte) (string, error) {
 	if len(paths) != 1 {
 		return "", fmt.Errorf("%w: %d module directive(s)", ErrModulePath, len(paths))
 	}
-	return paths[0] + "/" + GeneratedDir, nil
+	return paths[0], nil
 }

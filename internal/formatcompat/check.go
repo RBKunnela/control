@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -33,8 +34,9 @@ type Reader struct {
 }
 
 // garbage stands in for every file of a fixture when a stand-in is judged:
-// bytes no reader parses.
-const garbage = "{not json\n"
+// bytes no reader parses, then documents of no format. A case with no twin
+// rests on its stand-in alone, so its stand-in must miss every shape.
+var garbage = []string{"{not json\n", "{}\n", "{\"x\":1}\n"}
 
 // The refusal cases a refuse- fixture may be: refuse-<case>-<what>, where
 // what is the version, kind token, key or other form the refusal names. A
@@ -107,32 +109,79 @@ func Run(dir string, r Reader) ([]string, int) {
 		}
 		all = append(all, fx)
 	}
+	problems = append(problems, exemptionProblems(r, all)...)
 	ran := 0
+	stoodIn := map[string]bool{}
 	for _, fx := range all {
-		p, done := fixtureProblems(dir, r, fx, all)
+		p, done, named := fixtureProblems(dir, r, fx, all)
 		for _, s := range p {
 			problems = append(problems, fx.file+": "+s)
 		}
 		if done {
 			ran++
 		}
+		if !fx.read && !named {
+			stoodIn[fx.refusal] = true
+		}
+	}
+	for _, c := range slices.Sorted(maps.Keys(r.Sentinels)) {
+		if _, noTwin := r.NoTwin[c]; !noTwin && !stoodIn[c] {
+			problems = append(problems, fmt.Sprintf("every %s refusal names its token; drop the case's sentinel", c))
+		}
 	}
 	return problems, ran
 }
 
+// exemptionProblems refuses a sentinel, NoTwin or nameless reason that no
+// refuse- fixture of its case uses, and a reason that says nothing.
+func exemptionProblems(r Reader, all []fixture) []string {
+	cases := map[string]bool{}
+	for _, fx := range all {
+		if !fx.read {
+			cases[fx.refusal] = true
+		}
+	}
+	var problems []string
+	for what, keys := range map[string][]string{
+		"sentinel": slices.Collect(maps.Keys(r.Sentinels)),
+		"NoTwin":   slices.Collect(maps.Keys(r.NoTwin)),
+		"nameless": slices.Collect(maps.Keys(r.Nameless)),
+	} {
+		for _, c := range keys {
+			if !cases[c] {
+				problems = append(problems, fmt.Sprintf("a %s for %q, a case no refuse- fixture is", what, c))
+			}
+		}
+	}
+	for c, why := range r.NoTwin {
+		if strings.TrimSpace(why) == "" {
+			problems = append(problems, fmt.Sprintf("the NoTwin reason for %q is empty", c))
+		}
+	}
+	for c, why := range r.Nameless {
+		if strings.TrimSpace(why) == "" {
+			problems = append(problems, fmt.Sprintf("the nameless reason for %q is empty", c))
+		}
+	}
+	slices.Sort(problems)
+	return problems
+}
+
 // fixtureProblems reads one fixture and says what is wrong with the outcome,
-// and whether the reader answered at all.
-func fixtureProblems(dir string, r Reader, fx fixture, all []fixture) ([]string, bool) {
-	got, serr := readStaged(r.Read, filepath.Join(dir, fx.file), false)
+// whether the reader answered at all, and whether a refusal named its token.
+func fixtureProblems(dir string, r Reader, fx fixture, all []fixture) ([]string, bool, bool) {
+	got, serr := readStaged(r.Read, filepath.Join(dir, fx.file), "")
 	switch {
 	case serr != nil:
-		return []string{serr.Error()}, false
+		return []string{serr.Error()}, false, false
 	case fx.read && got.err != nil:
-		return []string{fmt.Sprintf("is refused: %s", got.text)}, true
+		return []string{fmt.Sprintf("is refused: %s", got.text)}, true, false
 	case fx.read:
-		return nil, true
+		return nil, true, false
 	case got.err == nil:
-		return []string{"is read, and its reader must refuse it"}, true
+		return []string{"is read, and its reader must refuse it"}, true, false
+	case errors.Is(got.err, fs.ErrNotExist):
+		return []string{fmt.Sprintf("is refused as a file that is not there: %s", got.text)}, false, false
 	}
 	var problems []string
 	for _, p := range []string{plantedProblem(fx, all), twinProblem(dir, r, fx, all), namingProblem(dir, r, fx, got)} {
@@ -140,7 +189,13 @@ func fixtureProblems(dir string, r Reader, fx fixture, all []fixture) ([]string,
 			problems = append(problems, p)
 		}
 	}
-	return problems, true
+	return problems, true, namedBy(fx, got.text)
+}
+
+// namedBy says whether a refusal's text names the token fx plants. A form is
+// a format's name, which a refusal may spell in capitals.
+func namedBy(fx fixture, text string) bool {
+	return names(text, fx.names) || (fx.refusal == "form" && names(strings.ToLower(text), fx.names))
 }
 
 // twinProblem holds a refuse- fixture to being a read- fixture's twin, or to
@@ -165,32 +220,62 @@ func namingProblem(dir string, r Reader, fx fixture, got outcome) string {
 	reason, nameless := r.Nameless[fx.refusal]
 	_, noTwin := r.NoTwin[fx.refusal]
 	_, hasSentinel := r.Sentinels[fx.refusal]
-	named := names(got.text, fx.names)
+	named := namedBy(fx, got.text)
+	if nameless {
+		// A nameless reason beside a NoTwin reason is refused here, so the
+		// NoTwin check below never meets a nameless reason.
+		if p := namelessProblem(r, fx, got, reason, named, noTwin || hasSentinel); p != "" {
+			return p
+		}
+	}
 	switch {
-	case nameless && (noTwin || hasSentinel):
-		return fmt.Sprintf("its nameless reason %q stands beside a sentinel or a NoTwin reason", reason)
 	case noTwin && !hasSentinel:
 		return "has no twin and no sentinel of its own case"
-	case nameless && named:
-		return fmt.Sprintf("is refused by %q, which names %q after all; drop its nameless reason", got.text, fx.names)
 	case named && !noTwin:
 		return ""
 	}
-	return standInProblem(dir, r, fx, got, nameless)
+	return standInProblem(dir, r, fx, got, nameless, noTwin)
+}
+
+// namelessProblem holds a refusal's nameless reason to the cases it may not
+// stand for: a form, a refusal naming the member, one beside a sentinel or a
+// NoTwin reason, one that names the token after all.
+func namelessProblem(r Reader, fx fixture, got outcome, reason string, named, besideOther bool) string {
+	switch {
+	case fx.refusal == "form":
+		return fmt.Sprintf("its nameless reason %q stands for a form, whose refusal must name it", reason)
+	case namesMember(r, fx, got.text):
+		return fmt.Sprintf("is refused naming %q, the format's member; drop its nameless reason", r.Member)
+	case besideOther:
+		return fmt.Sprintf("its nameless reason %q stands beside a sentinel or a NoTwin reason", reason)
+	case named:
+		return fmt.Sprintf("is refused by %q, which names %q after all; drop its nameless reason", got.text, fx.names)
+	}
+	return ""
+}
+
+// namesMember says whether a version or kind refusal names the format's
+// member instead of the token.
+func namesMember(r Reader, fx fixture, text string) bool {
+	return r.Member != "" && slices.Contains([]string{"major", "version", "kind"}, fx.refusal) && names(text, r.Member)
 }
 
 // standInProblem holds a refusal that does not name its token to the
 // sentinel or member that stands in for it, which garbage must not get.
-func standInProblem(dir string, r Reader, fx fixture, got outcome, nameless bool) string {
+func standInProblem(dir string, r Reader, fx fixture, got outcome, nameless, noTwin bool) string {
+	shapes := garbage[:1]
+	if noTwin {
+		shapes = garbage
+	}
 	if sentinel, ok := r.Sentinels[fx.refusal]; ok {
 		if !errors.Is(got.err, sentinel) {
 			return fmt.Sprintf("is refused by %q, which neither names %q nor wraps %q", got.text, fx.names, sentinel)
 		}
-		return garbageProblem(dir, r, fx, func(g outcome) bool { return errors.Is(g.err, sentinel) },
+		return garbageProblem(dir, r, fx, shapes, func(g outcome) bool { return errors.Is(g.err, sentinel) },
 			fmt.Sprintf("wraps %q, which the reader returns for garbage too", sentinel))
 	}
-	if r.Member != "" && slices.Contains([]string{"major", "version", "kind"}, fx.refusal) && names(got.text, r.Member) {
-		return garbageProblem(dir, r, fx, func(g outcome) bool { return names(g.text, r.Member) },
+	if namesMember(r, fx, got.text) {
+		return garbageProblem(dir, r, fx, shapes, func(g outcome) bool { return names(g.text, r.Member) },
 			fmt.Sprintf("is refused naming %q, which the reader names for garbage too", r.Member))
 	}
 	if nameless {
@@ -199,17 +284,19 @@ func standInProblem(dir string, r Reader, fx fixture, got outcome, nameless bool
 	return fmt.Sprintf("is refused by %q, which does not name %q", got.text, fx.names)
 }
 
-// garbageProblem reads fx with every file garbage and says shared when the
-// refusal gets the stand-in too.
-func garbageProblem(dir string, r Reader, fx fixture, gets func(outcome) bool, shared string) string {
-	g, err := readStaged(r.Read, filepath.Join(dir, fx.file), true)
-	switch {
-	case err != nil:
-		return err.Error()
-	case g.err == nil:
-		return "is read with every file garbage"
-	case gets(g):
-		return shared
+// garbageProblem reads fx with every file each garbage shape and says shared
+// when a refusal gets the stand-in too.
+func garbageProblem(dir string, r Reader, fx fixture, shapes []string, gets func(outcome) bool, shared string) string {
+	for _, shape := range shapes {
+		g, err := readStaged(r.Read, filepath.Join(dir, fx.file), shape)
+		switch {
+		case err != nil:
+			return err.Error()
+		case g.err == nil:
+			return fmt.Sprintf("is read with every file %q", shape)
+		case gets(g):
+			return fmt.Sprintf("%s (%q)", shared, shape)
+		}
 	}
 	return ""
 }
@@ -275,8 +362,8 @@ type outcome struct {
 
 // readStaged copies the fixture at src to a new directory under a neutral
 // name, files 0600 and directories 0700 as the tree writes them, every file
-// garbage if asked, and reads it.
-func readStaged(read func(string) error, src string, garbled bool) (out outcome, err error) {
+// the garbled text if one is given, and reads it.
+func readStaged(read func(string) error, src, garbled string) (out outcome, err error) {
 	info, err := os.Stat(src)
 	if err != nil {
 		return outcome{}, err
@@ -308,7 +395,7 @@ func readStaged(read func(string) error, src string, garbled bool) (out outcome,
 	return outcome{err: readErr, text: text}, nil
 }
 
-func copyTree(src, dst string, garbled bool) error {
+func copyTree(src, dst, garbled string) error {
 	return filepath.WalkDir(src, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
@@ -323,8 +410,8 @@ func copyTree(src, dst string, garbled bool) error {
 			return os.Mkdir(to, 0o700)
 		case !d.Type().IsRegular():
 			return errors.New(path + " is neither a file nor a directory")
-		case garbled:
-			return os.WriteFile(to, []byte(garbage), 0o600)
+		case garbled != "":
+			return os.WriteFile(to, []byte(garbled), 0o600)
 		}
 		b, err := os.ReadFile(path) //nolint:gosec // G304: a fixture the caller names
 		if err != nil {

@@ -12,7 +12,7 @@ import (
 // readers by formatcompat's rule; internal/formatcompat holds every other
 // format's and requires these directories.
 func TestTheCommandsFormatFixturesReadAndRefuse(t *testing.T) {
-	for dir, r := range map[string]formatcompat.Reader{
+	readers := map[string]formatcompat.Reader{
 		"testdata/formats/policy-test-case": {Read: func(path string) error {
 			raw, err := os.ReadFile(path) //nolint:gosec // G304: a fixture formatcompat staged
 			if err != nil {
@@ -28,8 +28,11 @@ func TestTheCommandsFormatFixturesReadAndRefuse(t *testing.T) {
 			},
 			Member: "schema_version",
 		},
-	} {
+	}
+	dirs := 0
+	for dir, r := range readers {
 		t.Run(filepath.Base(dir), func(t *testing.T) {
+			dirs++
 			at := filepath.Join("..", "..", dir)
 			entries, err := os.ReadDir(at)
 			if err != nil {
@@ -43,5 +46,8 @@ func TestTheCommandsFormatFixturesReadAndRefuse(t *testing.T) {
 				t.Errorf("%d of the %d fixtures ran", ran, len(entries))
 			}
 		})
+	}
+	if dirs != len(readers) {
+		t.Errorf("%d of the %d fixture directories ran", dirs, len(readers))
 	}
 }

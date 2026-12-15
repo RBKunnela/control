@@ -238,6 +238,8 @@ def key_id(public: bytes) -> str:
 def parse_public(text: str) -> bytes:
     """A public key line: padded standard base64 of 32 bytes, optionally one newline after."""
     line = text.removesuffix("\n")
+    if line.startswith("ssh-"):
+        raise InputError("not a public key line: this is an SSH public key line")
     try:
         key = base64.b64decode(line.encode("ascii"), validate=True)
     except (ValueError, UnicodeEncodeError) as exc:

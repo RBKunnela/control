@@ -8,9 +8,12 @@
 #   clean     vet, test, test-race, lint, tidy-check, fuzz-list and fuzz-smoke each pass
 #             and report two modules, with a go.work beside them naming the
 #             root alone and a go.mod under the nested module's testdata; test
-#             prints the reporter's transcript and its count of no skip
+#             prints the reporter's transcript and its count of no skip, and
+#             that the one evidence test the staged status page names passed
 #   skip      a skipping test in the nested module, refused by name until the
 #             staged expected-skips.txt lists it, then passed with its message
+#   evidence  the staged status page naming a test the root module lacks,
+#             refused by name; a run with PKGS narrowed says it did not check
 #   planted   one defect at a time in the nested module, and the target that
 #             answers for it must fail on that defect and name the module:
 #               vet         a format verb with the wrong argument
@@ -48,6 +51,8 @@ set -euo pipefail
 _PROBE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" >/dev/null 2>&1 && pwd)"
 # shellcheck source=lib/repo-files.sh
 . "${_PROBE_DIR}/lib/repo-files.sh"
+# shellcheck source=lib/make-probe.sh
+. "${_PROBE_DIR}/lib/make-probe.sh"
 
 die() {
   printf 'check-modules-probe: %s\n' "$*" >&2
@@ -77,12 +82,13 @@ for file in Makefile .golangci.yml scripts/fuzz-smoke.sh; do
 done
 # make test pipes go test -json through scripts/test-report.go, whose logic is
 # internal/testreport; the staged root module carries both, under its own path,
-# the list of expected skips, and a test of the package, which the reporter
-# refuses to pass without one.
-mkdir -p "${copy}/internal/testreport"
-cp "${root}/internal/testreport/doc.go" "${root}/internal/testreport/report.go" \
-  "${root}/internal/testreport/generated.go" "${root}/internal/testreport/expected.go" \
-  "${copy}/internal/testreport/"
+# the list of expected skips, a status page whose checklist names the evidence
+# make test requires, and a test of the package, which the reporter refuses to
+# pass without one.
+mkdir -p "${copy}/internal/testreport" "${copy}/docs"
+for file in doc.go report.go generated.go expected.go runs.go evidence.go checklist.go; do
+  cp "${root}/internal/testreport/${file}" "${copy}/internal/testreport/"
+done
 cp "${root}/scripts/expected-skips.txt" "${copy}/scripts/expected-skips.txt"
 cat >"${copy}/internal/testreport/staged_test.go" <<'EOF'
 package testreport
@@ -108,6 +114,32 @@ grep -q '"example.com/probe/internal/testreport"' "${copy}/scripts/test-report.g
 write() {
   cat >"${copy}/$1"
 }
+
+# status_page <test name>: the staged status page, whose one checklist names
+# that test of the staged internal/testreport as its evidence.
+status_page() {
+  local test="\`internal/testreport\` \`$1\`"
+  write docs/status.md <<EOF
+# Status
+
+## Details
+
+### probe
+
+The staged reporter.
+
+Promotion checklist:
+
+- adversarial: ${test}
+- bounds: n/a: the staged reporter states no bound
+- fail-closed: ${test}
+- formats: n/a: it owns no versioned format
+- docs: [status](status.md)
+- qualification: n/a: no qualification run applies here
+- limits: none known
+EOF
+}
+status_page TestStagedReporterRefusesAnEmptyStream
 
 write go.mod <<EOF
 module example.com/probe
@@ -214,68 +246,6 @@ out=""
 shown=""
 label=""
 
-# run <pass|fail> <make target>
-# Runs the target with make in the staged tree and keeps its output for
-# expect. An exit status other than the one asked for is a failure of the probe.
-run() {
-  local want="$1" rc=0
-  label="$2 (${3:-clean})"
-  runs=$((runs + 1))
-  if [[ "${want}" == pass ]]; then
-    passes=$((passes + 1))
-  else
-    refusals=$((refusals + 1))
-  fi
-  shown=""
-  out="$(MAKEFLAGS='' MAKELEVEL='' make -C "${copy}" --no-print-directory "$2" FUZZTIME=1s 2>&1)" || rc=$?
-  if [[ "${want}" == pass && ${rc} -ne 0 ]]; then
-    printf 'check-modules-probe: make %s exited %d; it had to pass\n' "${label}" "${rc}" >&2
-    failures=$((failures + 1))
-    show
-  elif [[ "${want}" == fail && ${rc} -eq 0 ]]; then
-    printf 'check-modules-probe: make %s exited 0; it had to fail\n' "${label}" >&2
-    failures=$((failures + 1))
-    show
-  fi
-}
-
-show() {
-  [[ -z "${shown}" ]] || return 0
-  shown=yes
-  printf -- '--- the last 30 lines make %s printed:\n' "${label}" >&2
-  tail -n 30 <<<"${out}" >&2
-  printf -- '---\n' >&2
-}
-
-# expect <text a line must hold> [<more text the same line must hold>]
-expect() {
-  local lines
-  expected=$((expected + 1))
-  lines="$(grep -F -- "$1" <<<"${out}" || true)"
-  if [[ -n "${lines}" ]] && grep -qF -- "${2:-$1}" <<<"${lines}"; then
-    return 0
-  fi
-  printf 'check-modules-probe: make %s did not report: %s %s\n' "${label}" "$1" "${2:-}" >&2
-  failures=$((failures + 1))
-  show
-}
-
-# expect_start <text a line must begin with> [<more text the same line must hold>]
-# A line of raw `go test -json` begins with "{", so only the reporter's own
-# transcript can satisfy it.
-expect_start() {
-  local line
-  expected=$((expected + 1))
-  while IFS= read -r line; do
-    if [[ "${line}" == "$1"* && "${line}" == *"${2:-$1}"* ]]; then
-      return 0
-    fi
-  done <<<"${out}"
-  printf 'check-modules-probe: make %s printed no line beginning: %s %s\n' "${label}" "$1" "${2:-}" >&2
-  failures=$((failures + 1))
-  show
-}
-
 # plant <file name in the nested module>, the content on stdin.
 plant() {
   write "${nested}/$1"
@@ -289,6 +259,7 @@ for target in vet test test-race lint tidy-check; do
   if [[ "${target}" == test ]]; then
     expect_start "ok  "$'\t'"example.com/nested"
     expect_start "test: 0 skipped"
+    expect_start "test: 1 of 1 evidence test(s) passed"
   fi
 done
 run pass fuzz-smoke
@@ -297,6 +268,15 @@ expect "fuzz-smoke: 2 module(s)"
 expect "fuzz-smoke: 2 target(s) run for 1s each"
 run pass fuzz-list
 expect "fuzz-smoke: 2 target(s) compiled on"
+
+status_page TestStagedAbsent
+run fail test "planted, an evidence test the root module lacks"
+expect_start "test: EVIDENCE NOT PASSED example.com/probe/internal/testreport TestStagedAbsent"
+expect_start "test: 0 of 1 evidence test(s) passed"
+expect "test: FAIL in module ."
+run pass test "narrowed, so the evidence is not checked" "PKGS=./internal/testreport"
+expect_start "test: evidence not checked (PKGS narrowed)"
+status_page TestStagedReporterRefusesAnEmptyStream
 
 plant zz_vet.go <<'EOF'
 package nested

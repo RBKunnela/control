@@ -18,8 +18,9 @@ LIMIT = 1000
 # A format's fixtures are at least one it reads and one it refuses.
 LEAST_FIXTURES = 2
 
-# Every read, parse and verify function src defines at module level: the
-# fixture directory whose format it reads, or why it runs none.
+# Every read, parse, verify and load function src defines at module level,
+# async or bound to a lambda included: the fixture directory whose format it
+# reads, or why it runs none.
 SRC_READERS: dict[str, tuple[str, str]] = {
     "trail/_exports.py:read_evidence_export": ("reads", "evidence-export"),
     "trail/_exports.py:read_checkpoint_export": ("reads", "checkpoint-export"),
@@ -31,6 +32,7 @@ SRC_READERS: dict[str, tuple[str, str]] = {
         "refusal of major 2.0, so it is no reader of that format's fixtures",
     ),
     "trail/_line.py:parse_timestamp": ("none", "a timestamp member of an evidence line"),
+    "trail/_members.py:loads": ("none", "JSON text, which the trail readers above read through"),
     "trail/_cli.py:parse_flags": ("none", "the command's flags"),
     "trail/_cli.py:read_regular": ("none", "a regular file's bytes, of any format"),
     "trail/_cli.py:read_input": ("none", "the files the command names, through the readers above"),
@@ -39,6 +41,15 @@ SRC_READERS: dict[str, tuple[str, str]] = {
     "enforce/_wire.py:parse": ("none", "an enforcement API answer, whose row has no fixtures"),
     "enforce/_wire.py:read": ("none", "an enforcement API answer, whose row has no fixtures"),
 }
+
+
+def _defined(node: ast.stmt) -> list[str]:
+    """The names a module-level statement defines as a function."""
+    if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+        return [node.name]
+    if isinstance(node, ast.Assign) and isinstance(node.value, ast.Lambda):
+        return [t.id for t in node.targets if isinstance(t, ast.Name)]
+    return []
 
 
 def _member(exc: Exception) -> str | None:
@@ -66,7 +77,6 @@ READERS: dict[str, Reader] = {
     "public-key-line": Reader(
         read=lambda p: parse_public(p.read_text(encoding="ascii")),
         stand_in=_member,
-        nameless={"form": "the reader refuses every line it cannot take as not a public key line"},
     ),
 }
 
@@ -84,10 +94,11 @@ class Fixtures(unittest.TestCase):
 
     def test_every_reader_src_defines_is_in_the_inventory(self) -> None:
         defined = sorted(
-            f"{path.relative_to(SRC).as_posix()}:{node.name}"
+            f"{path.relative_to(SRC).as_posix()}:{name}"
             for path in SRC.rglob("*.py")
             for node in ast.parse(path.read_text(encoding="utf-8")).body
-            if isinstance(node, ast.FunctionDef) and re.match(r"(read|parse|verify)", node.name)
+            for name in _defined(node)
+            if re.match(r"(read|parse|verify|load)", name)
         )
         self.assertTrue(defined, "src defines no reader")
         self.assertEqual(defined, sorted(SRC_READERS))
@@ -95,7 +106,9 @@ class Fixtures(unittest.TestCase):
         self.assertEqual(reads, set(READERS))
         tree = ast.parse(Path(__file__).read_text(encoding="utf-8"))
         imported = {a.name for n in tree.body if isinstance(n, ast.ImportFrom) for a in n.names}
+        used = {n.id for n in ast.walk(tree) if isinstance(n, ast.Name)}
         for key, (kind, slug) in SRC_READERS.items():
             if kind == "reads":
                 name = key.split(":")[1]
                 self.assertIn(name, imported, f"{key} reads {slug} and is not imported")
+                self.assertIn(name, used, f"{key} reads {slug} and is never used")

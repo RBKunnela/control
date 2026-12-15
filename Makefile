@@ -258,7 +258,7 @@ lint:
 COVERED := . scripts/lib/go-modules.sh; go_packages_covered
 
 test:
-	$(call each_module,{ [[ "$$pkgs" != ./... ]] || ($(COVERED) "$(GO)" "$$dir"); } && $(GO) -C "$$dir" test -count=1 -shuffle=on -json $$pkgs | $(GO) run scripts/test-report.go,test)
+	$(call each_module,{ [[ "$$pkgs" != ./... ]] || ($(COVERED) "$(GO)" "$$dir"); } && $(GO) -C "$$dir" test -count=1 -shuffle=on -json $$pkgs | $(GO) run scripts/test-report.go $$([[ "$$dir" != . || "$$pkgs" != ./... ]] || echo -evidence docs/status.md) && { [[ "$$pkgs" == ./... ]] || echo "test: evidence not checked (PKGS narrowed)"; },test)
 
 # Through the reporter, as test is: a TestMain only a race build compiles could
 # otherwise return before m.Run and pass with no test run.

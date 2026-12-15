@@ -18,8 +18,7 @@ const fixtureBound = 100
 func authorityFormats() map[string]format {
 	return map[string]format{
 		"Pause file": {
-			read:  readPause,
-			names: map[string]error{"major": pause.ErrVersion},
+			read: readPause,
 		},
 		"Signed pause envelope": {read: func(path string) error { _, err := pause.List(path); return err }},
 		"Approvals directory":   {read: readApprovals},
@@ -34,8 +33,7 @@ func authorityFormats() map[string]format {
 			return err
 		}},
 		"State backup manifest": {
-			read:  bytesOf(func(b []byte) error { _, err := recovery.ParseManifest(b); return err }),
-			names: map[string]error{"major": recovery.ErrVersion},
+			read: bytesOf(func(b []byte) error { _, err := recovery.ParseManifest(b); return err }),
 		},
 	}
 }

@@ -154,9 +154,19 @@ def _inserted(refused: dict[str, str], read: dict[str, str], planted: str, named
     while s < len(r) - p and s < len(d) - p and r[len(r) - 1 - s] == d[len(d) - 1 - s]:
         s += 1
     middle, kept = r[p : len(r) - s], d[p : len(d) - s]
-    k = middle.find(kept)
-    added = middle[:k] + "\0" + middle[k + len(kept) :]
-    return k >= 0 and len(added) > 1 and (not named or bool(bounded(added, planted)))
+    if named:
+        # A key is one stretch that names planted and leaves JSON valid, so the
+        # member alone is what the reader refused.
+        return kept == "" and bool(bounded(middle, planted)) and (not _json(d) or _json(r))
+    return kept in middle and len(middle) > len(kept)
+
+
+def _json(text: str) -> bool:
+    try:
+        json.loads(text)
+    except ValueError:
+        return False
+    return True
 
 
 def is_twin(folder: Path, fx: Fixture, fixtures: list[Fixture]) -> bool:
@@ -215,10 +225,23 @@ def staged(
     return None, ""
 
 
+def _exemption(r: Reader, fx: Fixture) -> str:
+    """What is wrong with the nameless reason fx's case carries, if it carries one."""
+    nameless = r.nameless.get(fx.refusal)
+    if nameless is None:
+        return ""
+    if fx.refusal == "form":
+        return f"its nameless reason {nameless!r} stands for a form, whose refusal must name it"
+    return "" if nameless.strip() else f"the nameless reason for {fx.refusal!r} is empty"
+
+
 def _naming(folder: Path, r: Reader, fx: Fixture, exc: Exception, text: str) -> str:
     nameless = r.nameless.get(fx.refusal)
     want = r.want.get(fx.refusal)
-    if bounded(text, fx.names):
+    if exemption := _exemption(r, fx):
+        return exemption
+    # A form is a format's name, which a refusal may spell in capitals.
+    if bounded(text, fx.names) or (fx.refusal == "form" and bounded(text.lower(), fx.names)):
         return f"is refused by {text!r}, which names {fx.names} after all" if nameless else ""
     if want is not None:
         if r.stand_in(exc) != want:
@@ -236,6 +259,8 @@ def _judge(folder: Path, r: Reader, fx: Fixture, fixtures: list[Fixture]) -> lis
         return [] if exc is None else [f"is refused: {text}"]
     if exc is None:
         return ["is read, and the client must refuse it"]
+    if isinstance(exc, FileNotFoundError):
+        return [f"is refused as a file that is not there: {text}"]
     problems = []
     if not planted(fx, fixtures):
         problems.append(f"plants {fx.names!r}, which is no {fx.refusal} refusal")
@@ -255,6 +280,9 @@ def run(folder: Path, r: Reader) -> tuple[list[str], int]:
             problems.append(f"{entry.name} is not a fixture name")
         else:
             fixtures.append(fx)
+    cases = {fx.refusal for fx in fixtures if not fx.read}
+    unused = sorted(set(r.nameless) - cases)
+    problems += [f"a nameless reason for {c!r}, a case no refuse- fixture is" for c in unused]
     for fx in fixtures:
         problems += [f"{fx.file}: {p}" for p in _judge(folder, r, fx, fixtures)]
     return problems, len(fixtures)

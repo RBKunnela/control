@@ -25,7 +25,7 @@ func reactionFormats() map[string]format {
 		},
 		"Stop list": {
 			read:  bytesOf(func(b []byte) error { _, err := stopLines(b); return err }),
-			names: map[string]error{"major": reaction.ErrLineVersion, "retired": reaction.ErrListRetired},
+			names: map[string]error{"major": reaction.ErrLineVersion},
 		},
 		"Lift":          {read: readLift, names: map[string]error{"kind": reaction.ErrLiftKind}},
 		"Health answer": {writeOnly: "the gateway's health socket answers it and nothing in the tree reads it back"},

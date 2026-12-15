@@ -28,12 +28,10 @@ func unversionedFormats() map[string]format {
 			noTwin: map[string]string{"form": "an EC key's PKCS#8 bytes are no Ed25519 key's with a token changed"},
 		},
 		"Public key line": {
-			read:     bytesOf(func(b []byte) error { _, err := policykey.ParsePublic(string(b)); return err }),
-			nameless: map[string]string{"form": "the reader answers every line it refuses with policykey.ErrPublicLine alone"},
+			read: bytesOf(func(b []byte) error { _, err := policykey.ParsePublic(string(b)); return err }),
 		},
 		"Checkpoint key file": {
-			read:     bytesOf(func(b []byte) error { _, err := checkpointkey.ParseSeed(b); return err }),
-			nameless: map[string]string{"form": "the reader answers every file it refuses with checkpointkey.ErrFormat alone"},
+			read: bytesOf(func(b []byte) error { _, err := checkpointkey.ParseSeed(b); return err }),
 		},
 	}
 }

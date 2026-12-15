@@ -1,8 +1,10 @@
 package formatcompat
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
@@ -41,6 +43,28 @@ func plantedReader(path string) error {
 		case k == "kind" && (v == "mark/v1alpha1" || v == "mark/v1alpha2"):
 		default:
 			return fmt.Errorf("%w: %s %s", errPlantedValue, k, v)
+		}
+	}
+	return nil
+}
+
+// errPlantedKind is a sentinel a reader keeps for a kind refusal alone.
+var errPlantedKind = errors.New("planted: kind")
+
+// jsonReader reads one JSON object whose only member is name. Its refusal
+// names nothing of what it refuses.
+func jsonReader(path string) error {
+	b, err := os.ReadFile(path) //nolint:gosec // G304: a file the test planted
+	if err != nil {
+		return err
+	}
+	var m map[string]any
+	if json.Unmarshal(b, &m) != nil {
+		return errPlantedLine
+	}
+	for k := range m {
+		if k != "name" {
+			return errPlantedValue
 		}
 	}
 	return nil
@@ -103,37 +127,53 @@ func with(name string, change func(*format)) func(map[string]format) {
 	}
 }
 
-// Each change below, to the page, the registry or the fixtures, is one the
-// two checks must refuse; the planted base passes both.
-func TestTheFixtureChecksRefuseWhatTheyMust(t *testing.T) {
-	check := func(t *testing.T, page string, reg map[string]format, root string) []string {
-		t.Helper()
-		rows, err := pageRows(page)
-		if err != nil {
-			t.Fatal(err)
-		}
-		problems := coverageProblems(rows, reg, root)
-		for _, r := range rows {
-			if f := reg[r.name]; f.read != nil && f.gap == "" {
-				problems = append(problems, runProblems(f, filepath.Join(root, fixturesDir, slug(r.name)))...)
-			}
-		}
-		return problems
+// fixtureCase is one change, to the page, the registry or the fixtures, of
+// the planted base; want is the problem the two checks must report for it.
+type fixtureCase struct {
+	page   func(string) string
+	reg    func(map[string]format)
+	change func(t *testing.T, root string)
+	want   string
+}
+
+// problems applies the case to the planted base and runs both checks.
+func (c fixtureCase) problems(t *testing.T) []string {
+	t.Helper()
+	page, reg, root := plantedPage, plantedRegistry(), plantedTree(t)
+	if c.page != nil {
+		page = c.page(page)
 	}
+	if c.reg != nil {
+		c.reg(reg)
+	}
+	if c.change != nil {
+		c.change(t, root)
+	}
+	rows, err := pageRows(page)
+	if err != nil {
+		t.Fatal(err)
+	}
+	problems := coverageProblems(rows, reg, root)
+	for _, r := range rows {
+		if f := reg[r.name]; f.read != nil && f.gap == "" {
+			problems = append(problems, runProblems(f, filepath.Join(root, fixturesDir, slug(r.name)))...)
+		}
+	}
+	return problems
+}
+
+// Each change below is one the two checks must refuse; the planted base
+// passes both.
+func TestTheFixtureChecksRefuseWhatTheyMust(t *testing.T) {
 	t.Run("the planted base", func(t *testing.T) {
-		if p := check(t, plantedPage, plantedRegistry(), plantedTree(t)); len(p) != 0 {
+		if p := (fixtureCase{}).problems(t); len(p) != 0 {
 			t.Fatalf("the base does not pass: %v", p)
 		}
 	})
 	stable := func(p string) string {
 		return strings.Replace(p, "| `1.x` | `experimental` |", "| `1.x` | `stable` |", 1)
 	}
-	cases := map[string]struct {
-		page   func(string) string
-		reg    func(map[string]format)
-		change func(t *testing.T, root string)
-		want   string
-	}{
+	cases := map[string]fixtureCase{
 		"a row with no fixtures": {
 			page: func(p string) string {
 				return strings.Replace(p, "\n\nafter", "\n| Pins (`version`) | `notes` | `1.0` | `1.x` | `experimental` | [x](x.md) |\n\nafter", 1)
@@ -277,6 +317,87 @@ func TestTheFixtureChecksRefuseWhatTheyMust(t *testing.T) {
 			reg:  with("Marks", func(f *format) { f.noTwin = map[string]string{"kind": "none"} }),
 			want: "has no twin and no sentinel of its own case",
 		},
+		"a key inserted beside a second insertion": {
+			change: func(t *testing.T, root string) {
+				plant(t, root, "tags/refuse-key-colour.yaml", "shade x\nname a\ncolour red")
+			},
+			want: `refuse-key-colour.yaml: is no read- fixture with only "colour" changed`,
+		},
+		"a key inserted that leaves JSON invalid": {
+			reg: with("Tags", func(f *format) {
+				f.read, f.nameless = jsonReader, map[string]string{"key": "the reader refuses every member alike"}
+			}),
+			change: func(t *testing.T, root string) {
+				plant(t, root, "tags/read.yaml", `{"name":"a"}`)
+				plant(t, root, "tags/refuse-key-colour.yaml", `{"name":"a","colour":}`)
+			},
+			want: `refuse-key-colour.yaml: is no read- fixture with only "colour" changed`,
+		},
+		"a nameless form": {
+			reg: with("Tags", func(f *format) { f.nameless = map[string]string{"form": "none"} }),
+			change: func(t *testing.T, root string) {
+				plant(t, root, "tags/refuse-form-pem.yaml", "-----\nname a\n-----")
+			},
+			want: `stands for a form, whose refusal must name it`,
+		},
+		"an exemption for a case no fixture is": {
+			reg:  with("Notes", func(f *format) { f.nameless = map[string]string{"kind": "none"} }),
+			want: `a nameless for "kind", a case no refuse- fixture is`,
+		},
+		"an empty nameless reason": {
+			reg:  with("Notes", func(f *format) { f.nameless = map[string]string{"major": " "} }),
+			want: `the nameless reason for "major" is empty`,
+		},
+		"an empty NoTwin reason": {
+			reg: with("Marks", func(f *format) {
+				f.noTwin, f.names = map[string]string{"kind": ""}, map[string]error{"kind": errPlantedValue}
+			}),
+			want: `the NoTwin reason for "kind" is empty`,
+		},
+		"a sentinel no refusal needs": {
+			reg:  with("Notes", func(f *format) { f.names = map[string]error{"major": errPlantedValue} }),
+			want: `every major refusal names its token; drop the case's sentinel`,
+		},
+		"a nameless reason where the member stands in": {
+			reg: with("Marks", func(f *format) {
+				f.read, f.member, f.nameless = pathReader, "planted", map[string]string{"kind": "none"}
+			}),
+			want: `is refused naming "planted", the format's member; drop its nameless reason`,
+		},
+		"a refusal of a file that is not there": {
+			reg: with("Tags", func(f *format) {
+				f.nameless = map[string]string{"key": "none"}
+				f.read = func(p string) error {
+					if plantedReader(p) != nil {
+						return fmt.Errorf("open %s.x: %w", p, fs.ErrNotExist)
+					}
+					return nil
+				}
+			}),
+			want: `refuse-key-colour.yaml: is refused as a file that is not there`,
+		},
+		"a sentinel of no twin that an empty document gets": {
+			reg: with("Marks", func(f *format) {
+				f.noTwin, f.names = map[string]string{"kind": "none"}, map[string]error{"kind": errPlantedKind}
+				f.read = func(p string) error {
+					b, err := os.ReadFile(p) //nolint:gosec // G304: a file the test staged
+					if err != nil {
+						return err
+					}
+					if strings.TrimSpace(string(b)) == "{}" {
+						return errPlantedKind
+					}
+					if err := pathReader(p); err != nil && strings.Contains(string(b), "kind") {
+						return fmt.Errorf("%w: %w", errPlantedKind, err)
+					}
+					return pathReader(p)
+				}
+			}),
+			change: func(t *testing.T, root string) {
+				plant(t, root, "marks/refuse-kind-v1alpha9.json", "name b\nkind mark/v1alpha9")
+			},
+			want: `which the reader returns for garbage too ("{}\n")`,
+		},
 		"a fixture directory of no row": {
 			change: func(t *testing.T, root string) { plant(t, root, "gone/read-1.0.json", "name a") },
 			want:   "testdata/formats/gone is the fixtures of no row",
@@ -308,17 +429,7 @@ func TestTheFixtureChecksRefuseWhatTheyMust(t *testing.T) {
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
-			page, reg, root := plantedPage, plantedRegistry(), plantedTree(t)
-			if c.page != nil {
-				page = c.page(page)
-			}
-			if c.reg != nil {
-				c.reg(reg)
-			}
-			if c.change != nil {
-				c.change(t, root)
-			}
-			problems := check(t, page, reg, root)
+			problems := c.problems(t)
 			if !slices.ContainsFunc(problems, func(p string) bool { return strings.Contains(p, c.want) }) {
 				t.Errorf("no problem says %q; got %v", c.want, problems)
 			}

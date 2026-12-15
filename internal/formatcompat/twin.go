@@ -2,6 +2,7 @@ package formatcompat
 
 import (
 	"encoding/base64"
+	"encoding/json"
 	"io/fs"
 	"maps"
 	"os"
@@ -147,9 +148,10 @@ func sameShape(a, b string) bool {
 	return false
 }
 
-// inserted says whether refused is read with text inserted in one file, the
-// text naming planted where named is asked for.
-func inserted(refused, read map[string]string, planted string, named bool) bool {
+// inserted says whether refused is read with text inserted in one file. A
+// key is one stretch that names planted and leaves JSON valid, so the member
+// alone is what the reader refused; a form may wrap the read file.
+func inserted(refused, read map[string]string, planted string, key bool) bool {
 	changed, same := changedFiles(refused, read)
 	if !same || len(changed) != 1 {
 		return false
@@ -158,12 +160,14 @@ func inserted(refused, read map[string]string, planted string, named bool) bool 
 	p := commonPrefix(r, d)
 	s := commonSuffix(r, d, p)
 	middle, kept := r[p:len(r)-s], d[p:len(d)-s]
+	if key {
+		return kept == "" && names(middle, planted) && (!json.Valid([]byte(d)) || json.Valid([]byte(r)))
+	}
 	k := strings.Index(middle, kept)
 	if k < 0 {
 		return false
 	}
-	added := middle[:k] + "\x00" + middle[k+len(kept):]
-	return len(added) > 1 && (!named || len(bounded(added, planted)) > 0)
+	return len(middle) > len(kept)
 }
 
 // changedFiles is the files whose text differs between two trees, and

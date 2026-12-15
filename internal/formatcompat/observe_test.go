@@ -18,10 +18,10 @@ import (
 
 func observeFormats() map[string]format {
 	return map[string]format{
-		"Observation records and log": {read: readObservationLines, names: map[string]error{"major": observe.ErrVersion, "version": observe.ErrVersion}},
+		"Observation records and log": {read: readObservationLines, names: map[string]error{"major": observe.ErrVersion}},
 		"Source descriptor": {
 			read:  bytesOf(func(b []byte) error { _, err := ingest.ReadDescriptor(b); return err }),
-			names: map[string]error{"major": observe.ErrVersion, "version": observe.ErrVersion},
+			names: map[string]error{"major": observe.ErrVersion},
 		},
 		"OpenTelemetry GenAI spans, imported": {read: importWith(otelgenai.Import)},
 		"Egress access log, imported":         {read: importWith(egresslog.Import)},

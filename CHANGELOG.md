@@ -27,6 +27,15 @@ verify one.
   starter-pack rule and `policy test` case under `agent-policy/v1alpha1`. The
   policy document, freshness statement, signed envelope, private key file,
   public key line and policy test case are now `stable`.
+- Each `implemented` row in `docs/status.md` carries a `Promotion checklist:`
+  block naming evidence for adversarial, bounds, fail-closed, formats, docs,
+  qualification and limits. An `internal/docscheck` test resolves named tests,
+  requiring top-level tests under cited paths, in packages `go test ./...`
+  runs, built on Linux and macOS, and not expected skips. It refuses an `n/a`
+  that proves nothing and requires every row-owned format to be named and
+  `stable`. `scripts/test-report.go -evidence docs/status.md` fails `make
+  test` when a named test skips, fails, is absent or passes only as a subtest.
+  ADR-0104 records the rule.
 
 ### Changed
 
@@ -39,6 +48,10 @@ verify one.
   state markers carry version `1`. The policy bundle file is the v1
   `PolicyBundle` wire message. The page drops "What 0.22 changed", covered in
   the 0.21 upgrade guide and this changelog.
+- `ROADMAP.md` and `docs/backlog.md` record that until 1.0 scope is frozen to
+  the release bar, promotions under ADR-0104 and the first integration set.
+  B16, B25, B37, B39, B41, B42, B44 and B45 move to the backlog's new "After
+  1.0" section. The status legend and `RELEASING.md` name the checklist.
 
 ### Fixed
 

@@ -9,9 +9,10 @@ requires a non-author to review all changes since the last release
 ## Cutting a release
 
 1. Match `docs/status.md` to candidate command and test runs. Move built
-   work from `planned`. Promote `experimental` only after documented
-   readiness, compatibility and security checks pass. Record proof and
-   remaining limits.
+   work from `planned`. Promote `experimental` only when every
+   [ADR-0104](docs/adr/0104-a-component-is-promoted-by-a-checklist-whose-evidence-the-gate-resolves.md)
+   checklist item has evidence and a reviewer confirms each test asserts its
+   item. Otherwise name the blocking item. Record proof and remaining limits.
 2. Update `README.md`, `site/index.html` and affected pages to match.
    Remove delivered roadmap/backlog tasks. Keep unfinished tasks `planned`.
    Run `make docs-gen`.

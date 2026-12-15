@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
+	"fmt"
 	"strings"
 
 	"github.com/guardana/control/internal/files"
@@ -64,6 +65,9 @@ func FormatPublic(pub ed25519.PublicKey) string {
 // value is taken only when it re-encodes to itself.
 func ParsePublic(line string) (ed25519.PublicKey, error) {
 	line = strings.TrimSuffix(line, "\n")
+	if strings.HasPrefix(line, "ssh-") {
+		return nil, fmt.Errorf("%w; this is an SSH public key line", ErrPublicLine)
+	}
 	key, err := base64.StdEncoding.DecodeString(line)
 	if err != nil || len(key) != ed25519.PublicKeySize || base64.StdEncoding.EncodeToString(key) != line {
 		return nil, ErrPublicLine
