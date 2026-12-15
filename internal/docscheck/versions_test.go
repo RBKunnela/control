@@ -40,12 +40,14 @@ type versionCite struct {
 }
 
 // versionSpec is what the test knows of one row: the status id that owns
-// it, the name in its Format cell's parentheses, where the code holds its
-// versions, and the reader's own verdict on a version where a reader is
-// exported. An unversioned format cites no version and names instead the
-// functions that read or write it, "<file>#<func>" or "<file>#<type>.<method>".
+// it, whether it is stable, the name in its Format cell's parentheses, where
+// the code holds its versions, and the reader's own verdict on a version
+// where a reader is exported. An unversioned format cites no version and
+// names instead the functions that read or write it, "<file>#<func>" or
+// "<file>#<type>.<method>".
 type versionSpec struct {
 	owner   string
+	stable  bool
 	name    func() string
 	cites   []versionCite
 	refuses func(v string) (bool, error)
@@ -111,7 +113,7 @@ func versionProblems(page []byte, facts versionFacts, specs map[string]versionSp
 			problems = append(problems, fmt.Sprintf("%s:%d: %q is a format this test does not know", versionsDoc, row.line, key))
 			continue
 		}
-		problems = append(problems, ownerProblems(row, spec, facts.ids)...)
+		problems = append(problems, ownerProblems(row, spec, facts.ids, facts.labels)...)
 		problems = append(problems, rowProblems(row, spec, facts)...)
 	}
 	return append(problems, uncitedProblems(facts.found, specs)...)
@@ -185,10 +187,10 @@ func rowProblems(row versionRow, spec versionSpec, facts versionFacts) []string 
 		problems = append(problems, fmt.Sprintf("%s: names %q, the code %q", at, row.name, spec.name()))
 	}
 	switch stable := row.stability == versionsStable; {
-	case stable != (row.key == wireRowKey):
-		problems = append(problems, fmt.Sprintf("%s: stability %s; only the wire messages are stable", at, row.stability))
-	case !stable && row.stability != "`experimental`" && row.stability != "alpha":
-		problems = append(problems, fmt.Sprintf("%s: stability %q is neither `experimental` nor alpha", at, row.stability))
+	case stable != spec.stable:
+		problems = append(problems, fmt.Sprintf("%s: stability %s, and versionSpecs says stable %t", at, row.stability, spec.stable))
+	case !stable && row.stability != "`experimental`":
+		problems = append(problems, fmt.Sprintf("%s: stability %q is neither `stable` nor `experimental`", at, row.stability))
 	}
 	if row.unversioned || row.halfSpelt || len(spec.code) > 0 {
 		return append(problems, unversionedProblems(at, row, spec, facts.funcs)...)
@@ -526,7 +528,9 @@ func TestVersionsPinRefusesAPageThatDisagrees(t *testing.T) {
 		"a major the reader refuses":        {edit("| `1.0` | `1.x` | `stable` |", "| `1.0` | `2.x` | `stable` |"), "the reader refuses it"},
 		"a row this test does not know":     {edit("\n\n"+versionsAfterTable, "\n| Notes file (`v`) | `run-stop` | — | `1` | `experimental` | [x](x.md) |\n\n"+versionsAfterTable), `"Notes file" is a format this test does not know`},
 		"a row removed":                     {edit("| Lift (`kind`) |", "Lift (`kind`) |"), `has no row for "Lift"`},
-		"another row claiming stable":       {edit("| `3.0`, `4.0` | `2.0`, `3.0`, `4.0` | `experimental` |", "| `3.0`, `4.0` | `2.0`, `3.0`, `4.0` | `stable` |"), "only the wire messages are stable"},
+		"another row claiming stable":       {edit("| `3.0`, `4.0` | `2.0`, `3.0`, `4.0` | `experimental` |", "| `3.0`, `4.0` | `2.0`, `3.0`, `4.0` | `stable` |"), "Stop list: stability `stable`, and versionSpecs says stable false"},
+		"a stable row no longer stable":     {edit("| Public key line | `policy-keys` | unversioned | unversioned | `stable` |", "| Public key line | `policy-keys` | unversioned | unversioned | `experimental` |"), "Public key line: stability `experimental`, and versionSpecs says stable true"},
+		"a stability of neither kind":       {edit("| `2.0`, `3.0`, `4.0` | `experimental` |", "| `2.0`, `3.0`, `4.0` | alpha |"), "stability \"alpha\" is neither"},
 		"a wrong format name":               {edit("(`"+findinglog.ExportFormat+"`)", "(`findings-export`)"), `names "findings-export"`},
 		"a constant changed in the code": {func(s string, f map[string]string) string {
 			f["internal/reaction/lift.go#LiftKind"] = "reaction-lift/v1alpha9"

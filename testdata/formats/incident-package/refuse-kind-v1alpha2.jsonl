@@ -1,0 +1,14 @@
+{"type":"header","kind":"incident-package/v1alpha2","tenant_id":"acme","project_id":"orders","scope":{"finding_id":"f-1"}}
+{"type":"input","id":"findings-1","input":"findings","file":"findings","state":"complete"}
+{"type":"input","id":"reviews","input":"reviews","state":"missing","why":"not given"}
+{"type":"input","id":"trail","input":"trail","state":"missing","why":"not given"}
+{"type":"input","id":"coverage","input":"coverage","state":"missing","why":"not given"}
+{"type":"input","id":"stops","input":"stops","file":"stops","state":"complete"}
+{"type":"input","id":"checkpoints","input":"checkpoints","file":"spool","state":"complete"}
+{"type":"input","id":"reaction_attempts","input":"reaction_attempts","state":"missing","why":"a failed or unknown reaction is not stored; only stop and lift lines are"}
+{"type":"input","id":"notification_delivery","input":"notification_delivery","state":"missing","why":"whether a notice reached its recipient is not recorded"}
+{"type":"finding","from":"findings-1","finding_id":"f-1","rule_id":"R1","rule_version":"1","verdict":"FINDING_VERDICT_CONFIRMED","severity":"FINDING_SEVERITY_HIGH","source":"FINDING_SOURCE_DETERMINISTIC","escalation":"ESCALATION_ALERT","run_id":"run-1","procedure":{"procedure_id":"refunds","version":"3","digest":"sha256:aa"},"refs":[{"event_id":"evt-1","request_id":"req-1","run_id":"run-1"}],"refs_left_out":0}
+{"type":"stop","from":"stops","line":2,"entry_id":"stp-1","finding_id":"f-1","run_id":"run-1","scope":"run","subject":"run-1","procedure_id":"refunds","procedure_version":"3","procedure_digest":"sha256:aa","rule_id":"R1","rule_version":"1","created_at":"2026-12-01T10:00:00Z","expires_at":"2026-12-01T11:00:00Z"}
+{"type":"lift","from":"stops","line":3,"scope":"run","subject":"run-1","through_line":2}
+{"type":"checkpoint","from":"checkpoints","plane_id":"plane-1","sequence":1,"digest":"sha256:c1","verification":"not verified"}
+{"type":"trailer","counts":{"inputs":8,"groups":0,"findings":1,"reviews":0,"events":0,"coverage_gaps":0,"stops":1,"covered":0,"lifts":1,"checkpoints":1,"requirements":0}}

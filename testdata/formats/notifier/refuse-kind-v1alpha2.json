@@ -1,0 +1,1 @@
+{"kind":"notifier/v1alpha2","notice_id":"ntc-501e5ce6fce7f9435ca58caa35a4ed3b","source":"finding","tenant_id":"tenant-a","project_id":"project-a","finding_id":"fnd-0123456789abcdef0123456789abcdef","verdict":"FINDING_VERDICT_CONFIRMED","rule_id":"repeated_denial","rule_version":"1","run_id":"run-00112233445566778899aabbccddeeff","procedure_id":"refund","procedure_version":"1"}

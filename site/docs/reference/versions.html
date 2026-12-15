@@ -156,9 +156,9 @@ including new major versions, without fallback
 format. Written is what this tree writes, <code>—</code> where only the operator writes
 the file. Read is what this tree accepts: <code>1.x</code> is any minor of major 1, and
 <code>—</code> means nothing here reads the format back. Both read unversioned where a
-format carries no version. <code>stable</code> is the frozen v1 wire
-contract alone; an <code>experimental</code> or alpha format may change without a major
-version. <a href="/docs/status">status.md</a> is the inventory.</p>
+format carries no version. A <code>stable</code> format keeps its class rule below;
+an <code>experimental</code> one may change in any release.
+<a href="/docs/status">status.md</a> is the inventory.</p>
 <div class="tbl">
 <table>
 <thead>
@@ -209,7 +209,7 @@ version. <a href="/docs/status">status.md</a> is the inventory.</p>
 <td><code>policy-matcher</code></td>
 <td>—</td>
 <td><code>agent-policy/<wbr/>v1alpha1</code></td>
-<td>alpha</td>
+<td><code>stable</code></td>
 <td><a href="/docs/reference/policy-format#the-document">policy-format.md</a></td>
 </tr>
 <tr>
@@ -217,7 +217,7 @@ version. <a href="/docs/status">status.md</a> is the inventory.</p>
 <td><code>policy-matcher</code></td>
 <td><code>agent-policy-freshness/<wbr/>v1alpha1</code></td>
 <td><code>agent-policy-freshness/<wbr/>v1alpha1</code></td>
-<td><code>experimental</code></td>
+<td><code>stable</code></td>
 <td><a href="/docs/adr/0038-a-signed-freshness-statement-and-a-serial-floor">ADR-0038</a></td>
 </tr>
 <tr>
@@ -561,7 +561,7 @@ version. <a href="/docs/status">status.md</a> is the inventory.</p>
 <td><code>policy-cli</code></td>
 <td>unversioned</td>
 <td>unversioned</td>
-<td><code>experimental</code></td>
+<td><code>stable</code></td>
 <td><a href="/docs/guides/write-and-test-a-policy">write and test a policy</a></td>
 </tr>
 <tr>
@@ -569,7 +569,7 @@ version. <a href="/docs/status">status.md</a> is the inventory.</p>
 <td><code>policy-keys</code></td>
 <td>unversioned</td>
 <td>unversioned</td>
-<td><code>experimental</code></td>
+<td><code>stable</code></td>
 <td><a href="/docs/adr/0018-keys-and-bundles-on-disk">ADR-0018</a></td>
 </tr>
 <tr>
@@ -577,7 +577,7 @@ version. <a href="/docs/status">status.md</a> is the inventory.</p>
 <td><code>policy-keys</code></td>
 <td>unversioned</td>
 <td>unversioned</td>
-<td><code>experimental</code></td>
+<td><code>stable</code></td>
 <td><a href="/docs/contracts#signed-files-and-their-project-checks">contracts.md</a></td>
 </tr>
 <tr>
@@ -609,7 +609,7 @@ version. <a href="/docs/status">status.md</a> is the inventory.</p>
 <td><code>policy-keys</code></td>
 <td>unversioned</td>
 <td>unversioned</td>
-<td><code>experimental</code></td>
+<td><code>stable</code></td>
 <td><a href="/docs/adr/0018-keys-and-bundles-on-disk">ADR-0018</a></td>
 </tr>
 <tr>
@@ -657,42 +657,47 @@ any <code>0.x</code> is read, and a signed restore of a <code>0.1</code> manifes
 plane, says <code>plane not checked</code>. 0.17 restores <code>0.2</code> only where it names no
 plane, outside <code>signed</code>.</li>
 <li>Route: <code>reaction-route/v1alpha3</code>, naming <code>plane_id</code>, under <code>signed</code>;
-<code>v1alpha4</code> elsewhere. A <code>v1alpha2</code> route has no <code>plane_id</code>. The plane,
-<code>react</code>, <code>stops lift</code> and <code>stops list</code> reject it and suggest <code>route sign</code>.
-That command also rejects <code>v1alpha2</code>. Only <code>stops init --carry</code> reads
-<code>v1alpha2</code>, as the route used to judge the old list.</li>
+<code>v1alpha4</code> elsewhere. A <code>v1alpha2</code> route names no <code>plane_id</code>: every reader
+but <code>stops init --carry</code>, which judges the old list by it, refuses it, and
+the plane, <code>react</code>, <code>stops lift</code> and <code>stops list</code> suggest <code>route sign</code>.</li>
 <li>Stop list: <code>3.0</code> under <code>signed</code>, whose header <code>reaction-list-header/3.0</code>
 names <code>plane_id</code>; <code>4.0</code> elsewhere. A <code>2.0</code> list is refused, naming <code>stops init --carry</code>, which alone reads it and carries it into <code>3.0</code>.</li>
 <li>Lift: <code>reaction-lift/v1alpha3</code>, naming <code>plane_id</code>, scope and subject, under
 <code>signed</code>; <code>reaction-lift/v1alpha4</code> elsewhere. Only <code>stops init --carry</code> reads
 a <code>v1alpha2</code> lift.</li>
 <li>Health answer: schema <code>3</code> under every authority. Under <code>stops</code>,
-<code>health.socket</code> names <code>unheld_entries</code> and <code>unread_entries</code> where 0.17's
-schema <code>2</code> named <code>unheld_runs</code> and <code>unread_runs</code>.</li>
+<code>health.socket</code> names <code>unheld_entries</code> and <code>unread_entries</code>, 0.17's
+<code>unheld_runs</code> and <code>unread_runs</code>.</li>
 </ul>
 <p>A <code>1.0</code> list is not carried into <code>3.0</code>: start a new list, and <code>react</code> stops
 again the findings that still may stop a run.</p>
 <h2 id="reading-files-an-older-release-wrote">Reading files an older release wrote</h2>
+<p>The classes (<a href="/docs/adr/0105-every-format-names-its-owner-its-class-and-the-rule-an-upgrade-reads-it-by">ADR-0105</a>):</p>
+<ol>
+<li><strong>Numbered</strong> (<code>major.minor</code>). A record carries the lowest minor that
+defines its members. Another major, or a file with a newer minor's
+members, is refused by version or member name; a log counts a newer
+minor's line as a gap.</li>
+<li><strong>Kind-named</strong> (<code>name/vN</code>). A change is a new kind, read beside the old;
+an unknown kind is refused, a retired one naming the command that
+carries it on.</li>
+<li><strong>Unversioned.</strong> A key keeps its meaning for the major; an unknown key is
+refused, a removed one naming its replacement.</li>
+</ol>
 <ul>
 <li><strong>Wire messages, the evidence export, the runs directory's marker and
 root states, the hold journal, the spent ledger and the floor
 directories,</strong> a bundle's, a signer's, a trust roster's, a route's, a
-signed pause file's and a stop list's alike. Any minor of major 1 is read.
-An unknown member, including one added in a later minor, causes the reader
-to reject the whole file.</li>
+signed pause file's and a stop list's alike. Any minor of major 1 is read.</li>
 <li><strong>Approvals directory.</strong> Any minor of major 2 is read. A 2.1 record names
 the authority holding it and the call's tenant and project; a 2.0 record
 names none of them and is read as held under <code>directory</code>. A 1.0 directory
 kept the plane's spent mark beside the answers, so it is refused: empty
 it; its holds expire within <code>approvals.ttl</code>.</li>
 <li><strong>Run record.</strong> Any minor of major 2 is read, except in a signed runs directory's
-<code>records/</code>, which reads major 3 alone. Readers reject major 1 records
-because they name no project. Open the run again
+<code>records/</code>, which reads major 3 alone. A major 1 record names no
+project and is refused: open the run again
 (<a href="/docs/reference/runs#runs-an-earlier-release-opened">runs.md</a>).</li>
-<li><strong>Policy document, scenario, reaction route, freshness statement and
-lift.</strong> Readers accept only the exact <code>kind</code> for each format.
-<code>stops init --carry</code> alone also reads a <code>v1alpha2</code> route and its
-<code>v1alpha2</code> lifts, to carry a 0.17 list (above).</li>
 <li><strong>Procedure.</strong> A <code>0.1</code> document reads as before, with the same digest,
 rules and findings. Its records keep schema <code>0.1</code> unless the report names
 a source in doubt.</li>
@@ -720,9 +725,8 @@ export version, so readers meet <code>0.2</code> to <code>0.4</code> lines. When
 exports a log, it counts each line whose record version it cannot read as an
 <code>unsupported_version</code> gap.</li>
 </ul>
-<p><code>internal/docscheck/versions_test.go</code> checks the table against code constants
-and readers. It fails on code version changes, missing formats, or unlisted
-versions accepted by a reader it can call.</p>
+<p><code>internal/docscheck</code> holds the table to the code; <code>internal/formatcompat</code>
+runs each fixture in <code>testdata/formats</code> through its format's reader.</p>
 <p class="src">Rendered from <a href="https://github.com/guardana/control/blob/main/docs/reference/versions.md">docs/reference/versions.md</a> on <code>main</code>. It describes the tree as it is now; a release's notes say what a tag holds. The latest release is v0.22.0, and <a href="https://github.com/guardana/control/tree/v0.22.0/docs">its documentation</a> is in its tag.</p>
 </main>
 <nav class="side" aria-label="Documentation">

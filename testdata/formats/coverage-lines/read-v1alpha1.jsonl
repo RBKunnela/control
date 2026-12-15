@@ -1,0 +1,3 @@
+{"kind":"coverage-lines/v1alpha1","row":"path","item":"a","path_kind":"http_api","state":"not_covered","reason":"nothing","gap":true}
+{"kind":"coverage-lines/v1alpha1","row":"undeclared_paths","state":"unknown","gap":false}
+{"kind":"coverage-lines/v1alpha1","row":"summary","rows":2,"gaps":1,"exit_status":1,"gap":false}

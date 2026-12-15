@@ -102,7 +102,7 @@ func TestVersionsOwnersAndUnversionedRowsRefuseADisagreement(t *testing.T) {
 			want: "an unversioned format spells both unversioned",
 		},
 		"a format moved to another component by the page alone": {
-			page: edit("| `policy-keys` | unversioned | unversioned | `experimental` | [contracts.md]", "| `web-ui` | unversioned | unversioned | `experimental` | [contracts.md]"),
+			page: edit("| `policy-keys` | unversioned | unversioned | `stable` | [contracts.md]", "| `web-ui` | unversioned | unversioned | `stable` | [contracts.md]"),
 			want: `Signed envelope: owner "web-ui", and versionSpecs pins "policy-keys"`,
 		},
 		"a versioned format moved to another component by the page alone": {
@@ -122,6 +122,23 @@ func TestVersionsOwnersAndUnversionedRowsRefuseADisagreement(t *testing.T) {
 				delete(f.found, "internal/notify/state.go#markerBody")
 			},
 			want: "internal/notify/state.go#markerBody is no longer in the code",
+		},
+		"a stable format whose owner is experimental": {
+			page: edit("| Policy case labels (`kind`) | `candidate-policy` | — | `policy-case-labels/v1alpha1` | `experimental` |",
+				"| Policy case labels (`kind`) | `candidate-policy` | — | `policy-case-labels/v1alpha1` | `stable` |"),
+			specs: func(s map[string]versionSpec) {
+				spec := s["Policy case labels"]
+				spec.stable = true
+				s["Policy case labels"] = spec
+			},
+			want: `Policy case labels: stable, and its owner "candidate-policy" is labelled "experimental"`,
+		},
+		"a stable format whose owner loses its implemented label": {
+			facts: func(f *versionFacts) {
+				f.labels = maps.Clone(f.labels)
+				f.labels["policy-keys"] = "experimental"
+			},
+			want: `Public key line: stable, and its owner "policy-keys" is labelled "experimental"`,
 		},
 		"an unversioned format given a version": {
 			page: edit(configRow, "| Configuration file | `mcp-gateway` | `1.0` | `1.x` |"),

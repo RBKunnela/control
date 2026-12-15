@@ -1,0 +1,1 @@
+{"authority":{"kind":"claim"},"review":{"author":"alice","kind":"finding-review/v1alpha1","project_id":"p1","reviewed_at":"2026-12-01T10:00:00Z","revision":1,"state":"in_review","target":{"finding_id":"fnd-a","verdict":"FINDING_VERDICT_SUSPECTED"},"tenant_id":"t1"}}

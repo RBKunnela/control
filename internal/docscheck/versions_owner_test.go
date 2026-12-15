@@ -34,11 +34,13 @@ var markerRE = regexp.MustCompile(`^[a-z][a-z-]* ([0-9]+)\n$`)
 
 // versionFacts is what the tree holds that the page is judged against: the
 // versions the scan and the markers give, every function the tree declares
-// outside tests, and the status ids an Owner cell may name.
+// outside tests, the status ids an Owner cell may name and the label
+// docs/status.md gives each.
 type versionFacts struct {
-	found map[string]string
-	funcs map[string]bool
-	ids   []string
+	found  map[string]string
+	funcs  map[string]bool
+	ids    []string
+	labels map[string]string
 }
 
 func versionFactsOf(t *testing.T) versionFacts {
@@ -49,7 +51,15 @@ func versionFactsOf(t *testing.T) versionFacts {
 	if len(ids) == 0 {
 		t.Fatalf("%s pins no status id", statusIDs)
 	}
-	return versionFacts{found: found, funcs: funcs, ids: ids}
+	rows, problems := statusRows(readLines(t, repoFS(t), "docs/status.md"))
+	if len(problems) != 0 {
+		t.Fatalf("docs/status.md: %v", problems)
+	}
+	labels := map[string]string{}
+	for id, r := range rows {
+		labels[id] = r.label
+	}
+	return versionFacts{found: found, funcs: funcs, ids: ids, labels: labels}
 }
 
 // markerVersions reads each marker from the file that declares it. A marker
@@ -123,10 +133,10 @@ func unversionedSpecs() map[string]versionSpec {
 			"internal/gatewayconfig/load.go#Load",
 			"internal/gatewayconfig/yaml.go#parseYAML",
 		}},
-		"Policy test case": {owner: "policy-cli", code: []string{
+		"Policy test case": {owner: "policy-cli", stable: true, code: []string{
 			"cmd/" + brand.CLI + "/testcase.go#readCaseExpecting",
 		}},
-		"Signed envelope": {owner: "policy-keys", code: []string{
+		"Signed envelope": {owner: "policy-keys", stable: true, code: []string{
 			"internal/policykey/statement.go#ParseEnvelope",
 			"internal/policykey/statement.go#ParseStatement",
 			"internal/policykey/statement.go#MarshalEnvelope",
@@ -143,11 +153,11 @@ func unversionedSpecs() map[string]versionSpec {
 			"internal/checkpointfile/envelope.go#ParseEnvelope",
 			"internal/checkpointfile/envelope.go#marshalEnvelope",
 		}},
-		"Private key file": {owner: "policy-keys", code: []string{
+		"Private key file": {owner: "policy-keys", stable: true, code: []string{
 			"internal/policykey/private.go#MarshalPrivate",
 			"internal/policykey/private.go#ParsePrivate",
 		}},
-		"Public key line": {owner: "policy-keys", code: []string{
+		"Public key line": {owner: "policy-keys", stable: true, code: []string{
 			"internal/policykey/key.go#FormatPublic",
 			"internal/policykey/key.go#ParsePublic",
 		}},
@@ -163,8 +173,9 @@ func unversionedSpecs() map[string]versionSpec {
 }
 
 // ownerProblems holds a row's Owner cell to the one status id its spec pins,
-// which the pinned list must hold, so a page edit alone moves no format.
-func ownerProblems(row versionRow, spec versionSpec, ids []string) []string {
+// which the pinned list must hold, so a page edit alone moves no format; a
+// stable format's owner must be labelled implemented.
+func ownerProblems(row versionRow, spec versionSpec, ids []string, labels map[string]string) []string {
 	at := fmt.Sprintf("%s:%d: %s", versionsDoc, row.line, row.key)
 	switch {
 	case row.owner == "":
@@ -173,6 +184,8 @@ func ownerProblems(row versionRow, spec versionSpec, ids []string) []string {
 		return []string{fmt.Sprintf("%s: owner %q, and versionSpecs pins %q", at, row.owner, spec.owner)}
 	case !slices.Contains(ids, row.owner):
 		return []string{fmt.Sprintf("%s: owner %q is not a status id pinned in %s", at, row.owner, statusIDs)}
+	case row.stability == versionsStable && labels[row.owner] != "implemented":
+		return []string{fmt.Sprintf("%s: stable, and its owner %q is labelled %q in docs/status.md, not implemented", at, row.owner, labels[row.owner])}
 	}
 	return nil
 }

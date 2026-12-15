@@ -14,6 +14,37 @@ export function testdata(): string {
 
 export const digestDir = () => join(testdata(), "digest");
 export const enforceDir = () => join(testdata(), "enforce");
+export const formatsDir = () => join(testdata(), "formats");
+
+// Every read, parse and verify function src exports: the fixture directory
+// of testdata/formats whose format it reads, or why it runs none.
+export const SRC_READERS: Readonly<Record<string, { reads: string } | { none: string }>> = {
+  readNotice: { reads: "notifier" },
+  readIncidentPackage: { reads: "incident-package" },
+  parseLine: { reads: "stop-list" },
+  parseRoute: { reads: "reaction-route" },
+  parseEnvelope: { reads: "signed-envelope" },
+  readDescriptor: { reads: "source-descriptor" },
+  readDescriptorFile: { reads: "detector-descriptor" },
+  verifyLift: { reads: "lift" },
+  readSignedLift: { reads: "lift" },
+  readEnvelope: { none: "an action envelope of the v1 wire contract, which the digest goldens hold; the wire-messages fixtures are evidence events, which this client does not read" },
+  verifyPae: { none: "a signature over bytes, no format of its own" },
+  parseJsonBytes: { none: "JSON text, which every format here is read through" },
+  parseJson: { none: "JSON text, which every format here is read through" },
+  verifyRoute: { none: "a route's signature under a key the plane holds; parseRoute reads the reaction-route fixtures" },
+  verifySignedRoute: { none: "a signed route's operator, which takes a voucher no fixture holds; parseRoute reads the reaction-route fixtures" },
+  readHeaderBody: { none: "a signed stop list header's body, a member of the stop list lines parseLine reads" },
+  readObject: { none: "one strict JSON object, the first step of the route and lift readers" },
+  readBytes: { none: "one strict JSON object, the first step of the route and lift readers" },
+  readDoc: { none: "one document of a kind, the step of the route and lift readers that checks it" },
+  readScope: { none: "a route rule's scope member" },
+};
+
+// The fixture directories of testdata/formats whose format this client reads.
+export const FORMAT_READERS: readonly string[] = [
+  ...new Set(Object.values(SRC_READERS).flatMap((r) => ("reads" in r ? [r.reads] : []))),
+].sort();
 
 // A fixture document read strictly: a repeated member name is refused.
 export interface Doc {
@@ -256,8 +287,9 @@ export function portLines(suite: string): string[][] {
 }
 
 // requiredTests names every test a run must pass: one per digest golden,
-// arguments hash and binding, one per literal, case and vector, and one per
-// case of each process port's suite.
+// arguments hash and binding, one per literal, case and vector, one per
+// case of each process port's suite, and one per format fixture directory
+// it reads.
 export function requiredTests(): string[] {
   const names: string[] = [];
   for (const f of digestFiles()) {
@@ -295,5 +327,11 @@ export function requiredTests(): string[] {
   names.push("reaction: the suite's about states the rules, lifetimes, entry id and digests this judge holds");
   names.push("reaction: the suite's order and names_member speak of its refusals");
   for (const c of portCases(REACTION_SUITE, "reaction", REACTION_KEYS, REACTION_FREE)) names.push(`reaction ${c.rule}/${c.case}`);
+  for (const f of FORMAT_READERS) {
+    list(join(formatsDir(), f));
+    names.push(`formats ${f}`);
+  }
+  names.push("the formats this runner reads are the ones the inventory requires");
+  names.push("every reader src exports is in the inventory, and each format reader is the one its fixtures run through");
   return names;
 }

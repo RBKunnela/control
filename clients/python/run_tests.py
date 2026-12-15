@@ -40,8 +40,9 @@ sys.path += [str(HERE / "src"), str(HERE)]
 # Tests a page or the record names: the run against a real plane, the reading
 # of the module's imports, the harness's independence, the rules no case file
 # holds, the reader's refusals, the transport's bounds, this gate's own
-# controls, and the trail verifier's shared set, signature rules and bounds.
-# A renamed, deleted or uncollected one fails the run.
+# controls, the trail verifier's shared set, signature rules and bounds, and
+# the format fixtures it reads with the inventory of its readers. A renamed,
+# deleted or uncollected one fails the run.
 _CONSTRUCTION = "tests.test_rules_construction.Construction"
 _RETURNING = "tests.test_rules_returning.Returning"
 _ABORTING = "tests.test_rules_aborting.Aborting"
@@ -104,6 +105,8 @@ PROMISED = (
     "tests.test_trail_hostile.Signatures.test_only_the_pinned_keys_signature_under_its_own_id_holds",
     "tests.test_trail_hostile.Nesting.test_a_deeply_nested_payload_is_malformed",
     "tests.test_imports.Imports.test_the_verifier_may_not_reach_the_network",
+    "tests.test_formats.Fixtures.test_each_read_fixture_is_read_and_each_refuse_fixture_refused",
+    "tests.test_formats.Fixtures.test_every_reader_src_defines_is_in_the_inventory",
 )
 
 

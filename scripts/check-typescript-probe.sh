@@ -52,7 +52,8 @@ stage() {
   cp "${root}/scripts/check-typescript.sh" "${root}/scripts/tool-versions.env" "${tmp}/tree/scripts/"
   cp -R "${root}/scripts/lib" "${tmp}/tree/scripts/lib"
   cp -R "${root}/clients/typescript" "${tmp}/tree/clients/typescript"
-  cp -R "${root}/testdata/digest" "${root}/testdata/enforce" "${root}/testdata/ports" "${tmp}/tree/testdata/"
+  cp -R "${root}/testdata/digest" "${root}/testdata/enforce" "${root}/testdata/formats" "${root}/testdata/ports" \
+    "${tmp}/tree/testdata/"
   find "${tmp}/tree/clients/typescript" -mindepth 1 -maxdepth 1 -name '.*' -exec rm -rf {} +
   tree="${tmp}/tree"
   project="${tree}/clients/typescript"

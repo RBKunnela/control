@@ -1,0 +1,215 @@
+cmd/guardana-control/testdata/cases/allow-read.json	document	allow-reads	match	verdict ALLOW	determinate ALLOW
+cmd/guardana-control/testdata/cases/approve-refund.json	document	allow-reads	no match	verdict REQUIRE_APPROVAL	determinate REQUIRE_APPROVAL
+cmd/guardana-control/testdata/cases/approve-refund.json	document	approve-refunds	match	verdict REQUIRE_APPROVAL	determinate REQUIRE_APPROVAL
+cmd/guardana-control/testdata/cases/deny-unmatched-write.json	document	allow-reads	no match	verdict DENY	determinate DENY
+cmd/guardana-control/testdata/cases/obligated-read.json	document	redacted-reads	match	verdict ALLOW_WITH_OBLIGATIONS	determinate ALLOW_WITH_OBLIGATIONS
+cmd/guardana-control/testdata/cases/stale-read.json	document	allow-reads	match	verdict ALLOW	determinate ALLOW
+examples/starter-packs/approval-for-writes/cases/allow-read.json	document	allow-reads	match	verdict ALLOW	determinate ALLOW
+examples/starter-packs/approval-for-writes/cases/allow-read.json	document	no-deletes-in-prod	no match	verdict ALLOW	determinate ALLOW
+examples/starter-packs/approval-for-writes/cases/allow-read.json	document	no-sensitive-messages-out	no match	verdict ALLOW	determinate ALLOW
+examples/starter-packs/approval-for-writes/cases/allow-read.json	document	writes-need-approval	no match	verdict ALLOW	determinate ALLOW
+examples/starter-packs/approval-for-writes/cases/allow-read.json	examples/starter-packs/approval-for-writes/policy.json	allow-reads	match	verdict ALLOW	determinate ALLOW
+examples/starter-packs/approval-for-writes/cases/allow-read.json	examples/starter-packs/approval-for-writes/policy.json	no-deletes-in-prod	no match	verdict ALLOW	determinate ALLOW
+examples/starter-packs/approval-for-writes/cases/allow-read.json	examples/starter-packs/approval-for-writes/policy.json	no-sensitive-messages-out	no match	verdict ALLOW	determinate ALLOW
+examples/starter-packs/approval-for-writes/cases/allow-read.json	examples/starter-packs/approval-for-writes/policy.json	writes-need-approval	no match	verdict ALLOW	determinate ALLOW
+examples/starter-packs/approval-for-writes/cases/approve-delete-production.json	document	allow-reads	no match	verdict REQUIRE_APPROVAL	determinate REQUIRE_APPROVAL
+examples/starter-packs/approval-for-writes/cases/approve-delete-production.json	document	no-deletes-in-prod	no match	verdict REQUIRE_APPROVAL	determinate REQUIRE_APPROVAL
+examples/starter-packs/approval-for-writes/cases/approve-delete-production.json	document	no-sensitive-messages-out	no match	verdict REQUIRE_APPROVAL	determinate REQUIRE_APPROVAL
+examples/starter-packs/approval-for-writes/cases/approve-delete-production.json	document	writes-need-approval	match	verdict REQUIRE_APPROVAL	determinate REQUIRE_APPROVAL
+examples/starter-packs/approval-for-writes/cases/approve-delete-production.json	examples/starter-packs/approval-for-writes/policy.json	allow-reads	no match	verdict REQUIRE_APPROVAL	determinate REQUIRE_APPROVAL
+examples/starter-packs/approval-for-writes/cases/approve-delete-production.json	examples/starter-packs/approval-for-writes/policy.json	no-deletes-in-prod	no match	verdict REQUIRE_APPROVAL	determinate REQUIRE_APPROVAL
+examples/starter-packs/approval-for-writes/cases/approve-delete-production.json	examples/starter-packs/approval-for-writes/policy.json	no-sensitive-messages-out	no match	verdict REQUIRE_APPROVAL	determinate REQUIRE_APPROVAL
+examples/starter-packs/approval-for-writes/cases/approve-delete-production.json	examples/starter-packs/approval-for-writes/policy.json	writes-need-approval	match	verdict REQUIRE_APPROVAL	determinate REQUIRE_APPROVAL
+examples/starter-packs/approval-for-writes/cases/approve-delete-staging.json	document	allow-reads	no match	verdict REQUIRE_APPROVAL	determinate REQUIRE_APPROVAL
+examples/starter-packs/approval-for-writes/cases/approve-delete-staging.json	document	no-deletes-in-prod	no match	verdict REQUIRE_APPROVAL	determinate REQUIRE_APPROVAL
+examples/starter-packs/approval-for-writes/cases/approve-delete-staging.json	document	no-sensitive-messages-out	no match	verdict REQUIRE_APPROVAL	determinate REQUIRE_APPROVAL
+examples/starter-packs/approval-for-writes/cases/approve-delete-staging.json	document	writes-need-approval	match	verdict REQUIRE_APPROVAL	determinate REQUIRE_APPROVAL
+examples/starter-packs/approval-for-writes/cases/approve-delete-staging.json	examples/starter-packs/approval-for-writes/policy.json	allow-reads	no match	verdict REQUIRE_APPROVAL	determinate REQUIRE_APPROVAL
+examples/starter-packs/approval-for-writes/cases/approve-delete-staging.json	examples/starter-packs/approval-for-writes/policy.json	no-deletes-in-prod	no match	verdict REQUIRE_APPROVAL	determinate REQUIRE_APPROVAL
+examples/starter-packs/approval-for-writes/cases/approve-delete-staging.json	examples/starter-packs/approval-for-writes/policy.json	no-sensitive-messages-out	no match	verdict REQUIRE_APPROVAL	determinate REQUIRE_APPROVAL
+examples/starter-packs/approval-for-writes/cases/approve-delete-staging.json	examples/starter-packs/approval-for-writes/policy.json	writes-need-approval	match	verdict REQUIRE_APPROVAL	determinate REQUIRE_APPROVAL
+examples/starter-packs/approval-for-writes/cases/approve-message-internal.json	document	allow-reads	no match	verdict REQUIRE_APPROVAL	determinate REQUIRE_APPROVAL
+examples/starter-packs/approval-for-writes/cases/approve-message-internal.json	document	no-deletes-in-prod	no match	verdict REQUIRE_APPROVAL	determinate REQUIRE_APPROVAL
+examples/starter-packs/approval-for-writes/cases/approve-message-internal.json	document	no-sensitive-messages-out	no match	verdict REQUIRE_APPROVAL	determinate REQUIRE_APPROVAL
+examples/starter-packs/approval-for-writes/cases/approve-message-internal.json	document	writes-need-approval	match	verdict REQUIRE_APPROVAL	determinate REQUIRE_APPROVAL
+examples/starter-packs/approval-for-writes/cases/approve-message-internal.json	examples/starter-packs/approval-for-writes/policy.json	allow-reads	no match	verdict REQUIRE_APPROVAL	determinate REQUIRE_APPROVAL
+examples/starter-packs/approval-for-writes/cases/approve-message-internal.json	examples/starter-packs/approval-for-writes/policy.json	no-deletes-in-prod	no match	verdict REQUIRE_APPROVAL	determinate REQUIRE_APPROVAL
+examples/starter-packs/approval-for-writes/cases/approve-message-internal.json	examples/starter-packs/approval-for-writes/policy.json	no-sensitive-messages-out	no match	verdict REQUIRE_APPROVAL	determinate REQUIRE_APPROVAL
+examples/starter-packs/approval-for-writes/cases/approve-message-internal.json	examples/starter-packs/approval-for-writes/policy.json	writes-need-approval	match	verdict REQUIRE_APPROVAL	determinate REQUIRE_APPROVAL
+examples/starter-packs/approval-for-writes/cases/approve-write.json	document	allow-reads	no match	verdict REQUIRE_APPROVAL	determinate REQUIRE_APPROVAL
+examples/starter-packs/approval-for-writes/cases/approve-write.json	document	no-deletes-in-prod	no match	verdict REQUIRE_APPROVAL	determinate REQUIRE_APPROVAL
+examples/starter-packs/approval-for-writes/cases/approve-write.json	document	no-sensitive-messages-out	no match	verdict REQUIRE_APPROVAL	determinate REQUIRE_APPROVAL
+examples/starter-packs/approval-for-writes/cases/approve-write.json	document	writes-need-approval	match	verdict REQUIRE_APPROVAL	determinate REQUIRE_APPROVAL
+examples/starter-packs/approval-for-writes/cases/approve-write.json	examples/starter-packs/approval-for-writes/policy.json	allow-reads	no match	verdict REQUIRE_APPROVAL	determinate REQUIRE_APPROVAL
+examples/starter-packs/approval-for-writes/cases/approve-write.json	examples/starter-packs/approval-for-writes/policy.json	no-deletes-in-prod	no match	verdict REQUIRE_APPROVAL	determinate REQUIRE_APPROVAL
+examples/starter-packs/approval-for-writes/cases/approve-write.json	examples/starter-packs/approval-for-writes/policy.json	no-sensitive-messages-out	no match	verdict REQUIRE_APPROVAL	determinate REQUIRE_APPROVAL
+examples/starter-packs/approval-for-writes/cases/approve-write.json	examples/starter-packs/approval-for-writes/policy.json	writes-need-approval	match	verdict REQUIRE_APPROVAL	determinate REQUIRE_APPROVAL
+examples/starter-packs/approval-for-writes/cases/deny-delete-prod.json	document	allow-reads	no match	verdict DENY	determinate DENY
+examples/starter-packs/approval-for-writes/cases/deny-delete-prod.json	document	no-deletes-in-prod	match	verdict DENY	determinate DENY
+examples/starter-packs/approval-for-writes/cases/deny-delete-prod.json	document	no-sensitive-messages-out	no match	verdict DENY	determinate DENY
+examples/starter-packs/approval-for-writes/cases/deny-delete-prod.json	document	writes-need-approval	match	verdict DENY	determinate DENY
+examples/starter-packs/approval-for-writes/cases/deny-delete-prod.json	examples/starter-packs/approval-for-writes/policy.json	allow-reads	no match	verdict DENY	determinate DENY
+examples/starter-packs/approval-for-writes/cases/deny-delete-prod.json	examples/starter-packs/approval-for-writes/policy.json	no-deletes-in-prod	match	verdict DENY	determinate DENY
+examples/starter-packs/approval-for-writes/cases/deny-delete-prod.json	examples/starter-packs/approval-for-writes/policy.json	no-sensitive-messages-out	no match	verdict DENY	determinate DENY
+examples/starter-packs/approval-for-writes/cases/deny-delete-prod.json	examples/starter-packs/approval-for-writes/policy.json	writes-need-approval	match	verdict DENY	determinate DENY
+examples/starter-packs/approval-for-writes/cases/deny-message-after-sensitive-read.json	document	allow-reads	no match	verdict DENY	determinate DENY
+examples/starter-packs/approval-for-writes/cases/deny-message-after-sensitive-read.json	document	no-deletes-in-prod	no match	verdict DENY	determinate DENY
+examples/starter-packs/approval-for-writes/cases/deny-message-after-sensitive-read.json	document	no-sensitive-messages-out	match	verdict DENY	determinate DENY
+examples/starter-packs/approval-for-writes/cases/deny-message-after-sensitive-read.json	document	writes-need-approval	match	verdict DENY	determinate DENY
+examples/starter-packs/approval-for-writes/cases/deny-message-after-sensitive-read.json	examples/starter-packs/approval-for-writes/policy.json	allow-reads	no match	verdict DENY	determinate DENY
+examples/starter-packs/approval-for-writes/cases/deny-message-after-sensitive-read.json	examples/starter-packs/approval-for-writes/policy.json	no-deletes-in-prod	no match	verdict DENY	determinate DENY
+examples/starter-packs/approval-for-writes/cases/deny-message-after-sensitive-read.json	examples/starter-packs/approval-for-writes/policy.json	no-sensitive-messages-out	match	verdict DENY	determinate DENY
+examples/starter-packs/approval-for-writes/cases/deny-message-after-sensitive-read.json	examples/starter-packs/approval-for-writes/policy.json	writes-need-approval	match	verdict DENY	determinate DENY
+examples/starter-packs/approval-for-writes/cases/unknown-message-after-untrusted-input.json	document	allow-reads	no match	verdict INDETERMINATE	determinate REQUIRE_APPROVAL
+examples/starter-packs/approval-for-writes/cases/unknown-message-after-untrusted-input.json	document	no-deletes-in-prod	no match	verdict INDETERMINATE	determinate REQUIRE_APPROVAL
+examples/starter-packs/approval-for-writes/cases/unknown-message-after-untrusted-input.json	document	no-sensitive-messages-out	unknown	verdict INDETERMINATE	determinate REQUIRE_APPROVAL
+examples/starter-packs/approval-for-writes/cases/unknown-message-after-untrusted-input.json	document	writes-need-approval	match	verdict INDETERMINATE	determinate REQUIRE_APPROVAL
+examples/starter-packs/approval-for-writes/cases/unknown-message-after-untrusted-input.json	examples/starter-packs/approval-for-writes/policy.json	allow-reads	no match	verdict INDETERMINATE	determinate REQUIRE_APPROVAL
+examples/starter-packs/approval-for-writes/cases/unknown-message-after-untrusted-input.json	examples/starter-packs/approval-for-writes/policy.json	no-deletes-in-prod	no match	verdict INDETERMINATE	determinate REQUIRE_APPROVAL
+examples/starter-packs/approval-for-writes/cases/unknown-message-after-untrusted-input.json	examples/starter-packs/approval-for-writes/policy.json	no-sensitive-messages-out	unknown	verdict INDETERMINATE	determinate REQUIRE_APPROVAL
+examples/starter-packs/approval-for-writes/cases/unknown-message-after-untrusted-input.json	examples/starter-packs/approval-for-writes/policy.json	writes-need-approval	match	verdict INDETERMINATE	determinate REQUIRE_APPROVAL
+examples/starter-packs/approval-for-writes/cases/unknown-unclassified.json	document	-	envelope refused
+examples/starter-packs/approval-for-writes/cases/unknown-unclassified.json	examples/starter-packs/approval-for-writes/policy.json	-	envelope refused
+examples/starter-packs/approval-for-writes/cases/unknown-write-tenant-unstated.json	document	allow-reads	no match	verdict REQUIRE_APPROVAL	determinate REQUIRE_APPROVAL
+examples/starter-packs/approval-for-writes/cases/unknown-write-tenant-unstated.json	document	no-deletes-in-prod	no match	verdict REQUIRE_APPROVAL	determinate REQUIRE_APPROVAL
+examples/starter-packs/approval-for-writes/cases/unknown-write-tenant-unstated.json	document	no-sensitive-messages-out	no match	verdict REQUIRE_APPROVAL	determinate REQUIRE_APPROVAL
+examples/starter-packs/approval-for-writes/cases/unknown-write-tenant-unstated.json	document	writes-need-approval	match	verdict REQUIRE_APPROVAL	determinate REQUIRE_APPROVAL
+examples/starter-packs/approval-for-writes/cases/unknown-write-tenant-unstated.json	examples/starter-packs/approval-for-writes/policy.json	allow-reads	no match	verdict REQUIRE_APPROVAL	determinate REQUIRE_APPROVAL
+examples/starter-packs/approval-for-writes/cases/unknown-write-tenant-unstated.json	examples/starter-packs/approval-for-writes/policy.json	no-deletes-in-prod	no match	verdict REQUIRE_APPROVAL	determinate REQUIRE_APPROVAL
+examples/starter-packs/approval-for-writes/cases/unknown-write-tenant-unstated.json	examples/starter-packs/approval-for-writes/policy.json	no-sensitive-messages-out	no match	verdict REQUIRE_APPROVAL	determinate REQUIRE_APPROVAL
+examples/starter-packs/approval-for-writes/cases/unknown-write-tenant-unstated.json	examples/starter-packs/approval-for-writes/policy.json	writes-need-approval	match	verdict REQUIRE_APPROVAL	determinate REQUIRE_APPROVAL
+examples/starter-packs/read-only/cases/allow-read.json	document	allow-reads	match	verdict ALLOW	determinate ALLOW
+examples/starter-packs/read-only/cases/allow-read.json	examples/starter-packs/read-only/policy.json	allow-reads	match	verdict ALLOW	determinate ALLOW
+examples/starter-packs/read-only/cases/deny-message.json	document	allow-reads	no match	verdict DENY	determinate DENY
+examples/starter-packs/read-only/cases/deny-message.json	examples/starter-packs/read-only/policy.json	allow-reads	no match	verdict DENY	determinate DENY
+examples/starter-packs/read-only/cases/deny-transact.json	document	allow-reads	no match	verdict DENY	determinate DENY
+examples/starter-packs/read-only/cases/deny-transact.json	examples/starter-packs/read-only/policy.json	allow-reads	no match	verdict DENY	determinate DENY
+examples/starter-packs/read-only/cases/deny-write.json	document	allow-reads	no match	verdict DENY	determinate DENY
+examples/starter-packs/read-only/cases/deny-write.json	examples/starter-packs/read-only/policy.json	allow-reads	no match	verdict DENY	determinate DENY
+examples/starter-packs/read-only/cases/stale-read-fail-open.json	document	allow-reads	match	verdict ALLOW	determinate ALLOW
+examples/starter-packs/read-only/cases/stale-read-fail-open.json	examples/starter-packs/read-only/policy.json	allow-reads	match	verdict ALLOW	determinate ALLOW
+examples/starter-packs/read-only/cases/unknown-stale-read.json	document	allow-reads	match	verdict ALLOW	determinate ALLOW
+examples/starter-packs/read-only/cases/unknown-stale-read.json	examples/starter-packs/read-only/policy.json	allow-reads	match	verdict ALLOW	determinate ALLOW
+examples/starter-packs/read-only/cases/unknown-unclassified.json	document	-	envelope refused
+examples/starter-packs/read-only/cases/unknown-unclassified.json	examples/starter-packs/read-only/policy.json	-	envelope refused
+testdata/formats/policy-test-case/read.json	document	allow-reads	match	verdict ALLOW	determinate ALLOW
+testdata/policy/compare/cases/absent-field.json	document	mail	no match	verdict INDETERMINATE	determinate DENY
+testdata/policy/compare/cases/absent-field.json	document	no-confidential-out	no match	verdict INDETERMINATE	determinate DENY
+testdata/policy/compare/cases/absent-field.json	document	no-deletes	no match	verdict INDETERMINATE	determinate DENY
+testdata/policy/compare/cases/absent-field.json	document	no-toxic-mail	no match	verdict INDETERMINATE	determinate DENY
+testdata/policy/compare/cases/absent-field.json	document	reads	no match	verdict INDETERMINATE	determinate DENY
+testdata/policy/compare/cases/absent-field.json	document	refunds-need-approval	no match	verdict INDETERMINATE	determinate DENY
+testdata/policy/compare/cases/absent-field.json	document	transfers	no match	verdict INDETERMINATE	determinate DENY
+testdata/policy/compare/cases/absent-field.json	document	transfers-vetoed	no match	verdict INDETERMINATE	determinate DENY
+testdata/policy/compare/cases/absent-field.json	document	wires-in-prod	unknown	verdict INDETERMINATE	determinate DENY
+testdata/policy/compare/cases/absent-flow.json	document	mail	match	verdict INDETERMINATE	determinate ALLOW
+testdata/policy/compare/cases/absent-flow.json	document	no-confidential-out	no match	verdict INDETERMINATE	determinate ALLOW
+testdata/policy/compare/cases/absent-flow.json	document	no-deletes	no match	verdict INDETERMINATE	determinate ALLOW
+testdata/policy/compare/cases/absent-flow.json	document	no-toxic-mail	unknown	verdict INDETERMINATE	determinate ALLOW
+testdata/policy/compare/cases/absent-flow.json	document	reads	no match	verdict INDETERMINATE	determinate ALLOW
+testdata/policy/compare/cases/absent-flow.json	document	refunds-need-approval	no match	verdict INDETERMINATE	determinate ALLOW
+testdata/policy/compare/cases/absent-flow.json	document	transfers	no match	verdict INDETERMINATE	determinate ALLOW
+testdata/policy/compare/cases/absent-flow.json	document	transfers-vetoed	no match	verdict INDETERMINATE	determinate ALLOW
+testdata/policy/compare/cases/absent-flow.json	document	wires-in-prod	no match	verdict INDETERMINATE	determinate ALLOW
+testdata/policy/compare/cases/broadened-effect.json	document	mail	no match	verdict DENY	determinate DENY
+testdata/policy/compare/cases/broadened-effect.json	document	no-confidential-out	no match	verdict DENY	determinate DENY
+testdata/policy/compare/cases/broadened-effect.json	document	no-deletes	no match	verdict DENY	determinate DENY
+testdata/policy/compare/cases/broadened-effect.json	document	no-toxic-mail	no match	verdict DENY	determinate DENY
+testdata/policy/compare/cases/broadened-effect.json	document	reads	no match	verdict DENY	determinate DENY
+testdata/policy/compare/cases/broadened-effect.json	document	refunds-need-approval	no match	verdict DENY	determinate DENY
+testdata/policy/compare/cases/broadened-effect.json	document	transfers	no match	verdict DENY	determinate DENY
+testdata/policy/compare/cases/broadened-effect.json	document	transfers-vetoed	no match	verdict DENY	determinate DENY
+testdata/policy/compare/cases/broadened-effect.json	document	wires-in-prod	no match	verdict DENY	determinate DENY
+testdata/policy/compare/cases/broadened-resource.json	document	mail	no match	verdict DENY	determinate DENY
+testdata/policy/compare/cases/broadened-resource.json	document	no-confidential-out	no match	verdict DENY	determinate DENY
+testdata/policy/compare/cases/broadened-resource.json	document	no-deletes	no match	verdict DENY	determinate DENY
+testdata/policy/compare/cases/broadened-resource.json	document	no-toxic-mail	no match	verdict DENY	determinate DENY
+testdata/policy/compare/cases/broadened-resource.json	document	reads	no match	verdict DENY	determinate DENY
+testdata/policy/compare/cases/broadened-resource.json	document	refunds-need-approval	no match	verdict DENY	determinate DENY
+testdata/policy/compare/cases/broadened-resource.json	document	transfers	no match	verdict DENY	determinate DENY
+testdata/policy/compare/cases/broadened-resource.json	document	transfers-vetoed	no match	verdict DENY	determinate DENY
+testdata/policy/compare/cases/broadened-resource.json	document	wires-in-prod	no match	verdict DENY	determinate DENY
+testdata/policy/compare/cases/changed-definition.json	document	mail	match	verdict ALLOW	determinate ALLOW
+testdata/policy/compare/cases/changed-definition.json	document	no-confidential-out	no match	verdict ALLOW	determinate ALLOW
+testdata/policy/compare/cases/changed-definition.json	document	no-deletes	no match	verdict ALLOW	determinate ALLOW
+testdata/policy/compare/cases/changed-definition.json	document	no-toxic-mail	no match	verdict ALLOW	determinate ALLOW
+testdata/policy/compare/cases/changed-definition.json	document	reads	no match	verdict ALLOW	determinate ALLOW
+testdata/policy/compare/cases/changed-definition.json	document	refunds-need-approval	no match	verdict ALLOW	determinate ALLOW
+testdata/policy/compare/cases/changed-definition.json	document	transfers	no match	verdict ALLOW	determinate ALLOW
+testdata/policy/compare/cases/changed-definition.json	document	transfers-vetoed	no match	verdict ALLOW	determinate ALLOW
+testdata/policy/compare/cases/changed-definition.json	document	wires-in-prod	no match	verdict ALLOW	determinate ALLOW
+testdata/policy/compare/cases/external-needed.json	document	mail	no match	verdict INDETERMINATE	determinate ALLOW
+testdata/policy/compare/cases/external-needed.json	document	no-confidential-out	no match	verdict INDETERMINATE	determinate ALLOW
+testdata/policy/compare/cases/external-needed.json	document	no-deletes	no match	verdict INDETERMINATE	determinate ALLOW
+testdata/policy/compare/cases/external-needed.json	document	no-toxic-mail	no match	verdict INDETERMINATE	determinate ALLOW
+testdata/policy/compare/cases/external-needed.json	document	reads	no match	verdict INDETERMINATE	determinate ALLOW
+testdata/policy/compare/cases/external-needed.json	document	refunds-need-approval	no match	verdict INDETERMINATE	determinate ALLOW
+testdata/policy/compare/cases/external-needed.json	document	transfers	match	verdict INDETERMINATE	determinate ALLOW
+testdata/policy/compare/cases/external-needed.json	document	transfers-vetoed	unknown	verdict INDETERMINATE	determinate ALLOW
+testdata/policy/compare/cases/external-needed.json	document	wires-in-prod	no match	verdict INDETERMINATE	determinate ALLOW
+testdata/policy/compare/cases/read-order.json	document	mail	no match	verdict ALLOW	determinate ALLOW
+testdata/policy/compare/cases/read-order.json	document	no-confidential-out	no match	verdict ALLOW	determinate ALLOW
+testdata/policy/compare/cases/read-order.json	document	no-deletes	no match	verdict ALLOW	determinate ALLOW
+testdata/policy/compare/cases/read-order.json	document	no-toxic-mail	no match	verdict ALLOW	determinate ALLOW
+testdata/policy/compare/cases/read-order.json	document	reads	match	verdict ALLOW	determinate ALLOW
+testdata/policy/compare/cases/read-order.json	document	refunds-need-approval	no match	verdict ALLOW	determinate ALLOW
+testdata/policy/compare/cases/read-order.json	document	transfers	no match	verdict ALLOW	determinate ALLOW
+testdata/policy/compare/cases/read-order.json	document	transfers-vetoed	no match	verdict ALLOW	determinate ALLOW
+testdata/policy/compare/cases/read-order.json	document	wires-in-prod	no match	verdict ALLOW	determinate ALLOW
+testdata/policy/compare/cases/refund-obligation.json	document	mail	no match	verdict REQUIRE_APPROVAL	determinate REQUIRE_APPROVAL
+testdata/policy/compare/cases/refund-obligation.json	document	no-confidential-out	no match	verdict REQUIRE_APPROVAL	determinate REQUIRE_APPROVAL
+testdata/policy/compare/cases/refund-obligation.json	document	no-deletes	no match	verdict REQUIRE_APPROVAL	determinate REQUIRE_APPROVAL
+testdata/policy/compare/cases/refund-obligation.json	document	no-toxic-mail	no match	verdict REQUIRE_APPROVAL	determinate REQUIRE_APPROVAL
+testdata/policy/compare/cases/refund-obligation.json	document	reads	no match	verdict REQUIRE_APPROVAL	determinate REQUIRE_APPROVAL
+testdata/policy/compare/cases/refund-obligation.json	document	refunds-need-approval	match	verdict REQUIRE_APPROVAL	determinate REQUIRE_APPROVAL
+testdata/policy/compare/cases/refund-obligation.json	document	transfers	no match	verdict REQUIRE_APPROVAL	determinate REQUIRE_APPROVAL
+testdata/policy/compare/cases/refund-obligation.json	document	transfers-vetoed	no match	verdict REQUIRE_APPROVAL	determinate REQUIRE_APPROVAL
+testdata/policy/compare/cases/refund-obligation.json	document	wires-in-prod	no match	verdict REQUIRE_APPROVAL	determinate REQUIRE_APPROVAL
+testdata/policy/compare/cases/rule-conflict.json	document	mail	no match	verdict DENY	determinate DENY
+testdata/policy/compare/cases/rule-conflict.json	document	no-confidential-out	no match	verdict DENY	determinate DENY
+testdata/policy/compare/cases/rule-conflict.json	document	no-deletes	match	verdict DENY	determinate DENY
+testdata/policy/compare/cases/rule-conflict.json	document	no-toxic-mail	no match	verdict DENY	determinate DENY
+testdata/policy/compare/cases/rule-conflict.json	document	reads	no match	verdict DENY	determinate DENY
+testdata/policy/compare/cases/rule-conflict.json	document	refunds-need-approval	no match	verdict DENY	determinate DENY
+testdata/policy/compare/cases/rule-conflict.json	document	transfers	no match	verdict DENY	determinate DENY
+testdata/policy/compare/cases/rule-conflict.json	document	transfers-vetoed	no match	verdict DENY	determinate DENY
+testdata/policy/compare/cases/rule-conflict.json	document	wires-in-prod	no match	verdict DENY	determinate DENY
+testdata/policy/fixtures/allow-with-obligations.json	document	capped-reads	match	verdict ALLOW_WITH_OBLIGATIONS	determinate ALLOW_WITH_OBLIGATIONS
+testdata/policy/fixtures/allow.json	document	allow-reads	match	verdict ALLOW	determinate ALLOW
+testdata/policy/fixtures/deny-delegation-exceeds-parent.json	document	allow-reads	match	verdict ALLOW	determinate ALLOW
+testdata/policy/fixtures/deny-no-matching-rule.json	document	deny-archive	no match	verdict DENY	determinate DENY
+testdata/policy/fixtures/deny-tenant-mismatch.json	document	allow-reads	match	verdict ALLOW	determinate ALLOW
+testdata/policy/fixtures/deny.json	document	allow-reads	match	verdict DENY	determinate DENY
+testdata/policy/fixtures/deny.json	document	deny-gold	match	verdict DENY	determinate DENY
+testdata/policy/fixtures/every-field-direct-read.json	document	delegated-reads-stay-read-only	unknown	verdict INDETERMINATE	determinate ALLOW
+testdata/policy/fixtures/every-field-direct-read.json	document	no-secrets-to-untrusted-hosts	no match	verdict INDETERMINATE	determinate ALLOW
+testdata/policy/fixtures/every-field-direct-read.json	document	prod-stays-in-its-team	no match	verdict INDETERMINATE	determinate ALLOW
+testdata/policy/fixtures/every-field-direct-read.json	document	reads	match	verdict INDETERMINATE	determinate ALLOW
+testdata/policy/fixtures/every-field-direct-read.json	document	refunds-need-approval	no match	verdict INDETERMINATE	determinate ALLOW
+testdata/policy/fixtures/external-allowed.json	document	allow-reads	match	verdict ALLOW	determinate ALLOW
+testdata/policy/fixtures/external-allowed.json	document	veto-reads	no match	verdict ALLOW	determinate ALLOW
+testdata/policy/fixtures/external-answer-refused.json	document	allow-reads	match	verdict INDETERMINATE	determinate ALLOW
+testdata/policy/fixtures/external-answer-refused.json	document	veto-reads	unknown	verdict INDETERMINATE	determinate ALLOW
+testdata/policy/fixtures/external-denied-with-obligations.json	document	allow-reads	match	verdict DENY	determinate DENY
+testdata/policy/fixtures/external-denied-with-obligations.json	document	veto-reads	match	verdict DENY	determinate DENY
+testdata/policy/fixtures/external-denied.json	document	allow-reads	match	verdict DENY	determinate DENY
+testdata/policy/fixtures/external-denied.json	document	veto-reads	match	verdict DENY	determinate DENY
+testdata/policy/fixtures/external-not-asked.json	document	allow-reads	match	verdict INDETERMINATE	determinate ALLOW
+testdata/policy/fixtures/external-not-asked.json	document	veto-reads	unknown	verdict INDETERMINATE	determinate ALLOW
+testdata/policy/fixtures/external-timeout-fail-open-read.json	document	allow-reads	match	verdict INDETERMINATE	determinate ALLOW
+testdata/policy/fixtures/external-timeout-fail-open-read.json	document	veto-reads	unknown	verdict INDETERMINATE	determinate ALLOW
+testdata/policy/fixtures/external-unavailable-stale-fail-open-read.json	document	allow-reads	match	verdict INDETERMINATE	determinate ALLOW
+testdata/policy/fixtures/external-unavailable-stale-fail-open-read.json	document	veto-reads	unknown	verdict INDETERMINATE	determinate ALLOW
+testdata/policy/fixtures/indeterminate-digest.json	document	allow-reads	match	verdict ALLOW	determinate ALLOW
+testdata/policy/fixtures/indeterminate-hash-mismatch.json	document	allow-reads	match	verdict ALLOW	determinate ALLOW
+testdata/policy/fixtures/indeterminate-one-sided-tenant.json	document	allow-writes	match	verdict ALLOW	determinate ALLOW
+testdata/policy/fixtures/indeterminate-refusal.json	document	-	envelope refused
+testdata/policy/fixtures/indeterminate-stale-fail-open-read.json	document	allow-reads	match	verdict ALLOW	determinate ALLOW
+testdata/policy/fixtures/indeterminate-stale-material-fail-open-write.json	document	allow-writes	match	verdict ALLOW	determinate ALLOW
+testdata/policy/fixtures/indeterminate-stale-undetermined-rule.json	document	allow-reads	match	verdict INDETERMINATE	determinate ALLOW
+testdata/policy/fixtures/indeterminate-stale-undetermined-rule.json	document	deny-gold	unknown	verdict INDETERMINATE	determinate ALLOW
+testdata/policy/fixtures/indeterminate-stale.json	document	allow-reads	match	verdict ALLOW	determinate ALLOW
+testdata/policy/fixtures/indeterminate-undetermined-rule.json	document	allow-reads	match	verdict INDETERMINATE	determinate ALLOW
+testdata/policy/fixtures/indeterminate-undetermined-rule.json	document	deny-gold	unknown	verdict INDETERMINATE	determinate ALLOW
+testdata/policy/fixtures/indeterminate-unknown-field.json	document	-	envelope refused
+testdata/policy/fixtures/require-approval.json	document	refunds-in-prod-need-approval	match	verdict REQUIRE_APPROVAL	determinate REQUIRE_APPROVAL

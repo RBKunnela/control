@@ -211,11 +211,16 @@ minor release.</li>
 <li>An <code>experimental</code> format may change in any release. Each change gets a
 changelog line and an upgrade guide entry. Readers still refuse forms
 outside the ones they list.</li>
-<li>Every format, <code>stable</code> or <code>experimental</code>, keeps an upgrade-read fixture
-for each version its reader still reads and a fixture its reader must
-refuse: an unsupported major, a retired kind or, for an unversioned
-format, an unknown key. The fixtures run in Go and in each other language
-whose client reads the format.</li>
+<li>A format nothing in the tree reads (one it only writes) has no fixtures,
+so it is never <code>stable</code>. Every other format keeps an upgrade-read fixture
+per version its reader still reads and a fixture its reader must refuse:
+unsupported major, retired kind or, for an unversioned format, unknown
+key. A refusal fixture is an upgrade-read fixture with only that version,
+kind or key changed, so nothing else can be refused. Fixtures run in Go
+and each other language whose client reads the format. A <code>stable</code>
+format never goes without them. An <code>experimental</code> format may do so only
+under a reason the harness names and ties to its current Read cell, so
+changing its version fails until fixtures exist.</li>
 </ul>
 </li>
 <li>
@@ -264,15 +269,15 @@ format live under <code>testdata</code> and run in the gate.</p>
 the owner's label in question under ADR-0104.</p>
 <h2 id="validation">Validation</h2>
 <p>The versions test in <code>internal/docscheck</code> requires one pinned status id in
-each Owner cell, one row per format and a cited reader or writer in each
+each Owner cell, an owner labelled <code>implemented</code> for each <code>stable</code> row, one row per format and a cited reader or writer in each
 unversioned row. For each check, a test page with a deliberate violation must
 fail validation.</p>
 <p>The harness runs each format's upgrade-read and refusal fixtures through its
 reader. The refusal fixtures cover unsupported majors and retired kinds where
 applicable. The same fixtures run in TypeScript and Python where those clients
 read the format.</p>
-<p>The matcher goldens fail if any covered rule changes outcome under
-<code>agent-policy/v1alpha1</code>.</p>
+<p>The matcher goldens fail if any covered rule, or the verdict a document's
+rules combine to, changes outcome under <code>agent-policy/v1alpha1</code>.</p>
 <p class="src">Rendered from <a href="https://github.com/guardana/control/blob/main/docs/adr/0105-every-format-names-its-owner-its-class-and-the-rule-an-upgrade-reads-it-by.md">docs/adr/0105-every-format-names-its-owner-its-class-and-the-rule-an-upgrade-reads-it-by.md</a> on <code>main</code>. It describes the tree as it is now; a release's notes say what a tag holds. The latest release is v0.22.0, and <a href="https://github.com/guardana/control/tree/v0.22.0/docs">its documentation</a> is in its tag.</p>
 </main>
 <nav class="side" aria-label="Documentation">

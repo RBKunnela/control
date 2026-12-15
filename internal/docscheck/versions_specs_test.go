@@ -52,8 +52,9 @@ import (
 func versionSpecs() map[string]versionSpec {
 	specs := map[string]versionSpec{
 		wireRowKey: {
-			owner: "wire-contracts",
-			name:  func() string { return protoPackage(&controlv1.Event{}) },
+			owner:  "wire-contracts",
+			stable: true,
+			name:   func() string { return protoPackage(&controlv1.Event{}) },
 			cites: []versionCite{
 				{"internal/evidence/event.go#SchemaVersion", writes},
 				{"internal/core/codes.go#schemaVersion", writes},
@@ -96,16 +97,18 @@ func versionSpecs() map[string]versionSpec {
 			},
 		},
 		"Policy document": {
-			owner: "policy-matcher",
-			cites: []versionCite{{"internal/policy/rules/rules.go#apiVersion", reads}},
+			owner:  "policy-matcher",
+			stable: true,
+			cites:  []versionCite{{"internal/policy/rules/rules.go#apiVersion", reads}},
 			refuses: func(v string) (bool, error) {
 				_, _, err := rules.Parse([]byte(`{"apiVersion":` + strconv.Quote(v) + `,"bundle":{},"rules":[]}`))
 				return errors.Is(err, rules.ErrAPIVersion), nil
 			},
 		},
 		"Freshness statement": {
-			owner: "policy-matcher",
-			cites: []versionCite{{"internal/policy/statement.go#StatementKind", writes | reads}},
+			owner:  "policy-matcher",
+			stable: true,
+			cites:  []versionCite{{"internal/policy/statement.go#StatementKind", writes | reads}},
 		},
 		"Trust roster": {
 			owner: "trust-roster",
