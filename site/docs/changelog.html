@@ -154,10 +154,21 @@
 <a href="/docs/adr/0008-branching-and-release-policy">ADR-0008</a>. Each release is built,
 signed and attested from its tag; <a href="https://github.com/guardana/control/blob/main/RELEASING.md">RELEASING.md</a> shows how to
 verify one.</p>
-<h2 id="unreleased"><a href="https://github.com/guardana/control/compare/v0.22.0...HEAD">Unreleased</a></h2>
+<h2 id="unreleased"><a href="https://github.com/guardana/control/compare/v0.23.0...HEAD">Unreleased</a></h2>
+<h2 id="0230---2026-12-17"><a href="https://github.com/guardana/control/releases/tag/v0.23.0">0.23.0</a> - 2026-12-17</h2>
 <p>Upgrade the plane and every enforcement client together. Upgrade the plane
 before sensors and detectors that write <code>1.0</code> records. See <a href="/docs/guides/upgrade-a-plane-from-0-22">upgrade a plane
 from 0.22</a>.</p>
+<p>0.23 defines <code>stable</code>. Components are promoted to <code>implemented</code> only by a
+checklist whose evidence the gate resolves (ADR-0104). Each format names its
+owner, class and the rule upgrades read it by (ADR-0105). Fixtures in
+<code>testdata/formats/</code> are read and refused by each format's own reader in Go and
+the TypeScript and Python clients. The policy document, freshness statement,
+signed envelope, private key file, public key line and policy test case are
+now <code>stable</code>. Observation, finding and enforcement contracts move to <code>v1</code> and
+stay <code>experimental</code>. <code>guardana-gateway trail anchor</code> writes an anchor of the
+newest checkpoint to keep off the collector's host, and
+<code>trail verify --anchor</code> checks an export against it (<code>experimental</code>).</p>
 <h3 id="added">Added</h3>
 <ul>
 <li>

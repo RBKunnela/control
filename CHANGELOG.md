@@ -11,9 +11,22 @@ verify one.
 
 ## [Unreleased]
 
+## [0.23.0] - 2026-12-17
+
 Upgrade the plane and every enforcement client together. Upgrade the plane
 before sensors and detectors that write `1.0` records. See [upgrade a plane
 from 0.22](docs/guides/upgrade-a-plane-from-0-22.md).
+
+0.23 defines `stable`. Components are promoted to `implemented` only by a
+checklist whose evidence the gate resolves (ADR-0104). Each format names its
+owner, class and the rule upgrades read it by (ADR-0105). Fixtures in
+`testdata/formats/` are read and refused by each format's own reader in Go and
+the TypeScript and Python clients. The policy document, freshness statement,
+signed envelope, private key file, public key line and policy test case are
+now `stable`. Observation, finding and enforcement contracts move to `v1` and
+stay `experimental`. `guardana-gateway trail anchor` writes an anchor of the
+newest checkpoint to keep off the collector's host, and
+`trail verify --anchor` checks an export against it (`experimental`).
 
 ### Added
 
@@ -4423,7 +4436,8 @@ yet.
   independence of this project from Guardana
   ([ADR-0024](docs/adr/0024-control-and-guardana-are-independent.md)).
 
-[Unreleased]: https://github.com/guardana/control/compare/v0.22.0...HEAD
+[Unreleased]: https://github.com/guardana/control/compare/v0.23.0...HEAD
+[0.23.0]: https://github.com/guardana/control/releases/tag/v0.23.0
 [0.22.0]: https://github.com/guardana/control/releases/tag/v0.22.0
 [0.21.0]: https://github.com/guardana/control/releases/tag/v0.21.0
 [0.20.0]: https://github.com/guardana/control/releases/tag/v0.20.0
