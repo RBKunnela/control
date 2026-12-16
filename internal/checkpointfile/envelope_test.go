@@ -13,7 +13,7 @@ import (
 
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	evidencev1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/evidence/v1alpha1"
+	evidencev1 "github.com/guardana/control/api/gen/go/guardana/control/evidence/v1"
 	"github.com/guardana/control/internal/checkpointfile"
 	"github.com/guardana/control/internal/evidence/checkpoint"
 	"github.com/guardana/control/internal/policy/bundle"
@@ -21,8 +21,8 @@ import (
 
 var key = ed25519.NewKeyFromSeed(bytes.Repeat([]byte{0x5a}, ed25519.SeedSize))
 
-func sample(seq uint64, prev string) *evidencev1alpha1.Checkpoint {
-	return &evidencev1alpha1.Checkpoint{PlaneId: "plane-a", TenantId: "acme", ProjectId: "orders", Sequence: seq,
+func sample(seq uint64, prev string) *evidencev1.Checkpoint {
+	return &evidencev1.Checkpoint{PlaneId: "plane-a", TenantId: "acme", ProjectId: "orders", Sequence: seq,
 		PrevCheckpointDigest: prev, IssuedAt: timestamppb.New(time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC))}
 }
 

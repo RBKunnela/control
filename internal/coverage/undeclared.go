@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1alpha1"
+	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1"
 	"github.com/guardana/control/internal/observe"
 )
 

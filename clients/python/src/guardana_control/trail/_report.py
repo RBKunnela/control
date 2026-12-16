@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 from enum import IntEnum
 from typing import Final
 
+from ._anchor import Anchor, AnchorResult
 from ._checkpoint import Envelope
 from ._exports import EvidenceExport
 from ._line import Timestamp
@@ -60,6 +61,7 @@ class Input:
     checkpoints: Sequence[Envelope]
     head_pruned: bool = False
     limits: Limits = field(default_factory=Limits)
+    anchor: Anchor | None = None
 
 
 class Verdict(IntEnum):
@@ -129,3 +131,5 @@ class Report:
     events: int
     gaps: int
     duplicates: int
+    anchored: bool = False
+    anchor: tuple[AnchorResult, ...] = ()

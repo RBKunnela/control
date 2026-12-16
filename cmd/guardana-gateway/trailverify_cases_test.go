@@ -5,14 +5,14 @@ import (
 	"crypto/ed25519"
 	"testing"
 
-	evidencev1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/evidence/v1alpha1"
+	evidencev1 "github.com/guardana/control/api/gen/go/guardana/control/evidence/v1"
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
 	"github.com/guardana/control/internal/checkpointfile"
 	"github.com/guardana/control/internal/evidence"
 	"github.com/guardana/control/internal/trailfile"
 )
 
-func sl(s ...*evidencev1alpha1.Seal) []*evidencev1alpha1.Seal { return s }
+func sl(s ...*evidencev1.Seal) []*evidencev1.Seal { return s }
 
 // tvWhole is one export of file from its start, under q.
 func tvWhole(t *testing.T, file []byte, q trailfile.Query) []byte {
@@ -111,6 +111,7 @@ func trailVerifyCases(t *testing.T) []tvCase {
 	cases = append(cases, tvQueryCases(t, r1, untouched, base)...)
 	cases = append(cases, tvSignatureCases(t, r1, r2, untouched, base)...)
 	cases = append(cases, tvWholeCases(t, r1, r2, untouched, base)...)
+	cases = append(cases, tvAnchorCases(t, r1, r2, untouched, base)...)
 	return append(cases, tvCheckpointCases(t, r1, r2, untouched, base)...)
 }
 

@@ -9,7 +9,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	enforcev1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/enforce/v1alpha1"
+	enforcev1 "github.com/guardana/control/api/gen/go/guardana/control/enforce/v1"
 )
 
 // seedVectors adds every answer vector that spells its body out. One written
@@ -66,7 +66,7 @@ func FuzzDecodeAnswer(f *testing.F) {
 	seedAnswers(f)
 	seedVectors(f)
 	f.Fuzz(func(t *testing.T, status int, body []byte) {
-		var resp enforcev1alpha1.AdmitResponse
+		var resp enforcev1.AdmitResponse
 		err := decodeAnswer(status, body, &resp)
 		if err == nil && status != http.StatusOK {
 			t.Fatalf("status %d read as an answer", status)

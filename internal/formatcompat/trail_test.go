@@ -20,7 +20,11 @@ func trailFormats() map[string]format {
 			member: "version",
 		},
 		"Checkpoint export": {read: bytesOf(readCheckpointExport), member: "version"},
-		"Segment manifest":  {read: func(dir string) error { return segmentlog.JudgeDir(dir, 1<<16) }},
+		"Checkpoint anchor": {
+			read:   bytesOf(func(b []byte) error { _, err := checkpointfile.ReadAnchor(b); return err }),
+			member: "version",
+		},
+		"Segment manifest": {read: func(dir string) error { return segmentlog.JudgeDir(dir, 1<<16) }},
 		"Checkpoint envelope": {
 			read: bytesOf(func(b []byte) error {
 				_, err := checkpointfile.ParseEnvelope(bytes.TrimSuffix(b, []byte("\n")))

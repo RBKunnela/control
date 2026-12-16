@@ -1,10 +1,10 @@
-// The messages of the enforcement API (v1alpha1) and the strict reading of a
+// The messages of the enforcement API (v1) and the strict reading of a
 // receiver's answer.
 
 import { JsonError, parseJsonBytes } from "./json.ts";
 import { type Decoded, type Schema, ANSWER, ProtoJsonError, decodeMessage, enumType } from "./protojson.ts";
 
-export const API_VERSION = "v1alpha1";
+export const API_VERSION = "v1";
 export const PATH_ADMIT = `/enforce/${API_VERSION}/admit`;
 export const PATH_COMPLETE = `/enforce/${API_VERSION}/complete`;
 export const PATH_ABORT = `/enforce/${API_VERSION}/abort`;
@@ -120,10 +120,11 @@ export function decodeAnswer(status: number, body: Uint8Array, schema: Schema): 
   }
 }
 
-const UINT32 = /^[0-9]{1,10}$/;
+const DIGITS = /^[0-9]+$/;
 
 // readableDecision: schemaVersion is MAJOR.MINOR, each an unsigned 32-bit
-// decimal, on the major this client reads.
+// decimal, on the major this client reads. Leading zeros are taken, as Go's
+// ParseUint takes them.
 function readableDecision(d: Decoded): boolean {
   const v = (d.schemaVersion as string | undefined) ?? "";
   const dot = v.indexOf(".");
@@ -132,7 +133,10 @@ function readableDecision(d: Decoded): boolean {
   }
   const major = v.slice(0, dot);
   const minor = v.slice(dot + 1);
-  const u32 = (s: string) => UINT32.test(s) && Number(s) <= 4294967295;
+  const u32 = (s: string) => {
+    const digits = s.replace(/^0+(?=.)/, "");
+    return DIGITS.test(s) && digits.length <= 10 && Number(digits) <= 4294967295;
+  };
   return u32(major) && u32(minor) && major === DECISION_MAJOR;
 }
 

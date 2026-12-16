@@ -39,7 +39,7 @@ func TestSuperviseLooksUpCallersOnASignedLayoutByItsRoster(t *testing.T) {
 	if code != exitFail {
 		t.Fatalf("supervise: exit %d, stderr %q, stdout\n%s", code, stderr, stdout)
 	}
-	if got, want := reportEgress(t, tr.findings), "0.3 proxy:0/0/0/3"; got != want {
+	if got, want := reportEgress(t, tr.findings), "1.0 proxy:0/0/0/3"; got != want {
 		t.Errorf("report %q, want %q", got, want)
 	}
 	if want := "\negress proxy: 0 attributed, 0 outside the window, 0 of unknown run, 3 naming no run\n"; !strings.Contains(stdout, want) {

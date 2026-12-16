@@ -175,11 +175,17 @@ func TestAClosedRunWhoseCallsEndIsUnreadIsNoPass(t *testing.T) {
 }
 
 // TestSuperviseNamesEachPrunedSourceInOrderOfID: each source whose log had
-// segments pruned gets its own line with its count, in order of id; a source
-// with none pruned gets none.
+// segments pruned, or lines of a version this build does not read, gets a
+// line for each with its count, in order of id; a source with neither gets
+// none.
 func TestSuperviseNamesEachPrunedSourceInOrderOfID(t *testing.T) {
-	got := prunedLines([]supervise.Source{{SourceID: "s-c", Pruned: 3}, {SourceID: "s-b"}, {SourceID: "s-a", Pruned: 1}})
-	want := []string{"source s-a: 1 segment(s) of its log were pruned", "source s-c: 3 segment(s) of its log were pruned"}
+	got := prunedLines([]supervise.Source{{SourceID: "s-c", Pruned: 3, Newer: 2}, {SourceID: "s-b"}, {SourceID: "s-a", Pruned: 1}, {SourceID: "s-0", Newer: 1}})
+	want := []string{
+		"source s-0: 1 line(s) of its log are of a version this build does not read; every run is in doubt",
+		"source s-a: 1 segment(s) of its log were pruned",
+		"source s-c: 3 segment(s) of its log were pruned",
+		"source s-c: 2 line(s) of its log are of a version this build does not read; every run is in doubt",
+	}
 	if strings.Join(got, "\n") != strings.Join(want, "\n") {
 		t.Errorf("prunedLines = %q, want %q", got, want)
 	}

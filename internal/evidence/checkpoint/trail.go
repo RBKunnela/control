@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"slices"
 
-	evidencev1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/evidence/v1alpha1"
+	evidencev1 "github.com/guardana/control/api/gen/go/guardana/control/evidence/v1"
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
 	"github.com/guardana/control/internal/evidence"
 )
@@ -42,7 +42,7 @@ type trail struct {
 	pruned   bool
 	// origin is the checkpoint each accepted seal came from, and lowest
 	// each plane's lowest sequence with a seal covering a present line.
-	origin    map[*evidencev1alpha1.Seal]*evidencev1alpha1.Checkpoint
+	origin    map[*evidencev1.Seal]*evidencev1.Checkpoint
 	lowest    map[string]uint64
 	events    int
 	gaps, dup int

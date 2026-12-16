@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"strings"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
 	"github.com/guardana/control/internal/supervise"
 )
 
@@ -98,11 +98,11 @@ func build(p *supervise.Procedure, res *supervise.Result, opt Options) model {
 	return m
 }
 
-func (m *model) tree(r *findingv1alpha1.SuperviseReport) {
+func (m *model) tree(r *findingv1.SuperviseReport) {
 	switch r.GetChildren() {
-	case findingv1alpha1.ChildrenMode_CHILDREN_MODE_INHERIT:
+	case findingv1.ChildrenMode_CHILDREN_MODE_INHERIT:
 		m.Children = "inherit: every run of the tree is judged"
-	case findingv1alpha1.ChildrenMode_CHILDREN_MODE_SEPARATE:
+	case findingv1.ChildrenMode_CHILDREN_MODE_SEPARATE:
 		m.Children = "separate: the run's own calls are judged, its children are listed"
 	}
 	for _, mb := range r.GetRunTree() {
@@ -115,7 +115,7 @@ func (m *model) tree(r *findingv1alpha1.SuperviseReport) {
 	}
 }
 
-func (m *model) read(c *findingv1alpha1.ReadCounts) {
+func (m *model) read(c *findingv1.ReadCounts) {
 	m.Read = []string{
 		"events: " + countedOut(c.GetEventsTaken(), c.GetEventsLeftOut()),
 		"observations: " + countedOut(c.GetObservationsTaken(), c.GetObservationsLeftOut()),

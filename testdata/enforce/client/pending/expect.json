@@ -2,7 +2,7 @@
   "tool_reached": false,
   "requests": [
     {
-      "path": "/enforce/v1alpha1/admit",
+      "path": "/enforce/v1/admit",
       "body": {
         "tool": "refund",
         "arguments": "eyJhbW91bnQiOjEwLCJ0byI6ImFjY3QtNyJ9"

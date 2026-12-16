@@ -24,7 +24,10 @@ _PLANE = re.compile(
     r'plane ("(?:[^"\\]|\\.)*") checkpoints=(\d+) lowest=(\d+) newest=(\d+)'
     r"(?: issued_at=\S+)? faults=(\d+)"
 )
+_ANCHOR = re.compile(r'anchor ("(?:[^"\\]|\\.)*") (\w+) sequence=(\d+) envelopes=(\d+)')
+_GONE = re.compile(r'anchor_gone ("(?:[^"\\]|\\.)*") sequence=(\d+-\d+) pruned_or_removed')
 _VERDICTS = ("verified", "altered", "truncated", "unsealed", "pruned", "filtered")
+_ANCHOR_VERDICTS = ("matched", "contradicted", "not_checkable")
 _MEMBERS = {
     "note",
     "tenant",
@@ -35,6 +38,9 @@ _MEMBERS = {
     "exit",
     "requests",
     "faults",
+    "anchor",
+    "anchors",
+    "anchor_gone",
 }
 
 
@@ -64,6 +70,8 @@ def arguments(directory: Path, case: dict[str, Any]) -> list[str]:
     args += ["--checkpoints", str(directory / case["checkpoints"])]
     for plane, key in case["planes"].items():
         args += ["--plane", f"{plane}={directory / key}"]
+    if "anchor" in case:
+        args += ["--anchor", str(directory / case["anchor"])]
     return [*args, "--tenant", case["tenant"], "--project", case["project"]]
 
 
@@ -97,10 +105,13 @@ class SharedSet(unittest.TestCase):
         if case["exit"] == _cli.EXIT_USAGE:
             self.assertEqual(lines, [])
             self.assertEqual((case["requests"], case["faults"]), ({}, []))
+            self.assertNotIn("anchors", case)
             return
         requests = {}
         faults = []
         planes = []
+        anchors = {}
+        gone = {}
         for line in lines[:-1]:
             if m := _REQUEST.fullmatch(line):
                 requests[json.loads(m[1])] = m[2]
@@ -108,11 +119,17 @@ class SharedSet(unittest.TestCase):
                 faults.append(m[2])
             elif m := _PLANE.fullmatch(line):
                 planes.append(m)
+            elif m := _ANCHOR.fullmatch(line):
+                anchors[json.loads(m[1])] = m[2]
+            elif m := _GONE.fullmatch(line):
+                gone[json.loads(m[1])] = m[2]
             else:
                 self.fail(f"a line the command does not write: {line}")
         self.assertEqual(requests, case["requests"])
         self.assertEqual(sorted(faults), sorted(case["faults"]))
         self.assertEqual([json.loads(p[1]) for p in planes], sorted(case["planes"]))
+        self.assertEqual(anchors, case.get("anchors", {}))
+        self.assertEqual(gone, case.get("anchor_gone", {}))
         self.assertEqual(lines[-1], self._summary(directory, case, planes))
 
     def _summary(self, directory: Path, case: dict[str, Any], planes: list[re.Match[str]]) -> str:
@@ -130,7 +147,11 @@ class SharedSet(unittest.TestCase):
                 summary += f"; plane {p[1]} verified checkpoints {p[3]} through {p[4]}"
             else:
                 summary += f"; plane {p[1]} not verified"
-        return summary
+        if "anchor" not in case:
+            return summary + "; anchor: none"
+        verdicts = list(case["anchors"].values())
+        tally = " ".join(f"{v}={verdicts.count(v)}" for v in _ANCHOR_VERDICTS)
+        return summary + "; anchor: " + tally
 
     def test_a_directory_with_no_case_is_refused_and_the_key_directory_is_not(self) -> None:
         with tempfile.TemporaryDirectory() as scratch:

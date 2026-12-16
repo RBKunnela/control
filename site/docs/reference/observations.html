@@ -149,8 +149,8 @@
 <p>An observation is what a source says an agent did: testimony, never a
 decision. The plane never reads one, and nothing in it grants or refuses a
 call (<a href="/docs/adr/0039-many-channels-into-one-core">ADR-0039</a>). The record is
-<code>guardana.control.observe.v1alpha1</code>, versions <code>0.1</code> to <code>0.4</code>, outside the v1
-compatibility promise (<a href="/docs/adr/0040-observations-a-record-a-log-and-one-importer">ADR-0040</a>).
+<code>guardana.control.observe.v1</code>, written at <code>1.0</code> and read at <code>0.1</code> to <code>0.5</code>
+and <code>1.0</code> (<a href="/docs/adr/0040-observations-a-record-a-log-and-one-importer">ADR-0040</a>).
 It is <code>experimental</code>; <a href="/docs/status">status.md</a> is the inventory.</p>
 <h2 id="the-source-descriptor">The source descriptor</h2>
 <p>The stores' owner checks apply to each operator-supplied JSON source
@@ -229,7 +229,7 @@ another kind is refused
 <tr>
 <td><code>convention</code></td>
 <td><code>otel-genai-traces</code></td>
-<td><code>{&quot;name&quot;: &quot;opentelemetry.gen_ai&quot;, &quot;version&quot;: &quot;1.41.0&quot;}</code>; no other version of these developing conventions is read</td>
+<td><code>{&quot;name&quot;: &quot;opentelemetry.gen_ai&quot;, &quot;version&quot;: &quot;1.41.0&quot;}</code>; no other version is read</td>
 </tr>
 <tr>
 <td><code>otlp_version</code></td>
@@ -273,8 +273,7 @@ whitespace, nor pass 256 bytes.</p>
 <code>generate_content</code>, <code>text_completion</code> or <code>embeddings</code> (model,
 <code>gen_ai.request.model</code>). Other spans are skipped and counted as
 <code>no_operation</code>, <code>unmapped_operation</code>, <code>operation:retrieval</code> or
-<code>operation:invoke_workflow</code>. The importer leaves the last two operations
-unmapped, though the conventions name them.</p>
+<code>operation:invoke_workflow</code>.</p>
 <p>Only these are copied: the operation, the name above, <code>gen_ai.provider.name</code>,
 <code>server.address</code>, <code>error.type</code> and the run attribute. A copied string longer
 than 256 bytes, made only of whitespace, or holding a control, format, line or
@@ -317,7 +316,7 @@ counted. A span's name and its status message are never copied.</p>
 </table>
 </div>
 <h2 id="what-an-import-drops">What an import drops</h2>
-<p>The importer keeps no content, so there is nothing to redact. It refuses
+<p>The importer keeps no content. It refuses
 capture settings. It drops and counts content attributes
 (<code>gen_ai.input.messages</code>, <code>gen_ai.output.messages</code>,
 <code>gen_ai.system_instructions</code>, <code>gen_ai.tool.call.arguments</code>,
@@ -370,13 +369,16 @@ refuses <code>every_run_doubted</code> and <code>doubted_run_ids</code>. Its ref
 no runs.</p>
 <p><code>source.kind</code> names the kind, empty for <code>otel-genai-traces</code>. A log takes
 one kind per source.</p>
-<p>A record is <code>0.5</code> exactly when it is an observation or import report that
-names <code>observation-records</code>. It is <code>0.4</code> exactly when it carries a host
-process event or is an import report naming <code>host-process-events</code>.
-Otherwise, a connection, <code>refused_by</code>, <code>callers_dropped</code> or a kind calls for
-<code>0.3</code>, a doubt member in a report calls for <code>0.2</code>, and other records are
-<code>0.1</code>. The writer omits default-valued members. Readers refuse those
-members, unsupported versions and versions the members do not call for.</p>
+<p>A <code>1.0</code> record may carry any member. A <code>0.x</code> record is <code>0.5</code> exactly when it
+names <code>observation-records</code>, and <code>0.4</code> exactly when it carries a host process
+event or names <code>host-process-events</code>. Otherwise, a connection, <code>refused_by</code>,
+<code>callers_dropped</code> or a kind calls for <code>0.3</code>, a doubt member in a report calls
+for <code>0.2</code>, and other records are <code>0.1</code>. The writer omits default-valued
+members; readers refuse them and versions the members do not call for. A later
+<code>1.x</code> minor's line, valid as <code>1.0</code> without its unknown members, is no damage:
+export counts it as <code>unsupported_version</code>, <code>supervise</code> doubts its source's
+runs, and other readers refuse the log by version. Another major is refused;
+any other line is damage.</p>
 <p>Doubt lasts for the log's life. Doubt about every run includes later runs.
 After pruning, <code>coverage</code> calls the source's log not whole and
 <code>supervise</code> doubts the source, leaving the rules it backs unchecked. Both exit

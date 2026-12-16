@@ -19,6 +19,10 @@ from tests import harness
 from tests.harness import ABORT, ADMIT
 from tests.rules import ABORT_NOT_SENT, ARGUMENTS, EXECUTE, OBLIGED, Rules, abort, admit, complete
 
+NO_BYTES = (
+    b'{"outcome":1,"decision":{"schemaVersion":"1.0","verdict":1},"execution":{"handle":"h-1"}}'
+)
+
 
 class Aborting(Rules):
     """When a held handle is given up, and that it is given up once."""
@@ -41,7 +45,7 @@ class Aborting(Rules):
 
     def test_missing_bytes_outrank_a_gone_caller(self) -> None:
         answers = iter((False, True))
-        client = self.serve(admit(b'{"outcome":1,"execution":{"handle":"h-1"}}'), abort())
+        client = self.serve(admit(NO_BYTES), abort())
         with self.assertRaises(CallAborted) as raised:
             client.call("t", ARGUMENTS, self.untouched, gone=lambda: next(answers))
         self.assertEqual(raised.exception.cause, "ABORT_CAUSE_ARGUMENTS_DIFFER")
@@ -55,7 +59,7 @@ class Aborting(Rules):
         )
 
     def test_a_call_that_proposed_no_bytes_is_aborted_when_none_are_authorized(self) -> None:
-        client = self.serve(admit(b'{"outcome":1,"execution":{"handle":"h-1"}}'), abort())
+        client = self.serve(admit(NO_BYTES), abort())
         with self.assertRaises(CallAborted) as raised:
             client.call("t", b"", self.untouched)
         self.assertEqual(raised.exception.cause, "ABORT_CAUSE_ARGUMENTS_DIFFER")

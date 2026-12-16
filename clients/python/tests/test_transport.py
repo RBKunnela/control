@@ -36,7 +36,7 @@ class Transport(Raw):
         self.assertEqual(
             head.split(b"\r\n"),
             [
-                b"POST /enforce/v1alpha1/admit HTTP/1.1",
+                b"POST /enforce/v1/admit HTTP/1.1",
                 b"Host: enforce",
                 b"Run-Token: tok",
                 b"Content-Type: application/json",
@@ -45,7 +45,7 @@ class Transport(Raw):
             ],
         )
         self.assertTrue(
-            self.receiver.requests[1].startswith(b"POST /enforce/v1alpha1/complete HTTP/1.1\r\n")
+            self.receiver.requests[1].startswith(b"POST /enforce/v1/complete HTTP/1.1\r\n")
         )
         self.assertIn(b"\r\nRun-Token: tok\r\n", self.receiver.requests[1])
         self.assertIn(b"\r\nContent-Type: application/json\r\n", self.receiver.requests[1])
@@ -53,9 +53,8 @@ class Transport(Raw):
     def test_an_answer_larger_than_64_kib_is_read_whole(self) -> None:
         large = b"x" * 150000
         body = (
-            b'{"outcome":"OUTCOME_EXECUTE","execution":{"handle":"h-1","authorizedArguments":"'
-            + b"eHh4" * 50000
-            + b'"}}'
+            b'{"outcome":"OUTCOME_EXECUTE","decision":{"schemaVersion":"1.0","verdict":1},'
+            b'"execution":{"handle":"h-1","authorizedArguments":"' + b"eHh4" * 50000 + b'"}}'
         )
         self.assertGreater(len(body), 200000)
         pieces = [body[at : at + 2048] for at in range(0, len(body), 2048)]
@@ -146,10 +145,10 @@ class Transport(Raw):
 
     def test_a_trailer_that_never_ends_ends_the_call_by_the_timeout(self) -> None:
         def serve(connection: socket.socket, _number: int, _request: bytes) -> None:
-            connection.sendall(CHUNKED + b"5f\r\n" + EXECUTE + b"\r\n0\r\n")
+            connection.sendall(CHUNKED + b"8e\r\n" + EXECUTE + b"\r\n0\r\n")
             self.receiver.released.wait(60)
 
-        self.assertEqual(len(EXECUTE), 0x5F)
+        self.assertEqual(len(EXECUTE), 0x8E)
         client = self.raw(serve, timeout=0.2)
         started = time.monotonic()
         with self.assertRaisesRegex(NoAnswer, "admit") as raised:

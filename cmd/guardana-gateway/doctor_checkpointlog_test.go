@@ -14,7 +14,7 @@ import (
 
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	evidencev1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/evidence/v1alpha1"
+	evidencev1 "github.com/guardana/control/api/gen/go/guardana/control/evidence/v1"
 	"github.com/guardana/control/internal/checkpointfile"
 	"github.com/guardana/control/internal/checkpointlog"
 	"github.com/guardana/control/internal/evidence/checkpoint"
@@ -99,7 +99,7 @@ func TestDoctorFailsACheckpointLogRunCannotOpen(t *testing.T) {
 // plane_id renamed leaves it.
 func logOfPlaneB(t *testing.T, tr tree) {
 	t.Helper()
-	cp := &evidencev1alpha1.Checkpoint{PlaneId: "plane-b", TenantId: "acme", ProjectId: "orders", Sequence: 1,
+	cp := &evidencev1.Checkpoint{PlaneId: "plane-b", TenantId: "acme", ProjectId: "orders", Sequence: 1,
 		IssuedAt: timestamppb.New(time.Date(2026, time.March, 1, 12, 0, 0, 0, time.UTC))}
 	line, _, err := checkpointfile.Sign(cp, testCheckpointKey)
 	if err != nil {

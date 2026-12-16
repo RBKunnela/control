@@ -4,7 +4,7 @@ import (
 	"slices"
 	"testing"
 
-	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1alpha1"
+	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1"
 	"github.com/guardana/control/internal/observe"
 )
 
@@ -35,7 +35,7 @@ func TestHostFixture(t *testing.T) {
 func checkHostObservation(t *testing.T, i int, o *observev1.Observation) {
 	t.Helper()
 	switch {
-	case o.GetSchemaVersion() != observe.SchemaVersion04:
+	case o.GetSchemaVersion() != observe.SchemaVersion10:
 		t.Fatalf("observation %d: schema %q", i, o.GetSchemaVersion())
 	case o.GetSubject().GetKind() != observev1.SubjectKind_SUBJECT_KIND_PROCESS:
 		t.Fatalf("observation %d: subject %v", i, o.GetSubject().GetKind())
@@ -72,7 +72,7 @@ func TestTheReport(t *testing.T) {
 		procLine("exe", `"relative"`) + procLine("time", `"2026-10-04T10:00:01Z"`)
 	r := importBytes(t, []byte(in), host(t)).Report
 	switch {
-	case r.GetSchemaVersion() != observe.SchemaVersion04:
+	case r.GetSchemaVersion() != observe.SchemaVersion10:
 		t.Fatalf("schema %q", r.GetSchemaVersion())
 	case r.GetEarliestEventTime().AsTime().Format("15:04:05") != "09:59:58" ||
 		r.GetLatestEventTime().AsTime().Format("15:04:05") != "10:00:03":

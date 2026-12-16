@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	enforcev1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/enforce/v1alpha1"
+	enforcev1 "github.com/guardana/control/api/gen/go/guardana/control/enforce/v1"
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
 	"github.com/guardana/control/internal/gateway"
 )
@@ -29,17 +29,17 @@ func TestASpentHandleKeepsOnlyWhatAnswersForIt(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("take = %s", code)
 	}
-	h.spend(id, taken, enforcev1alpha1.Ending_ENDING_RECORDED)
+	h.spend(id, taken, enforcev1.Ending_ENDING_RECORDED)
 	if e.d.Decision != nil || e.d.AuthorizedArgs != nil || e.d.ExecutionID != "" {
 		t.Fatalf("a spent handle keeps its execution: %+v", e.d)
 	}
-	if _, code, ending := h.take(id, "run-a", now); code != enforcev1alpha1.ErrorCode_ERROR_CODE_HANDLE_SPENT || ending != enforcev1alpha1.Ending_ENDING_RECORDED {
+	if _, code, ending := h.take(id, "run-a", now); code != enforcev1.ErrorCode_ERROR_CODE_HANDLE_SPENT || ending != enforcev1.Ending_ENDING_RECORDED {
 		t.Fatalf("the spent handle answers %s %s", code, ending)
 	}
-	if _, code, _ := h.take(id, "run-b", now); code != enforcev1alpha1.ErrorCode_ERROR_CODE_HANDLE_UNKNOWN {
+	if _, code, _ := h.take(id, "run-b", now); code != enforcev1.ErrorCode_ERROR_CODE_HANDLE_UNKNOWN {
 		t.Fatalf("the spent handle answers another run %s", code)
 	}
-	if _, code, _ := h.take(id, "run-a", now.Add(time.Minute)); code != enforcev1alpha1.ErrorCode_ERROR_CODE_HANDLE_UNKNOWN {
+	if _, code, _ := h.take(id, "run-a", now.Add(time.Minute)); code != enforcev1.ErrorCode_ERROR_CODE_HANDLE_UNKNOWN {
 		t.Fatalf("the spent handle answers after its expiry %s", code)
 	}
 }

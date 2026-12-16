@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
 	"github.com/guardana/control/internal/findinglog"
 	"github.com/guardana/control/internal/supervise"
 	"github.com/guardana/control/pkg/contract"
@@ -30,9 +30,9 @@ func noDeadline(t *testing.T) *supervise.Procedure {
 	return procWith(t, `"deadline_seconds":600,`, ``)
 }
 
-func lineOf(t *testing.T, f *findingv1alpha1.FindingRecord) []byte {
+func lineOf(t *testing.T, f *findingv1.FindingRecord) []byte {
 	t.Helper()
-	b, err := findinglog.Line(&findingv1alpha1.Record{Record: &findingv1alpha1.Record_FindingRecord{FindingRecord: f}})
+	b, err := findinglog.Line(&findingv1.Record{Record: &findingv1.Record_FindingRecord{FindingRecord: f}})
 	if err != nil {
 		t.Fatalf("the findings log refuses the record: %v", err)
 	}
@@ -40,7 +40,7 @@ func lineOf(t *testing.T, f *findingv1alpha1.FindingRecord) []byte {
 }
 
 // cited is the request ids a finding's events name, in order.
-func cited(f *findingv1alpha1.FindingRecord) []string {
+func cited(f *findingv1.FindingRecord) []string {
 	var out []string
 	for _, r := range f.GetRefs() {
 		out = append(out, r.GetEvent().GetRequestId())
@@ -61,7 +61,7 @@ func TestTenThousandDenialsWriteOneRecordUnderTheBound(t *testing.T) {
 		t.Fatalf("a line of %d bytes", n)
 	}
 	checkFirstCited(t, f, 10000)
-	if f.GetSchemaVersion() != "0.4" || f.GetFinding().GetVerdict() != confirmed || f.GetFinding().GetRunId() != runID ||
+	if f.GetSchemaVersion() != "1.0" || f.GetFinding().GetVerdict() != confirmed || f.GetFinding().GetRunId() != runID ||
 		f.GetFinding().GetFindingId() != id("REPEATED_DENIAL", "issue_refund", "pay") {
 		t.Fatalf("record %s", protojson.Format(f))
 	}
@@ -69,7 +69,7 @@ func TestTenThousandDenialsWriteOneRecordUnderTheBound(t *testing.T) {
 
 // checkFirstCited holds f, a finding of n denials, to citing the first
 // MaxFindingRefs of them, each naming runID, and counting the rest.
-func checkFirstCited(t *testing.T, f *findingv1alpha1.FindingRecord, n uint64) {
+func checkFirstCited(t *testing.T, f *findingv1.FindingRecord, n uint64) {
 	t.Helper()
 	got := cited(f)
 	if len(got) != supervise.MaxFindingRefs || f.GetRefsLeftOut() != n-supervise.MaxFindingRefs ||
@@ -88,12 +88,12 @@ func checkFirstCited(t *testing.T, f *findingv1alpha1.FindingRecord, n uint64) {
 // and then each event names its run.
 func TestAFindingAtTheBoundCitesEveryRecord(t *testing.T) {
 	at := evaluate(t, supervise.Input{Procedure: noDeadline(t), Exports: []supervise.Export{export(manyDenials(supervise.MaxFindingRefs)...)}}).Findings[0]
-	if len(at.GetRefs()) != supervise.MaxFindingRefs || at.GetRefsLeftOut() != 0 || at.GetSchemaVersion() != "0.4" ||
+	if len(at.GetRefs()) != supervise.MaxFindingRefs || at.GetRefsLeftOut() != 0 || at.GetSchemaVersion() != "1.0" ||
 		at.GetRefs()[0].GetEvent().GetRunId() != "" {
 		t.Fatalf("at the bound: %s", protojson.Format(at))
 	}
 	past := evaluate(t, supervise.Input{Procedure: noDeadline(t), Exports: []supervise.Export{export(manyDenials(supervise.MaxFindingRefs + 1)...)}}).Findings[0]
-	if len(past.GetRefs()) != supervise.MaxFindingRefs || past.GetRefsLeftOut() != 1 || past.GetSchemaVersion() != "0.4" ||
+	if len(past.GetRefs()) != supervise.MaxFindingRefs || past.GetRefsLeftOut() != 1 || past.GetSchemaVersion() != "1.0" ||
 		past.GetRefs()[0].GetEvent().GetRunId() != runID {
 		t.Fatalf("one past the bound: %s", protojson.Format(past))
 	}
@@ -193,7 +193,7 @@ func TestACutOfObservationsAloneIsTaken(t *testing.T) {
 	res := evaluate(t, supervise.Input{Procedure: procWith(t), Exports: []supervise.Export{export(conforming()...)},
 		Sources: []supervise.Source{source(obs...)}})
 	f := only(res, supervise.RuleStepOutsideProcedure)
-	if len(f) != 1 || f[0].GetSchemaVersion() != "0.4" || f[0].GetRefsLeftOut() != 1 ||
+	if len(f) != 1 || f[0].GetSchemaVersion() != "1.0" || f[0].GetRefsLeftOut() != 1 ||
 		f[0].GetRefs()[0].GetObservation().GetObservationId() != fmt.Sprintf("obs-%032x", 0) {
 		t.Fatalf("findings:\n%s", dump(res.Findings))
 	}

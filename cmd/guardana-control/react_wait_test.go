@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
 	"github.com/guardana/control/internal/findinglog"
 	"github.com/guardana/control/internal/runs"
 )
@@ -33,7 +33,7 @@ func TestAPassSpendsNoLockWaitOutsideALock(t *testing.T) {
 // readyReactor is a reactor over the log in findings, looking runs up
 // through lookup, which is handed the plane's own lookup.
 func readyReactor(ctx context.Context, t *testing.T, tr stopTree, findings string, now time.Time,
-	lookup func(plane lookupRun) lookupRun) (*reactor, []*findingv1alpha1.Record) {
+	lookup func(plane lookupRun) lookupRun) (*reactor, []*findingv1.Record) {
 	t.Helper()
 	read, err := findinglog.ReadDir(findings)
 	if err != nil {

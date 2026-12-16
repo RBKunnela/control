@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"reflect"
 
-	enforcev1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/enforce/v1alpha1"
+	enforcev1 "github.com/guardana/control/api/gen/go/guardana/control/enforce/v1"
 	"github.com/guardana/control/internal/enforceclient"
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
@@ -15,11 +15,11 @@ import (
 func requestMessage(path string) (proto.Message, bool) {
 	switch path {
 	case enforceclient.PathAdmit:
-		return &enforcev1alpha1.AdmitRequest{}, true
+		return &enforcev1.AdmitRequest{}, true
 	case enforceclient.PathComplete:
-		return &enforcev1alpha1.CompleteRequest{}, true
+		return &enforcev1.CompleteRequest{}, true
 	case enforceclient.PathAbort:
-		return &enforcev1alpha1.AbortRequest{}, true
+		return &enforcev1.AbortRequest{}, true
 	}
 	return nil, false
 }
@@ -159,7 +159,7 @@ func compareReturns(a enforceclient.Answer, err error, want returns) []string {
 		miss = append(miss, fmt.Sprintf("returned %s %s (%v), want %s %s", kind, code, err, want.Error, want.Code))
 	}
 	ending := ""
-	if a.Ending != enforcev1alpha1.Ending_ENDING_UNSPECIFIED {
+	if a.Ending != enforcev1.Ending_ENDING_UNSPECIFIED {
 		ending = a.Ending.String()
 	}
 	if ending != want.Ending {

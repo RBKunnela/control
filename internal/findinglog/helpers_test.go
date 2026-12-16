@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
 	"github.com/guardana/control/internal/segmentlog"
 	"google.golang.org/protobuf/proto"
@@ -35,21 +35,21 @@ func logDir(t testing.TB) string {
 	return dir
 }
 
-func procedure() *findingv1alpha1.ProcedureRef {
-	return &findingv1alpha1.ProcedureRef{ProcedureId: "refund", Version: "1", Digest: "aa"}
+func procedure() *findingv1.ProcedureRef {
+	return &findingv1.ProcedureRef{ProcedureId: "refund", Version: "1", Digest: "aa"}
 }
 
 // finding is a record the writer takes: the finding id with verdict, under
 // rule.
-func finding(id string, verdict controlv1.FindingVerdict, rule string) *findingv1alpha1.FindingRecord {
-	return &findingv1alpha1.FindingRecord{
+func finding(id string, verdict controlv1.FindingVerdict, rule string) *findingv1.FindingRecord {
+	return &findingv1.FindingRecord{
 		SchemaVersion: "0.1",
 		TenantId:      "tenant-a",
 		ProjectId:     "project-a",
 		Procedure:     procedure(),
-		Escalation:    findingv1alpha1.Escalation_ESCALATION_ALERT,
-		Refs: []*findingv1alpha1.Reference{
-			{Ref: &findingv1alpha1.Reference_Event{Event: &findingv1alpha1.EventRef{EventId: "evt-1", RequestId: "req-1"}}},
+		Escalation:    findingv1.Escalation_ESCALATION_ALERT,
+		Refs: []*findingv1.Reference{
+			{Ref: &findingv1.Reference_Event{Event: &findingv1.EventRef{EventId: "evt-1", RequestId: "req-1"}}},
 		},
 		Finding: &controlv1.Finding{
 			FindingId:   id,
@@ -63,35 +63,35 @@ func finding(id string, verdict controlv1.FindingVerdict, rule string) *findingv
 	}
 }
 
-func report() *findingv1alpha1.SuperviseReport {
-	return &findingv1alpha1.SuperviseReport{
+func report() *findingv1.SuperviseReport {
+	return &findingv1.SuperviseReport{
 		SchemaVersion: "0.1",
 		TenantId:      "tenant-a",
 		ProjectId:     "project-a",
 		RunId:         runID,
 		Procedure:     procedure(),
-		Read:          &findingv1alpha1.ReadCounts{EventsTaken: 4, EventsLeftOut: map[string]uint64{"another run": 2}},
-		Rules:         []*findingv1alpha1.RuleResult{{RuleId: "repeated_denial", RuleVersion: "1", State: findingv1alpha1.RuleState_RULE_STATE_CHECKED}},
+		Read:          &findingv1.ReadCounts{EventsTaken: 4, EventsLeftOut: map[string]uint64{"another run": 2}},
+		Rules:         []*findingv1.RuleResult{{RuleId: "repeated_denial", RuleVersion: "1", State: findingv1.RuleState_RULE_STATE_CHECKED}},
 	}
 }
 
-func findingRecord(f *findingv1alpha1.FindingRecord) *findingv1alpha1.Record {
-	return &findingv1alpha1.Record{Record: &findingv1alpha1.Record_FindingRecord{FindingRecord: f}}
+func findingRecord(f *findingv1.FindingRecord) *findingv1.Record {
+	return &findingv1.Record{Record: &findingv1.Record_FindingRecord{FindingRecord: f}}
 }
 
-func reportRecord(r *findingv1alpha1.SuperviseReport) *findingv1alpha1.Record {
-	return &findingv1alpha1.Record{Record: &findingv1alpha1.Record_SuperviseReport{SuperviseReport: r}}
+func reportRecord(r *findingv1.SuperviseReport) *findingv1.Record {
+	return &findingv1.Record{Record: &findingv1.Record_SuperviseReport{SuperviseReport: r}}
 }
 
 // writtenReport is report() as the log writes it after n findings appended.
-func writtenReport(n uint64) *findingv1alpha1.Record {
+func writtenReport(n uint64) *findingv1.Record {
 	r := report()
 	r.FindingsWritten = n
 	return reportRecord(r)
 }
 
 // line is the writer's line for r.
-func line(t testing.TB, r *findingv1alpha1.Record) string {
+func line(t testing.TB, r *findingv1.Record) string {
 	t.Helper()
 	b, err := marshalLine(r)
 	mustDo(t, err)
@@ -133,7 +133,7 @@ func rawLive(t *testing.T, dir, body string) {
 	writeFile(t, livePath(dir), body)
 }
 
-func write(t *testing.T, l *Log, findings ...*findingv1alpha1.FindingRecord) Result {
+func write(t *testing.T, l *Log, findings ...*findingv1.FindingRecord) Result {
 	t.Helper()
 	got, err := l.Write(bg, findings, report())
 	if err != nil {
@@ -178,7 +178,7 @@ func singleFile(t *testing.T, dir, body string) string {
 // headerWith is the header line of a single-file log of log id id.
 func headerWith(t testing.TB, id string) string {
 	t.Helper()
-	return line(t, &findingv1alpha1.Record{Record: &findingv1alpha1.Record_LogHeader{LogHeader: &findingv1alpha1.LogHeader{
+	return line(t, &findingv1.Record{Record: &findingv1.Record_LogHeader{LogHeader: &findingv1.LogHeader{
 		SchemaVersion: SchemaVersion02, LogId: id}}})
 }
 
@@ -204,7 +204,7 @@ func singleWithTail(t *testing.T, tail string) (string, int) {
 
 // readBack is what ReadFile returns for the single-file log in dir after its
 // header.
-func readBack(t *testing.T, dir string) []*findingv1alpha1.Record {
+func readBack(t *testing.T, dir string) []*findingv1.Record {
 	t.Helper()
 	got, err := ReadFile(filepath.Join(dir, FileName))
 	mustDo(t, err)
@@ -253,7 +253,7 @@ func mustDo(t testing.TB, err error) {
 }
 
 // readAll is what ReadDir returns for the log in dir.
-func readAll(t *testing.T, dir string) []*findingv1alpha1.Record {
+func readAll(t *testing.T, dir string) []*findingv1.Record {
 	t.Helper()
 	got, err := ReadDir(dir)
 	mustDo(t, err)
@@ -261,7 +261,7 @@ func readAll(t *testing.T, dir string) []*findingv1alpha1.Record {
 }
 
 // sameRecords fails t unless got holds want's records, in order.
-func sameRecords(t *testing.T, what string, got []*findingv1alpha1.Record, want ...*findingv1alpha1.Record) {
+func sameRecords(t *testing.T, what string, got []*findingv1.Record, want ...*findingv1.Record) {
 	t.Helper()
 	if len(got) != len(want) {
 		t.Fatalf("%s: %d records, want %d: %v", what, len(got), len(want), got)

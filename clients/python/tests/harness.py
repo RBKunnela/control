@@ -23,11 +23,12 @@ from guardana_control.enforce import Answer, Result
 
 TESTDATA = Path(__file__).resolve().parents[3] / "testdata" / "enforce"
 
-ADMIT = "/enforce/v1alpha1/admit"
-COMPLETE = "/enforce/v1alpha1/complete"
-ABORT = "/enforce/v1alpha1/abort"
+ADMIT = "/enforce/v1/admit"
+COMPLETE = "/enforce/v1/complete"
+ABORT = "/enforce/v1/abort"
 PATHS = {"admit": ADMIT, "complete": COMPLETE, "abort": ABORT}
 RECORDED = b'{"ending":"ENDING_RECORDED"}'
+DECIDED = {"schemaVersion": "1.0", "verdict": "VERDICT_ALLOW"}
 UNSCRIPTED = b'{"code":"ERROR_CODE_MALFORMED","message":"unscripted request"}'
 
 # The injected clock reads BEFORE until the tool is entered and AFTER from then on.
@@ -242,7 +243,9 @@ class EchoReceiver(Receiver):
             if got.path == ADMIT:
                 self._authorized[asked["tool"]] = asked["arguments"]
                 execution = {"handle": asked["tool"], "authorizedArguments": asked["arguments"]}
-                answer = json.dumps({"outcome": "OUTCOME_EXECUTE", "execution": execution})
+                answer = json.dumps(
+                    {"outcome": "OUTCOME_EXECUTE", "decision": DECIDED, "execution": execution}
+                )
                 return Scripted(ADMIT, 200, answer.encode("utf-8"))
             reported = self._authorized.get(asked["handle"]) == asked.get("sentArguments")
         if got.path == COMPLETE and reported:

@@ -17,7 +17,7 @@ import (
 	"testing"
 	"time"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
 	"github.com/guardana/control/internal/canon"
 	"github.com/guardana/control/internal/detector"
 	"github.com/guardana/control/internal/policy"
@@ -37,7 +37,7 @@ var detectorRules = []string{
 	"batch-signer", "batch-scope", "batch-descriptor", "batch-sequence",
 	"finding-cap", "finding-id", "finding-duplicate", "log-held", "bound-findings",
 	"finding-string-bound", "finding-anchor-fields", "finding-identifier", "finding-refs-bound",
-	"check-order", "log-event-run", "log-left-out", "log-unspecified", "log-confirmed",
+	"check-order", "log-event-run", "log-left-out", "log-unspecified", "log-confirmed", "log-version",
 }
 
 // portKeys are the suite's named keys, each seeded with one byte repeated.
@@ -235,11 +235,11 @@ func portEnvelope(t *testing.T, payloadType string, payload []byte, key ed25519.
 // first finding repeated when b says how many it holds.
 // portRecords reads items as finding records; with repeat, the first is
 // repeated that many times, its rule suffixed by its index.
-func portRecords(t *testing.T, items []json.RawMessage, repeat int) []*findingv1alpha1.FindingRecord {
+func portRecords(t *testing.T, items []json.RawMessage, repeat int) []*findingv1.FindingRecord {
 	t.Helper()
-	records := make([]*findingv1alpha1.FindingRecord, 0, len(items))
+	records := make([]*findingv1.FindingRecord, 0, len(items))
 	for _, item := range items {
-		f := &findingv1alpha1.FindingRecord{}
+		f := &findingv1.FindingRecord{}
 		if err := protojson.Unmarshal(item, f); err != nil {
 			t.Fatal(err)
 		}
@@ -248,7 +248,7 @@ func portRecords(t *testing.T, items []json.RawMessage, repeat int) []*findingv1
 	if repeat == 0 {
 		return records
 	}
-	out := make([]*findingv1alpha1.FindingRecord, 0, repeat)
+	out := make([]*findingv1.FindingRecord, 0, repeat)
 	for i := range repeat {
 		f := proto.CloneOf(records[0])
 		f.Finding.RuleId += strconv.Itoa(i)

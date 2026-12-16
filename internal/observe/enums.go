@@ -1,6 +1,6 @@
 package observe
 
-import observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1alpha1"
+import observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1"
 
 // TrustOf reads a record's trust: unspecified, or a number this build does
 // not declare, is self-reported.

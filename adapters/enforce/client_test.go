@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	enforcev1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/enforce/v1alpha1"
+	enforcev1 "github.com/guardana/control/api/gen/go/guardana/control/enforce/v1"
 	"github.com/guardana/control/internal/enforceclient"
 )
 
@@ -20,7 +20,7 @@ type tool struct {
 func (tl *tool) exec(_ context.Context, authorized []byte) (enforceclient.Result, error) {
 	tl.ran++
 	tl.sent = authorized
-	return enforceclient.Result{Status: enforcev1alpha1.CompletionStatus_COMPLETION_STATUS_SUCCESS}, nil
+	return enforceclient.Result{Status: enforcev1.CompletionStatus_COMPLETION_STATUS_SUCCESS}, nil
 }
 
 func (r *rig) client(t *testing.T, token string) *enforceclient.Client {

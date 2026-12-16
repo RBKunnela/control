@@ -1,0 +1,23 @@
+{
+  "note": "plane-a and plane-b both anchored at 1",
+  "tenant": "acme",
+  "project": "orders",
+  "exports": [
+    "export-1.jsonl"
+  ],
+  "checkpoints": "checkpoints.jsonl",
+  "planes": {
+    "plane-a": "../keys/plane-a.pub",
+    "plane-b": "../keys/plane-b.pub"
+  },
+  "exit": 0,
+  "requests": {
+    "req-1": "verified"
+  },
+  "faults": [],
+  "anchor": "anchor.json",
+  "anchors": {
+    "plane-a": "matched",
+    "plane-b": "matched"
+  }
+}

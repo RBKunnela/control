@@ -5,15 +5,16 @@ import (
 	"strconv"
 	"strings"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
 	"github.com/guardana/control/pkg/contract"
 )
 
-// The record schemas this build writes and reads. A record is of the latest
-// schema that added a member it carries, or SchemaVersion01; a log header
-// always is SchemaVersion02. Only a report carries a member of
-// SchemaVersion03, and only a finding one of SchemaVersion04.
+// The 0.x record schemas this build reads with their exactness gate. A 0.x
+// record is of the latest schema that added a member it carries, or
+// SchemaVersion01; a log header always is SchemaVersion02. Only a report
+// carries a member of SchemaVersion03, and only a finding one of
+// SchemaVersion04.
 const (
 	SchemaVersion01 = "0.1"
 	SchemaVersion02 = "0.2"
@@ -43,12 +44,12 @@ type fieldError string
 func (e fieldError) Error() string { return string(e) }
 
 // checkRecord is checkRecordIn for the log supervision writes.
-func checkRecord(r *findingv1alpha1.Record) error { return checkRecordIn(kindFindings, r) }
+func checkRecord(r *findingv1.Record) error { return checkRecordIn(kindFindings, r) }
 
 // checkRecordIn holds a record to ADR-0045 and ADR-0047 and to a log of kind
 // k: exactly one member, one that kind of log holds, of the schema its
 // members call for, whose and which run it is.
-func checkRecordIn(k logKind, r *findingv1alpha1.Record) error {
+func checkRecordIn(k logKind, r *findingv1.Record) error {
 	if err := k.admits(r); err != nil {
 		return err
 	}
@@ -65,7 +66,9 @@ func checkRecordIn(k logKind, r *findingv1alpha1.Record) error {
 	return fieldError("no record set")
 }
 
-func checkHeader(h *findingv1alpha1.LogHeader) error {
+// checkHeader holds a single-file log's header. Its version is the header's
+// own and stays SchemaVersion02 whatever version the records carry.
+func checkHeader(h *findingv1.LogHeader) error {
 	switch {
 	case h.GetSchemaVersion() != SchemaVersion02:
 		return fieldError(`log_header.schema_version: not "0.2"`)
@@ -83,18 +86,24 @@ var schemaRanks = map[string]int{SchemaVersion01: 1, SchemaVersion02: 2, SchemaV
 // one, or the zero added for a record of SchemaVersion01.
 type added struct{ schema, member string }
 
-// checkOrigin holds a record to the schema its members call for, and to a
-// tenant and a project.
+// checkOrigin holds a 0.x record to the schema its members call for, a 1.0
+// record to none, since 1.0 holds every member, and either to a tenant and a
+// project.
 func checkOrigin(version string, a added, tenant, project string) error {
 	rank, known := schemaRanks[version]
 	want := max(schemaRanks[a.schema], 1)
 	switch {
+	case version == SchemaVersion10:
+	case NewerMinor(version), otherMajor(version):
+		return fieldError("schema_version: " + unreadVersion{version: version}.Error())
 	case !known:
-		return fieldError(`schema_version: neither "0.1", "0.2", "0.3" nor "0.4"`)
+		return fieldError(`schema_version: neither "0.1", "0.2", "0.3", "0.4" nor "1.0"`)
 	case rank < want:
 		return fieldError(a.member + `: not a member of schema ` + quotedSchema[version])
 	case rank > want:
 		return fieldError(`schema_version: ` + quotedSchema[version] + ` on a record with no member of ` + quotedSchema[version])
+	}
+	switch {
 	case tenant == "":
 		return fieldError("tenant_id: required")
 	case project == "":
@@ -107,7 +116,7 @@ func checkOrigin(version string, a added, tenant, project string) error {
 // never from a record's bytes.
 var quotedSchema = map[string]string{SchemaVersion01: `"0.1"`, SchemaVersion02: `"0.2"`, SchemaVersion03: `"0.3"`, SchemaVersion04: `"0.4"`}
 
-func checkReport(r *findingv1alpha1.SuperviseReport) error {
+func checkReport(r *findingv1.SuperviseReport) error {
 	if err := checkOrigin(r.GetSchemaVersion(), reportAdded(r), r.GetTenantId(), r.GetProjectId()); err != nil {
 		return err
 	}
@@ -122,18 +131,18 @@ func checkReport(r *findingv1alpha1.SuperviseReport) error {
 	if err := checkEgressList(r.GetEgress()); err != nil {
 		return err
 	}
-	if r.GetChildren() == findingv1alpha1.ChildrenMode_CHILDREN_MODE_UNSPECIFIED && len(r.GetRunTree()) == 0 {
+	if r.GetChildren() == findingv1.ChildrenMode_CHILDREN_MODE_UNSPECIFIED && len(r.GetRunTree()) == 0 {
 		return nil
 	}
 	return checkTree(r)
 }
 
 // reportAdded is the first member of the latest schema a report carries.
-func reportAdded(r *findingv1alpha1.SuperviseReport) added {
+func reportAdded(r *findingv1.SuperviseReport) added {
 	switch {
 	case len(r.GetEgress()) != 0:
 		return added{SchemaVersion03, "egress"}
-	case r.GetChildren() != findingv1alpha1.ChildrenMode_CHILDREN_MODE_UNSPECIFIED:
+	case r.GetChildren() != findingv1.ChildrenMode_CHILDREN_MODE_UNSPECIFIED:
 		return added{SchemaVersion02, "children"}
 	case len(r.GetRunTree()) != 0:
 		return added{SchemaVersion02, "run_tree"}
@@ -145,7 +154,7 @@ func reportAdded(r *findingv1alpha1.SuperviseReport) added {
 
 // checkEgressList holds a report's egress entries to their bound, each
 // source named once.
-func checkEgressList(es []*findingv1alpha1.EgressOfRun) error {
+func checkEgressList(es []*findingv1.EgressOfRun) error {
 	if len(es) > MaxEgressSources {
 		return fieldError("egress: more than " + strconv.Itoa(MaxEgressSources) + " entries")
 	}
@@ -167,7 +176,7 @@ func checkEgressList(es []*findingv1alpha1.EgressOfRun) error {
 // MaxListedConnections connections, exactly as many as were attributed up to
 // that bound, each by its id, a host and port the observation log takes and
 // its time, in order of time, then id.
-func checkEgress(e *findingv1alpha1.EgressOfRun) error {
+func checkEgress(e *findingv1.EgressOfRun) error {
 	switch {
 	case e.GetSourceId() == "":
 		return fieldError("egress.source_id: required")
@@ -191,7 +200,7 @@ func checkEgress(e *findingv1alpha1.EgressOfRun) error {
 
 // checkConnection holds one listed connection: its id, a host and port the
 // observation log takes, and its time.
-func checkConnection(c *findingv1alpha1.AttributedConnection) error {
+func checkConnection(c *findingv1.AttributedConnection) error {
 	switch {
 	case !prefixedHex(c.GetObservationId(), "obs-"):
 		return fieldError(`egress.connections.observation_id: not "obs-" and 32 lowercase hex digits`)
@@ -222,16 +231,16 @@ func sourceID(s string) bool {
 	return true
 }
 
-func connectionOrder(a, b *findingv1alpha1.AttributedConnection) int {
+func connectionOrder(a, b *findingv1.AttributedConnection) int {
 	return cmp.Or(a.GetEventTime().AsTime().Compare(b.GetEventTime().AsTime()), cmp.Compare(a.GetObservationId(), b.GetObservationId()))
 }
 
 // checkSourceInDoubt holds a source a report names: of a known state, and
 // named by its id exactly when it was read.
-func checkSourceInDoubt(s *findingv1alpha1.SourceInDoubt) error {
-	notRead := s.GetState() == findingv1alpha1.SourceState_SOURCE_STATE_NOT_READ
+func checkSourceInDoubt(s *findingv1.SourceInDoubt) error {
+	notRead := s.GetState() == findingv1.SourceState_SOURCE_STATE_NOT_READ
 	switch {
-	case !known(int32(s.GetState()), findingv1alpha1.SourceState_name):
+	case !known(int32(s.GetState()), findingv1.SourceState_name):
 		return fieldError("sources_in_doubt.state: neither not read, never heard nor silent")
 	case notRead && s.GetSourceId() != "":
 		return fieldError("sources_in_doubt.source_id: set on a source not read")
@@ -244,10 +253,10 @@ func checkSourceInDoubt(s *findingv1alpha1.SourceInDoubt) error {
 // checkTree holds a "0.2" report's tree to its children mode: the
 // supervised run first, every other member after its parent, and under
 // separate each of them a child of the supervised run.
-func checkTree(r *findingv1alpha1.SuperviseReport) error {
+func checkTree(r *findingv1.SuperviseReport) error {
 	mode, tree := r.GetChildren(), r.GetRunTree()
 	switch {
-	case mode != findingv1alpha1.ChildrenMode_CHILDREN_MODE_INHERIT && mode != findingv1alpha1.ChildrenMode_CHILDREN_MODE_SEPARATE:
+	case mode != findingv1.ChildrenMode_CHILDREN_MODE_INHERIT && mode != findingv1.ChildrenMode_CHILDREN_MODE_SEPARATE:
 		return fieldError("children: neither inherit nor separate")
 	case len(tree) == 0:
 		return fieldError("run_tree: empty")
@@ -264,7 +273,7 @@ func checkTree(r *findingv1alpha1.SuperviseReport) error {
 	return nil
 }
 
-func checkMember(mode findingv1alpha1.ChildrenMode, i int, m *findingv1alpha1.RunTreeMember, first string, listed map[string]bool) error {
+func checkMember(mode findingv1.ChildrenMode, i int, m *findingv1.RunTreeMember, first string, listed map[string]bool) error {
 	switch {
 	case !prefixedHex(m.GetRunId(), "run-"):
 		return fieldError(`run_tree.run_id: not "run-" and 32 lowercase hex digits`)
@@ -272,7 +281,7 @@ func checkMember(mode findingv1alpha1.ChildrenMode, i int, m *findingv1alpha1.Ru
 		return fieldError("run_tree.run_id: a run listed twice")
 	case i == 0:
 		return checkFirstParent(mode, m.GetParentRunId())
-	case mode == findingv1alpha1.ChildrenMode_CHILDREN_MODE_SEPARATE && m.GetParentRunId() != first:
+	case mode == findingv1.ChildrenMode_CHILDREN_MODE_SEPARATE && m.GetParentRunId() != first:
 		return fieldError("run_tree.parent_run_id: under separate, not the supervised run")
 	case !listed[m.GetParentRunId()]:
 		return fieldError("run_tree.parent_run_id: not a run listed before it")
@@ -282,11 +291,11 @@ func checkMember(mode findingv1alpha1.ChildrenMode, i int, m *findingv1alpha1.Ru
 
 // checkFirstParent holds the supervised run's parent: none under inherit,
 // whose first member is the root, and under separate none or a run id.
-func checkFirstParent(mode findingv1alpha1.ChildrenMode, parent string) error {
+func checkFirstParent(mode findingv1.ChildrenMode, parent string) error {
 	switch {
 	case parent == "":
 		return nil
-	case mode == findingv1alpha1.ChildrenMode_CHILDREN_MODE_INHERIT:
+	case mode == findingv1.ChildrenMode_CHILDREN_MODE_INHERIT:
 		return fieldError("run_tree.parent_run_id: set on the root of an inherited tree")
 	case !prefixedHex(parent, "run-"):
 		return fieldError(`run_tree.parent_run_id: not "run-" and 32 lowercase hex digits`)
@@ -298,7 +307,7 @@ func checkFirstParent(mode findingv1alpha1.ChildrenMode, parent string) error {
 // whose typed references say what it rests on once, so the fields that would
 // say it again stay empty; of the built-in detector, and before "0.4", a
 // deterministic one; and of "0.4", one whose id is its members'.
-func checkFinding(r *findingv1alpha1.FindingRecord) error {
+func checkFinding(r *findingv1.FindingRecord) error {
 	named, unnamed := eventRuns(r.GetRefs())
 	a := findingAdded(r, named)
 	if err := checkOrigin(r.GetSchemaVersion(), a, r.GetTenantId(), r.GetProjectId()); err != nil {
@@ -310,7 +319,7 @@ func checkFinding(r *findingv1alpha1.FindingRecord) error {
 	if r.GetRefsLeftOut() != 0 && unnamed > 0 {
 		return fieldError(`refs.event.run_id: absent from an event of a "0.2" record`)
 	}
-	if !known(int32(r.GetEscalation()), findingv1alpha1.Escalation_name) {
+	if !known(int32(r.GetEscalation()), findingv1.Escalation_name) {
 		return fieldError("escalation: neither inform nor alert")
 	}
 	if err := checkFindingValues(r); err != nil {
@@ -322,7 +331,7 @@ func checkFinding(r *findingv1alpha1.FindingRecord) error {
 	return checkDetector(r)
 }
 
-func checkFindingValues(r *findingv1alpha1.FindingRecord) error {
+func checkFindingValues(r *findingv1.FindingRecord) error {
 	f := r.GetFinding()
 	switch {
 	case f == nil:
@@ -345,7 +354,7 @@ func checkFindingValues(r *findingv1alpha1.FindingRecord) error {
 // CheckFinding holds one finding record to what a findings log takes of
 // it, the built-in detector's and any other's alike; the log supervision
 // writes refuses, besides, a finding of a detector outside the product.
-func CheckFinding(r *findingv1alpha1.FindingRecord) error {
+func CheckFinding(r *findingv1.FindingRecord) error {
 	if r == nil {
 		return fieldError("finding_record: required")
 	}
@@ -354,7 +363,7 @@ func CheckFinding(r *findingv1alpha1.FindingRecord) error {
 
 // checkVerdictBasis refuses a confirmed finding that cites an observation,
 // which suggests at most.
-func checkVerdictBasis(f *controlv1.Finding, refs []*findingv1alpha1.Reference) error {
+func checkVerdictBasis(f *controlv1.Finding, refs []*findingv1.Reference) error {
 	if f.GetVerdict() == controlv1.FindingVerdict_FINDING_VERDICT_CONFIRMED && citesObservation(refs) {
 		return fieldError("finding.verdict: confirmed on an observation, which suggests at most")
 	}
@@ -363,7 +372,7 @@ func checkVerdictBasis(f *controlv1.Finding, refs []*findingv1alpha1.Reference) 
 
 // findingAdded is the first member of a finding record that "0.1" does
 // not have, given how many of its events name their run.
-func findingAdded(r *findingv1alpha1.FindingRecord, named int) added {
+func findingAdded(r *findingv1.FindingRecord, named int) added {
 	switch {
 	case r.GetDetector() != nil:
 		return added{SchemaVersion04, "detector"}
@@ -394,7 +403,7 @@ func checkSaidOnce(f *controlv1.Finding) error {
 }
 
 // citesObservation reports whether any of refs is an observation's.
-func citesObservation(refs []*findingv1alpha1.Reference) bool {
+func citesObservation(refs []*findingv1.Reference) bool {
 	for _, ref := range refs {
 		if ref.GetObservation() != nil {
 			return true
@@ -405,7 +414,7 @@ func citesObservation(refs []*findingv1alpha1.Reference) bool {
 
 // eventRuns counts the record's event references that name their run and
 // those that do not.
-func eventRuns(refs []*findingv1alpha1.Reference) (named, unnamed int) {
+func eventRuns(refs []*findingv1.Reference) (named, unnamed int) {
 	for _, ref := range refs {
 		switch e := ref.GetEvent(); {
 		case e == nil:
@@ -420,7 +429,7 @@ func eventRuns(refs []*findingv1alpha1.Reference) (named, unnamed int) {
 
 // checkEventRuns holds the run ids of a record's events: on none of them,
 // or on every one in the form of a run id.
-func checkEventRuns(refs []*findingv1alpha1.Reference, unnamed int) error {
+func checkEventRuns(refs []*findingv1.Reference, unnamed int) error {
 	for _, ref := range refs {
 		id := ref.GetEvent().GetRunId()
 		switch {

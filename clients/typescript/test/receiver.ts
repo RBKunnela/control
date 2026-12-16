@@ -7,6 +7,7 @@ import { type IncomingMessage, type ServerResponse, createServer } from "node:ht
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { TestContext } from "node:test";
+import { PATH_ADMIT } from "../src/wire.ts";
 
 export interface Scripted {
   for: string;
@@ -68,7 +69,7 @@ export async function serve(t: TestContext, answers: Scripted[], opts: ReceiverO
         opts.caller?.abort(new Error(a.then === "await_caller" ? "the caller's deadline passed" : "the caller cancelled"));
       }
       if (opts.redirectAt === n) {
-        res.setHeader("Location", "/enforce/v1alpha1/admit");
+        res.setHeader("Location", PATH_ADMIT);
       }
       res.writeHead(a.status).end(a.raw);
     });

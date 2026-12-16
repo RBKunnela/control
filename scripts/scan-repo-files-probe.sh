@@ -42,9 +42,15 @@ goline="$(grep -m 1 '^go [0-9]' "${root}/go.mod")" || die "no go directive in ${
 tmp="$(mktemp -d)"
 trap 'rm -rf "${tmp}"' EXIT
 tree="${tmp}/tree"
-mkdir -p "${tmp}/standin" "${tmp}/only-gitleaks" "${tmp}/only-osv"
+mkdir -p "${tmp}/standin" "${tmp}/only-gitleaks" "${tmp}/only-osv" "${tmp}/badsed"
 ln -s "${real_gitleaks}" "${tmp}/only-gitleaks/gitleaks"
 ln -s "${real_osv}" "${tmp}/only-osv/osv-scanner"
+
+# A sed that fails on the zero-package extraction alone, so the names of the
+# files the scanner read as empty are lost.
+printf '#!/usr/bin/env bash\ncase "$*" in *"found 0 package"*) exit 1 ;; esac\nexec %q "$@"\n' \
+  "$(command -v sed)" >"${tmp}/badsed/sed"
+chmod +x "${tmp}/badsed/sed"
 
 # The stand-in scanner: STUB_OSV=drop or rename runs the real one and drops or
 # renames the "Scanned" line of STUB_FILE; list prints one "Scanned" line for
@@ -159,6 +165,8 @@ check "a lockfile read as holding no package" fail "osv-scanner found no package
 check "two empty lockfiles named in sorted order" fail "osv-scanner found no package in py/uv.lock web/package-lock.json," \
   "${standin}" STUB_OSV=list "STUB_SCANNED=web/package-lock.json py/uv.lock nested/go.mod go.mod" \
   "STUB_EMPTY=web/package-lock.json py/uv.lock"
+check "a zero-package line whose name cannot be read" fail "osv-scanner found no package in" \
+  "PATH=${tmp}/badsed:${tmp}/standin:${PATH}" STUB_OSV=list "STUB_SCANNED=${lockfiles}" STUB_EMPTY=py/uv.lock
 check "a lockfile the real scanner reads as empty" fail "osv-scanner found no package in py/uv.lock web/package-lock.json,"
 
 stage

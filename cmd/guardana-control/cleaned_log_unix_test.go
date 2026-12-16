@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
 	"github.com/guardana/control/internal/findinglog"
 	"github.com/guardana/control/internal/segmentlog"
 )
@@ -72,10 +72,10 @@ func TestFindingsExportPastALinkReadsTheDirectoryItsTextNames(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	report := &findingv1alpha1.SuperviseReport{SchemaVersion: "0.1", TenantId: "acme", ProjectId: "orders",
-		RunId: "run-" + strings.Repeat("0", 32), Procedure: &findingv1alpha1.ProcedureRef{
+	report := &findingv1.SuperviseReport{SchemaVersion: "0.1", TenantId: "acme", ProjectId: "orders",
+		RunId: "run-" + strings.Repeat("0", 32), Procedure: &findingv1.ProcedureRef{
 			ProcedureId: "refund", Version: "1", Digest: stopProcDigest},
-		Read: &findingv1alpha1.ReadCounts{EventsTaken: 1}}
+		Read: &findingv1.ReadCounts{EventsTaken: 1}}
 	if _, err := l.Write(context.Background(), nil, report); err != nil {
 		t.Fatal(err)
 	}

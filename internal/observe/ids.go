@@ -6,7 +6,7 @@ import (
 	"encoding/hex"
 	"strings"
 
-	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1alpha1"
+	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1"
 	"google.golang.org/protobuf/proto"
 )
 
@@ -72,8 +72,9 @@ func lowerHex(s string, n int) bool {
 }
 
 // ContentDigest is the lowercase hex SHA-256 of o's deterministic Protobuf
-// encoding with received_time and source.descriptor_sha256 cleared: two
-// observations with one digest are the same testimony read twice. It returns
+// encoding with schema_version, received_time and source.descriptor_sha256
+// cleared: two observations with one digest are the same testimony read
+// twice, whichever version each was written under. It returns
 // "" for a nil observation and for one that does not encode, and "" is never a
 // digest, so a caller comparing digests must refuse it rather than match it.
 func ContentDigest(o *observev1.Observation) string {
@@ -84,7 +85,7 @@ func ContentDigest(o *observev1.Observation) string {
 	if !ok {
 		return ""
 	}
-	c.ReceivedTime = nil
+	c.SchemaVersion, c.ReceivedTime = "", nil
 	if c.Source != nil {
 		c.Source.DescriptorSha256 = ""
 	}

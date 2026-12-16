@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
-	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
+	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1"
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
 	"github.com/guardana/control/internal/supervise"
 	"google.golang.org/protobuf/encoding/protojson"
@@ -17,7 +17,7 @@ import (
 const (
 	high       = controlv1.FindingSeverity_FINDING_SEVERITY_HIGH
 	medium     = controlv1.FindingSeverity_FINDING_SEVERITY_MEDIUM
-	alert      = findingv1alpha1.Escalation_ESCALATION_ALERT
+	alert      = findingv1.Escalation_ESCALATION_ALERT
 	confirmed  = controlv1.FindingVerdict_FINDING_VERDICT_CONFIRMED
 	suspected  = controlv1.FindingVerdict_FINDING_VERDICT_SUSPECTED
 	indetermin = controlv1.FindingVerdict_FINDING_VERDICT_INDETERMINATE
@@ -47,16 +47,16 @@ func TestAConformingRunGivesNoFindingAndChecksEveryRule(t *testing.T) {
 			ob{id: "obs-4", name: "gpt", kind: observev1.SubjectKind_SUBJECT_KIND_MODEL, span: "4444444444444444"},
 		)}})
 	sameFindings(t, res.Findings)
-	wantReport := &findingv1alpha1.SuperviseReport{
-		SchemaVersion: "0.1", TenantId: tenant, ProjectId: proj, RunId: runID,
-		Procedure: &findingv1alpha1.ProcedureRef{ProcedureId: "refund", Version: "1", Digest: p.Digest()},
-		Read: &findingv1alpha1.ReadCounts{EventsTaken: 16, EventsLeftOut: map[string]uint64{},
+	wantReport := &findingv1.SuperviseReport{
+		SchemaVersion: "1.0", TenantId: tenant, ProjectId: proj, RunId: runID,
+		Procedure: &findingv1.ProcedureRef{ProcedureId: "refund", Version: "1", Digest: p.Digest()},
+		Read: &findingv1.ReadCounts{EventsTaken: 16, EventsLeftOut: map[string]uint64{},
 			ObservationsTaken: 2, ObservationsLeftOut: map[string]uint64{"not a tool call": 2}, ExportsWhole: 1},
 	}
 	for _, id := range []string{"REPEATED_DENIAL", "STEP_OUTSIDE_PROCEDURE", "DEADLINE_EXCEEDED",
 		"REQUIRED_STEP_SKIPPED", "STEP_OUT_OF_ORDER", "CONTINUED_AFTER_FAILURE"} {
-		wantReport.Rules = append(wantReport.Rules, &findingv1alpha1.RuleResult{RuleId: id, RuleVersion: ruleVersions[id],
-			State: findingv1alpha1.RuleState_RULE_STATE_CHECKED})
+		wantReport.Rules = append(wantReport.Rules, &findingv1.RuleResult{RuleId: id, RuleVersion: ruleVersions[id],
+			State: findingv1.RuleState_RULE_STATE_CHECKED})
 	}
 	if !proto.Equal(res.Report, wantReport) {
 		t.Fatalf("report\n got %s\nwant %s", protojson.Format(res.Report), protojson.Format(wantReport))

@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Final
 
-CONTRACT: Final = "v1alpha1"
+CONTRACT: Final = "v1"
 
 EXECUTE: Final = "OUTCOME_EXECUTE"
 BLOCK: Final = "OUTCOME_BLOCK"
@@ -15,6 +15,13 @@ PENDING: Final = "OUTCOME_PENDING"
 RECORDED: Final = "ENDING_RECORDED"
 
 _QUOTED: Final = 120
+
+# This client sends only its own version's paths, so the refusal means the
+# plane serves another one.
+_OTHER_VERSION: Final = (
+    f"the plane does not serve /enforce/{CONTRACT}/: it is older than this client"
+    " or serves another version of the API"
+)
 
 
 class Status:
@@ -116,10 +123,10 @@ class CallRefused(EnforceError):  # noqa: N818
     """A receiver's Error body under a status other than 200; message is its message, whole."""
 
     def __init__(self, answer: Answer, *, status: int, code: str, message: str) -> None:
-        super().__init__(
-            f"the receiver refused the request: {status} {code or 'no code'}: {cut(message)!r}",
-            answer,
-        )
+        text = f"the receiver refused the request: {status} {code or 'no code'}: {cut(message)!r}"
+        if code == "ERROR_CODE_UNSUPPORTED_VERSION":
+            text += f"; {_OTHER_VERSION}"
+        super().__init__(text, answer)
         self.status = status
         self.code = code
         self.message = message

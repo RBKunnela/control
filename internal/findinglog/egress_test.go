@@ -6,15 +6,15 @@ import (
 	"strings"
 	"testing"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
-	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
+	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1"
 	"github.com/guardana/control/internal/observe"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
 // egressOf is withEgress(1, listed) with attributed counted and the first
 // connection, if any, and the source edited.
-func egressOf(attributed uint64, listed int, edit func(*findingv1alpha1.EgressOfRun)) *findingv1alpha1.Record {
+func egressOf(attributed uint64, listed int, edit func(*findingv1.EgressOfRun)) *findingv1.Record {
 	r := withEgress(1, listed)
 	e := r.GetSuperviseReport().GetEgress()[0]
 	e.Attributed = attributed
@@ -29,18 +29,18 @@ func egressOf(attributed uint64, listed int, edit func(*findingv1alpha1.EgressOf
 // observation log takes, under a source id it takes; any other is refused on
 // both sides.
 func TestTheEgressOfAReportIsWhatSuperviseWrites(t *testing.T) {
-	host := func(h string) func(*findingv1alpha1.EgressOfRun) {
-		return func(e *findingv1alpha1.EgressOfRun) { e.Connections[0].Host = h }
+	host := func(h string) func(*findingv1.EgressOfRun) {
+		return func(e *findingv1.EgressOfRun) { e.Connections[0].Host = h }
 	}
-	source := func(id string) func(*findingv1alpha1.EgressOfRun) {
-		return func(e *findingv1alpha1.EgressOfRun) { e.SourceId = id }
+	source := func(id string) func(*findingv1.EgressOfRun) {
+		return func(e *findingv1.EgressOfRun) { e.SourceId = id }
 	}
-	port := func(p uint32) func(*findingv1alpha1.EgressOfRun) {
-		return func(e *findingv1alpha1.EgressOfRun) { e.Connections[0].Port = p }
+	port := func(p uint32) func(*findingv1.EgressOfRun) {
+		return func(e *findingv1.EgressOfRun) { e.Connections[0].Port = p }
 	}
 	label := strings.Repeat("a", 63)
 	longest := label + "." + label + "." + label + "." + strings.Repeat("b", 61)
-	for name, r := range map[string]*findingv1alpha1.Record{
+	for name, r := range map[string]*findingv1.Record{
 		"none attributed":            egressOf(0, 0, nil),
 		"three of three":             egressOf(3, 3, nil),
 		"six of nine":                egressOf(9, 6, nil),
@@ -57,7 +57,7 @@ func TestTheEgressOfAReportIsWhatSuperviseWrites(t *testing.T) {
 		}
 	}
 	for name, c := range map[string]struct {
-		r     *findingv1alpha1.Record
+		r     *findingv1.Record
 		field string
 	}{
 		"ten attributed, none listed": {egressOf(10, 0, nil), "egress.connections"},
@@ -129,14 +129,14 @@ func TestTheLogTakesAHostAndSourceIDAsTheObservationLogDoes(t *testing.T) {
 	label := strings.Repeat("a", 63)
 	longest := label + "." + label + "." + label + "." + strings.Repeat("b", 61)
 	for _, h := range []string{"api.example.com", longest, longest + "b", "API.example.com", "api..example.com", ".api", "10.0.0.5", "::1", "a b", "a_b"} {
-		r := egressOf(1, 1, func(e *findingv1alpha1.EgressOfRun) { e.Connections[0].Host = h })
+		r := egressOf(1, 1, func(e *findingv1.EgressOfRun) { e.Connections[0].Host = h })
 		_, err := marshalLine(r)
 		if want := observationTakes("egress-proxy", h); (err == nil) != want {
 			t.Errorf("host %q: this log takes it %v, the observation log %v", h, err == nil, want)
 		}
 	}
 	for _, id := range []string{"egress-proxy", "Az09._:-", strings.Repeat("s", 128), strings.Repeat("s", 129), "a b", "a/b", "a\u202eb", "é"} {
-		r := egressOf(1, 1, func(e *findingv1alpha1.EgressOfRun) { e.SourceId = id })
+		r := egressOf(1, 1, func(e *findingv1.EgressOfRun) { e.SourceId = id })
 		_, err := marshalLine(r)
 		if want := observationTakes(id, "api.example.com"); (err == nil) != want {
 			t.Errorf("source id %q: this log takes it %v, the observation log %v", id, err == nil, want)

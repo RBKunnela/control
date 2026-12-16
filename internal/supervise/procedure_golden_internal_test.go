@@ -5,7 +5,7 @@ import (
 	"reflect"
 	"testing"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
 )
 
@@ -36,12 +36,12 @@ func TestASchema01DocumentReadsAsItAlwaysHas(t *testing.T) {
 		},
 		maxDenials: 3,
 		rules: map[string]RuleSpec{
-			"REPEATED_DENIAL":         {controlv1.FindingSeverity_FINDING_SEVERITY_HIGH, findingv1alpha1.Escalation_ESCALATION_ALERT},
-			"STEP_OUTSIDE_PROCEDURE":  {controlv1.FindingSeverity_FINDING_SEVERITY_CRITICAL, findingv1alpha1.Escalation_ESCALATION_ALERT},
-			"DEADLINE_EXCEEDED":       {controlv1.FindingSeverity_FINDING_SEVERITY_INFO, findingv1alpha1.Escalation_ESCALATION_INFORM},
-			"REQUIRED_STEP_SKIPPED":   {controlv1.FindingSeverity_FINDING_SEVERITY_MEDIUM, findingv1alpha1.Escalation_ESCALATION_INFORM},
-			"STEP_OUT_OF_ORDER":       {controlv1.FindingSeverity_FINDING_SEVERITY_LOW, findingv1alpha1.Escalation_ESCALATION_INFORM},
-			"CONTINUED_AFTER_FAILURE": {controlv1.FindingSeverity_FINDING_SEVERITY_HIGH, findingv1alpha1.Escalation_ESCALATION_ALERT},
+			"REPEATED_DENIAL":         {controlv1.FindingSeverity_FINDING_SEVERITY_HIGH, findingv1.Escalation_ESCALATION_ALERT},
+			"STEP_OUTSIDE_PROCEDURE":  {controlv1.FindingSeverity_FINDING_SEVERITY_CRITICAL, findingv1.Escalation_ESCALATION_ALERT},
+			"DEADLINE_EXCEEDED":       {controlv1.FindingSeverity_FINDING_SEVERITY_INFO, findingv1.Escalation_ESCALATION_INFORM},
+			"REQUIRED_STEP_SKIPPED":   {controlv1.FindingSeverity_FINDING_SEVERITY_MEDIUM, findingv1.Escalation_ESCALATION_INFORM},
+			"STEP_OUT_OF_ORDER":       {controlv1.FindingSeverity_FINDING_SEVERITY_LOW, findingv1.Escalation_ESCALATION_INFORM},
+			"CONTINUED_AFTER_FAILURE": {controlv1.FindingSeverity_FINDING_SEVERITY_HIGH, findingv1.Escalation_ESCALATION_ALERT},
 		},
 		digest: "2cbf192c20c231f1f3d112fc96e55dc9f97632e40e70852dfce9480e02e677a3",
 	}
@@ -50,7 +50,7 @@ func TestASchema01DocumentReadsAsItAlwaysHas(t *testing.T) {
 	}
 }
 
-func spec(sev controlv1.FindingSeverity, esc findingv1alpha1.Escalation) RuleSpec {
+func spec(sev controlv1.FindingSeverity, esc findingv1.Escalation) RuleSpec {
 	return RuleSpec{Severity: sev, Escalation: esc}
 }
 
@@ -68,7 +68,7 @@ func TestASchema02DocumentReadsEveryMember(t *testing.T) {
 	const (
 		info, low, medium = controlv1.FindingSeverity_FINDING_SEVERITY_INFO, controlv1.FindingSeverity_FINDING_SEVERITY_LOW, controlv1.FindingSeverity_FINDING_SEVERITY_MEDIUM
 		high, critical    = controlv1.FindingSeverity_FINDING_SEVERITY_HIGH, controlv1.FindingSeverity_FINDING_SEVERITY_CRITICAL
-		inform, alert     = findingv1alpha1.Escalation_ESCALATION_INFORM, findingv1alpha1.Escalation_ESCALATION_ALERT
+		inform, alert     = findingv1.Escalation_ESCALATION_INFORM, findingv1.Escalation_ESCALATION_ALERT
 	)
 	want := &Procedure{
 		schema: "0.2", id: "refund", version: "2",

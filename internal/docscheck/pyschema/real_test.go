@@ -10,7 +10,7 @@ import (
 )
 
 const (
-	enforcePackage = brand.OTelNamespace + ".enforce.v1alpha1."
+	enforcePackage = brand.OTelNamespace + ".enforce.v1."
 	v1Package      = brand.ProtoPackage + "."
 )
 

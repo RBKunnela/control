@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1alpha1"
+	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1"
 	"github.com/guardana/control/internal/observe"
 )
 
@@ -80,12 +80,8 @@ func filled(t *testing.T, d *observe.Doubt) (bool, []string) {
 	t.Helper()
 	r := &observev1.ImportReport{SchemaVersion: "9.9", DoubtedRunIds: []string{runN(99)}, EveryRunDoubted: true}
 	d.Fill(r)
-	want := "0.2"
-	if !r.GetEveryRunDoubted() && len(r.GetDoubtedRunIds()) == 0 {
-		want = "0.1"
-	}
-	if r.GetSchemaVersion() != want {
-		t.Errorf("schema_version %q, want %q", r.GetSchemaVersion(), want)
+	if r.GetSchemaVersion() != "1.0" {
+		t.Errorf("schema_version %q, want 1.0", r.GetSchemaVersion())
 	}
 	return r.GetEveryRunDoubted(), r.GetDoubtedRunIds()
 }

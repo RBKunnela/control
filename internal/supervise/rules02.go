@@ -3,7 +3,7 @@ package supervise
 import (
 	"slices"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
 )
 
 // rules02 are the rules a 0.2 procedure adds that rest on the calls seen, in
@@ -27,7 +27,7 @@ func (e *evaluation) states02(out map[string]ruleState, base ruleState) {
 		e.uncheckable02(out)
 	}
 	if !e.p.binds() {
-		out[RuleResourceOutsideRun] = ruleState{state: findingv1alpha1.RuleState_RULE_STATE_OFF,
+		out[RuleResourceOutsideRun] = ruleState{state: findingv1.RuleState_RULE_STATE_OFF,
 			why: "no step or allowed tool binds a resource"}
 	}
 	out[RuleExceptionTaken] = e.takenState(out, base)

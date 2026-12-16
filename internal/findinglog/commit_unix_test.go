@@ -9,7 +9,7 @@ import (
 	"os"
 	"testing"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
 )
 
 var (
@@ -50,7 +50,7 @@ func TestAReopenedLogHoldsExactlyTheCommittedWrites(t *testing.T) {
 		write(t, l, finding(idA, confirmed, "repeated_denial"))
 		before := contents(t, path)
 		sw.ops = crashAt(cut)
-		second := []*findingv1alpha1.FindingRecord{finding(idB, suspected, "outside"), finding(idA, suspected, "repeated_denial")}
+		second := []*findingv1.FindingRecord{finding(idB, suspected, "outside"), finding(idA, suspected, "repeated_denial")}
 		if _, err := l.Write(bg, second, report()); !errors.Is(err, ErrWrite) || !errors.Is(err, errCrash) || !errors.Is(err, errStuck) {
 			t.Errorf("%s: Write = %v, want ErrWrite carrying both causes", name, err)
 		}
@@ -84,7 +84,7 @@ func TestTheReportReachingTheFileWholeCommitsTheWrite(t *testing.T) {
 		sync:     func(*os.File) error { return errCrash },
 		truncate: func(*os.File, int64) error { return errStuck },
 	}
-	if _, err := l.Write(bg, []*findingv1alpha1.FindingRecord{finding(idA, confirmed, "repeated_denial")}, report()); !errors.Is(err, ErrWrite) {
+	if _, err := l.Write(bg, []*findingv1.FindingRecord{finding(idA, confirmed, "repeated_denial")}, report()); !errors.Is(err, ErrWrite) {
 		t.Fatalf("Write = %v, want ErrWrite", err)
 	}
 	mustDo(t, l.Close())
@@ -109,7 +109,7 @@ func TestAFailedWriteIsCutBackAndLeavesTheIndexAsItWas(t *testing.T) {
 		write(t, l, finding(idA, confirmed, "repeated_denial"))
 		before := contents(t, path)
 		sw.ops = ops
-		_, err := l.Write(bg, []*findingv1alpha1.FindingRecord{finding(idB, suspected, "outside")}, report())
+		_, err := l.Write(bg, []*findingv1.FindingRecord{finding(idB, suspected, "outside")}, report())
 		if !errors.Is(err, ErrWrite) || (!errors.Is(err, errCrash) && !errors.Is(err, io.ErrShortWrite)) {
 			t.Errorf("%s: Write = %v, want ErrWrite carrying the cause", name, err)
 		}
@@ -149,7 +149,7 @@ func TestAFileChangedUnderTheWriterRefusesEveryLaterWrite(t *testing.T) {
 		} else {
 			c.change(t, path)
 		}
-		if _, err := l.Write(bg, []*findingv1alpha1.FindingRecord{finding(idA, confirmed, "repeated_denial")}, report()); !errors.Is(err, ErrChanged) {
+		if _, err := l.Write(bg, []*findingv1.FindingRecord{finding(idA, confirmed, "repeated_denial")}, report()); !errors.Is(err, ErrChanged) {
 			t.Errorf("%s: Write = %v, want ErrChanged", name, err)
 		}
 		sw.ops = osOps

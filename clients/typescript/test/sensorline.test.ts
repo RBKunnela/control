@@ -42,10 +42,10 @@ test("the id is the importer's: of the tenant, project, source, trace and span",
   assert.equal(observationId("tenant-a", "project-b", "outside-sensor", TRACE, "00f067aa0ba902b7"), "obs-187a64e7de1c48021b7df0c2c9211e0d");
 });
 
-test("a built line is one record line of schema 0.5 that leaves the importer's members out", () => {
+test("a built line is one record line of schema 1.0 that leaves the importer's members out", () => {
   const { line, observationId: id } = buildLine(desc, SPAN);
   assert.equal(id, ID);
-  assert.equal(line, `{"observation":{"schemaVersion":"0.5","observationId":"${ID}","tenantId":"tenant-a","projectId":"project-a",` +
+  assert.equal(line, `{"observation":{"schemaVersion":"1.0","observationId":"${ID}","tenantId":"tenant-a","projectId":"project-a",` +
     `"eventTime":"2026-12-08T09:59:30Z","stage":"STAGE_COMPLETED","subject":{"kind":"SUBJECT_KIND_TOOL","name":"read_file",` +
     `"operation":"execute_tool"},"outcome":{"status":"STATUS_OK"},"correlation":{"traceId":"${TRACE}","spanId":"00f067aa0ba902b7"}}}\n`);
 });

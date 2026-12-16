@@ -7,7 +7,7 @@ import (
 	"slices"
 	"strconv"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
 	"github.com/guardana/control/internal/policy/strictjson"
 	"github.com/guardana/control/pkg/contract"
@@ -21,9 +21,9 @@ var severities = map[string]controlv1.FindingSeverity{
 	"critical": controlv1.FindingSeverity_FINDING_SEVERITY_CRITICAL,
 }
 
-var escalations = map[string]findingv1alpha1.Escalation{
-	"inform": findingv1alpha1.Escalation_ESCALATION_INFORM,
-	"alert":  findingv1alpha1.Escalation_ESCALATION_ALERT,
+var escalations = map[string]findingv1.Escalation{
+	"inform": findingv1.Escalation_ESCALATION_INFORM,
+	"alert":  findingv1.Escalation_ESCALATION_ALERT,
 }
 
 // object reads raw as one JSON object holding only known members and every

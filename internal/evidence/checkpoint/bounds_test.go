@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	evidencev1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/evidence/v1alpha1"
+	evidencev1 "github.com/guardana/control/api/gen/go/guardana/control/evidence/v1"
 	"github.com/guardana/control/internal/evidence/checkpoint"
 )
 
@@ -77,7 +77,7 @@ func expectBound(t *testing.T, name string, in checkpoint.Input, over bool) {
 func TestEveryTotalHoldsAtItsLimitAndRefusesOneMore(t *testing.T) {
 	c, d, e := newChain(t, "req-1", "a", 3), newChain(t, "req-2", "b", 1), newChain(t, "req-3", "c", 1)
 	cps := func(n int) []checkpoint.Envelope {
-		lists := make([][]*evidencev1alpha1.Seal, n)
+		lists := make([][]*evidencev1.Seal, n)
 		return planeChain(t, keyA, lists...)
 	}
 	for _, x := range []struct {

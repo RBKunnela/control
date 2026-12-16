@@ -11,7 +11,9 @@ import (
 	"testing"
 	"time"
 
-	enforcev1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/enforce/v1alpha1"
+	enforcev1 "github.com/guardana/control/api/gen/go/guardana/control/enforce/v1"
+	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
+	"github.com/guardana/control/internal/brand"
 	"github.com/guardana/control/internal/enforceclient"
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
@@ -20,11 +22,14 @@ import (
 
 // receiver is an enforcement receiver that lets every call run with the
 // bytes it proposed and records every completion, or, when hung is set,
-// never answers. It keeps the path and run token of each request.
+// never answers, or, when older is set, refuses every path as a plane of an
+// earlier version of the API does. It keeps the path and run token of each
+// request.
 type receiver struct {
-	hung chan struct{}
-	mu   sync.Mutex
-	got  []string
+	hung  chan struct{}
+	older bool
+	mu    sync.Mutex
+	got   []string
 }
 
 func (r *receiver) ServeHTTP(w http.ResponseWriter, req *http.Request) {
@@ -35,6 +40,12 @@ func (r *receiver) ServeHTTP(w http.ResponseWriter, req *http.Request) {
 		<-r.hung
 		return
 	}
+	if r.older {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusNotFound)
+		_, _ = w.Write([]byte(`{"code":"ERROR_CODE_UNSUPPORTED_VERSION","message":"this receiver serves /enforce/v1alpha1/admit, complete and abort"}`))
+		return
+	}
 	body, err := io.ReadAll(io.LimitReader(req.Body, 1<<20))
 	if err != nil {
 		w.WriteHeader(http.StatusBadRequest)
@@ -43,20 +54,21 @@ func (r *receiver) ServeHTTP(w http.ResponseWriter, req *http.Request) {
 	var answer proto.Message
 	switch req.URL.Path {
 	case enforceclient.PathAdmit:
-		in := &enforcev1alpha1.AdmitRequest{}
+		in := &enforcev1.AdmitRequest{}
 		if err := protojson.Unmarshal(body, in); err != nil {
 			w.WriteHeader(http.StatusBadRequest)
 			return
 		}
-		answer = &enforcev1alpha1.AdmitResponse{
-			Outcome: enforcev1alpha1.Outcome_OUTCOME_EXECUTE,
-			Execution: &enforcev1alpha1.Execution{
+		answer = &enforcev1.AdmitResponse{
+			Outcome:  enforcev1.Outcome_OUTCOME_EXECUTE,
+			Decision: &controlv1.Decision{SchemaVersion: "1.0", Verdict: controlv1.Verdict_VERDICT_ALLOW},
+			Execution: &enforcev1.Execution{
 				Handle: "h-1", AuthorizedArguments: in.GetArguments(),
 				ExpiresAt: timestamppb.New(time.Now().Add(time.Minute)),
 			},
 		}
 	case enforceclient.PathComplete:
-		answer = &enforcev1alpha1.CompleteResponse{Ending: enforcev1alpha1.Ending_ENDING_RECORDED}
+		answer = &enforcev1.CompleteResponse{Ending: enforcev1.Ending_ENDING_RECORDED}
 	default:
 		w.WriteHeader(http.StatusNotFound)
 		return
@@ -138,6 +150,23 @@ func TestAReceiverThatNeverAnswersIsGivenUpInsideTheHookTimeout(t *testing.T) {
 	}
 	if got := r.requests(); len(got) != 1 || got[0] != enforceclient.PathAdmit+" tok" {
 		t.Fatalf("the receiver got %q, want the one admit it never answered", got)
+	}
+}
+
+// TestAnOlderPlaneBlocksTheCallAndSaysSo: a plane that does not serve this
+// client's version refuses the admit, and the command blocks the call and
+// says why on standard error.
+func TestAnOlderPlaneBlocksTheCallAndSaysSo(t *testing.T) {
+	r := &receiver{older: true}
+	socket := serveReceiver(t, r)
+	t.Setenv(hookTokenVariable, "tok")
+	code, stdout, stderr := hookRun(t, admitEvent, "--profile-file", neutralProfile, "--socket", socket, "--state-dir", stateDir(t))
+	want := brand.CLI + ": hook: the plane does not serve /enforce/v1/: it is older than this client or serves another version of the API\n"
+	if code != 2 || stdout != "" || stderr != want {
+		t.Fatalf("exit %d, stdout %q, stderr %q; want 2 and %q", code, stdout, stderr, want)
+	}
+	if got := r.requests(); len(got) != 1 || got[0] != enforceclient.PathAdmit+" tok" {
+		t.Fatalf("the receiver got %q, want the one admit it refused", got)
 	}
 }
 

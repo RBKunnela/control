@@ -40,7 +40,7 @@ func TestObserveImportOfAnOutsideSensorsLines(t *testing.T) {
 		t.Fatalf("exit %d, stderr %q, stdout\n%s\nwant 0 and\n%s", code, stderr, stdout, want)
 	}
 	code, stdout, stderr = invoke(t, "observe", "export", tr.log)
-	if code != exitOK || !strings.Contains(stdout, `"kind":"observation-records"`) || !strings.Contains(stdout, `"schemaVersion":"0.5"`) {
+	if code != exitOK || !strings.Contains(stdout, `"kind":"observation-records"`) || !strings.Contains(stdout, `"schemaVersion":"1.0"`) {
 		t.Fatalf("export: exit %d, stderr %q, stdout\n%s", code, stderr, stdout)
 	}
 	if code, stdout, stderr := invoke(t, tr.importArgs()...); code != exitOK || counted(t, stdout, "duplicate") != 1 || counted(t, stdout, "written") != 0 {

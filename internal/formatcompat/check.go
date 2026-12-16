@@ -177,7 +177,7 @@ func fixtureProblems(dir string, r Reader, fx fixture, all []fixture) ([]string,
 	case fx.read && got.err != nil:
 		return []string{fmt.Sprintf("is refused: %s", got.text)}, true, false
 	case fx.read:
-		return nil, true, false
+		return heldProblems(dir, fx), true, false
 	case got.err == nil:
 		return []string{"is read, and its reader must refuse it"}, true, false
 	case errors.Is(got.err, fs.ErrNotExist):
@@ -190,6 +190,27 @@ func fixtureProblems(dir string, r Reader, fx fixture, all []fixture) ([]string,
 		}
 	}
 	return problems, true, namedBy(fx, got.text)
+}
+
+// heldProblems holds a read- fixture to its name: it holds something to
+// read, and names each version or kind it is read for, so an empty or a
+// mislabelled fixture is no read of what its name says.
+func heldProblems(dir string, fx fixture) []string {
+	tree, err := treeOf(filepath.Join(dir, fx.file))
+	if err != nil {
+		return []string{err.Error()}
+	}
+	held := slices.Collect(maps.Values(tree))
+	var problems []string
+	if !slices.ContainsFunc(held, func(s string) bool { return strings.TrimSpace(s) != "" }) {
+		problems = append(problems, "holds nothing to read")
+	}
+	for _, tok := range fx.tokens {
+		if tok != "" && !slices.ContainsFunc(held, func(s string) bool { return names(s, tok) }) {
+			problems = append(problems, fmt.Sprintf("names no %q, which its name says it is read for", tok))
+		}
+	}
+	return problems
 }
 
 // namedBy says whether a refusal's text names the token fx plants. A form is

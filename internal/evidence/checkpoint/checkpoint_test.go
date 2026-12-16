@@ -11,7 +11,7 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	evidencev1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/evidence/v1alpha1"
+	evidencev1 "github.com/guardana/control/api/gen/go/guardana/control/evidence/v1"
 	"github.com/guardana/control/internal/evidence"
 	"github.com/guardana/control/internal/evidence/checkpoint"
 	"github.com/guardana/control/pkg/contract"
@@ -22,10 +22,10 @@ const (
 	digestB = "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
 )
 
-func golden() *evidencev1alpha1.Checkpoint {
-	return &evidencev1alpha1.Checkpoint{PlaneId: "plane-a", TenantId: "acme", ProjectId: "orders", Sequence: 2,
+func golden() *evidencev1.Checkpoint {
+	return &evidencev1.Checkpoint{PlaneId: "plane-a", TenantId: "acme", ProjectId: "orders", Sequence: 2,
 		PrevCheckpointDigest: digestA, IssuedAt: timestamppb.New(time.Date(2026, 12, 1, 10, 0, 0, 5, time.UTC)),
-		Seals: []*evidencev1alpha1.Seal{
+		Seals: []*evidencev1.Seal{
 			{RequestId: "req-1", ChainStartDigest: digestA, EventCount: 1, LastLineDigest: digestA},
 			{RequestId: "req-é", ChainStartDigest: digestA, EventCount: 4, LastLineDigest: digestB},
 		}}
@@ -86,27 +86,27 @@ func TestDecodeRefusesWhatIsNotACheckpoint(t *testing.T) {
 }
 
 func TestCheckRefusesEachRule(t *testing.T) {
-	for name, edit := range map[string]func(*evidencev1alpha1.Checkpoint){
-		"no plane":          func(c *evidencev1alpha1.Checkpoint) { c.PlaneId = "" },
-		"plane with space":  func(c *evidencev1alpha1.Checkpoint) { c.PlaneId = " a" },
-		"no tenant":         func(c *evidencev1alpha1.Checkpoint) { c.TenantId = "" },
-		"long project":      func(c *evidencev1alpha1.Checkpoint) { c.ProjectId = strings.Repeat("p", contract.MaxStringBytes+1) },
-		"sequence 0":        func(c *evidencev1alpha1.Checkpoint) { c.Sequence = 0 },
-		"1 with previous":   func(c *evidencev1alpha1.Checkpoint) { c.Sequence = 1 },
-		"2 with none":       func(c *evidencev1alpha1.Checkpoint) { c.PrevCheckpointDigest = "" },
-		"previous spelling": func(c *evidencev1alpha1.Checkpoint) { c.PrevCheckpointDigest = strings.ToUpper(digestA) },
-		"no time":           func(c *evidencev1alpha1.Checkpoint) { c.IssuedAt = nil },
-		"bad time":          func(c *evidencev1alpha1.Checkpoint) { c.IssuedAt = &timestamppb.Timestamp{Nanos: -1} },
-		"count 0":           func(c *evidencev1alpha1.Checkpoint) { c.Seals[1].EventCount = 0 },
-		"one, not the start": func(c *evidencev1alpha1.Checkpoint) {
+	for name, edit := range map[string]func(*evidencev1.Checkpoint){
+		"no plane":          func(c *evidencev1.Checkpoint) { c.PlaneId = "" },
+		"plane with space":  func(c *evidencev1.Checkpoint) { c.PlaneId = " a" },
+		"no tenant":         func(c *evidencev1.Checkpoint) { c.TenantId = "" },
+		"long project":      func(c *evidencev1.Checkpoint) { c.ProjectId = strings.Repeat("p", contract.MaxStringBytes+1) },
+		"sequence 0":        func(c *evidencev1.Checkpoint) { c.Sequence = 0 },
+		"1 with previous":   func(c *evidencev1.Checkpoint) { c.Sequence = 1 },
+		"2 with none":       func(c *evidencev1.Checkpoint) { c.PrevCheckpointDigest = "" },
+		"previous spelling": func(c *evidencev1.Checkpoint) { c.PrevCheckpointDigest = strings.ToUpper(digestA) },
+		"no time":           func(c *evidencev1.Checkpoint) { c.IssuedAt = nil },
+		"bad time":          func(c *evidencev1.Checkpoint) { c.IssuedAt = &timestamppb.Timestamp{Nanos: -1} },
+		"count 0":           func(c *evidencev1.Checkpoint) { c.Seals[1].EventCount = 0 },
+		"one, not the start": func(c *evidencev1.Checkpoint) {
 			c.Seals[0].LastLineDigest = digestB
 		},
-		"no start":      func(c *evidencev1alpha1.Checkpoint) { c.Seals[1].ChainStartDigest = "" },
-		"no last":       func(c *evidencev1alpha1.Checkpoint) { c.Seals[1].LastLineDigest = "" },
-		"bad last":      func(c *evidencev1alpha1.Checkpoint) { c.Seals[1].LastLineDigest = "sha256:x" },
-		"no request":    func(c *evidencev1alpha1.Checkpoint) { c.Seals[1].RequestId = "" },
-		"out of order":  func(c *evidencev1alpha1.Checkpoint) { c.Seals[0], c.Seals[1] = c.Seals[1], c.Seals[0] },
-		"one chain two": func(c *evidencev1alpha1.Checkpoint) { c.Seals[1] = proto.CloneOf(c.Seals[0]) },
+		"no start":      func(c *evidencev1.Checkpoint) { c.Seals[1].ChainStartDigest = "" },
+		"no last":       func(c *evidencev1.Checkpoint) { c.Seals[1].LastLineDigest = "" },
+		"bad last":      func(c *evidencev1.Checkpoint) { c.Seals[1].LastLineDigest = "sha256:x" },
+		"no request":    func(c *evidencev1.Checkpoint) { c.Seals[1].RequestId = "" },
+		"out of order":  func(c *evidencev1.Checkpoint) { c.Seals[0], c.Seals[1] = c.Seals[1], c.Seals[0] },
+		"one chain two": func(c *evidencev1.Checkpoint) { c.Seals[1] = proto.CloneOf(c.Seals[0]) },
 	} {
 		c := golden()
 		edit(c)
@@ -126,14 +126,14 @@ func TestCheckRefusesEachRule(t *testing.T) {
 // spelling the identifier rule lets it have: MaxStringBytes of characters
 // JSON writes as two bytes, the seals' request ids told apart by which of
 // two such characters stands where, in order.
-func worst(n int) *evidencev1alpha1.Checkpoint {
+func worst(n int) *evidencev1.Checkpoint {
 	long := strings.Repeat(`"`, contract.MaxStringBytes)
-	c := &evidencev1alpha1.Checkpoint{PlaneId: long, TenantId: long, ProjectId: long, Sequence: math.MaxUint64,
+	c := &evidencev1.Checkpoint{PlaneId: long, TenantId: long, ProjectId: long, Sequence: math.MaxUint64,
 		PrevCheckpointDigest: digestA, IssuedAt: timestamppb.New(time.Date(9999, 12, 31, 23, 59, 59, 999999999, time.UTC))}
 	for i := range n {
 		bits := fmt.Sprintf("%016b", i)
 		id := long[:contract.MaxStringBytes-len(bits)] + strings.NewReplacer("0", `"`, "1", `\`).Replace(bits)
-		c.Seals = append(c.Seals, &evidencev1alpha1.Seal{RequestId: id, ChainStartDigest: digestA,
+		c.Seals = append(c.Seals, &evidencev1.Seal{RequestId: id, ChainStartDigest: digestA,
 			EventCount: math.MaxUint64, LastLineDigest: digestB})
 	}
 	return c
@@ -176,7 +176,7 @@ func TestTheSealBoundIsTheMostThatFitALine(t *testing.T) {
 	}
 }
 
-func mustDecode(t *testing.T, payload []byte) *evidencev1alpha1.Checkpoint {
+func mustDecode(t *testing.T, payload []byte) *evidencev1.Checkpoint {
 	t.Helper()
 	c, err := checkpoint.Decode(payload)
 	if err != nil {

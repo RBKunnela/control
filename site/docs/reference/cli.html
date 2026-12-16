@@ -427,7 +427,7 @@ directory and back:
 (<a href="/docs/reference/scenario-format">scenario-format.md</a>); it exits 1 when one differed, and
 2, a failure too, when one could not run.</p>
 <p><code>dev</code>: <a href="/docs/reference/dev">dev.md</a>.</p>
-<pre><code>usage: guardana-gateway [run --config &lt;file&gt; [--run-token-file &lt;file&gt;] | doctor --config &lt;file&gt; | collect --listen unix:///&lt;path&gt; --dir &lt;dir&gt; --tenant &lt;id&gt; --project &lt;id&gt; --credential-file &lt;file&gt; [--segment-bytes &lt;n&gt;] [--max-bytes &lt;n&gt;] | trail {[segments] [export [--after &lt;cursor&gt;] [--limit &lt;n&gt;] [--max-bytes &lt;n&gt;] [--request &lt;id&gt;]... [--run &lt;id&gt;]... [--tenant &lt;id&gt;]... [--project &lt;id&gt;]... [--kind &lt;kind&gt;]...] &lt;file or dir&gt;|verify --export &lt;file&gt;... --checkpoints &lt;file&gt; --plane &lt;id&gt;=&lt;public-key-file&gt;... --tenant &lt;id&gt; --project &lt;id&gt;|checkpoints [--after &lt;cursor&gt;] [--limit &lt;n&gt;] &lt;dir&gt;} | prune --through &lt;segment&gt; &lt;dir&gt; | log {backup &lt;dir&gt; &lt;dest&gt;|restore &lt;src&gt; &lt;dir&gt;} | spool drain &lt;dir&gt; &lt;out&gt; | scenario run --config &lt;file&gt; --trail &lt;file&gt; [--control &lt;file&gt;] [--timeout &lt;d&gt;] &lt;path&gt;... | dev --config &lt;file&gt; --policy &lt;file&gt; [--decision-point=silent] [--state &lt;dir&gt;] [--scenario &lt;file&gt;]... | attempts run --manifest &lt;file&gt; --report &lt;file&gt; [--state &lt;dir&gt;]]
+<pre><code>usage: guardana-gateway [run --config &lt;file&gt; [--run-token-file &lt;file&gt;] | doctor --config &lt;file&gt; | collect --listen unix:///&lt;path&gt; --dir &lt;dir&gt; --tenant &lt;id&gt; --project &lt;id&gt; --credential-file &lt;file&gt; [--segment-bytes &lt;n&gt;] [--max-bytes &lt;n&gt;] | trail {[segments] [export [--after &lt;cursor&gt;] [--limit &lt;n&gt;] [--max-bytes &lt;n&gt;] [--request &lt;id&gt;]... [--run &lt;id&gt;]... [--tenant &lt;id&gt;]... [--project &lt;id&gt;]... [--kind &lt;kind&gt;]...] &lt;file or dir&gt;|verify --export &lt;file&gt;... --checkpoints &lt;file&gt; --plane &lt;id&gt;=&lt;public-key-file&gt;... [--anchor &lt;file&gt;] --tenant &lt;id&gt; --project &lt;id&gt;|checkpoints [--after &lt;cursor&gt;] [--limit &lt;n&gt;] &lt;dir&gt;|anchor --plane &lt;id&gt;=&lt;public-key-file&gt;... &lt;dir&gt;} | prune --through &lt;segment&gt; &lt;dir&gt; | log {backup &lt;dir&gt; &lt;dest&gt;|restore &lt;src&gt; &lt;dir&gt;} | spool drain &lt;dir&gt; &lt;out&gt; | scenario run --config &lt;file&gt; --trail &lt;file&gt; [--control &lt;file&gt;] [--timeout &lt;d&gt;] &lt;path&gt;... | dev --config &lt;file&gt; --policy &lt;file&gt; [--decision-point=silent] [--state &lt;dir&gt;] [--scenario &lt;file&gt;]... | attempts run --manifest &lt;file&gt; --report &lt;file&gt; [--state &lt;dir&gt;]]
 
 run
   -config string
@@ -458,6 +458,8 @@ collect
 trail
   -after cursor
     	trail export: start after the line this cursor, from an earlier export, names. trail checkpoints: start after this many checkpoints, pruned ones counted
+  -anchor file
+    	trail verify: a checkpoint anchor file from trail anchor, kept off the collector&#39;s host; at most once
   -checkpoints file
     	trail verify: the checkpoint export file; given once
   -export file
@@ -469,7 +471,7 @@ trail
   -max-bytes int
     	trail export: the most bytes of whole lines to read; 0 is no bound
   -plane id=file
-    	trail verify: an expected plane and the public key file its checkpoints verify under, as id=file; repeatable
+    	trail verify: an expected plane and the public key file its checkpoints verify under, as id=file; repeatable. trail anchor: a plane to anchor and the key its envelopes must verify under, the same way
   -project id
     	trail export: write the events of this project id; repeatable. trail verify: the one project the trail is of
   -request id

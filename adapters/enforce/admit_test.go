@@ -11,7 +11,7 @@ import (
 	"google.golang.org/protobuf/encoding/protojson"
 
 	"github.com/guardana/control/adapters/enforce"
-	enforcev1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/enforce/v1alpha1"
+	enforcev1 "github.com/guardana/control/api/gen/go/guardana/control/enforce/v1"
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
 	"github.com/guardana/control/internal/canon"
 )
@@ -26,14 +26,14 @@ const (
 	kindFailed   = controlv1.EventKind_EVENT_KIND_ACTION_FAILED
 	kindBlocked  = controlv1.EventKind_EVENT_KIND_ACTION_BLOCKED
 
-	outcomeExecute = enforcev1alpha1.Outcome_OUTCOME_EXECUTE
-	outcomeBlock   = enforcev1alpha1.Outcome_OUTCOME_BLOCK
-	outcomePending = enforcev1alpha1.Outcome_OUTCOME_PENDING
+	outcomeExecute = enforcev1.Outcome_OUTCOME_EXECUTE
+	outcomeBlock   = enforcev1.Outcome_OUTCOME_BLOCK
+	outcomePending = enforcev1.Outcome_OUTCOME_PENDING
 )
 
 // admit posts an admit of tool with args, plus any members in extra, and
 // decodes a 200 answer strictly.
-func (r *rig) admit(t *testing.T, token, tool, args, extra string) *enforcev1alpha1.AdmitResponse {
+func (r *rig) admit(t *testing.T, token, tool, args, extra string) *enforcev1.AdmitResponse {
 	t.Helper()
 	body := `{"tool":"` + tool + `","arguments":"` + b64(args) + `"` + extra + `}`
 	status, answer := r.post(t, token, enforce.PathAdmit, body)
@@ -174,7 +174,7 @@ var handleShape = regexp.MustCompile(`^[0-9a-f]{32}$`)
 
 // checkExecution holds an EXECUTE answer to a fresh-looking handle expiring a
 // lifetime after the admit, the proposed bytes unchanged and no obligation.
-func checkExecution(t *testing.T, resp *enforcev1alpha1.AdmitResponse, args string) {
+func checkExecution(t *testing.T, resp *enforcev1.AdmitResponse, args string) {
 	t.Helper()
 	ex := resp.GetExecution()
 	switch {

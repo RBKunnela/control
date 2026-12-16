@@ -15,7 +15,7 @@ import (
 
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	evidencev1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/evidence/v1alpha1"
+	evidencev1 "github.com/guardana/control/api/gen/go/guardana/control/evidence/v1"
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
 	"github.com/guardana/control/internal/brand"
 	"github.com/guardana/control/internal/checkpointfile"
@@ -56,7 +56,13 @@ type tvCase struct {
 	Exit        int               `json:"exit"`
 	Requests    map[string]string `json:"requests"`
 	Faults      []string          `json:"faults"`
-	files       map[string][]byte
+	// Anchor names the case's anchor file, and Anchors its verdict on each
+	// expected plane; both are absent from a case with no anchor. Gone is
+	// the range each anchor_gone line names, absent when none is printed.
+	Anchor  string            `json:"anchor,omitempty"`
+	Anchors map[string]string `json:"anchors,omitempty"`
+	Gone    map[string]string `json:"anchor_gone,omitempty"`
+	files   map[string][]byte
 }
 
 // tvRequest is one chain of one request: the lines a plane's builder
@@ -108,8 +114,8 @@ func tvChain(t *testing.T, id, tag string, n int, held bool) tvRequest {
 }
 
 // seal is the seal of the request's first count lines.
-func (r tvRequest) seal(count int) *evidencev1alpha1.Seal {
-	return &evidencev1alpha1.Seal{RequestId: r.id, ChainStartDigest: evidence.LineDigest(r.lines[0]),
+func (r tvRequest) seal(count int) *evidencev1.Seal {
+	return &evidencev1.Seal{RequestId: r.id, ChainStartDigest: evidence.LineDigest(r.lines[0]),
 		EventCount: uint64(count), LastLineDigest: evidence.LineDigest(r.lines[count-1])} //nolint:gosec // G115: a test chain is a few lines
 }
 
@@ -140,7 +146,7 @@ func (r tvRequest) edit(t *testing.T, i int, change func(*controlv1.Event), reli
 
 // tvCheckpoints signs plane's checkpoints from sequence 1, each sealing its
 // list, and returns every envelope line.
-func tvCheckpoints(t *testing.T, plane string, key ed25519.PrivateKey, lists ...[]*evidencev1alpha1.Seal) [][]byte {
+func tvCheckpoints(t *testing.T, plane string, key ed25519.PrivateKey, lists ...[]*evidencev1.Seal) [][]byte {
 	t.Helper()
 	var out [][]byte
 	prev := ""
@@ -154,15 +160,15 @@ func tvCheckpoints(t *testing.T, plane string, key ed25519.PrivateKey, lists ...
 	return out
 }
 
-func tvCP(plane, tenant string, seq uint64, prev string, seals ...*evidencev1alpha1.Seal) *evidencev1alpha1.Checkpoint {
-	slices.SortFunc(seals, func(a, b *evidencev1alpha1.Seal) int {
+func tvCP(plane, tenant string, seq uint64, prev string, seals ...*evidencev1.Seal) *evidencev1.Checkpoint {
+	slices.SortFunc(seals, func(a, b *evidencev1.Seal) int {
 		return cmp.Or(cmp.Compare(a.GetRequestId(), b.GetRequestId()), cmp.Compare(a.GetChainStartDigest(), b.GetChainStartDigest()))
 	})
-	return &evidencev1alpha1.Checkpoint{PlaneId: plane, TenantId: tenant, ProjectId: tvProject, Sequence: seq,
+	return &evidencev1.Checkpoint{PlaneId: plane, TenantId: tenant, ProjectId: tvProject, Sequence: seq,
 		PrevCheckpointDigest: prev, IssuedAt: timestamppb.New(tvT0.Add(time.Duration(seq) * time.Minute)), Seals: seals} //nolint:gosec // G115: a test sequence is small
 }
 
-func tvSign(t *testing.T, c *evidencev1alpha1.Checkpoint, key ed25519.PrivateKey) []byte {
+func tvSign(t *testing.T, c *evidencev1.Checkpoint, key ed25519.PrivateKey) []byte {
 	t.Helper()
 	line, _, err := checkpointfile.Sign(c, key)
 	if err != nil {

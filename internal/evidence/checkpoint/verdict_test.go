@@ -3,11 +3,11 @@ package checkpoint_test
 import (
 	"testing"
 
-	evidencev1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/evidence/v1alpha1"
+	evidencev1 "github.com/guardana/control/api/gen/go/guardana/control/evidence/v1"
 	"github.com/guardana/control/internal/evidence/checkpoint"
 )
 
-func seals(s ...*evidencev1alpha1.Seal) []*evidencev1alpha1.Seal { return s }
+func seals(s ...*evidencev1.Seal) []*evidencev1.Seal { return s }
 
 func TestAnUntouchedSealedTrailIsVerified(t *testing.T) {
 	c := newChain(t, "req-1", "a", 4)

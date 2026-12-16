@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"slices"
 
-	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1alpha1"
+	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1"
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
@@ -33,9 +33,9 @@ func MarshalLine(r *observev1.Record) ([]byte, error) {
 	if err := checkRecord(r); err != nil {
 		return nil, err
 	}
-	if v := innerVersion(r); !slices.Contains(recordSchemas, v) {
+	if v := innerVersion(r); v != SchemaVersion10 && !slices.Contains(recordSchemas, v) {
 		return nil, fmt.Errorf("%w: schema_version %s, this writer writes %q", ErrLine,
-			quoted(v, maxVersionBytes), recordSchemas)
+			quoted(v, maxVersionBytes), append(slices.Clone(recordSchemas), SchemaVersion10))
 	}
 	if hasUnknownFields(r.ProtoReflect()) {
 		return nil, fmt.Errorf("%w: a field this build cannot name would be dropped", ErrLine)
@@ -120,9 +120,9 @@ func checkRunlessDoubt(r *observev1.ImportReport) error {
 	return nil
 }
 
-// checkSchema holds a record of a version this package writes to the schema
-// its members call for. A minor only a test adds to the table has no members
-// here to judge.
+// checkSchema holds a 0.x record to the schema its members call for. A 1.0
+// record may carry any member, and a minor only a test adds to the table has
+// no members here to judge.
 func checkSchema(version string, r *observev1.Record) error {
 	want, member := schemaOf(r)
 	rank, writes := schemaIndex(recordSchemas, version)

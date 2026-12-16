@@ -31,7 +31,7 @@ The descriptor is unsigned, so the kind may not declare `TRUST_INDEPENDENT`.
 
 ## The line
 
-Each line holds one `{"observation": {...}}` record of schema `0.5` exactly.
+Each line holds one `{"observation": {...}}` record of schema `0.5` or `1.0`.
 The record's tenant and project must match the descriptor's. The record
 names no run, and its basis is none.
 
@@ -71,7 +71,7 @@ A refused line counts under the first reason that applies, in this order.
 | `line_too_long` | the line is over 65536 bytes, excluding its newline |
 | `not_a_record` | the strict decoder cannot read the line as one record, including when a member is unknown, duplicate, null or default-spelled |
 | `import_report` | the line is an import report |
-| `schema_version` | the record's `schema_version` is not `0.5` |
+| `schema_version` | the record's `schema_version` is neither `0.5` nor `1.0` |
 | `source` | the line states its source |
 | `received_time` | the line states its received time |
 | `tenant` | the tenant differs from the descriptor's |
@@ -86,13 +86,12 @@ A refused line counts under the first reason that applies, in this order.
 ## The import report
 
 The report holds only the importer's own counts (`read`, `observed`,
-`refused` and `refused_by`). A record is `0.5` exactly when it is an
-observation or import report that names `observation-records`.
+`refused` and `refused_by`). The importer writes the observations and the report at `1.0`.
 
 ## The sensor suite and the process-port manifest
 
 `testdata/ports/sensor/cases.json` holds what the importer takes and what a
-sensor must write. It has 41 cases over 15 rules, each rule with a negative
+sensor must write. It has 43 cases over 15 rules, each rule with a negative
 control. `go test ./internal/ingest/obsrecords/` runs the suite in Go. A Go
 test covers the 65536-line bound, whose input is too large for the suite.
 

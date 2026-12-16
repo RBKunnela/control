@@ -668,9 +668,10 @@ already holds a package doc and a test holds nothing that decides.</li>
 exact set rather than a list in prose, which drifts.</p>
 <h2 id="details">Details</h2>
 <h3 id="wire-contracts">wire-contracts</h3>
-<p><code>api/proto/guardana/control/v1/</code> (8 files), generated Go in <code>api/gen/go/</code>.
-<code>make proto-check</code> regenerates and diffs; <code>buf breaking</code> runs against the latest
-release tag, in CI on every push and pull request and in <code>make proto-breaking</code>.
+<p><code>api/proto/guardana/control/v1/</code> (8 files), <code>observe/v1/</code> and <code>finding/v1/</code>
+(2 files each), generated Go in <code>api/gen/go/</code>. <code>make proto-check</code> regenerates
+and diffs; <code>buf breaking</code> compares the three against the latest release tag,
+in CI on every push and pull request and in <code>make proto-breaking</code>.
 <code>pkg/contract/</code> refuses a schema version of another major and holds the
 documented limits.</p>
 <p>Promotion checklist:</p>
@@ -1281,10 +1282,27 @@ line (<code>prev_event_digest</code>). When configured, the plane signs checkpoi
 checkpoints (<a href="/docs/spec/trail-verification">trail verification</a>). Anyone with
 the plane's public key can detect alteration, deletion or reordering of an
 event a signed checkpoint seals. The claim excludes events the plane never
-wrote or wrote falsely, events after the newest checkpoint, tampering by
-whoever controls the plane host and its key, and, in the absence of an outside
-anchor, removal of the newest checkpoints together with the events after them
-(<a href="/docs/adr/0096-the-trail-is-hash-linked-and-sealed-by-signed-checkpoints">ADR-0096</a>).</p>
+wrote or wrote falsely, events after the newest checkpoint, and tampering by
+whoever controls the plane host and its key
+(<a href="/docs/adr/0096-the-trail-is-hash-linked-and-sealed-by-signed-checkpoints">ADR-0096</a>).
+Without an anchor it also excludes removal of the newest checkpoints together
+with the events after them. <code>guardana-gateway trail anchor</code> writes an anchor
+of the checkpoint log for the planes named, from the envelopes their keys
+verify, and <code>trail verify --anchor</code> holds an export to it. An anchor copied
+off the collector host before a change vouches for the anchored checkpoint
+and for every checkpoint between it and the export's newest, and for the
+events they seal: removing or rolling them back reads <code>contradicted</code>. Below
+the anchored sequence the unsigned prune markers decide, exactly as without
+an anchor. A head those markers declare pruned is not covered at either
+sequence: an anchored sequence inside it reads <code>not_checkable</code>, and the
+checkpoints below the anchored one read as pruned. When the export holds
+checkpoints of the plane but its lowest lies above checkpoints the anchor's
+log held past its prune mark, <code>trail verify</code> names those, pruned or removed,
+without changing a verdict; a gap above the lowest is the chain's to report.
+The anchor cannot show the removal of checkpoints after the anchored
+sequence together with the events after them, and it shows nothing against
+whoever holds the plane host and its key: checkpoints signed after a
+compromise anchor the fake.</p>
 <p>Promotion checklist:</p>
 <ul>
 <li>adversarial: <code>internal/evidence</code> <code>TestValidateChainDoesNotLaunderADefectBehindAKindItCannotPlace</code>; <code>internal/evidence</code> <code>TestSealRefusesAnEventItCannotLinkTruly</code></li>
@@ -1421,25 +1439,23 @@ fixtures)</li>
 <li><a href="/docs/adr/0092-the-observation-and-finding-logs-are-segment-logs-of-one-project">ADR-0092</a></li>
 <li><a href="/docs/adr/0099-process-ports-are-programs-held-to-published-suites">ADR-0099</a></li>
 </ul>
-<p>The record is <code>guardana.control.observe.v1alpha1</code>, version <code>0.1</code>, <code>0.2</code> for an
-import report naming the runs its refused copies claimed, <code>0.3</code> for a
-connection, refusals by reason or a record naming its source's kind, <code>0.4</code>
-for a process or a process source's report, or <code>0.5</code> for an observation or
-import report naming <code>observation-records</code>. The descriptor is <code>0.1</code>, <code>0.2</code>
-for an egress source or <code>0.3</code> for a process source. Both are outside the v1
-promise. An <code>observation-records</code> source may not declare
-<code>TRUST_INDEPENDENT</code>. An egress source may declare <code>TRUST_INDEPENDENT</code> on
-an unsigned descriptor, the operator's word that the agent cannot write
-the log. Under this trust, <code>observe import</code> follows symbolic links from
-<code>/</code>, requires group- or other-writable directories on the path to be
-sticky, takes from them only entries of root, the directory's owner or the
-importing account and an input file with one name, and refuses symbolic
-links at input names, trailing separators and final <code>.</code> or <code>..</code> elements.
-A connection stores no run, and <code>supervise</code> joins it to the run its
-authenticated caller names, refusing egress sources without
-<code>CALLER_BASIS_AUTHENTICATED</code>, <code>TRUST_INDEPENDENT</code> or a mapped status.
-<code>buf breaking</code> ignores that package and <code>scripts/proto-breaking-probe.sh</code>
-shows v1 still compared.</p>
+<p>The record is <code>guardana.control.observe.v1</code>, written at version <code>1.0</code>; the
+<code>0.1</code> to <code>0.5</code> records earlier releases wrote are still read, and a later
+<code>1.x</code> minor's line, valid as <code>1.0</code> without its unknown members, is an
+unsupported version, never damage. The descriptor is <code>0.1</code>,
+<code>0.2</code> for an egress source or <code>0.3</code> for a process source. An
+<code>observation-records</code> source may not declare <code>TRUST_INDEPENDENT</code>. An egress
+source may declare <code>TRUST_INDEPENDENT</code> on an unsigned descriptor, the
+operator's word that the agent cannot write the log. Under this trust,
+<code>observe import</code> follows symbolic links from <code>/</code>, requires group- or
+other-writable directories on the path to be sticky, takes from them only
+entries of root, the directory's owner or the importing account and an input
+file with one name, and refuses symbolic links at input names, trailing
+separators and final <code>.</code> or <code>..</code> elements. A connection stores no run, and
+<code>supervise</code> joins it to the run its authenticated caller names, refusing
+egress sources without <code>CALLER_BASIS_AUTHENTICATED</code>, <code>TRUST_INDEPENDENT</code> or a
+mapped status. <code>buf breaking</code> compares that package, and
+<code>scripts/proto-breaking-probe.sh</code> shows it compared.</p>
 <p><code>observe import --log &lt;dir&gt;</code> writes a log of segments bound to the descriptor's
 tenant and project (another is refused, exit <code>2</code>), which <code>guardana-gateway prune --through &lt;n&gt; &lt;dir&gt;</code> prunes while no import holds it
 (<a href="/docs/adr/0092-the-observation-and-finding-logs-are-segment-logs-of-one-project">ADR-0092</a>).</p>
@@ -1570,7 +1586,7 @@ one table of the rules, six under <code>0.1</code> and eleven under <code>0.2</c
 <li><code>internal/findinglog/</code> (the log of segments, and its export with a cursor)</li>
 <li><code>internal/notify/</code>, <code>supervise</code>, <code>notify</code>, <code>findings export</code>, <code>procedure lint</code>
 and <code>procedure test</code> in <code>cmd/guardana-control/</code></li>
-<li><code>testdata/procedure/</code>, the contract <code>guardana.control.finding.v1alpha1</code></li>
+<li><code>testdata/procedure/</code>, the contract <code>guardana.control.finding.v1</code></li>
 <li><code>examples/refund-supervision/</code></li>
 <li><code>internal/runview/</code> (one run as a static page, <code>supervise --view</code>)</li>
 <li><a href="/docs/reference/supervision">reference/supervision.md</a></li>

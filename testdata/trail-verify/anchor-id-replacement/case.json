@@ -1,0 +1,21 @@
+{
+  "note": "the plane id holds U+FFFD, the anchor spelling it as itself",
+  "tenant": "acme",
+  "project": "orders",
+  "exports": [
+    "export-1.jsonl"
+  ],
+  "checkpoints": "checkpoints.jsonl",
+  "planes": {
+    "plane-�": "../keys/plane-a.pub"
+  },
+  "exit": 0,
+  "requests": {
+    "req-1": "verified"
+  },
+  "faults": [],
+  "anchor": "anchor.json",
+  "anchors": {
+    "plane-�": "matched"
+  }
+}

@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
 	"github.com/guardana/control/internal/findinglog"
 )
 
@@ -104,7 +104,7 @@ func TestADoneContextStopsTheRun(t *testing.T) {
 func TestALineThatIsNotItsRecordIsNeverHanded(t *testing.T) {
 	r := newRig(t)
 	r.write(t, finding(idA, confirmed, alert), finding(idB, confirmed, alert))
-	rec := &findingv1alpha1.Record{Record: &findingv1alpha1.Record_FindingRecord{FindingRecord: finding(idA, confirmed, alert)}}
+	rec := &findingv1.Record{Record: &findingv1.Record_FindingRecord{FindingRecord: finding(idA, confirmed, alert)}}
 	if err := sameRecord([]byte(r.logLine(t, idA, confirmed)), rec); err != nil {
 		t.Fatalf("the record's own line: %v", err)
 	}
@@ -179,8 +179,8 @@ func TestAnEscalationNeitherInformNorAlertStopsTheRun(t *testing.T) {
 	mustDo(t, err)
 	t.Cleanup(func() { _ = s.close() })
 	d := &deliveries{o: r.options(true), s: s}
-	f := finding(idA, confirmed, findingv1alpha1.Escalation_ESCALATION_UNSPECIFIED)
-	rec := &findingv1alpha1.Record{Record: &findingv1alpha1.Record_FindingRecord{FindingRecord: f}}
+	f := finding(idA, confirmed, findingv1.Escalation_ESCALATION_UNSPECIFIED)
+	rec := &findingv1.Record{Record: &findingv1.Record_FindingRecord{FindingRecord: f}}
 	err = d.one(t.Context(), rec, nil)
 	wantIs(t, "an unspecified escalation", err, ErrChanged)
 	wantSummary(t, d.sum, 0, 0, 0, 0)

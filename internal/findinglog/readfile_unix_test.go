@@ -12,7 +12,7 @@ import (
 	"syscall"
 	"testing"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
 )
 
@@ -218,7 +218,7 @@ func TestTheLogRefusesAnOutsideDetectorsFinding(t *testing.T) {
 	singleFile(t, control, headerWith(t, headerA)+rawLine(t, findingRecord(builtin04()))+line(t, writtenReport(1)))
 	sameRecords(t, "the built-in finding", readBack(t, control), findingRecord(builtin04()), writtenReport(1))
 	l := openLog(t, logDir(t))
-	if _, err := l.Write(bg, []*findingv1alpha1.FindingRecord{outside04(controlv1.FindingSource_FINDING_SOURCE_DETERMINISTIC)}, report()); err == nil {
+	if _, err := l.Write(bg, []*findingv1.FindingRecord{outside04(controlv1.FindingSource_FINDING_SOURCE_DETERMINISTIC)}, report()); err == nil {
 		t.Errorf("the writer appended an outside finding")
 	}
 	write(t, l, builtin04())

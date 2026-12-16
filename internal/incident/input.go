@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strconv"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
 	"github.com/guardana/control/internal/reviewlog/review"
 )
@@ -22,7 +22,7 @@ type Origin struct {
 type FindingsLog struct {
 	Origin
 	Detector bool
-	Records  []*findingv1alpha1.Record
+	Records  []*findingv1.Record
 	// Pruned counts the log's segments that are gone.
 	Pruned int
 	// TailBytes is what the log holds past its last committed write; held

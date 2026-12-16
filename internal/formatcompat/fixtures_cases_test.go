@@ -181,6 +181,26 @@ func TestTheFixtureChecksRefuseWhatTheyMust(t *testing.T) {
 			reg:  func(r map[string]format) { r["Pins"] = format{read: plantedReader} },
 			want: "Pins: no fixtures",
 		},
+		"an empty read fixture": {
+			reg: func(r map[string]format) {
+				r["Notes"] = format{read: func(path string) error {
+					if b, err := os.ReadFile(path); err == nil && strings.TrimSpace(string(b)) == "" { //nolint:gosec // G304: a file the test planted
+						return nil
+					}
+					return plantedReader(path)
+				}}
+			},
+			change: func(t *testing.T, root string) { plant(t, root, "notes/read-1.0.json", "") },
+			want:   "read-1.0.json: holds nothing to read",
+		},
+		"a read fixture of another version than its name": {
+			change: func(t *testing.T, root string) { plant(t, root, "notes/read-1.0.json", "name a\nversion 1.1") },
+			want:   `read-1.0.json: names no "1.0"`,
+		},
+		"a numbered row with no major refusal": {
+			change: func(t *testing.T, root string) { remove(t, root, "notes/refuse-major-2.0.json") },
+			want:   "Notes: no refuse- fixture of a case in [major]",
+		},
 		"a row with no reader": {
 			reg:  func(r map[string]format) { delete(r, "Marks") },
 			want: "Marks: the registry has no reader for it",

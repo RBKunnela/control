@@ -9,14 +9,14 @@ import (
 	"testing"
 	"time"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
 	"github.com/guardana/control/internal/findinglog"
 	"github.com/guardana/control/internal/segmentlog"
 )
 
 // writeSealed appends one write of each finding to the rig's log, each in a
 // segment of its own: the segment bound seals the live one at every write.
-func (r rig) writeSealed(t *testing.T, findings ...*findingv1alpha1.FindingRecord) {
+func (r rig) writeSealed(t *testing.T, findings ...*findingv1.FindingRecord) {
 	t.Helper()
 	c := r.config()
 	c.SegmentBytes, c.MaxBytes = 1, 1<<20
@@ -24,7 +24,7 @@ func (r rig) writeSealed(t *testing.T, findings ...*findingv1alpha1.FindingRecor
 	mustDo(t, err)
 	t.Cleanup(func() { _ = l.Close() })
 	for _, f := range findings {
-		if _, err := l.Write(t.Context(), []*findingv1alpha1.FindingRecord{f}, report()); err != nil {
+		if _, err := l.Write(t.Context(), []*findingv1.FindingRecord{f}, report()); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -89,10 +89,10 @@ func TestARunReadsTheSingleFile(t *testing.T) {
 func writeSingle(t *testing.T, dir, id string) {
 	t.Helper()
 	var body []byte
-	for _, rec := range []*findingv1alpha1.Record{
-		{Record: &findingv1alpha1.Record_LogHeader{LogHeader: &findingv1alpha1.LogHeader{SchemaVersion: "0.2", LogId: "log-" + id[4:]}}},
-		{Record: &findingv1alpha1.Record_FindingRecord{FindingRecord: finding(id, confirmed, alert)}},
-		{Record: &findingv1alpha1.Record_SuperviseReport{SuperviseReport: withWritten(report(), 1)}},
+	for _, rec := range []*findingv1.Record{
+		{Record: &findingv1.Record_LogHeader{LogHeader: &findingv1.LogHeader{SchemaVersion: "0.2", LogId: "log-" + id[4:]}}},
+		{Record: &findingv1.Record_FindingRecord{FindingRecord: finding(id, confirmed, alert)}},
+		{Record: &findingv1.Record_SuperviseReport{SuperviseReport: withWritten(report(), 1)}},
 	} {
 		line, err := findinglog.Line(rec)
 		mustDo(t, err)
@@ -101,7 +101,7 @@ func writeSingle(t *testing.T, dir, id string) {
 	mustDo(t, os.WriteFile(filepath.Join(dir, findinglog.FileName), body, 0o600))
 }
 
-func withWritten(r *findingv1alpha1.SuperviseReport, n uint64) *findingv1alpha1.SuperviseReport {
+func withWritten(r *findingv1.SuperviseReport, n uint64) *findingv1.SuperviseReport {
 	r.FindingsWritten = n
 	return r
 }

@@ -8,7 +8,7 @@ import (
 	"slices"
 	"strings"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
 )
 
 // By is what findings are grouped by. It is a closed set.
@@ -124,7 +124,7 @@ func keyHolds(by By, key []string) bool {
 
 // KeyOf is the key of f under by, and false for a finding without its
 // key's part.
-func KeyOf(by By, f *findingv1alpha1.FindingRecord) ([]string, bool) {
+func KeyOf(by By, f *findingv1.FindingRecord) ([]string, bool) {
 	det := f.GetDetector().GetDetectorId()
 	if det == "" {
 		det = BuiltinDetector
@@ -158,7 +158,7 @@ type Grouping struct {
 // delivered again is never a second member. A record of another tenant or
 // project refuses the whole grouping as ErrCrossProject, and a by that is
 // none, or a record whose verdict is none, as ErrMalformed.
-func GroupFindings(by By, tenant, project string, records []*findingv1alpha1.FindingRecord) (Grouping, error) {
+func GroupFindings(by By, tenant, project string, records []*findingv1.FindingRecord) (Grouping, error) {
 	if _, ok := ParseBy(string(by)); !ok {
 		return Grouping{}, ErrMalformed
 	}
@@ -203,8 +203,8 @@ func GroupFindings(by By, tenant, project string, records []*findingv1alpha1.Fin
 // lastOfEach is the finding ids of records in the order each first comes,
 // and the last record of each, refusing a record of another tenant or
 // project as ErrCrossProject.
-func lastOfEach(tenant, project string, records []*findingv1alpha1.FindingRecord) ([]string, map[string]*findingv1alpha1.FindingRecord, error) {
-	last := map[string]*findingv1alpha1.FindingRecord{}
+func lastOfEach(tenant, project string, records []*findingv1.FindingRecord) ([]string, map[string]*findingv1.FindingRecord, error) {
+	last := map[string]*findingv1.FindingRecord{}
 	var order []string
 	for _, f := range records {
 		if f.GetTenantId() != tenant || f.GetProjectId() != project {

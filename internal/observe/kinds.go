@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"slices"
 
-	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1alpha1"
+	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1"
 	"google.golang.org/protobuf/reflect/protoreflect"
 )
 
@@ -142,7 +142,7 @@ func CheckNeutral(d *observev1.SourceDescriptor) error {
 	if d == nil {
 		return fmt.Errorf("%w: absent", ErrDescriptor)
 	}
-	if err := checkVersion(d.GetSchemaVersion(), descriptorMinors); err != nil {
+	if err := checkVersion(d.GetSchemaVersion(), descriptorMajors); err != nil {
 		return refuse("schema_version", err)
 	}
 	if err := checkDescriptorSchema(d); err != nil {

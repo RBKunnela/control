@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
 	"github.com/guardana/control/internal/incident"
 	"github.com/guardana/control/internal/reviewlog/review"
@@ -156,7 +156,7 @@ func TestALiftIsTakenOnlyWhenItEndsAStopOfTheScope(t *testing.T) {
 	}
 }
 
-func alien(r *findingv1alpha1.Record) *findingv1alpha1.Record {
+func alien(r *findingv1.Record) *findingv1.Record {
 	r.GetFindingRecord().ProjectId = "billing"
 	return r
 }

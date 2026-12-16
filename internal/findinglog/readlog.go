@@ -9,7 +9,7 @@ import (
 	"path/filepath"
 	"strconv"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
 	"github.com/guardana/control/internal/lineexport"
 	"github.com/guardana/control/internal/recordlog"
 	"github.com/guardana/control/internal/segmentlog"
@@ -23,7 +23,7 @@ const moveRetries = 3
 type Committed struct {
 	// Records are those of every write a report closes, in log order, after
 	// the header a single-file log may start with.
-	Records []*findingv1alpha1.Record
+	Records []*findingv1.Record
 	// Lines are the lines the log holds for Records, one each, newline
 	// included.
 	Lines [][]byte
@@ -44,7 +44,7 @@ type Committed struct {
 	Kind string
 }
 
-func (c *Committed) keep(write []*findingv1alpha1.Record, lines [][]byte) {
+func (c *Committed) keep(write []*findingv1.Record, lines [][]byte) {
 	c.Records = append(c.Records, write...)
 	c.Lines = append(c.Lines, lines...)
 }
@@ -221,11 +221,11 @@ func readLog(k logKind, dir string) (Committed, error) {
 	}
 	defer done()
 	c := Committed{Kind: k.manifestName()}
-	committed, err := scanLog(k, r, false, c.keep)
+	bound := binding{tenant: m.Tenant, project: m.Project}
+	committed, err := scanBound(k, r, false, &bound, c.keep, nil)
 	if err != nil {
 		return Committed{}, err
 	}
-	bound := binding{tenant: m.Tenant, project: m.Project}
 	for i, rec := range c.Records {
 		if bound.refuses(rec) {
 			return Committed{}, fmt.Errorf("%w: %w: record %d", ErrDamaged, ErrBinding, i+1)

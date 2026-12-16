@@ -3,7 +3,7 @@ package checkpoint_test
 import (
 	"testing"
 
-	evidencev1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/evidence/v1alpha1"
+	evidencev1 "github.com/guardana/control/api/gen/go/guardana/control/evidence/v1"
 	"github.com/guardana/control/internal/evidence/checkpoint"
 )
 
@@ -131,9 +131,9 @@ func TestACheckpointOfAnUnexpectedPlaneIsAFault(t *testing.T) {
 
 func TestACheckpointOfAnotherTenantOrProjectIsAFault(t *testing.T) {
 	c := newChain(t, "req-1", "a", 3)
-	for _, edit := range []func(*evidencev1alpha1.Checkpoint){
-		func(x *evidencev1alpha1.Checkpoint) { x.TenantId = "other" },
-		func(x *evidencev1alpha1.Checkpoint) { x.ProjectId = "other" },
+	for _, edit := range []func(*evidencev1.Checkpoint){
+		func(x *evidencev1.Checkpoint) { x.TenantId = "other" },
+		func(x *evidencev1.Checkpoint) { x.ProjectId = "other" },
 	} {
 		other := cp("plane-a", 1, "", c.seal(3))
 		edit(other)

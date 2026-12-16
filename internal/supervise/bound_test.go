@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
-	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
+	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1"
 	"github.com/guardana/control/internal/findinglog"
 	"github.com/guardana/control/internal/policy/reasons"
 	"github.com/guardana/control/internal/supervise"
@@ -142,7 +142,7 @@ func TestAReportAtTheTreeBoundIsWritten(t *testing.T) {
 		r := res.Report
 		holdsTheWorst(t, res, long, broken)
 		maxCounts(t, r, !broken)
-		line, err := findinglog.Line(&findingv1alpha1.Record{Record: &findingv1alpha1.Record_SuperviseReport{SuperviseReport: r}})
+		line, err := findinglog.Line(&findingv1.Record{Record: &findingv1.Record_SuperviseReport{SuperviseReport: r}})
 		if err != nil {
 			t.Fatalf("window broken %v: the findings log refuses the report: %v", broken, err)
 		}
@@ -178,15 +178,15 @@ func holdsTheWorst(t *testing.T, res *supervise.Result, long string, broken bool
 // tenMore checks that the bound is the largest multiple of ten that fits:
 // the same report naming ten runs more takes more than seven eighths of the
 // findings log's line.
-func tenMore(t *testing.T, r *findingv1alpha1.SuperviseReport) {
+func tenMore(t *testing.T, r *findingv1.SuperviseReport) {
 	t.Helper()
 	tree := r.GetRunTree()
 	for i := range 10 {
-		tree = append(tree, &findingv1alpha1.RunTreeMember{RunId: fmt.Sprintf("run-%032x", supervise.MaxTreeRuns+i),
+		tree = append(tree, &findingv1.RunTreeMember{RunId: fmt.Sprintf("run-%032x", supervise.MaxTreeRuns+i),
 			ParentRunId: tree[len(tree)-1].GetRunId()})
 	}
 	r.RunTree = tree
-	line, err := findinglog.Line(&findingv1alpha1.Record{Record: &findingv1alpha1.Record_SuperviseReport{SuperviseReport: r}})
+	line, err := findinglog.Line(&findingv1.Record{Record: &findingv1.Record_SuperviseReport{SuperviseReport: r}})
 	t.Logf("with ten runs more the report takes %d bytes, %v", len(line), err)
 	if err == nil && len(line) <= findinglog.MaxLineBytes*7/8 {
 		t.Errorf("with ten runs more the report takes %d bytes, within seven eighths of %d: the bound is not the largest that fits",

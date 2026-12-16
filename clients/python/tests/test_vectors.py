@@ -35,7 +35,6 @@ REFUSED_BY_THE_CLIENT = (
     "admit-int64-float",
     "admit-int64-float-in-a-string",
     "admit-null-authorized-arguments",
-    "admit-null-decision",
     "admit-null-in-execution",
     "admit-null-outcome",
     "admit-null-pending",

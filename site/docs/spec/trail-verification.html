@@ -4,7 +4,7 @@
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
 <title>Trail verification · Guardana Control</title>
-<meta name="description" content="The checkpoint, its signed envelope and the checkpoint export, and how `guardana-gateway trail verify` judges evidence exports against signed checkpoints."/>
+<meta name="description" content="The checkpoint, its envelope, export and anchor, and how `guardana-gateway trail verify` judges evidence exports against signed checkpoints."/>
 <link rel="canonical" href="https://control.guardana.dev/docs/spec/trail-verification"/>
 <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)"/>
 <meta name="theme-color" content="#0A0A0A" media="(prefers-color-scheme: dark)"/>
@@ -152,13 +152,28 @@ checkpoint export and the expected planes' public keys
 (<a href="/docs/adr/0096-the-trail-is-hash-linked-and-sealed-by-signed-checkpoints">ADR-0096</a>).
 A plane key holder can sign anything, both <code>pruned_before</code> markers and
 the evidence query are unsigned, and events after the newest checkpoint
-are unsealed. The plane signs checkpoints when configured. Without an outside
+are unsealed. The plane signs checkpoints when configured. Without an
 anchor, the verifiers cannot detect removal of the newest checkpoints
-together with the events after them.</p>
+together with the events after them. An anchor copied off the collector
+host before a change vouches for the anchored checkpoint and for every
+checkpoint between it and the export's newest, and for the events they
+seal: removing or rolling them back reads <code>contradicted</code>. Below the
+anchored sequence the unsigned prune markers decide, exactly as without an
+anchor. A head those markers declare pruned is not covered at either
+sequence: an anchored sequence inside it reads <code>not_checkable</code>, and the
+checkpoints below the anchored one read as pruned. When the export no
+longer holds checkpoints the anchor's log held below the anchored
+sequence, the verifiers name them, pruned or removed, without changing a
+verdict. The anchor cannot show the removal of checkpoints after the
+anchored sequence together with the events after them, and it shows
+nothing against whoever holds the plane host and its key: checkpoints
+signed after a compromise anchor the fake.</p>
 <h2 id="the-checkpoint-message">The checkpoint message</h2>
 <p><code>Checkpoint</code> and <code>Seal</code> are proto3 messages in
-<code>guardana.control.evidence.v1alpha1</code>. The <code>buf</code> breaking-change check
-skips this package. The package is outside the v1 promise.</p>
+<code>guardana.control.evidence.v1</code>, under the v1 promise: the <code>buf</code>
+breaking-change check compares the package. The payload type, not the
+package name, names a checkpoint in its signed bytes, so a checkpoint
+signed under the earlier package name <code>v1alpha1</code> verifies unchanged.</p>
 <div class="tbl">
 <table>
 <thead>
@@ -392,6 +407,63 @@ leaves checkpoint order and payload checks to the verifier.</p>
 the trailer, including a second trailer. The trailer must have exactly
 the three members shown, with no null member. <code>end_reached</code> must be a
 JSON boolean and <code>next</code> must be an unsigned integer in plain decimal.</p>
+<h2 id="the-checkpoint-anchor">The checkpoint anchor</h2>
+<pre><code class="language-text">guardana-gateway trail anchor --plane &lt;id&gt;=&lt;public-key-file&gt;... &lt;dir&gt;
+</code></pre>
+<p><code>trail anchor</code> writes the anchor of the checkpoint log beside the spool or
+the trail in <code>&lt;dir&gt;</code>: a plane's <code>evidence.dir</code> or a collector's directory,
+the same layout <code>trail checkpoints</code> reads. Taken on the collector's host
+and kept where whoever can write the collector's host cannot, it lets a
+later verification show that the anchored checkpoint and those after it
+are still there. It grants nothing.</p>
+<p><code>--plane</code> is spelled as <code>trail verify</code> takes it, given 1 to
+<code>MaxAnchorPlanes</code> times. The anchor holds exactly the planes named. For
+each, it anchors the highest sequence at which at least one envelope
+verifies under that plane's key and names that plane, and it keeps every
+envelope at that sequence that does, so a fork stays a fork. An envelope
+that does not verify is skipped, and the skips are counted on stderr by
+plane. Envelopes of planes no <code>--plane</code> names are ignored and counted on
+stderr. The log's tenant and project are those of the envelopes kept.</p>
+<p>The format is <code>guardana.control.checkpoint-anchor</code>, version <code>&quot;1.0&quot;</code>. The
+command writes one JSON object and <code>\n</code>, joining the fragments below
+without adding bytes.</p>
+<pre><code class="language-text">{&#34;format&#34;:&#34;guardana.control.checkpoint-anchor&#34;,&#34;version&#34;:&#34;1.0&#34;,
+&#34;planes&#34;:[&lt;plane&gt;,...]}
+</code></pre>
+<p>Each plane is one object, and the planes are in strictly ascending
+bytewise order of <code>plane_id</code>. For each plane named, <code>sequence</code> is
+the sequence anchored and <code>envelopes</code> is every envelope at it that
+verifies, verbatim in the order the log took them. One
+envelope sent twice in two spellings is written once. More than one
+envelope is a fork. <code>pruned_through</code> is the plane's mark in <code>side.json</code>,
+the highest sequence a prune removed, and is present only when the mark
+is. <code>plane_id</code>, <code>tenant_id</code> and <code>project_id</code> are the plane's checkpoints'
+own. <code>sequence</code> and <code>pruned_through</code> are plain decimal.</p>
+<pre><code class="language-text">{&#34;plane_id&#34;:&#34;&lt;id&gt;&#34;,&#34;tenant_id&#34;:&#34;&lt;id&gt;&#34;,&#34;project_id&#34;:&#34;&lt;id&gt;&#34;,
+&#34;sequence&#34;:&lt;uint&gt;,&#34;envelopes&#34;:[&lt;envelope&gt;,...][,&#34;pruned_through&#34;:&lt;uint&gt;]}
+</code></pre>
+<p>The command reads no clock. It exits 0 once the anchor is written. It
+exits 2, writing nothing to stdout and a line why to stderr, after the
+counts, when it takes a flag other than <code>--plane</code>, no <code>--plane</code> or other
+than one directory, when a <code>--plane</code> is refused as <code>trail verify</code> refuses
+it, when the log cannot be read whole, when a plane named has no envelope
+its key verifies, or when the anchor would be past a bound. A log cannot be
+read whole when a line is not a checkpoint envelope, when the envelopes
+kept name more than one tenant or project, or when its prune record cannot
+be read.</p>
+<p>The reader refuses a document over <code>MaxAnchorBytes</code>. The object must have
+exactly <code>format</code>, <code>version</code> and <code>planes</code>, each once, none null, and
+nothing but white space after it. It refuses another format. It refuses a
+version that is not <code>MAJOR.MINOR</code> in plain decimal, another major, naming
+the version and the major, and a minor of major 1 other than 0, naming
+the version. <code>planes</code> must be a list of 1 to <code>MaxAnchorPlanes</code> planes. A
+plane must have exactly the members shown, <code>pruned_through</code> optional,
+each once and none null. The ids must be identifiers, spelled with no
+byte that is not UTF-8 and no escape of a lone surrogate, <code>sequence</code> a count
+from 1, <code>pruned_through</code> a count below <code>sequence</code>, and <code>envelopes</code> a list of 1 to
+<code>MaxAnchorEnvelopes</code> envelopes the envelope reader accepts. Members may
+come in any order, with JSON white space. The reader checks no signature
+and reads no payload.</p>
 <h2 id="the-evidence-export">The evidence export</h2>
 <p>The verifier reads <code>guardana.control.evidence-export</code> of major <code>1</code>.
 Each record is one JSON object. A member can occur only once. The
@@ -439,15 +511,18 @@ in step 4, a JSON <code>null</code> or anything <code>DecodeJSONL</code> in
 <code>internal/evidence/jsonl.go</code> refuses. It accepts non-canonical spellings.</p>
 <h2 id="the-command">The command</h2>
 <pre><code class="language-text">guardana-gateway trail verify --export &lt;file&gt;... --checkpoints &lt;file&gt; \
-  --plane &lt;id&gt;=&lt;public-key-file&gt;... --tenant &lt;id&gt; --project &lt;id&gt;
+  --plane &lt;id&gt;=&lt;public-key-file&gt;... [--anchor &lt;file&gt;] --tenant &lt;id&gt; \
+  --project &lt;id&gt;
 </code></pre>
 <p>Repeat <code>--export</code> in chain order. Give <code>--checkpoints</code> exactly once.
+Give <code>--anchor</code> at most once.
 Repeat <code>--plane</code> with one key per expected plane. An assignment without
 <code>=</code>, an empty id or file, a repeated plane or a refused public key file
 is an input error. <code>--tenant</code> and <code>--project</code> are shared with
 <code>trail export</code>. Give each exactly once with a non-empty value.</p>
 <p><code>verify</code> refuses <code>--after</code>, <code>--limit</code>, <code>--max-bytes</code>, <code>--request</code>, <code>--run</code>
-and <code>--kind</code>. <code>export</code> refuses <code>--export</code>, <code>--checkpoints</code> and <code>--plane</code>.
+and <code>--kind</code>. <code>export</code> refuses <code>--export</code>, <code>--checkpoints</code>, <code>--plane</code> and
+<code>--anchor</code>.
 Plain <code>trail</code> refuses every flag. <code>verify</code> takes no positional arguments.
 On a usage error it exits 2, writes nothing to stdout and prints one
 line to stderr.</p>
@@ -467,6 +542,8 @@ checkpoints follow.</p>
 <p>The checkpoint export's <code>pruned_before</code> sets <code>HeadPruned</code> when above 0.
 The verifier honours it only when the first evidence export's
 <code>pruned_before</code> is also above 0.</p>
+<p>The anchor file counts against the per-file bound, capped at
+<code>MaxAnchorBytes</code>, and against the remaining total.</p>
 <h3 id="output">Output</h3>
 <p>The command prints one line per request, sorted by id. It quotes each
 request id as Go's <code>strconv.QuoteToASCII</code> does.</p>
@@ -486,6 +563,17 @@ fragments with one space. Brackets mark the optional field.</p>
 <pre><code class="language-text">plane &#34;&lt;id&gt;&#34; checkpoints=&lt;n&gt; lowest=&lt;l&gt; newest=&lt;s&gt;
 [issued_at=&lt;RFC3339Nano UTC&gt;] faults=&lt;f&gt;
 </code></pre>
+<p>With <code>--anchor</code>, it then prints one line per expected plane, sorted by
+id: the anchor's verdict on it, the anchored sequence and the number of
+anchored envelopes, both 0 when the anchor holds nothing of the plane.</p>
+<pre><code class="language-text">anchor &#34;&lt;id&gt;&#34; &lt;matched|contradicted|not_checkable&gt; sequence=&lt;a&gt; envelopes=&lt;e&gt;
+</code></pre>
+<p>It then prints one line per expected plane whose gone range from step 16
+is not empty, sorted by id. The checkpoints it names were pruned or
+removed; the anchor cannot tell which, and the line changes no verdict and
+no exit status.</p>
+<pre><code class="language-text">anchor_gone &#34;&lt;id&gt;&#34; sequence=&lt;from&gt;-&lt;to&gt; pruned_or_removed
+</code></pre>
 <p>The summary is one line. Join these fragments with one space.</p>
 <pre><code class="language-text">summary: &lt;N&gt; requests: verified=… altered=… truncated=…
 unsealed=… pruned=… filtered=…; &lt;F&gt; chain faults;
@@ -496,6 +584,11 @@ first suffix for each plane with zero faults and the second for each
 plane with faults, in plane order.</p>
 <pre><code class="language-text">; plane &#34;&lt;id&gt;&#34; verified checkpoints &lt;l&gt; through &lt;s&gt;
 ; plane &#34;&lt;id&gt;&#34; not verified
+</code></pre>
+<p>Last, append the first suffix with <code>--anchor</code>, counting the anchor lines
+by verdict, and the second without it.</p>
+<pre><code class="language-text">; anchor: matched=&lt;m&gt; contradicted=&lt;c&gt; not_checkable=&lt;n&gt;
+; anchor: none
 </code></pre>
 <div class="tbl">
 <table>
@@ -513,6 +606,10 @@ plane with faults, in plane order.</p>
 <tr>
 <td><code>1</code></td>
 <td>A chain fault, no plane in the report or a stdout write error.</td>
+</tr>
+<tr>
+<td><code>1</code></td>
+<td>An anchor was given and its verdict on any plane is not <code>matched</code>.</td>
 </tr>
 <tr>
 <td><code>1</code></td>
@@ -789,6 +886,75 @@ the query is partial. Use the first verdict that applies.</p>
 no present lines, its chains are wholly absent. Step 11 classifies
 them.</p>
 </li>
+<li>
+<p><strong>Check the anchor.</strong> Before step 2, refuse as input an anchor that
+names a plane no <code>--plane</code> key is given for, names a plane twice or
+with no envelope, or holds an envelope whose payload type is not the
+checkpoint payload type, whose payload the checkpoint rules refuse,
+or whose signature the plane's pinned key alone does not verify.
+Refuse a signed payload whose plane, tenant, project or sequence
+differs from what the anchor states for the plane, one of another
+tenant or project than the verified one, and one payload given twice
+in a plane. The anchor's own members never stand in for a signed
+payload.</p>
+</li>
+<li>
+<p><strong>Judge each expected plane against the anchor.</strong> Take the plane's
+accepted checkpoints from step 4 and the anchored payloads at
+sequence <code>a</code>. Use the first verdict that applies.</p>
+<div class="tbl">
+<table>
+<thead>
+<tr>
+<th>Verdict</th>
+<th>Condition</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>not_checkable</code></td>
+<td>The anchor holds nothing of the plane.</td>
+</tr>
+<tr>
+<td><code>contradicted</code></td>
+<td>The anchor holds more than one envelope: a fork.</td>
+</tr>
+<tr>
+<td><code>not_checkable</code></td>
+<td>The export holds no accepted checkpoint of the plane.</td>
+</tr>
+<tr>
+<td><code>not_checkable</code></td>
+<td>Both prune markers say the head was pruned (as for <code>no_start</code>) and <code>a</code> is below the plane's lowest accepted sequence.</td>
+</tr>
+<tr>
+<td><code>contradicted</code></td>
+<td>No accepted checkpoint's payload is byte for byte the anchored payload. This covers an export ending below <code>a</code>, a gap at <code>a</code> and another payload at <code>a</code>.</td>
+</tr>
+<tr>
+<td><code>contradicted</code></td>
+<td>The chain does not reach it. Start from the digests of every accepted checkpoint at the plane's newest sequence. For each sequence from the newest down to <code>a + 1</code>, take the previous digests of the checkpoints at that sequence whose digest is in the set. An empty set ends the walk unreached. The chain reaches the anchored checkpoint when the set left at <code>a</code> holds the anchored payload's digest.</td>
+</tr>
+<tr>
+<td><code>matched</code></td>
+<td>None of the preceding conditions holds.</td>
+</tr>
+</tbody>
+</table>
+</div>
+</li>
+<li>
+<p><strong>Name the checkpoints the anchor saw that are gone.</strong> For an
+expected plane the anchor holds and the export holds accepted
+checkpoints of, let <code>t</code> be the anchor's <code>pruned_through</code> for the
+plane, unsigned, <code>a</code> the anchored sequence and <code>l</code> the lowest
+accepted sequence. When the anchor has no <code>pruned_through</code>, the range
+starts at 1; otherwise it starts at <code>t + 1</code>, and an anchor whose <code>t</code>
+is at or above <code>a</code> was refused when it was read. The range ends at the smaller of <code>l - 1</code> and <code>a</code>
+and is empty when it would end before it starts. A range that is not
+empty names checkpoints the anchor's log held that the export no
+longer holds. Whatever its range, the verdict of step 15 stands.</p>
+</li>
 </ol>
 <h2 id="bounds">Bounds</h2>
 <div class="tbl">
@@ -827,6 +993,18 @@ them.</p>
 <tr>
 <td><code>MaxLogBytes</code></td>
 <td>4096 bytes</td>
+</tr>
+<tr>
+<td><code>MaxAnchorBytes</code></td>
+<td>4 MiB</td>
+</tr>
+<tr>
+<td><code>MaxAnchorPlanes</code></td>
+<td>64, as <code>Planes</code></td>
+</tr>
+<tr>
+<td><code>MaxAnchorEnvelopes</code></td>
+<td>16 per plane</td>
 </tr>
 <tr>
 <td>Version minor</td>
@@ -887,7 +1065,7 @@ seals, the default-limits test pins the constants.</p>
 second verifier written from this specification.</p>
 <pre><code class="language-text">python -m guardana_control.trail verify --export &lt;file&gt;... \
   --checkpoints &lt;file&gt; --plane &lt;id&gt;=&lt;public-key-file&gt;... \
-  --tenant &lt;id&gt; --project &lt;id&gt;
+  [--anchor &lt;file&gt;] --tenant &lt;id&gt; --project &lt;id&gt;
 </code></pre>
 <p>It shares the report format and exit statuses (<code>0</code>, <code>1</code>, <code>3</code>, <code>2</code>) with
 <code>guardana-gateway trail verify</code>. It uses the standard library alone.
@@ -942,33 +1120,75 @@ export.</li>
 </ul>
 <h2 id="known-limits">Known limits</h2>
 <ul>
-<li>Both <code>pruned_before</code> markers are unsigned. With the evidence export's
+<li>
+<p>The anchor holds only plane-signed envelopes and says nothing of when it
+was taken. Whoever can write the collector's host can remove checkpoints
+and take a new anchor there, so only an anchor copied elsewhere before
+the change shows it. Removal after the anchored sequence, and anything
+signed with the plane's key, including a fork signed after a compromise,
+is outside what it shows.</p>
+</li>
+<li>
+<p>The anchor vouches for the anchored checkpoint and what lies between it
+and the export's newest. Below the anchored sequence the unsigned prune
+markers decide, as without an anchor. A head those markers declare
+pruned is not covered at either sequence: an anchored sequence inside it
+reads <code>not_checkable</code>. A legitimate prune past the anchored sequence
+reads <code>not_checkable</code> too; the remedy is a new anchor taken on the
+collector's host, never on the plane's. <code>anchor_gone</code> names only the
+checkpoints step 16 gives: past the anchor's unsigned <code>pruned_through</code>
+and below the export's lowest checkpoint of the plane. It says nothing
+of a plane the export holds no checkpoint of, leaves a gap above the
+lowest to the chain check, and cannot tell a prune from a removal. An
+anchor whose <code>pruned_through</code> is not below its sequence is refused.</p>
+</li>
+<li>
+<p><code>trail anchor</code> refuses a log whose verifying envelopes at one plane's
+anchored sequence are more than <code>MaxAnchorEnvelopes</code>, or a plane named
+that has no verifying envelope. It also refuses a log whose envelopes
+kept at once while it reads pass <code>MaxAnchorBytes</code>, lines of a sequence a
+later one supersedes included. Envelopes that do not verify are not
+kept, so they cannot raise the anchored sequence or fill its bound.</p>
+</li>
+<li>
+<p>Both <code>pruned_before</code> markers are unsigned. With the evidence export's
 marker set, deleting a request's head lines from the first segment
 can read <code>pruned</code>. This occurs when the deleted events were sealed
 only below <code>c_min</code>, or only at <code>c_min</code> together with a later present
 event of the chain. <code>deletion-disguised</code> exits 0. The checkpoint
 export's <code>after</code>, trailer and <code>end_reached</code> are also unsigned and
-say only whether the operator's export is whole.</li>
-<li>Events before the export's first line can read <code>pruned</code> whether they
+say only whether the operator's export is whole.</p>
+</li>
+<li>
+<p>Events before the export's first line can read <code>pruned</code> whether they
 were pruned or deleted. This holds when they share a checkpoint
 interval with a later present event of the same chain and were
-sealed only together with it.</li>
-<li>Deleting every line sealed below a checkpoint <code>k</code> and setting
+sealed only together with it.</p>
+</li>
+<li>
+<p>Deleting every line sealed below a checkpoint <code>k</code> and setting
 <code>pruned_before</code> raises <code>c_min</code> past <code>k</code>. Requests sealed only below
-that checkpoint read <code>pruned</code>.</li>
-<li>When both exports mark their heads as pruned, removing the oldest
+that checkpoint read <code>pruned</code>.</p>
+</li>
+<li>
+<p>When both exports mark their heads as pruned, removing the oldest
 checkpoints with the events they alone sealed reads as pruning.
 <code>checkpoints-head-pruned</code> shows this case. The checkpoint export's
 marker alone cannot suppress <code>no_start</code>.
 <code>checkpoints-head-pruned-alone</code> and <code>head-hidden</code> exit 1 with
-<code>no_start</code>.</li>
-<li>The query is unsigned. A run or partial kind filter, or a request
+<code>no_start</code>.</p>
+</li>
+<li>
+<p>The query is unsigned. A run or partial kind filter, or a request
 filter that omits the request, can make missing events read
 <code>filtered</code>. A tenant or project filter that omits the verified
-scope is refused. A kind filter naming every kind is no filter.</li>
-<li>A real prune can read <code>truncated</code>. This occurs for a wholly absent
+scope is refused. A kind filter naming every kind is no filter.</p>
+</li>
+<li>
+<p>A real prune can read <code>truncated</code>. This occurs for a wholly absent
 chain beside an orphan line of the same request, a head no seal
-places, or a chain sealed only on a plane with no <code>c_min</code>.</li>
+places, or a chain sealed only on a plane with no <code>c_min</code>.</p>
+</li>
 </ul>
 <p class="src">Rendered from <a href="https://github.com/guardana/control/blob/main/docs/spec/trail-verification.md">docs/spec/trail-verification.md</a> on <code>main</code>. It describes the tree as it is now; a release's notes say what a tag holds. The latest release is v0.22.0, and <a href="https://github.com/guardana/control/tree/v0.22.0/docs">its documentation</a> is in its tag.</p>
 </main>

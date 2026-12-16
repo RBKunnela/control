@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
 	"github.com/guardana/control/internal/reaction"
 	"github.com/guardana/control/internal/reaction/stoplist"
@@ -38,11 +38,11 @@ type findingMaker struct {
 	next    int
 }
 
-func (m *findingMaker) batch() []*findingv1alpha1.FindingRecord {
+func (m *findingMaker) batch() []*findingv1.FindingRecord {
 	verdicts := []controlv1.FindingVerdict{confirmed, confirmed, controlv1.FindingVerdict_FINDING_VERDICT_SUSPECTED,
 		controlv1.FindingVerdict_FINDING_VERDICT_INDETERMINATE}
 	rules := []string{denial, outside, "DEADLINE_EXCEEDED"}
-	var out []*findingv1alpha1.FindingRecord
+	var out []*findingv1.FindingRecord
 	for range 1 + m.rng.IntN(8) {
 		run, rule, verdict := m.pool[m.rng.IntN(len(m.pool))], rules[m.rng.IntN(len(rules))], verdicts[m.rng.IntN(len(verdicts))]
 		f := finding(m.next, run, rule, verdict)

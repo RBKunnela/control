@@ -12,16 +12,16 @@ import (
 	"google.golang.org/protobuf/encoding/protojson"
 
 	"github.com/guardana/control/adapters/enforce"
-	enforcev1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/enforce/v1alpha1"
+	enforcev1 "github.com/guardana/control/api/gen/go/guardana/control/enforce/v1"
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
 	"github.com/guardana/control/internal/evidence"
 	"github.com/guardana/control/internal/gateway"
 )
 
 const (
-	recorded     = enforcev1alpha1.Ending_ENDING_RECORDED
-	recordFailed = enforcev1alpha1.Ending_ENDING_RECORD_FAILED
-	unrecorded   = enforcev1alpha1.Ending_ENDING_UNRECORDED
+	recorded     = enforcev1.Ending_ENDING_RECORDED
+	recordFailed = enforcev1.Ending_ENDING_RECORD_FAILED
+	unrecorded   = enforcev1.Ending_ENDING_UNRECORDED
 )
 
 func completeBody(handle, sent, status, extra string) string {
@@ -30,26 +30,26 @@ func completeBody(handle, sent, status, extra string) string {
 
 // complete posts a complete and returns its ending, failing on anything but a
 // 200 answer.
-func (r *rig) complete(t *testing.T, token, handle, sent, status string) enforcev1alpha1.Ending {
+func (r *rig) complete(t *testing.T, token, handle, sent, status string) enforcev1.Ending {
 	t.Helper()
 	code, body := r.post(t, token, enforce.PathComplete, completeBody(handle, sent, status, ""))
 	if code != http.StatusOK {
 		t.Fatalf("complete answered %d: %s", code, body)
 	}
-	var resp enforcev1alpha1.CompleteResponse
+	var resp enforcev1.CompleteResponse
 	if err := protojson.Unmarshal(body, &resp); err != nil {
 		t.Fatalf("complete answer %q: %v", body, err)
 	}
 	return resp.GetEnding()
 }
 
-func (r *rig) abortWith(t *testing.T, token, handle, cause string) enforcev1alpha1.Ending {
+func (r *rig) abortWith(t *testing.T, token, handle, cause string) enforcev1.Ending {
 	t.Helper()
 	code, body := r.post(t, token, enforce.PathAbort, `{"handle":"`+handle+`","cause":"`+cause+`"}`)
 	if code != http.StatusOK {
 		t.Fatalf("abort answered %d: %s", code, body)
 	}
-	var resp enforcev1alpha1.AbortResponse
+	var resp enforcev1.AbortResponse
 	if err := protojson.Unmarshal(body, &resp); err != nil {
 		t.Fatalf("abort answer %q: %v", body, err)
 	}
@@ -211,7 +211,7 @@ func TestACompleteOrAbortBodyIsDecodedStrictly(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			status, body := r.post(t, runA, tc.path, tc.body)
-			refusal(t, status, body, http.StatusBadRequest, enforcev1alpha1.ErrorCode_ERROR_CODE_MALFORMED)
+			refusal(t, status, body, http.StatusBadRequest, enforcev1.ErrorCode_ERROR_CODE_MALFORMED)
 		})
 	}
 	if r.count(kindDone)+r.count(kindFailed) != 0 {
@@ -243,7 +243,7 @@ func TestAResultHashThatIsNotAHashIsRefused(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			status, body := r.post(t, runA, enforce.PathComplete, completeBody(handle, refund, "COMPLETION_STATUS_SUCCESS", `,"resultHash":"`+tc.hash+`"`))
-			refusal(t, status, body, http.StatusBadRequest, enforcev1alpha1.ErrorCode_ERROR_CODE_MALFORMED)
+			refusal(t, status, body, http.StatusBadRequest, enforcev1.ErrorCode_ERROR_CODE_MALFORMED)
 		})
 	}
 	for _, e := range r.sink.Events() {

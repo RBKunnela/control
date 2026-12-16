@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
 	"github.com/guardana/control/internal/findinglog"
 	"github.com/guardana/control/internal/segmentlog"
 )
@@ -22,7 +22,7 @@ func everyRule(state string) string {
 	return b.String()
 }
 
-func readLog(t *testing.T, dir string) []*findingv1alpha1.Record {
+func readLog(t *testing.T, dir string) []*findingv1.Record {
 	t.Helper()
 	read, err := findinglog.ReadDir(dir)
 	if err != nil {

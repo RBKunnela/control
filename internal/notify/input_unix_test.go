@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
 	"github.com/guardana/control/internal/findinglog"
 	"github.com/guardana/control/internal/segmentlog"
 )
@@ -151,7 +151,7 @@ func TestAnEnvNameNotSetOrMalformedIsRefused(t *testing.T) {
 // returns its error even when every alert of the log was delivered and the
 // rest are informs, so the caller says it was interrupted.
 func TestAnInterruptStopsARunWithNothingToDeliver(t *testing.T) {
-	for name, findings := range map[string][]*findingv1alpha1.FindingRecord{
+	for name, findings := range map[string][]*findingv1.FindingRecord{
 		"an inform alone":     {finding(idB, confirmed, inform)},
 		"a delivered alert":   {finding(idA, confirmed, alert), finding(idB, confirmed, inform)},
 		"no finding in a log": nil,
@@ -229,7 +229,7 @@ func TestAWriteNoReportClosesIsCountedWhenNoWriterHoldsTheLog(t *testing.T) {
 	r := newRig(t)
 	r.write(t, finding(idA, confirmed, alert))
 	wantSummary(t, r.run(t, r.options(true)), 1, 0, 0, 0)
-	rec := &findingv1alpha1.Record{Record: &findingv1alpha1.Record_FindingRecord{FindingRecord: finding(idB, confirmed, alert)}}
+	rec := &findingv1.Record{Record: &findingv1.Record_FindingRecord{FindingRecord: finding(idB, confirmed, alert)}}
 	line, err := findinglog.Line(rec)
 	mustDo(t, err)
 	mustDo(t, appendFile(filepath.Join(r.findings, segmentlog.LiveName), append(line, '\n')))

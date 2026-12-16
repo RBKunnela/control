@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1alpha1"
+	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1"
 	"github.com/guardana/control/internal/brand"
 	"github.com/guardana/control/internal/channel"
 	"github.com/guardana/control/internal/coverage"
@@ -201,6 +201,9 @@ func readCoverageInput(a *coverageArgs) (coverage.Input, error) {
 			in.AbsentDescriptors = append(in.AbsentDescriptors, a.sources[i])
 			continue
 		}
+		if l.newer > 0 {
+			return in, refusedInput("log", a.logs[i], fmt.Errorf("%w: %d line(s) of a later minor; the map would not show what they hold", observelog.ErrVersion, l.newer))
+		}
 		in.Sources = append(in.Sources, l.source)
 		given = append(given, l)
 	}
@@ -237,6 +240,9 @@ type givenLog struct {
 	descriptor string
 	dir        fs.FileInfo
 	source     coverage.Source
+	// newer counts the log's lines of a later minor this build does not
+	// read.
+	newer int
 }
 
 // sensorKinds are the kinds whose records make rows of their own beyond any
@@ -390,7 +396,7 @@ func readSource(descriptor, log string) (givenLog, bool, error) {
 		return givenLog{}, false, refusedInput("log", logDir, err)
 	}
 	src := coverage.Source{Descriptor: desc, Records: read.Records, Unclosed: read.Unclosed, Pruned: read.Pruned}
-	return givenLog{descriptor: descriptor, dir: dir, source: src}, true, nil
+	return givenLog{descriptor: descriptor, dir: dir, source: src, newer: read.Newer}, true, nil
 }
 
 // readSourceLog reads the observation log in logDir, of either form, as the
@@ -423,6 +429,11 @@ func absentSource(descriptor, logDir string) error {
 	log, err := readSourceLog(logDir)
 	if err != nil {
 		return err
+	}
+	if log.Newer > 0 {
+		return refusedInput("source", descriptor, fmt.Errorf("absent, and its log holds %d line(s) of a version this build does not read, "+
+			"so whether they held records whose hosts the map would not show is unknown; restore its descriptor, "+
+			"or leave out the --source and its --log", log.Newer))
 	}
 	if log.Pruned > 0 {
 		return refusedInput("source", descriptor, fmt.Errorf("absent, and %d segment(s) of its log were pruned, "+

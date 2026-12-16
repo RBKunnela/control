@@ -76,7 +76,7 @@ class Framing(Raw):
             (
                 "a status line and headers past 60 KiB together",
                 b"HTTP/1.1 200 OK " + b"r" * 30000 + b"\r\nX-Pad: " + b"p" * 32000 + b"\r\n"
-                b"Content-Length: 95\r\n\r\n" + EXECUTE,
+                b"Content-Length: 142\r\n\r\n" + EXECUTE,
             ),
             (
                 "a trailer past 4 KiB",
@@ -127,18 +127,18 @@ class Framing(Raw):
         contract has no such answer: the plane answers a POST only with 200,
         400, 401, 404, 409 and 503.
         """
-        self.assertEqual(len(EXECUTE), 95)
+        self.assertEqual(len(EXECUTE), 142)
         ok = b"HTTP/1.1 200 OK\r\n"
         old = b"HTTP/1.0 200 OK\r\n"
-        length = b"Content-Length: 95\r\n\r\n" + EXECUTE
-        chunk = b"5f\r\n" + EXECUTE + b"\r\n0\r\n\r\n"
-        self.assertEqual(len(chunk), 106)
-        last = CHUNKED + b"5f\r\n" + EXECUTE + b"\r\n0\r\n"
+        length = b"Content-Length: 142\r\n\r\n" + EXECUTE
+        chunk = b"8e\r\n" + EXECUTE + b"\r\n0\r\n\r\n"
+        self.assertEqual(len(chunk), 153)
+        last = CHUNKED + b"8e\r\n" + EXECUTE + b"\r\n0\r\n"
         for name, answer in (
-            ("a length after a vertical tab", ok + b"Content-Length:\x0b95\r\n\r\n" + EXECUTE),
-            ("a length before a form feed", ok + b"Content-Length: 95\x0c\r\n\r\n" + EXECUTE),
-            ("a length after a no-break space", ok + b"Content-Length: \xa095\r\n\r\n" + EXECUTE),
-            ("a length before a no-break space", ok + b"Content-Length: 95\xa0\r\n\r\n" + EXECUTE),
+            ("a length after a vertical tab", ok + b"Content-Length:\x0b142\r\n\r\n" + EXECUTE),
+            ("a length before a form feed", ok + b"Content-Length: 142\x0c\r\n\r\n" + EXECUTE),
+            ("a length after a no-break space", ok + b"Content-Length: \xa0142\r\n\r\n" + EXECUTE),
+            ("a length before a no-break space", ok + b"Content-Length: 142\xa0\r\n\r\n" + EXECUTE),
             (
                 "another coding before chunked",
                 ok + b"Transfer-Encoding: gzip, chunked\r\n\r\n" + chunk,
@@ -156,18 +156,18 @@ class Framing(Raw):
                 "chunked twice",
                 ok + b"Transfer-Encoding: chunked\r\nTransfer-Encoding: chunked\r\n\r\n" + chunk,
             ),
-            ("a chunk size after a space", CHUNKED + b" 5f\r\n" + EXECUTE + b"\r\n0\r\n\r\n"),
+            ("a chunk size after a space", CHUNKED + b" 8e\r\n" + EXECUTE + b"\r\n0\r\n\r\n"),
             (
                 "a chunk size after a vertical tab",
-                CHUNKED + b"\x0b5f\r\n" + EXECUTE + b"\r\n0\r\n\r\n",
+                CHUNKED + b"\x0b8e\r\n" + EXECUTE + b"\r\n0\r\n\r\n",
             ),
             (
                 "a chunk size before a vertical tab",
-                CHUNKED + b"5f\x0b\r\n" + EXECUTE + b"\r\n0\r\n\r\n",
+                CHUNKED + b"8e\x0b\r\n" + EXECUTE + b"\r\n0\r\n\r\n",
             ),
             (
                 "a space before a chunk extension",
-                CHUNKED + b"5f ;x\r\n" + EXECUTE + b"\r\n0\r\n\r\n",
+                CHUNKED + b"8e ;x\r\n" + EXECUTE + b"\r\n0\r\n\r\n",
             ),
             ("a NUL in a header value", ok + b"X-A: a\x00b\r\n" + length),
             ("a bare CR in a header value", ok + b"X-A: a\rContent-Length: 2\r\n" + length),
@@ -182,7 +182,7 @@ class Framing(Raw):
             ("chunked under HTTP/1.0", old + b"Transfer-Encoding: chunked\r\n\r\n" + chunk),
             (
                 "chunked under HTTP/1.0 beside the length of its chunks",
-                old + b"Transfer-Encoding: chunked\r\nContent-Length: 106\r\n\r\n" + chunk,
+                old + b"Transfer-Encoding: chunked\r\nContent-Length: 153\r\n\r\n" + chunk,
             ),
             ("a parenthesis in a header name", ok + b"X(a): b\r\n" + length),
             ("a quote in a header name", ok + b'X"a: b\r\n' + length),
@@ -200,11 +200,11 @@ class Framing(Raw):
             ),
             (
                 "a bare CR in a chunk extension",
-                CHUNKED + b"5f;a\rb\r\n" + EXECUTE + b"\r\n0\r\n\r\n",
+                CHUNKED + b"8e;a\rb\r\n" + EXECUTE + b"\r\n0\r\n\r\n",
             ),
             (
                 "a bare LF in a chunk extension",
-                CHUNKED + b"5f;a\nb\r\n" + EXECUTE + b"\r\n0\r\n\r\n",
+                CHUNKED + b"8e;a\nb\r\n" + EXECUTE + b"\r\n0\r\n\r\n",
             ),
             ("nothing after the last chunk", last),
             ("a trailer cut before its blank line", last + b"X-T: 1\r\n"),
@@ -221,30 +221,33 @@ class Framing(Raw):
 
     def test_the_framings_a_receiver_may_write_are_still_read(self) -> None:
         ok = b"HTTP/1.1 200 OK\r\n"
-        chunk = b"5f\r\n" + EXECUTE + b"\r\n0\r\n\r\n"
+        chunk = b"8e\r\n" + EXECUTE + b"\r\n0\r\n\r\n"
         for name, answer in (
-            ("a length", ok + b"Content-Length: 95\r\n\r\n" + EXECUTE),
+            ("a length", ok + b"Content-Length: 142\r\n\r\n" + EXECUTE),
             ("chunked", ok + b"Transfer-Encoding: chunked\r\n\r\n" + chunk),
             ("chunked in another case", ok + b"Transfer-Encoding: Chunked\r\n\r\n" + chunk),
             (
                 "a length padded with spaces and tabs",
-                ok + b"Content-Length: \t 95\t \r\n\r\n" + EXECUTE,
+                ok + b"Content-Length: \t 142\t \r\n\r\n" + EXECUTE,
             ),
             (
                 "chunked padded with spaces and tabs",
                 ok + b"Transfer-Encoding:\t chunked \t\r\n\r\n" + chunk,
             ),
-            ("a tab in a header value", ok + b"X-A: a\tb\r\nContent-Length: 95\r\n\r\n" + EXECUTE),
+            ("a tab in a header value", ok + b"X-A: a\tb\r\nContent-Length: 142\r\n\r\n" + EXECUTE),
             (
                 "a chunk size before a space and a tab",
-                CHUNKED + b"5f \t\r\n" + EXECUTE + b"\r\n0\r\n\r\n",
+                CHUNKED + b"8e \t\r\n" + EXECUTE + b"\r\n0\r\n\r\n",
             ),
-            ("chunked with a trailer", CHUNKED + b"5f\r\n" + EXECUTE + b"\r\n0\r\nX-T: 1\r\n\r\n"),
-            ("a chunk extension", CHUNKED + b"5f;a=b\r\n" + EXECUTE + b"\r\n0\r\n\r\n"),
-            ("a length under HTTP/1.0", b"HTTP/1.0 200 OK\r\nContent-Length: 95\r\n\r\n" + EXECUTE),
+            ("chunked with a trailer", CHUNKED + b"8e\r\n" + EXECUTE + b"\r\n0\r\nX-T: 1\r\n\r\n"),
+            ("a chunk extension", CHUNKED + b"8e;a=b\r\n" + EXECUTE + b"\r\n0\r\n\r\n"),
+            (
+                "a length under HTTP/1.0",
+                b"HTTP/1.0 200 OK\r\nContent-Length: 142\r\n\r\n" + EXECUTE,
+            ),
             (
                 "every byte a header name may hold",
-                ok + b"!#$%&'*+-.^_`|~09AZaz: b\r\nContent-Length: 95\r\n\r\n" + EXECUTE,
+                ok + b"!#$%&'*+-.^_`|~09AZaz: b\r\nContent-Length: 142\r\n\r\n" + EXECUTE,
             ),
         ):
             with self.subTest(answer=name):
@@ -261,7 +264,7 @@ class Framing(Raw):
             ),
             (
                 "a chunk-size line within its limit",
-                CHUNKED + b"5f;pad=" + b"p" * 200 + b"\r\n" + EXECUTE + b"\r\n0\r\n\r\n",
+                CHUNKED + b"8e;pad=" + b"p" * 200 + b"\r\n" + EXECUTE + b"\r\n0\r\n\r\n",
             ),
             ("chunk extensions that 40-byte chunks of data outweigh", forty_byte_chunks(line=90)),
             (
@@ -270,7 +273,7 @@ class Framing(Raw):
             ),
             (
                 "a trailer within 4 KiB",
-                CHUNKED + b"5f\r\n" + EXECUTE + b"\r\n0\r\nX-Pad: " + b"p" * 4000 + b"\r\n\r\n",
+                CHUNKED + b"8e\r\n" + EXECUTE + b"\r\n0\r\nX-Pad: " + b"p" * 4000 + b"\r\n\r\n",
             ),
         ):
             with self.subTest(answer=name):
@@ -279,9 +282,9 @@ class Framing(Raw):
 
     def test_a_bound_on_the_head_or_on_a_chunk_ends_the_read_at_once(self) -> None:
         """Each answer is whole and well-formed but for the one bound it passes."""
-        self.assertEqual(len(EXECUTE), 0x5F)
+        self.assertEqual(len(EXECUTE), 0x8E)
         pads = [b"X-Pad-%d: " % number + b"p" * 60000 + b"\r\n" for number in range(8)]
-        length = b"Content-Length: 95\r\n\r\n"
+        length = b"Content-Length: 142\r\n\r\n"
         for name, answer in (
             (
                 "two headers that together pass the head's budget",
@@ -293,15 +296,15 @@ class Framing(Raw):
             ),
             (
                 "a chunk-size line past its limit",
-                CHUNKED + b"5f;pad=" + b"p" * 300 + b"\r\n" + EXECUTE + b"\r\n0\r\n\r\n",
+                CHUNKED + b"8e;pad=" + b"p" * 300 + b"\r\n" + EXECUTE + b"\r\n0\r\n\r\n",
             ),
             (
                 "a chunk followed by two bytes that are not its end",
-                CHUNKED + b"5f\r\n" + EXECUTE + b"XX0\r\n\r\n",
+                CHUNKED + b"8e\r\n" + EXECUTE + b"XX0\r\n\r\n",
             ),
             (
                 "two trailers that together pass the head's budget",
-                CHUNKED + b"5f\r\n" + EXECUTE + b"\r\n0\r\n" + b"".join(pads[:2]) + b"\r\n",
+                CHUNKED + b"8e\r\n" + EXECUTE + b"\r\n0\r\n" + b"".join(pads[:2]) + b"\r\n",
             ),
         ):
             with self.subTest(answer=name):

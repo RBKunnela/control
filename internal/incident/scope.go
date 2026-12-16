@@ -6,7 +6,7 @@ import (
 	"slices"
 	"strconv"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
 	"github.com/guardana/control/internal/reviewlog/review"
 )
@@ -18,7 +18,7 @@ var groupKeys = []review.By{review.ByProcedure, review.ByRule, review.ByDetector
 // sourced is a finding record and the input it is from.
 type sourced struct {
 	from string
-	rec  *findingv1alpha1.FindingRecord
+	rec  *findingv1.FindingRecord
 }
 
 // scoped is what names the scope: the findings in it, the group a group
@@ -130,7 +130,7 @@ func (c *Checkpoints) foreign(other func(t, p string) bool) error {
 	return nil
 }
 
-func recordProject(r *findingv1alpha1.Record) (string, string) {
+func recordProject(r *findingv1.Record) (string, string) {
 	switch {
 	case r.GetFindingRecord() != nil:
 		return r.GetFindingRecord().GetTenantId(), r.GetFindingRecord().GetProjectId()
@@ -175,9 +175,9 @@ func (in *Input) scope() (*scoped, error) {
 
 // findingRecords are the finding records of every findings log, each with
 // the id of its log.
-func (in *Input) findingRecords() ([]sourced, []*findingv1alpha1.FindingRecord) {
+func (in *Input) findingRecords() ([]sourced, []*findingv1.FindingRecord) {
 	var all []sourced
-	var records []*findingv1alpha1.FindingRecord
+	var records []*findingv1.FindingRecord
 	for i := range in.Findings {
 		for _, r := range in.Findings[i].Records {
 			if f := r.GetFindingRecord(); f != nil {
@@ -212,7 +212,7 @@ func (s *scoped) cite() {
 
 // findGroup is the group id names among the findings, under whichever key
 // forms it.
-func findGroup(id, tenant, project string, records []*findingv1alpha1.FindingRecord) (*review.Group, error) {
+func findGroup(id, tenant, project string, records []*findingv1.FindingRecord) (*review.Group, error) {
 	for _, by := range groupKeys {
 		g, err := review.GroupFindings(by, tenant, project, records)
 		if err != nil {
@@ -229,11 +229,11 @@ func findGroup(id, tenant, project string, records []*findingv1alpha1.FindingRec
 
 // namesRun reports whether f is about run: the run its finding, its
 // supervision or a reference it cites names.
-func namesRun(f *findingv1alpha1.FindingRecord, run string) bool {
+func namesRun(f *findingv1.FindingRecord, run string) bool {
 	if f.GetFinding().GetRunId() == run || f.GetSupervisedRunId() == run {
 		return true
 	}
-	return slices.ContainsFunc(f.GetRefs(), func(r *findingv1alpha1.Reference) bool { return r.GetEvent().GetRunId() == run })
+	return slices.ContainsFunc(f.GetRefs(), func(r *findingv1.Reference) bool { return r.GetEvent().GetRunId() == run })
 }
 
 // namesEvent reports whether ev names the scope: an event a finding in it

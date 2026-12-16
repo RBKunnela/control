@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
 	"github.com/guardana/control/internal/policy"
 	"github.com/guardana/control/internal/reaction"
 	"github.com/guardana/control/internal/runs"
@@ -49,7 +49,7 @@ func newWiderTree(t *testing.T) signedTree {
 // reactOver runs one pass over records under the tree's route at now, with
 // the runs ending at ends, each a run of agent-1 and user-1, and returns
 // what it wrote.
-func (tr signedTree) reactOver(t *testing.T, now time.Time, ends map[string]time.Time, records ...*findingv1alpha1.FindingRecord) []string {
+func (tr signedTree) reactOver(t *testing.T, now time.Time, ends map[string]time.Time, records ...*findingv1.FindingRecord) []string {
 	t.Helper()
 	route := tr.takenRoute(t)
 	list, _, err := judgedList(tr.stops, route, now)
@@ -65,9 +65,9 @@ func (tr signedTree) reactOver(t *testing.T, now time.Time, ends map[string]time
 			PrincipalID: "user-1", AgentID: "agent-1"}, ExpiresAt: end}, nil
 	}
 	r := newReactor(context.Background(), route, list, lookup, tr.stops, clockAt(now))
-	var wrapped []*findingv1alpha1.Record
+	var wrapped []*findingv1.Record
 	for _, fr := range records {
-		wrapped = append(wrapped, &findingv1alpha1.Record{Record: &findingv1alpha1.Record_FindingRecord{FindingRecord: fr}})
+		wrapped = append(wrapped, &findingv1.Record{Record: &findingv1.Record_FindingRecord{FindingRecord: fr}})
 	}
 	if err := r.each(wrapped); err != nil || len(r.unwritten) != 0 {
 		t.Fatalf("react: %v, not written %v", err, r.unwritten)
@@ -228,9 +228,9 @@ func TestAStopWhoseSubjectTheRunLacksStopsThePass(t *testing.T) {
 			PrincipalID: "user-1"}, ExpiresAt: now.Add(time.Hour)}, nil
 	}
 	r := newReactor(context.Background(), route, list, lookup, tr.stops, clockAt(now))
-	var records []*findingv1alpha1.Record
-	for _, fr := range []*findingv1alpha1.FindingRecord{finding(1, "run-1", denial, confirmed), finding(2, "run-1", outside, confirmed)} {
-		records = append(records, &findingv1alpha1.Record{Record: &findingv1alpha1.Record_FindingRecord{FindingRecord: fr}})
+	var records []*findingv1.Record
+	for _, fr := range []*findingv1.FindingRecord{finding(1, "run-1", denial, confirmed), finding(2, "run-1", outside, confirmed)} {
+		records = append(records, &findingv1.Record{Record: &findingv1.Record_FindingRecord{FindingRecord: fr}})
 	}
 	before := listBytes(t, tr.stops)
 	if err := r.each(records); !errors.Is(err, reaction.ErrStopSubject) {

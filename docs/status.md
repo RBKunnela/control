@@ -168,9 +168,10 @@ exact set rather than a list in prose, which drifts.
 
 ### wire-contracts
 
-`api/proto/guardana/control/v1/` (8 files), generated Go in `api/gen/go/`.
-`make proto-check` regenerates and diffs; `buf breaking` runs against the latest
-release tag, in CI on every push and pull request and in `make proto-breaking`.
+`api/proto/guardana/control/v1/` (8 files), `observe/v1/` and `finding/v1/`
+(2 files each), generated Go in `api/gen/go/`. `make proto-check` regenerates
+and diffs; `buf breaking` compares the three against the latest release tag,
+in CI on every push and pull request and in `make proto-breaking`.
 `pkg/contract/` refuses a schema version of another major and holds the
 documented limits.
 
@@ -848,11 +849,28 @@ line (`prev_event_digest`). When configured, the plane signs checkpoints
 checkpoints ([trail verification](spec/trail-verification.md)). Anyone with
 the plane's public key can detect alteration, deletion or reordering of an
 event a signed checkpoint seals. The claim excludes events the plane never
-wrote or wrote falsely, events after the newest checkpoint, tampering by
-whoever controls the plane host and its key, and, in the absence of an outside
-anchor, removal of the newest checkpoints together with the events after them
+wrote or wrote falsely, events after the newest checkpoint, and tampering by
+whoever controls the plane host and its key
 ([ADR-0096](
 adr/0096-the-trail-is-hash-linked-and-sealed-by-signed-checkpoints.md)).
+Without an anchor it also excludes removal of the newest checkpoints together
+with the events after them. `guardana-gateway trail anchor` writes an anchor
+of the checkpoint log for the planes named, from the envelopes their keys
+verify, and `trail verify --anchor` holds an export to it. An anchor copied
+off the collector host before a change vouches for the anchored checkpoint
+and for every checkpoint between it and the export's newest, and for the
+events they seal: removing or rolling them back reads `contradicted`. Below
+the anchored sequence the unsigned prune markers decide, exactly as without
+an anchor. A head those markers declare pruned is not covered at either
+sequence: an anchored sequence inside it reads `not_checkable`, and the
+checkpoints below the anchored one read as pruned. When the export holds
+checkpoints of the plane but its lowest lies above checkpoints the anchor's
+log held past its prune mark, `trail verify` names those, pruned or removed,
+without changing a verdict; a gap above the lowest is the chain's to report.
+The anchor cannot show the removal of checkpoints after the anchored
+sequence together with the events after them, and it shows nothing against
+whoever holds the plane host and its key: checkpoints signed after a
+compromise anchor the fake.
 
 Promotion checklist:
 
@@ -1002,25 +1020,23 @@ them.
 - [ADR-0092](adr/0092-the-observation-and-finding-logs-are-segment-logs-of-one-project.md)
 - [ADR-0099](adr/0099-process-ports-are-programs-held-to-published-suites.md)
 
-The record is `guardana.control.observe.v1alpha1`, version `0.1`, `0.2` for an
-import report naming the runs its refused copies claimed, `0.3` for a
-connection, refusals by reason or a record naming its source's kind, `0.4`
-for a process or a process source's report, or `0.5` for an observation or
-import report naming `observation-records`. The descriptor is `0.1`, `0.2`
-for an egress source or `0.3` for a process source. Both are outside the v1
-promise. An `observation-records` source may not declare
-`TRUST_INDEPENDENT`. An egress source may declare `TRUST_INDEPENDENT` on
-an unsigned descriptor, the operator's word that the agent cannot write
-the log. Under this trust, `observe import` follows symbolic links from
-`/`, requires group- or other-writable directories on the path to be
-sticky, takes from them only entries of root, the directory's owner or the
-importing account and an input file with one name, and refuses symbolic
-links at input names, trailing separators and final `.` or `..` elements.
-A connection stores no run, and `supervise` joins it to the run its
-authenticated caller names, refusing egress sources without
-`CALLER_BASIS_AUTHENTICATED`, `TRUST_INDEPENDENT` or a mapped status.
-`buf breaking` ignores that package and `scripts/proto-breaking-probe.sh`
-shows v1 still compared.
+The record is `guardana.control.observe.v1`, written at version `1.0`; the
+`0.1` to `0.5` records earlier releases wrote are still read, and a later
+`1.x` minor's line, valid as `1.0` without its unknown members, is an
+unsupported version, never damage. The descriptor is `0.1`,
+`0.2` for an egress source or `0.3` for a process source. An
+`observation-records` source may not declare `TRUST_INDEPENDENT`. An egress
+source may declare `TRUST_INDEPENDENT` on an unsigned descriptor, the
+operator's word that the agent cannot write the log. Under this trust,
+`observe import` follows symbolic links from `/`, requires group- or
+other-writable directories on the path to be sticky, takes from them only
+entries of root, the directory's owner or the importing account and an input
+file with one name, and refuses symbolic links at input names, trailing
+separators and final `.` or `..` elements. A connection stores no run, and
+`supervise` joins it to the run its authenticated caller names, refusing
+egress sources without `CALLER_BASIS_AUTHENTICATED`, `TRUST_INDEPENDENT` or a
+mapped status. `buf breaking` compares that package, and
+`scripts/proto-breaking-probe.sh` shows it compared.
 
 `observe import --log <dir>` writes a log of segments bound to the descriptor's
 tenant and project (another is refused, exit `2`), which `guardana-gateway prune
@@ -1165,7 +1181,7 @@ closes, until `runs prune` archives the expired trees.
 - `internal/findinglog/` (the log of segments, and its export with a cursor)
 - `internal/notify/`, `supervise`, `notify`, `findings export`, `procedure lint`
   and `procedure test` in `cmd/guardana-control/`
-- `testdata/procedure/`, the contract `guardana.control.finding.v1alpha1`
+- `testdata/procedure/`, the contract `guardana.control.finding.v1`
 - `examples/refund-supervision/`
 - `internal/runview/` (one run as a static page, `supervise --view`)
 - [reference/supervision.md](reference/supervision.md)

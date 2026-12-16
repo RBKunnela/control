@@ -6,9 +6,20 @@ import contextlib
 import io
 import tempfile
 import unittest
+from dataclasses import replace
 from pathlib import Path
 
-from guardana_control.trail import Fault, PlaneReport, Report, RequestReport, Verdict, _cli, run
+from guardana_control.trail import (
+    AnchorResult,
+    AnchorVerdict,
+    Fault,
+    PlaneReport,
+    Report,
+    RequestReport,
+    Verdict,
+    _cli,
+    run,
+)
 from guardana_control.trail._line import Timestamp
 from tests import trail_build as tb
 
@@ -27,6 +38,11 @@ def _report(*verdicts: Verdict, faults: tuple[Fault, ...] = (), planes: int = 1)
         gaps=0,
         duplicates=0,
     )
+
+
+def _anchored(*verdicts: AnchorVerdict, verdict: Verdict = Verdict.VERIFIED) -> Report:
+    results = tuple(AnchorResult(f"p-{n}", a, 1, 1) for n, a in enumerate(verdicts))
+    return replace(_report(verdict), anchored=True, anchor=results)
 
 
 class Usage(unittest.TestCase):
@@ -68,7 +84,7 @@ class Usage(unittest.TestCase):
             "issued_at=2026-12-01T10:00:00Z faults=0\n"
             "summary: 1 requests: verified=1 altered=0 truncated=0 unsealed=0 pruned=0 filtered=0; "
             "0 chain faults; 2 events, 0 gaps, 0 duplicates; "
-            'plane "plane-a" verified checkpoints 1 through 1\n',
+            'plane "plane-a" verified checkpoints 1 through 1; anchor: none\n',
         )
 
     def test_flags_take_either_prefix_and_either_value_form(self) -> None:
@@ -166,7 +182,8 @@ class Output(unittest.TestCase):
             _cli.render(report),
             'plane "p" checkpoints=0 lowest=0 newest=0 faults=1\n'
             "summary: 0 requests: verified=0 altered=0 truncated=0 unsealed=0 pruned=0 filtered=0; "
-            '0 chain faults; 0 events, 0 gaps, 0 duplicates; plane "p" not verified\n',
+            '0 chain faults; 0 events, 0 gaps, 0 duplicates; plane "p" not verified; '
+            "anchor: none\n",
         )
 
     def test_exit_statuses(self) -> None:
@@ -180,6 +197,12 @@ class Output(unittest.TestCase):
             (_report(v.VERIFIED, faults=(Fault("gap", "p-0", 0, 2, 2),)), 1),
             (_report(v.VERIFIED, planes=0), 1),
             (_report(), 0),
+            (_anchored(AnchorVerdict.MATCHED), 0),
+            (_anchored(AnchorVerdict.MATCHED, verdict=v.UNSEALED), 3),
+            (_anchored(AnchorVerdict.MATCHED, AnchorVerdict.CONTRADICTED), 1),
+            (_anchored(AnchorVerdict.NOT_CHECKABLE), 1),
+            (_anchored(AnchorVerdict.UNKNOWN), 1),
+            (_anchored(), 1),
         ):
             with self.subTest(report=report):
                 self.assertEqual(_cli.exit_status(report), code)

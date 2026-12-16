@@ -87,7 +87,7 @@ The arguments travel as base64, so no JSON library reorders them:
 ```
 curl --unix-socket /run/guardana/enforce.sock -H "Run-Token: $TOKEN" \
   -d '{"tool":"refund","arguments":"eyJvcmRlcl9pZCI6Im9yZC0xIn0="}' \
-  http://plane/enforce/v1alpha1/admit
+  http://plane/enforce/v1/admit
 ```
 
 The answer's `outcome` is one of three:
@@ -100,11 +100,14 @@ The answer's `outcome` is one of three:
   `guardana-control approvals approve`; send the same tool and arguments again
   after `pending.retryAfter`.
 
+An `OUTCOME_EXECUTE` answer with no `decision` or no `execution.handle` is
+malformed; run nothing.
+
 An obligation you do not know is a reason to abort, never to run.
 
 ### 4. Report how it ended
 
-Send `complete` to `/enforce/v1alpha1/complete` with the handle, the bytes you
+Send `complete` to `/enforce/v1/complete` with the handle, the bytes you
 sent and a status: success, failure, timeout, cancelled or unknown. When you
 cannot tell whether the effect happened, say timeout or unknown; the trail
 keeps it uncertain. A `resultHash`, if you send one, is `sha256:` and 64

@@ -6,7 +6,7 @@ import (
 	"io"
 	"time"
 
-	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1alpha1"
+	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1"
 	"github.com/guardana/control/internal/observe"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
@@ -117,8 +117,8 @@ func (im *importer) line(line []byte) {
 }
 
 // judge reads one line strictly, refuses what it may not state, completes
-// it with the descriptor's source and the arrival time, derives its id and
-// holds the whole record to the codec.
+// it with the descriptor's source and the arrival time under the version
+// this build writes, derives its id and holds the whole record to the codec.
 func (im *importer) judge(line []byte) (*observev1.Observation, string) {
 	r, err := observe.DecodeRecord(line)
 	switch {
@@ -133,7 +133,7 @@ func (im *importer) judge(line []byte) (*observev1.Observation, string) {
 	if reason := im.claims(o); reason != "" {
 		return nil, reason
 	}
-	o.Source, o.ReceivedTime = im.source(), copyTime(im.received)
+	o.SchemaVersion, o.Source, o.ReceivedTime = observe.SchemaVersion10, im.source(), copyTime(im.received)
 	if o.GetObservationId() != observe.RecordsID(o) {
 		return nil, reasonID
 	}
@@ -148,7 +148,7 @@ func (im *importer) judge(line []byte) (*observev1.Observation, string) {
 func (im *importer) claims(o *observev1.Observation) string {
 	c := o.GetCorrelation()
 	switch {
-	case o.GetSchemaVersion() != observe.SchemaVersion05:
+	case o.GetSchemaVersion() != observe.SchemaVersion05 && o.GetSchemaVersion() != observe.SchemaVersion10:
 		return reasonVersion
 	case o.GetSource() != nil:
 		return reasonSource
@@ -212,11 +212,11 @@ func copyTime(t *timestamppb.Timestamp) *timestamppb.Timestamp {
 	return &timestamppb.Timestamp{Seconds: t.GetSeconds(), Nanos: t.GetNanos()}
 }
 
-// report is SchemaVersion05, as every record naming this kind is, and names
+// report is SchemaVersion10, as every record this build writes is, and names
 // no run in doubt: an observation of this kind names no run.
 func (im *importer) report(in *lines) *observev1.ImportReport {
 	return &observev1.ImportReport{
-		SchemaVersion:        observe.SchemaVersion05,
+		SchemaVersion:        observe.SchemaVersion10,
 		TenantId:             im.desc.GetTenantId(),
 		ProjectId:            im.desc.GetProjectId(),
 		Source:               im.source(),

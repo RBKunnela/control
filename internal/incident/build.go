@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"time"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
 	"github.com/guardana/control/internal/reviewlog/review"
 	"google.golang.org/protobuf/types/known/timestamppb"
@@ -141,7 +141,7 @@ func members(ms []review.Member) []Member {
 // findingRecord copies the members of f a package carries, each by name.
 // What the finding recommends, the frameworks it maps to, its free evidence
 // references and its resource anchor are left out.
-func findingRecord(from string, f *findingv1alpha1.FindingRecord) FindingRecord {
+func findingRecord(from string, f *findingv1.FindingRecord) FindingRecord {
 	fd := f.GetFinding()
 	r := FindingRecord{Type: typeFinding, From: from, FindingID: fd.GetFindingId(), RuleID: fd.GetRuleId(), RuleVersion: fd.GetRuleVersion(),
 		Verdict: fd.GetVerdict().String(), Severity: fd.GetSeverity().String(), Source: fd.GetSource().String(),

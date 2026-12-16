@@ -29,6 +29,7 @@ an `experimental` one may change in any release.
 | Wire messages (`guardana.control.v1`, `schema_version`) | `wire-contracts` | `1.0` | `1.x` | `stable` | [contracts.md](../contracts.md#schema-versioning) |
 | Evidence export (`guardana.control.evidence-export`) | `evidence-export` | `1.1` | `1.x` | `experimental` | [contracts.md](../contracts.md#the-evidence-export) |
 | Checkpoint export (`guardana.control.checkpoint-export`) | `trail-checkpoints` | `0.1` | `0.x` | `experimental` | [trail verification](../spec/trail-verification.md#the-checkpoint-export) |
+| Checkpoint anchor (`guardana.control.checkpoint-anchor`) | `trail-checkpoints` | `1.0` | `1.0` | `experimental` | [trail verification](../spec/trail-verification.md#the-checkpoint-anchor) |
 | Segment manifest (`guardana.control.segments`) | `trail-collector` | `0.1`, `0.2` | `0.1`, `0.2` | `experimental` | [ADR-0092](../adr/0092-the-observation-and-finding-logs-are-segment-logs-of-one-project.md) |
 | Policy document (`apiVersion`) | `policy-matcher` | — | `agent-policy/v1alpha1` | `stable` | [policy-format.md](policy-format.md#the-document) |
 | Freshness statement (`kind`) | `policy-matcher` | `agent-policy-freshness/v1alpha1` | `agent-policy-freshness/v1alpha1` | `stable` | [ADR-0038](../adr/0038-a-signed-freshness-statement-and-a-serial-floor.md) |
@@ -48,7 +49,7 @@ an `experimental` one may change in any release.
 | Runs directory marker and root state (`schema_version`) | `operator-runs` | `1.0` | `1.x` | `experimental` | [contracts.md](../contracts.md#the-runs-directory) |
 | Run record (`schema_version`) | `operator-runs` | `2.0` | `2.x` | `experimental` | [contracts.md](../contracts.md#the-runs-directory) |
 | Signed run record (`schema_version`) | `operator-runs` | `3.0` | `3.x` | `experimental` | [runs.md](runs.md#a-signed-runs-directory) |
-| Observation records and log (`guardana.control.observe.v1alpha1`) | `observations` | `0.1`, `0.2`, `0.3`, `0.4`, `0.5` | `0.1`, `0.2`, `0.3`, `0.4`, `0.5` | `experimental` | [observations.md](observations.md#the-log) |
+| Observation records and log (`guardana.control.observe.v1`) | `observations` | `1.0` | `0.1`, `0.2`, `0.3`, `0.4`, `0.5`, `1.0` | `experimental` | [observations.md](observations.md#the-log) |
 | Source descriptor (`schema_version`) | `observations` | — | `0.1`, `0.2`, `0.3` | `experimental` | [observations.md](observations.md#the-source-descriptor) |
 | OpenTelemetry GenAI spans, imported | `observations` | — | conventions `1.41.0`, OTLP `1.11.1` | `experimental` | [observations.md](observations.md#what-an-import-keeps) |
 | Egress access log, imported | `observations` | — | `json-lines` under the descriptor's mapping, no version of its own | `experimental` | [egress-access-log.md](egress-access-log.md#the-descriptor) |
@@ -56,7 +57,7 @@ an `experimental` one may change in any release.
 | Coverage inventory (`schema_version`) | `coverage-map` | — | `0.1` | `experimental` | [coverage.md](coverage.md#the-inventory) |
 | Procedure (`schema_version`) | `run-supervision` | — | `0.1`, `0.2` | `experimental` | [supervision.md](supervision.md#the-procedure) |
 | Procedure test cases (`schema_version`) | `run-supervision` | — | `0.1` | `experimental` | [test a procedure](../guides/test-a-procedure.md#2-write-a-case) |
-| Finding records and log (`guardana.control.finding.v1alpha1`) | `run-supervision` | `0.1`, `0.2`, `0.3`, `0.4` | `0.1`, `0.2`, `0.3`, `0.4` | `experimental` | [findings.md](findings.md#the-finding-record-and-its-log) |
+| Finding records and log (`guardana.control.finding.v1`) | `run-supervision` | `1.0` | `0.1`, `0.2`, `0.3`, `0.4`, `1.0` | `experimental` | [findings.md](findings.md#the-finding-record-and-its-log) |
 | Rule pack (`kind`) | `run-supervision` | `rule-pack/v1alpha1` | — | `experimental` | [findings.md](findings.md#the-finding-record-and-its-log) |
 | Detector descriptor (`kind`) | `outside-detectors` | — | `detector-descriptor/v1alpha1` | `experimental` | [detectors.md](detectors.md#the-descriptor) |
 | Detector batch (`kind`) | `outside-detectors` | — | `detector-batch/v1alpha1` | `experimental` | [detectors.md](detectors.md#a-batch) |
@@ -66,7 +67,7 @@ an `experimental` one may change in any release.
 | Incident preset (`kind`) | `finding-review` | — | `incident-preset/v1alpha1` | `experimental` | [incident.md](incident.md#presets) |
 | Findings export (`guardana.control.findings-export`) | `run-supervision` | `0.3` | — | `experimental` | [findings.md](findings.md#findings-export) |
 | Notifier (`notifier/v1alpha1`) | `run-supervision` | `notifier/v1alpha1` | `notifier/v1alpha1` | `experimental` | [notices.md](notices.md) |
-| Enforcement API (`guardana.control.enforce.v1alpha1`) | `enforce-receiver` | `v1alpha1` | `v1alpha1` | `experimental` | [contracts.md](../contracts.md#the-enforcement-api) |
+| Enforcement API (`guardana.control.enforce.v1`) | `enforce-receiver` | `v1` | `v1` | `experimental` | [contracts.md](../contracts.md#the-enforcement-api) |
 | Reaction route (`kind`) | `run-stop` | — | `reaction-route/v1alpha2`, `reaction-route/v1alpha3`, `reaction-route/v1alpha4` | `experimental` | [contracts.md](../contracts.md#the-route) |
 | Stop list (`version`) | `run-stop` | `3.0`, `4.0` | `2.0`, `3.0`, `4.0` | `experimental` | [contracts.md](../contracts.md#the-stop-list) |
 | Lift (`kind`) | `run-stop` | `reaction-lift/v1alpha3`, `reaction-lift/v1alpha4` | `reaction-lift/v1alpha2`, `reaction-lift/v1alpha3`, `reaction-lift/v1alpha4` | `experimental` | [contracts.md](../contracts.md#the-lift) |

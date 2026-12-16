@@ -8,13 +8,13 @@ import (
 	"google.golang.org/protobuf/types/known/durationpb"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	enforcev1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/enforce/v1alpha1"
+	enforcev1 "github.com/guardana/control/api/gen/go/guardana/control/enforce/v1"
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
 	"github.com/guardana/control/internal/core"
 	"github.com/guardana/control/internal/gateway"
 )
 
-const codeMalformed = enforcev1alpha1.ErrorCode_ERROR_CODE_MALFORMED
+const codeMalformed = enforcev1.ErrorCode_ERROR_CODE_MALFORMED
 
 // admit decides one admit. A slot of the run and the request key are
 // reserved before the pipeline is asked and stay reserved while the
@@ -27,10 +27,10 @@ func (a *Adapter) admit(ctx context.Context, w http.ResponseWriter, r *http.Requ
 	}
 	key := req.GetRequestKey()
 	switch code := a.handles.reserve(run.ID, key); code {
-	case enforcev1alpha1.ErrorCode_ERROR_CODE_DUPLICATE_REQUEST:
+	case enforcev1.ErrorCode_ERROR_CODE_DUPLICATE_REQUEST:
 		a.refuse(w, code, "an execution with this request key is open in this run", 0)
 		return
-	case enforcev1alpha1.ErrorCode_ERROR_CODE_UNAVAILABLE:
+	case enforcev1.ErrorCode_ERROR_CODE_UNAVAILABLE:
 		a.refuse(w, code, "this run holds as many open executions as the receiver allows", 0)
 		return
 	}
@@ -40,15 +40,15 @@ func (a *Adapter) admit(ctx context.Context, w http.ResponseWriter, r *http.Requ
 // answer writes the admit answer for d: EXECUTE under a fresh handle, or
 // PENDING, or BLOCK.
 func (a *Adapter) answer(ctx context.Context, w http.ResponseWriter, p Pipeline, run gateway.OpenedRun, key string, d gateway.Disposition) {
-	resp := &enforcev1alpha1.AdmitResponse{Outcome: enforcev1alpha1.Outcome_OUTCOME_BLOCK, Decision: d.Decision}
+	resp := &enforcev1.AdmitResponse{Outcome: enforcev1.Outcome_OUTCOME_BLOCK, Decision: d.Decision}
 	switch {
 	case d.Action == core.Execute || d.Action == core.ExecuteWithObligations:
 		a.execute(ctx, w, p, run, key, d, resp)
 		return
 	case d.Action == core.AwaitApproval && d.Pending != nil:
 		a.counts.pending.Add(1)
-		resp.Outcome = enforcev1alpha1.Outcome_OUTCOME_PENDING
-		resp.Pending = &enforcev1alpha1.Pending{
+		resp.Outcome = enforcev1.Outcome_OUTCOME_PENDING
+		resp.Pending = &enforcev1.Pending{
 			ApprovalId: d.Pending.ApprovalID, ActionDigest: d.Pending.ActionDigest,
 			ExpiresAt: timestamppb.New(d.Pending.ExpiresAt), RetryAfter: durationpb.New(d.Pending.RetryAfter),
 		}
@@ -63,19 +63,19 @@ func (a *Adapter) answer(ctx context.Context, w http.ResponseWriter, p Pipeline,
 // while its EXECUTE is written, so nothing abandons it before its client is
 // told; a shutdown that began meanwhile leaves it to this admit, which
 // abandons it once the answer is out.
-func (a *Adapter) execute(ctx context.Context, w http.ResponseWriter, p Pipeline, run gateway.OpenedRun, key string, d gateway.Disposition, resp *enforcev1alpha1.AdmitResponse) {
+func (a *Adapter) execute(ctx context.Context, w http.ResponseWriter, p Pipeline, run gateway.OpenedRun, key string, d gateway.Disposition, resp *enforcev1.AdmitResponse) {
 	now := a.cfg.Clock()
 	e := &entry{run: run.ID, d: d, expires: now.Add(a.cfg.ExecutionLifetime), key: key}
 	id, ok := a.handles.mint(e)
 	if !ok {
 		a.release(ctx, p, d)
 		a.handles.release(run.ID, key)
-		a.refuse(w, enforcev1alpha1.ErrorCode_ERROR_CODE_UNAVAILABLE, "the receiver is shutting down", 0)
+		a.refuse(w, enforcev1.ErrorCode_ERROR_CODE_UNAVAILABLE, "the receiver is shutting down", 0)
 		return
 	}
 	a.counts.executed.Add(1)
-	resp.Outcome = enforcev1alpha1.Outcome_OUTCOME_EXECUTE
-	resp.Execution = &enforcev1alpha1.Execution{
+	resp.Outcome = enforcev1.Outcome_OUTCOME_EXECUTE
+	resp.Execution = &enforcev1.Execution{
 		Handle: id, ExpiresAt: timestamppb.New(e.expires), AuthorizedArguments: d.AuthorizedArgs, Obligations: toHonour(d.Obligations),
 	}
 	write(w, http.StatusOK, resp)
@@ -130,7 +130,7 @@ func (a *Adapter) complete(ctx context.Context, w http.ResponseWriter, r *http.R
 	ending := endingOf(e.d, p.CloseReported(ctx, e.d, req.GetSentArguments(), result))
 	a.handles.spend(req.GetHandle(), e, ending)
 	a.counts.completed.Add(1)
-	write(w, http.StatusOK, &enforcev1alpha1.CompleteResponse{Ending: ending})
+	write(w, http.StatusOK, &enforcev1.CompleteResponse{Ending: ending})
 }
 
 // abort records that the client sent nothing, under the pipeline's cause for
@@ -152,7 +152,7 @@ func (a *Adapter) abort(ctx context.Context, w http.ResponseWriter, r *http.Requ
 	ending := endingOf(e.d, err)
 	a.handles.spend(req.GetHandle(), e, ending)
 	a.counts.aborted.Add(1)
-	write(w, http.StatusOK, &enforcev1alpha1.AbortResponse{Ending: ending})
+	write(w, http.StatusOK, &enforcev1.AbortResponse{Ending: ending})
 }
 
 // readRequest reads and decodes one request body, or answers it malformed
@@ -177,10 +177,10 @@ func readRequest[T any](a *Adapter, w http.ResponseWriter, r *http.Request, deco
 func (a *Adapter) take(w http.ResponseWriter, handle string, run gateway.OpenedRun) (*entry, bool) {
 	e, code, ending := a.handles.take(handle, run.ID, a.cfg.Clock())
 	switch code {
-	case enforcev1alpha1.ErrorCode_ERROR_CODE_HANDLE_UNKNOWN:
+	case enforcev1.ErrorCode_ERROR_CODE_HANDLE_UNKNOWN:
 		a.refuse(w, code, "no open execution of this run has this handle", 0)
 		return nil, false
-	case enforcev1alpha1.ErrorCode_ERROR_CODE_HANDLE_SPENT:
+	case enforcev1.ErrorCode_ERROR_CODE_HANDLE_SPENT:
 		a.refuse(w, code, "the execution has ended", ending)
 		return nil, false
 	}
@@ -191,28 +191,28 @@ func (a *Adapter) take(w http.ResponseWriter, handle string, run gateway.OpenedR
 // closing it returned. The record landed when the pipeline returned nothing,
 // or the mismatch it records without ErrNotRecorded; an execution the plane
 // handed out unrecorded landed nowhere and is UNRECORDED.
-func endingOf(d gateway.Disposition, err error) enforcev1alpha1.Ending {
+func endingOf(d gateway.Disposition, err error) enforcev1.Ending {
 	landed := err == nil || (errors.Is(err, gateway.ErrExecutedArgsMismatch) && !errors.Is(err, gateway.ErrNotRecorded))
 	switch {
 	case !landed:
-		return enforcev1alpha1.Ending_ENDING_RECORD_FAILED
+		return enforcev1.Ending_ENDING_RECORD_FAILED
 	case d.Unrecorded:
-		return enforcev1alpha1.Ending_ENDING_UNRECORDED
+		return enforcev1.Ending_ENDING_UNRECORDED
 	}
-	return enforcev1alpha1.Ending_ENDING_RECORDED
+	return enforcev1.Ending_ENDING_RECORDED
 }
 
 // resultStatus is the v1 status a completion status is recorded as; the
 // statuses name the same outcomes.
-func resultStatus(s enforcev1alpha1.CompletionStatus) controlv1.ResultStatus {
+func resultStatus(s enforcev1.CompletionStatus) controlv1.ResultStatus {
 	switch s {
-	case enforcev1alpha1.CompletionStatus_COMPLETION_STATUS_SUCCESS:
+	case enforcev1.CompletionStatus_COMPLETION_STATUS_SUCCESS:
 		return controlv1.ResultStatus_RESULT_STATUS_SUCCESS
-	case enforcev1alpha1.CompletionStatus_COMPLETION_STATUS_FAILURE:
+	case enforcev1.CompletionStatus_COMPLETION_STATUS_FAILURE:
 		return controlv1.ResultStatus_RESULT_STATUS_FAILURE
-	case enforcev1alpha1.CompletionStatus_COMPLETION_STATUS_TIMEOUT:
+	case enforcev1.CompletionStatus_COMPLETION_STATUS_TIMEOUT:
 		return controlv1.ResultStatus_RESULT_STATUS_TIMEOUT
-	case enforcev1alpha1.CompletionStatus_COMPLETION_STATUS_CANCELLED:
+	case enforcev1.CompletionStatus_COMPLETION_STATUS_CANCELLED:
 		return controlv1.ResultStatus_RESULT_STATUS_CANCELLED
 	}
 	return controlv1.ResultStatus_RESULT_STATUS_UNKNOWN
@@ -221,11 +221,11 @@ func resultStatus(s enforcev1alpha1.CompletionStatus) controlv1.ResultStatus {
 // abortCause is the pipeline's cause for the client's: bytes that differ,
 // an obligation it cannot apply, and anything that kept the bytes from
 // leaving, which the pipeline records as a call given up before it was sent.
-func abortCause(c enforcev1alpha1.AbortCause) gateway.AbortCause {
+func abortCause(c enforcev1.AbortCause) gateway.AbortCause {
 	switch c {
-	case enforcev1alpha1.AbortCause_ABORT_CAUSE_ARGUMENTS_DIFFER:
+	case enforcev1.AbortCause_ABORT_CAUSE_ARGUMENTS_DIFFER:
 		return gateway.AbortArgsMismatch
-	case enforcev1alpha1.AbortCause_ABORT_CAUSE_OBLIGATION:
+	case enforcev1.AbortCause_ABORT_CAUSE_OBLIGATION:
 		return gateway.AbortObligation
 	}
 	return gateway.AbortCancelled

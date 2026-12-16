@@ -7,7 +7,7 @@ import (
 	"slices"
 	"time"
 
-	enforcev1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/enforce/v1alpha1"
+	enforcev1 "github.com/guardana/control/api/gen/go/guardana/control/enforce/v1"
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
 )
 
@@ -18,7 +18,7 @@ import (
 // reported, so the run is completed UNKNOWN without the hash or the
 // confirmation, and ErrBadResult is returned.
 type Result struct {
-	Status                 enforcev1alpha1.CompletionStatus
+	Status                 enforcev1.CompletionStatus
 	StartedAt              time.Time
 	EndedAt                time.Time
 	ResultHash             string
@@ -34,16 +34,16 @@ type Exec func(ctx context.Context, authorized []byte) (Result, error)
 type Answer struct {
 	// Outcome is the admit outcome as this client read it: anything but
 	// EXECUTE or PENDING reads as BLOCK.
-	Outcome  enforcev1alpha1.Outcome
+	Outcome  enforcev1.Outcome
 	Decision *controlv1.Decision
 	// Pending is set with OUTCOME_PENDING.
-	Pending *enforcev1alpha1.Pending
+	Pending *enforcev1.Pending
 	// Ran says the tool was run, so an effect may have happened.
 	Ran    bool
 	Result Result
 	// Ending is how the receiver said the execution ended, from a complete
 	// or abort answer or from a HANDLE_SPENT refusal.
-	Ending enforcev1alpha1.Ending
+	Ending enforcev1.Ending
 }
 
 // Call admits tool with args and, only on an EXECUTE answer it can read in
@@ -56,7 +56,7 @@ type Answer struct {
 // happened whatever the error.
 func (c *Client) Call(ctx context.Context, tool string, args []byte, exec Exec) (Answer, error) {
 	ans, adm, cause, err := c.Admit(ctx, tool, args, "", CarryAuthorized)
-	if cause != enforcev1alpha1.AbortCause_ABORT_CAUSE_UNSPECIFIED {
+	if cause != enforcev1.AbortCause_ABORT_CAUSE_UNSPECIFIED {
 		return c.abort(ctx, ans, adm.Handle, cause)
 	}
 	if err != nil {
@@ -72,7 +72,7 @@ func (c *Client) run(ctx context.Context, ans Answer, handle string, authorized 
 	res, err := exec(ctx, slices.Clone(authorized))
 	ended := c.now()
 	if errors.Is(err, ErrNotSent) {
-		return c.abort(ctx, ans, handle, enforcev1alpha1.AbortCause_ABORT_CAUSE_NOT_SENT)
+		return c.abort(ctx, ans, handle, enforcev1.AbortCause_ABORT_CAUSE_NOT_SENT)
 	}
 	if res.StartedAt.IsZero() {
 		res.StartedAt = started
@@ -89,7 +89,7 @@ func (c *Client) run(ctx context.Context, ans Answer, handle string, authorized 
 	return ans, err
 }
 
-func (c *Client) abort(ctx context.Context, ans Answer, handle string, cause enforcev1alpha1.AbortCause) (Answer, error) {
+func (c *Client) abort(ctx context.Context, ans Answer, handle string, cause enforcev1.AbortCause) (Answer, error) {
 	ending, err := c.Abort(ctx, handle, cause)
 	ans.Ending = ending
 	if err != nil {

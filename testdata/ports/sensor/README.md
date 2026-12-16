@@ -8,6 +8,10 @@ records and in which order a refused line's reasons are tried. A sensor
 reads the same cases for the lines it writes: a kept line is one the
 importer takes, with the id the sensor must derive.
 
+Kept lines are written at record version `1.0`. Input lines are `0.5`,
+which the importer still reads, but for one kept at `1.0` and two refused at
+`0.4` and `1.1`.
+
 A line is an ended span, its stage completed or failed. Its id names the
 span, not a stage of it, so a sensor writes one record per span when the
 span ends; a proposed or started span is refused.

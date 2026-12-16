@@ -6,7 +6,7 @@ import (
 	"slices"
 	"time"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
 	"github.com/guardana/control/internal/policy/bundle"
 	"github.com/guardana/control/internal/policy/strictjson"
 	"github.com/guardana/control/internal/policykey"
@@ -99,14 +99,14 @@ func (c FindingCause) String() string {
 
 // Checker holds one finding record to the findings log's rules; nil is a
 // record the log takes.
-type Checker func(*findingv1alpha1.FindingRecord) error
+type Checker func(*findingv1.FindingRecord) error
 
 // BatchVerdict is VerifyBatch's answer. The zero BatchVerdict is
 // BatchUnknown and carries no finding.
 type BatchVerdict struct {
 	state    BatchState
 	sequence int64
-	findings []*findingv1alpha1.FindingRecord
+	findings []*findingv1.FindingRecord
 	index    int
 	cause    FindingCause
 }
@@ -124,11 +124,11 @@ func (v BatchVerdict) Sequence() int64 {
 
 // Findings is a copy of an accepted batch's findings, in its order, and
 // nil otherwise.
-func (v BatchVerdict) Findings() []*findingv1alpha1.FindingRecord {
+func (v BatchVerdict) Findings() []*findingv1.FindingRecord {
 	if v.state != BatchAccepted {
 		return nil
 	}
-	out := make([]*findingv1alpha1.FindingRecord, 0, len(v.findings))
+	out := make([]*findingv1.FindingRecord, 0, len(v.findings))
 	for _, f := range v.findings {
 		out = append(out, proto.CloneOf(f))
 	}
@@ -201,7 +201,7 @@ func judgeable(a Admission, last int64, now time.Time, check Checker) (Descripto
 
 // judgeFindings is the index of the first finding refused, and why, or
 // FindingNone.
-func judgeFindings(fs []*findingv1alpha1.FindingRecord, d Descriptor, check Checker) (int, FindingCause) {
+func judgeFindings(fs []*findingv1.FindingRecord, d Descriptor, check Checker) (int, FindingCause) {
 	seen := make(map[string]bool, len(fs))
 	for i, f := range fs {
 		cause := judgeFinding(f, d, check)
@@ -234,7 +234,7 @@ func openBatch(raw []byte, d Descriptor) ([]byte, BatchState) {
 type batch struct {
 	tenant, project, descriptor string
 	sequence                    int64
-	findings                    []*findingv1alpha1.FindingRecord
+	findings                    []*findingv1.FindingRecord
 }
 
 func readBatch(body []byte) (batch, bool) {
@@ -260,14 +260,14 @@ func readBatch(body []byte) (batch, bool) {
 
 // findings reads raw as an array of 1 to MaxBatchFindings finding records,
 // each refusing a member the record does not have.
-func findings(raw json.RawMessage) ([]*findingv1alpha1.FindingRecord, bool) {
+func findings(raw json.RawMessage) ([]*findingv1.FindingRecord, bool) {
 	var items []json.RawMessage
 	if len(raw) == 0 || raw[0] != '[' || json.Unmarshal(raw, &items) != nil || len(items) == 0 || len(items) > MaxBatchFindings {
 		return nil, false
 	}
-	out := make([]*findingv1alpha1.FindingRecord, 0, len(items))
+	out := make([]*findingv1.FindingRecord, 0, len(items))
 	for _, item := range items {
-		f := &findingv1alpha1.FindingRecord{}
+		f := &findingv1.FindingRecord{}
 		if len(item) == 0 || item[0] != '{' || protojson.Unmarshal(item, f) != nil {
 			return nil, false
 		}
@@ -276,7 +276,7 @@ func findings(raw json.RawMessage) ([]*findingv1alpha1.FindingRecord, bool) {
 	return out, true
 }
 
-func judgeFinding(r *findingv1alpha1.FindingRecord, d Descriptor, check Checker) FindingCause {
+func judgeFinding(r *findingv1.FindingRecord, d Descriptor, check Checker) FindingCause {
 	f, det := r.GetFinding(), r.GetDetector()
 	pack := det.GetRulePack()
 	switch {

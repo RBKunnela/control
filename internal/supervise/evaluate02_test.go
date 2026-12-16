@@ -23,7 +23,7 @@ func TestA02ProcedureIsJudgedByEveryRuleItConfigures(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Evaluate: %v", err)
 	}
-	if len(res.Findings) != 0 || res.Report.GetSchemaVersion() != "0.2" {
+	if len(res.Findings) != 0 || res.Report.GetSchemaVersion() != "1.0" {
 		t.Fatalf("report %s with findings:\n%s", res.Report.GetSchemaVersion(), dump(res.Findings))
 	}
 	var judged []string

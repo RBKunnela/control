@@ -11,11 +11,13 @@ from tests import harness
 
 ARGUMENTS = b'{"a":1}'
 EXECUTE = (
-    b'{"outcome":"OUTCOME_EXECUTE","execution":{"handle":"h-1",'
+    b'{"outcome":"OUTCOME_EXECUTE","decision":{"schemaVersion":"1.0","verdict":1},'
+    b'"execution":{"handle":"h-1",'
     b'"authorizedArguments":"eyJhIjoxfQ=="}}'
 )
 OBLIGED = (
-    b'{"outcome":"OUTCOME_EXECUTE","execution":{"handle":"h-1",'
+    b'{"outcome":"OUTCOME_EXECUTE","decision":{"schemaVersion":"1.0","verdict":1},'
+    b'"execution":{"handle":"h-1",'
     b'"authorizedArguments":"eyJhIjoxfQ==","obligations":[{"type":"x"}]}}'
 )
 BOUND = 262144

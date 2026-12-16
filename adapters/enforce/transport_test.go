@@ -1,9 +1,13 @@
 package enforce_test
 
 import (
+	"bufio"
 	"context"
 	"encoding/base64"
+	"io"
+	"net"
 	"net/http"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -11,15 +15,15 @@ import (
 	"google.golang.org/protobuf/encoding/protojson"
 
 	"github.com/guardana/control/adapters/enforce"
-	enforcev1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/enforce/v1alpha1"
+	enforcev1 "github.com/guardana/control/api/gen/go/guardana/control/enforce/v1"
 	"github.com/guardana/control/internal/gateway"
 )
 
 // refusal decodes an answer as the contract's Error body, strictly, and fails
 // the test unless its status and code are the ones named.
-func refusal(t *testing.T, status int, body []byte, wantStatus int, want enforcev1alpha1.ErrorCode) *enforcev1alpha1.Error {
+func refusal(t *testing.T, status int, body []byte, wantStatus int, want enforcev1.ErrorCode) *enforcev1.Error {
 	t.Helper()
-	var e enforcev1alpha1.Error
+	var e enforcev1.Error
 	if err := protojson.Unmarshal(body, &e); err != nil {
 		t.Fatalf("status %d with a body that is not an Error: %q: %v", status, body, err)
 	}
@@ -35,19 +39,77 @@ func admitBody(tool, args string) string {
 	return `{"tool":"` + tool + `","arguments":"` + b64(args) + `"}`
 }
 
+// unserved fails the test unless the answer is the refusal every unserved
+// request target gets.
+func unserved(t *testing.T, status int, body []byte) {
+	t.Helper()
+	e := refusal(t, status, body, http.StatusNotFound, enforcev1.ErrorCode_ERROR_CODE_UNSUPPORTED_VERSION)
+	if e.GetMessage() != "this receiver serves /enforce/v1/admit, complete and abort" || e.GetEnding() != 0 {
+		t.Fatalf("refused with %q and ending %s", e.GetMessage(), e.GetEnding())
+	}
+}
+
+// rawPost writes one POST with target as its request target, byte for byte,
+// so a target the http client would rewrite or refuse reaches the receiver.
+func (r *rig) rawPost(t *testing.T, target, body string) (int, []byte) {
+	t.Helper()
+	c, err := (&net.Dialer{}).DialContext(context.Background(), "unix", r.socket)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = c.Close() }()
+	if err := c.SetDeadline(time.Now().Add(10 * time.Second)); err != nil {
+		t.Fatal(err)
+	}
+	raw := "POST " + target + " HTTP/1.1\r\nHost: enforce\r\n" + enforce.RunTokenHeader + ": " + runA +
+		"\r\nContent-Type: application/json\r\nContent-Length: " + strconv.Itoa(len(body)) + "\r\n\r\n" + body
+	if _, err := io.WriteString(c, raw); err != nil {
+		t.Fatal(err)
+	}
+	resp, err := http.ReadResponse(bufio.NewReader(c), nil)
+	if err != nil {
+		t.Fatalf("POST %q: %v", target, err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+	data, err := io.ReadAll(resp.Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return resp.StatusCode, data
+}
+
+// The whole request target is matched: a served path with a query, or in
+// absolute form, is refused like any other unserved path.
 func TestAPathOtherThanTheThreeIsAnUnsupportedVersion(t *testing.T) {
 	r := newRig(t, defaults())
+	body := admitBody("read_file", `{"path":"a"}`)
 	for _, path := range []string{
-		"/enforce/v1alpha2/admit", "/enforce/v1/admit", "/enforce/v1alpha1/admit/", "/enforce/v1alpha1/ADMIT",
-		"/enforce/v1alpha1/%61dmit", "/enforce/v1alpha1/close", "/", "/enforce/v1alpha1",
+		"/enforce/v1alpha1/admit", "/enforce/v1alpha1/complete", "/enforce/v1alpha1/abort",
+		"/enforce/v1alpha2/admit", "/enforce/v2/admit", "/enforce/V1/admit", "/enforce/v1/admitx",
+		"/enforce/v1//admit", "/enforce/v1/admit/", "/enforce/v1/ADMIT", "/enforce/v1/%61dmit",
+		"/enforce/v1/close", "/enforce//v1/admit", "/enforce/v1/admit/complete", "/", "/enforce/v1", "/enforce/v1/",
 	} {
 		t.Run(path, func(t *testing.T) {
-			status, body := r.post(t, runA, path, admitBody("read_file", `{"path":"a"}`))
-			refusal(t, status, body, http.StatusNotFound, enforcev1alpha1.ErrorCode_ERROR_CODE_UNSUPPORTED_VERSION)
+			status, answer := r.post(t, runA, path, body)
+			unserved(t, status, answer)
 		})
 	}
-	if n := len(r.sink.Events()); n != 0 {
-		t.Fatalf("%d events written for refused paths", n)
+	for _, target := range []string{
+		"/enforce/v1/admit?version=v1alpha1", "/enforce/v1/admit?x=1", "/enforce/v1/admit?", "/enforce/v1/admit#f",
+		"/enforce/v1/complete?x", "/enforce/v1/abort?", "http://x/enforce/v1/admit", "HTTP://X/enforce/v1/admit?q",
+		"http://enforce/enforce/v1/admit", "https://enforce/enforce/v1/admit", "http:/enforce/v1/admit",
+		"http://x/enforce/v1/abort", "//enforce/v1/admit",
+	} {
+		t.Run(target, func(t *testing.T) {
+			status, answer := r.rawPost(t, target, body)
+			unserved(t, status, answer)
+		})
+	}
+	if n, executed := len(r.sink.Events()), r.a.Stats().Executed; n != 0 || executed != 0 {
+		t.Fatalf("refused targets wrote %d events and executed %d", n, executed)
+	}
+	if status, answer := r.rawPost(t, enforce.PathAdmit, body); status != http.StatusOK || r.a.Stats().Executed != 1 {
+		t.Fatalf("the bare path written the same way answered %d %q", status, answer)
 	}
 }
 
@@ -65,7 +127,7 @@ func TestAMethodOtherThanPostIsMalformed(t *testing.T) {
 	defer func() { _ = resp.Body.Close() }()
 	var body [512]byte
 	n, _ := resp.Body.Read(body[:])
-	refusal(t, resp.StatusCode, body[:n], http.StatusMethodNotAllowed, enforcev1alpha1.ErrorCode_ERROR_CODE_MALFORMED)
+	refusal(t, resp.StatusCode, body[:n], http.StatusMethodNotAllowed, enforcev1.ErrorCode_ERROR_CODE_MALFORMED)
 	if resp.Header.Get("Allow") != http.MethodPost {
 		t.Fatalf("Allow = %q", resp.Header.Get("Allow"))
 	}
@@ -109,7 +171,7 @@ func TestARefusedRunTokenIsAnsweredBeforeTheBody(t *testing.T) {
 				var body [512]byte
 				n, _ := resp.Body.Read(body[:])
 				_ = resp.Body.Close()
-				refusal(t, resp.StatusCode, body[:n], http.StatusUnauthorized, enforcev1alpha1.ErrorCode_ERROR_CODE_UNAUTHENTICATED)
+				refusal(t, resp.StatusCode, body[:n], http.StatusUnauthorized, enforcev1.ErrorCode_ERROR_CODE_UNAUTHENTICATED)
 				if resp.Header.Get("WWW-Authenticate") != enforce.RunTokenHeader {
 					t.Fatalf("WWW-Authenticate = %q", resp.Header.Get("WWW-Authenticate"))
 				}
@@ -122,7 +184,7 @@ func TestARefusedRunTokenIsAnsweredBeforeTheBody(t *testing.T) {
 	if n := len(r.sink.Events()); n != 0 {
 		t.Fatalf("%d events written for refused tokens", n)
 	}
-	if got := r.a.Stats().Refused[enforcev1alpha1.ErrorCode_ERROR_CODE_UNAUTHENTICATED]; got != 21 {
+	if got := r.a.Stats().Refused[enforcev1.ErrorCode_ERROR_CODE_UNAUTHENTICATED]; got != 21 {
 		t.Fatalf("counted %d UNAUTHENTICATED, want 21", got)
 	}
 }
@@ -158,7 +220,7 @@ func TestAnAdmitBodyIsDecodedStrictly(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			status, body := r.post(t, runA, enforce.PathAdmit, tc.body)
-			refusal(t, status, body, http.StatusBadRequest, enforcev1alpha1.ErrorCode_ERROR_CODE_MALFORMED)
+			refusal(t, status, body, http.StatusBadRequest, enforcev1.ErrorCode_ERROR_CODE_MALFORMED)
 		})
 	}
 	if n := len(r.sink.Events()); n != 0 {
@@ -166,12 +228,12 @@ func TestAnAdmitBodyIsDecodedStrictly(t *testing.T) {
 	}
 }
 
-func outcome(t *testing.T, status int, body []byte) *enforcev1alpha1.AdmitResponse {
+func outcome(t *testing.T, status int, body []byte) *enforcev1.AdmitResponse {
 	t.Helper()
 	if status != http.StatusOK {
 		t.Fatalf("admit answered %d: %s", status, body)
 	}
-	var resp enforcev1alpha1.AdmitResponse
+	var resp enforcev1.AdmitResponse
 	if err := protojson.Unmarshal(body, &resp); err != nil {
 		t.Fatalf("admit answer %q: %v", body, err)
 	}
@@ -190,17 +252,17 @@ func TestTheAdmitBoundsAreWhereTheyAreDocumented(t *testing.T) {
 	}
 	for i, body := range atBound {
 		status, answer := r.post(t, runA, enforce.PathAdmit, body)
-		if resp := outcome(t, status, answer); resp.GetOutcome() == enforcev1alpha1.Outcome_OUTCOME_UNSPECIFIED {
+		if resp := outcome(t, status, answer); resp.GetOutcome() == enforcev1.Outcome_OUTCOME_UNSPECIFIED {
 			t.Fatalf("body %d: %s", i, answer)
 		}
 	}
 	filler := strings.Repeat("x", 65536-len(`{"path":"a","pad":""}`))
 	status, body := r.post(t, runA, enforce.PathAdmit, admitBody("read_file", `{"path":"a","pad":"`+filler+`"}`))
-	if resp := outcome(t, status, body); resp.GetOutcome() != enforcev1alpha1.Outcome_OUTCOME_EXECUTE {
+	if resp := outcome(t, status, body); resp.GetOutcome() != enforcev1.Outcome_OUTCOME_EXECUTE {
 		t.Fatalf("arguments at the bound: %s", resp.GetOutcome())
 	}
 	status, body = r.post(t, runA, enforce.PathAdmit, admitBody("read_file", `{"path":"a","pad":"`+filler+`x"}`))
-	refusal(t, status, body, http.StatusBadRequest, enforcev1alpha1.ErrorCode_ERROR_CODE_MALFORMED)
+	refusal(t, status, body, http.StatusBadRequest, enforcev1.ErrorCode_ERROR_CODE_MALFORMED)
 }
 
 func TestTheBodyBoundIsTheConfiguredOne(t *testing.T) {
@@ -214,7 +276,7 @@ func TestTheBodyBoundIsTheConfiguredOne(t *testing.T) {
 	status, body := r.post(t, runA, enforce.PathAdmit, pad(enforce.MinBodyBytes))
 	outcome(t, status, body)
 	status, body = r.post(t, runA, enforce.PathAdmit, pad(enforce.MinBodyBytes+1))
-	refusal(t, status, body, http.StatusBadRequest, enforcev1alpha1.ErrorCode_ERROR_CODE_MALFORMED)
+	refusal(t, status, body, http.StatusBadRequest, enforcev1.ErrorCode_ERROR_CODE_MALFORMED)
 }
 
 func TestTheAnswersAreJSON(t *testing.T) {
@@ -260,7 +322,7 @@ func TestARequestBeforeStartIsUnavailable(t *testing.T) {
 	defer func() { cancel(); <-done }()
 	r := &rig{http: unixClient(socket)}
 	status, body := r.post(t, runA, enforce.PathAdmit, admitBody("read_file", `{"path":"a"}`))
-	refusal(t, status, body, http.StatusServiceUnavailable, enforcev1alpha1.ErrorCode_ERROR_CODE_UNAVAILABLE)
+	refusal(t, status, body, http.StatusServiceUnavailable, enforcev1.ErrorCode_ERROR_CODE_UNAVAILABLE)
 }
 
 func TestServeReturnsWhenItsContextEnds(t *testing.T) {
@@ -313,7 +375,7 @@ func TestARunTheResolverShouldHaveRefusedIsRefused(t *testing.T) {
 			o.resolver = func(gateway.RunResolver) gateway.RunResolver { return lyingRuns{tc.run} }
 			r := newRig(t, o)
 			status, body := r.post(t, runA, enforce.PathAdmit, admitBody("read_file", `{"path":"a"}`))
-			refusal(t, status, body, http.StatusUnauthorized, enforcev1alpha1.ErrorCode_ERROR_CODE_UNAUTHENTICATED)
+			refusal(t, status, body, http.StatusUnauthorized, enforcev1.ErrorCode_ERROR_CODE_UNAUTHENTICATED)
 			if got := r.a.Stats().RunsRefused[tc.cause]; got != 1 {
 				t.Fatalf("counted %d as %s", got, tc.cause)
 			}

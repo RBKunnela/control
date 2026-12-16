@@ -15,7 +15,7 @@ var supervisionTrees = []string{
 	brand.ModulePath + "/internal/findinglog",
 	brand.ModulePath + "/internal/detector",
 	brand.ModulePath + "/internal/reviewlog",
-	brand.ModulePath + "/api/gen/go/guardana/control/finding/v1alpha1",
+	brand.ModulePath + "/api/gen/go/guardana/control/finding/v1",
 }
 
 const notifyTree = brand.ModulePath + "/internal/notify"

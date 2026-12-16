@@ -13,7 +13,7 @@ import (
 	"strings"
 	"testing"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
 	"github.com/guardana/control/internal/brand"
 	"github.com/guardana/control/internal/findinglog"
 )
@@ -32,7 +32,7 @@ func findingsLog(t *testing.T) string {
 	if _, err := rand.Read(id[:]); err != nil {
 		t.Fatal(err)
 	}
-	header, err := findinglog.Line(&findingv1alpha1.Record{Record: &findingv1alpha1.Record_LogHeader{LogHeader: &findingv1alpha1.LogHeader{
+	header, err := findinglog.Line(&findingv1.Record{Record: &findingv1.Record_LogHeader{LogHeader: &findingv1.LogHeader{
 		SchemaVersion: findinglog.SchemaVersion02, LogId: "log-" + hex.EncodeToString(id[:])}}})
 	if err != nil {
 		t.Fatal(err)

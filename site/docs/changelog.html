@@ -156,7 +156,8 @@ verify one.</p>
 <h2 id="unreleased"><a href="https://github.com/guardana/control/compare/v0.22.0...HEAD">Unreleased</a></h2>
 <h3 id="added">Added</h3>
 <ul>
-<li><code>testdata/formats/</code> holds fixtures for formats in
+<li>
+<p><code>testdata/formats/</code> holds fixtures for formats in
 <code>docs/reference/versions.md</code>: a file the real reader must read per version
 or kind still read, and files it must refuse (unsupported major, retired or
 unknown kind, unknown key). <code>internal/formatcompat</code> runs them through each
@@ -165,23 +166,46 @@ fails for a reason other than the one it plants: a refusal fixture is a read
 fixture with only that version, kind or key changed, and its refusal names
 it, carries an error its reader keeps for that refusal, or is listed as one
 whose reader names nothing. The TypeScript and Python clients run the
-fixtures of formats they read by the same rule. Golden outcomes in
-<code>testdata/policy/goldens/</code> pin matcher decisions and verdicts for every
-starter-pack rule and <code>policy test</code> case under <code>agent-policy/v1alpha1</code>. The
-policy document, freshness statement, signed envelope, private key file,
-public key line and policy test case are now <code>stable</code>.</li>
-<li>Each <code>implemented</code> row in <code>docs/status.md</code> carries a <code>Promotion checklist:</code>
+fixtures of formats they read by the same rule. A read fixture must hold a
+record and name each version or kind its file name gives, and an import
+fixture must import with no refused line. Each numbered format has an
+unsupported-major fixture: the procedure, procedure test cases, coverage
+inventory, segment manifest and OpenTelemetry GenAI spans rows gain one.
+Golden outcomes in <code>testdata/policy/goldens/</code> pin matcher decisions and
+verdicts for every starter-pack rule and <code>policy test</code> case under
+<code>agent-policy/v1alpha1</code>. The policy document, freshness statement, signed
+envelope, private key file, public key line and policy test case are now
+<code>stable</code>.</p>
+</li>
+<li>
+<p>Each <code>implemented</code> row in <code>docs/status.md</code> carries a <code>Promotion checklist:</code>
 block naming evidence for adversarial, bounds, fail-closed, formats, docs,
 qualification and limits. An <code>internal/docscheck</code> test resolves named tests,
 requiring top-level tests under cited paths, in packages <code>go test ./...</code>
 runs, built on Linux and macOS, and not expected skips. It refuses an <code>n/a</code>
 that proves nothing and requires every row-owned format to be named and
 <code>stable</code>. <code>scripts/test-report.go -evidence docs/status.md</code> fails <code>make test</code> when a named test skips, fails, is absent or passes only as a subtest.
-ADR-0104 records the rule.</li>
+ADR-0104 records the rule.</p>
+</li>
+<li>
+<p><code>guardana-gateway trail anchor --plane id=key... &lt;checkpoint log dir&gt;</code>
+prints a <code>guardana.control.checkpoint-anchor</code> <code>1.0</code> document
+(<code>experimental</code>): for each named plane, the highest sequence at which its
+key verifies an envelope, every envelope that verifies there, and the log's
+prune mark. Envelopes that do not verify are skipped and counted on standard
+error; a named plane with none exits 2 and prints nothing. <code>trail verify --anchor FILE</code> and the Python verifier's <code>--anchor</code> judge each plane
+<code>matched</code>, <code>contradicted</code> or <code>not_checkable</code> by one rule of the trail
+verification spec; only <code>matched</code> on every plane exits 0. Take the anchor on
+the collector's host and keep it off both hosts. It vouches for the anchored
+checkpoint and every checkpoint and event from it through the export's
+newest; below it, the unsigned prune markers decide as without an anchor
+(ADR-0108). Closes B29.</p>
+</li>
 </ul>
 <h3 id="changed">Changed</h3>
 <ul>
-<li><code>docs/reference/versions.md</code> adds an <code>Owner</code> column naming the status
+<li>
+<p><code>docs/reference/versions.md</code> adds an <code>Owner</code> column naming the status
 component whose code defines each format. An <code>internal/docscheck</code> test
 enforces each format's pinned owner. Separate <code>unversioned</code> rows name reader
 or writer functions for gateway configuration, <code>policy test</code> cases, private
@@ -189,11 +213,55 @@ and public key files, the checkpoint key, the evidence spool, and four
 signed-envelope codecs (shared, pause, run record, checkpoint). <code>notify</code>
 state markers carry version <code>1</code>. The policy bundle file is the v1
 <code>PolicyBundle</code> wire message. The page drops &quot;What 0.22 changed&quot;, covered in
-the 0.21 upgrade guide and this changelog.</li>
-<li><code>ROADMAP.md</code> and <code>docs/backlog.md</code> record that until 1.0 scope is frozen to
+the 0.21 upgrade guide and this changelog.</p>
+</li>
+<li>
+<p><code>ROADMAP.md</code> and <code>docs/backlog.md</code> record that until 1.0 scope is frozen to
 the release bar, promotions under ADR-0104 and the first integration set.
 B16, B25, B37, B39, B41, B42, B44 and B45 move to the backlog's new &quot;After
-1.0&quot; section. The status legend and <code>RELEASING.md</code> name the checklist.</li>
+1.0&quot; section. The status legend and <code>RELEASING.md</code> name the checklist.</p>
+</li>
+<li>
+<p><strong>Breaking:</strong> Observation and finding records move to the proto packages
+<code>guardana.control.observe.v1</code> and <code>guardana.control.finding.v1</code>, with the
+same field numbers; the <code>v1alpha1</code> packages are gone. Writers set
+<code>schema_version</code> to <code>1.0</code>. Readers still accept observations <code>0.1</code> to <code>0.5</code>
+and findings <code>0.1</code> to <code>0.4</code>, and refuse other majors. A line of a later
+<code>1.x</code> minor is never read as <code>1.0</code> and never reported as damage: both
+exports count it as an <code>unsupported_version</code> gap, <code>supervise</code> puts its
+source's runs in doubt, and <code>observe import</code>, <code>coverage</code>, the findings
+readers and the log writers refuse the log, naming the version. A damaged
+line is never taken for a later minor, and a log writer never cuts a
+complete line of a version it does not read from the log's tail. In <code>observe export</code>, a line with no version or an unknown <code>0.x</code> minor is now a
+<code>malformed</code> gap, not <code>unsupported_version</code>. Content digests leave out
+<code>schema_version</code>, so a <code>1.0</code> copy of a 0.22 record is a duplicate, not a
+conflict. The TypeScript sensor and detector builders write <code>1.0</code>, and both
+port suites add <code>1.0</code> cases beside the older ones. 0.22 refuses a <code>1.0</code>
+sensor line or detector batch, and refuses a log holding a <code>1.0</code> line as
+damaged (its <code>observe export</code> counts the line as a gap): upgrade the plane
+before sensors and detectors. After the first <code>1.0</code> write, rolling back
+needs the pre-upgrade backup or a new log (ADR-0106).</p>
+</li>
+<li>
+<p><strong>Breaking:</strong> The enforcement API moves from
+<code>guardana.control.enforce.v1alpha1</code> to <code>guardana.control.enforce.v1</code> with
+the same messages, field numbers and enum values. The receiver serves <code>POST /enforce/v1/admit</code>, <code>/enforce/v1/complete</code> and <code>/enforce/v1/abort</code>, matched
+exactly. Other paths, including <code>/enforce/v1alpha1/</code>, and request targets
+with a query or in absolute form get <code>404</code> and
+<code>ERROR_CODE_UNSUPPORTED_VERSION</code>. Calls between 0.22 clients and 0.23
+planes, or 0.23 clients and 0.22 planes, are refused. The tool never runs.
+The Go, TypeScript and Python clients and <code>guardana-control hook</code> say the
+plane serves another version. Upgrade the plane and every client together.
+<code>buf breaking</code> now compares the package (ADR-0107).</p>
+</li>
+<li>
+<p><strong>Breaking:</strong> The checkpoint payload moves from proto package
+<code>guardana.control.evidence.v1alpha1</code> to <code>guardana.control.evidence.v1</code>. The
+Go package <code>api/gen/go/guardana/control/evidence/v1alpha1</code> is gone. The
+payload type and every signed byte stay the same, so checkpoints signed by
+0.22 still verify and 0.22 reads a 0.23 checkpoint export. Only code that
+imports the generated Go package changes (ADR-0108).</p>
+</li>
 </ul>
 <h3 id="fixed">Fixed</h3>
 <ul>
@@ -201,6 +269,18 @@ B16, B25, B37, B39, B41, B42, B44 and B45 move to the backlog's new &quot;After
 never gets a runner and is cancelled. The old <code>!cancelled()</code> check left three
 nights without macOS race tests unreported. A test in <code>internal/docscheck</code>
 verifies that the condition starts with <code>always()</code>.</li>
+<li>The Go (<code>internal/enforceclient</code>), Python and TypeScript enforcement
+clients now treat an <code>EXECUTE</code> answer with no decision as malformed and run
+nothing, as they do for an <code>EXECUTE</code> with no handle. ADR-0051 requires the
+decision on <code>EXECUTE</code>. The shared answer vectors gain this case, and every
+client now refuses a <code>null</code> decision.</li>
+<li>The TypeScript client reads a decision <code>schema_version</code> whose minor has
+leading zeros even when that minor exceeds ten digits, such as
+<code>1.0000000000001</code>, as the Go and Python clients do.</li>
+<li><code>make security</code> scans the repository with osv-scanner and refuses a
+lockfile the scanner reads as holding no package. A zero-package line now
+fails the check even when extracting that file's name fails, and
+<code>scripts/scan-repo-files-probe.sh</code> plants a failing extraction.</li>
 </ul>
 <h2 id="0220---2026-12-11"><a href="https://github.com/guardana/control/releases/tag/v0.22.0">0.22.0</a> - 2026-12-11</h2>
 <p>Upgrade every <code>guardana-gateway</code> and <code>guardana-control</code> binary together. Stop

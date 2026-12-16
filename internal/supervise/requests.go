@@ -4,7 +4,7 @@ import (
 	"cmp"
 	"slices"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
 	"github.com/guardana/control/internal/channel"
 	"github.com/guardana/control/internal/policy/reasons"
@@ -193,8 +193,8 @@ func (rq *request) verdict() controlv1.FindingVerdict {
 
 // ref cites ev of rq at the strongest verdict the trail supports.
 func (rq *request) ref(ev *controlv1.Event) ref {
-	return ref{v: rq.verdict(), run: ev.GetRunId(), r: &findingv1alpha1.Reference{Ref: &findingv1alpha1.Reference_Event{
-		Event: &findingv1alpha1.EventRef{EventId: ev.GetEventId(), RequestId: rq.id},
+	return ref{v: rq.verdict(), run: ev.GetRunId(), r: &findingv1.Reference{Ref: &findingv1.Reference_Event{
+		Event: &findingv1.EventRef{EventId: ev.GetEventId(), RequestId: rq.id},
 	}}}
 }
 

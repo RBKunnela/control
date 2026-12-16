@@ -94,7 +94,7 @@ func TestSuperviseListsTheRunsConnectionsAnAuthenticatingProxySaw(t *testing.T) 
 	if code == exitUsage || stderr != "" {
 		t.Fatalf("supervise: exit %d, stderr %q, stdout\n%s", code, stderr, stdout)
 	}
-	if got, want := reportEgress(t, tr.findings), "0.3 egress-proxy:1/1/0/0 api.example.com"; got != want {
+	if got, want := reportEgress(t, tr.findings), "1.0 egress-proxy:1/1/0/0 api.example.com"; got != want {
 		t.Errorf("open run: report %q, want %q", got, want)
 	}
 	tr.closeRun(t, tr.run)
@@ -105,7 +105,7 @@ func TestSuperviseListsTheRunsConnectionsAnAuthenticatingProxySaw(t *testing.T) 
 	if code, stdout, stderr := invoke(t, tr.args("--evidence", x, "--source", descriptor, "--log", log)...); code == exitUsage || stderr != "" {
 		t.Fatalf("supervise: exit %d, stderr %q, stdout\n%s", code, stderr, stdout)
 	}
-	if got, want := reportEgress(t, tr.findings), "0.3 egress-proxy:0/2/0/0"; got != want {
+	if got, want := reportEgress(t, tr.findings), "1.0 egress-proxy:0/2/0/0"; got != want {
 		t.Errorf("closed run: report %q, want %q", got, want)
 	}
 }
@@ -159,11 +159,11 @@ func TestSuperviseRecordsAndPrintsWhatAProxyAloneSaw(t *testing.T) {
 	other := openRun(t, tr.runs, who, "1h").runID
 	x := tr.export(t, other, supBase, conformingCalls()...)
 	for i, c := range []struct{ line, report, counts string }{
-		{egressLine("api.example.com", tr.run, when), "0.3 proxy-0:1/0/0/0 api.example.com", "1 attributed, 0 outside the window, 0 of unknown run, 0 naming no run"},
-		{egressLine("api.example.com", tr.run, when.Add(-2*time.Hour)), "0.3 proxy-1:0/1/0/0", "0 attributed, 1 outside the window, 0 of unknown run, 0 naming no run"},
-		{strings.Replace(egressLine("api.example.com", tr.run, when), `"response_code":200,`, "", 1), "0.3 proxy-2:0/0/1/0", "0 attributed, 0 outside the window, 1 of unknown run, 0 naming no run"},
-		{egressLine("api.example.com", "-", when), "0.3 proxy-3:0/0/0/1", "0 attributed, 0 outside the window, 0 of unknown run, 1 naming no run"},
-		{egressLine("api.example.com", "run-ffffffffffffffffffffffffffffffff", when), "0.3 proxy-4:0/0/0/1", "0 attributed, 0 outside the window, 0 of unknown run, 1 naming no run"},
+		{egressLine("api.example.com", tr.run, when), "1.0 proxy-0:1/0/0/0 api.example.com", "1 attributed, 0 outside the window, 0 of unknown run, 0 naming no run"},
+		{egressLine("api.example.com", tr.run, when.Add(-2*time.Hour)), "1.0 proxy-1:0/1/0/0", "0 attributed, 1 outside the window, 0 of unknown run, 0 naming no run"},
+		{strings.Replace(egressLine("api.example.com", tr.run, when), `"response_code":200,`, "", 1), "1.0 proxy-2:0/0/1/0", "0 attributed, 0 outside the window, 1 of unknown run, 0 naming no run"},
+		{egressLine("api.example.com", "-", when), "1.0 proxy-3:0/0/0/1", "0 attributed, 0 outside the window, 0 of unknown run, 1 naming no run"},
+		{egressLine("api.example.com", "run-ffffffffffffffffffffffffffffffff", when), "1.0 proxy-4:0/0/0/1", "0 attributed, 0 outside the window, 0 of unknown run, 1 naming no run"},
 		{egressLine("api.example.com", other, when), "no report", "0 attributed, 0 outside the window, 0 of unknown run, 0 naming no run"},
 	} {
 		id := fmt.Sprintf("proxy-%d", i)

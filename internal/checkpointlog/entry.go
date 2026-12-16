@@ -52,19 +52,25 @@ type envelopeID [sha256.Size]byte
 
 // parse is Parse, also returning the line's envelopeID.
 func parse(line []byte) (Entry, envelopeID, error) {
+	e, id, _, err := parseEnvelope(line)
+	return e, id, err
+}
+
+// parseEnvelope is parse, also returning the envelope.
+func parseEnvelope(line []byte) (Entry, envelopeID, checkpoint.Envelope, error) {
 	env, err := checkpointfile.ParseEnvelope(line)
 	if err != nil {
-		return Entry{}, envelopeID{}, fmt.Errorf("%w: %w", ErrLine, err)
+		return Entry{}, envelopeID{}, checkpoint.Envelope{}, fmt.Errorf("%w: %w", ErrLine, err)
 	}
 	if env.PayloadType != checkpoint.PayloadType {
-		return Entry{}, envelopeID{}, fmt.Errorf("%w: the payload type is not %s", ErrLine, checkpoint.PayloadType)
+		return Entry{}, envelopeID{}, checkpoint.Envelope{}, fmt.Errorf("%w: the payload type is not %s", ErrLine, checkpoint.PayloadType)
 	}
 	cp, err := checkpoint.Decode(env.Payload)
 	if err != nil {
-		return Entry{}, envelopeID{}, fmt.Errorf("%w: %w", ErrLine, err)
+		return Entry{}, envelopeID{}, checkpoint.Envelope{}, fmt.Errorf("%w: %w", ErrLine, err)
 	}
 	return Entry{Plane: cp.GetPlaneId(), Tenant: cp.GetTenantId(), Project: cp.GetProjectId(), Sequence: cp.GetSequence(),
-		Digest: checkpoint.Digest(env.Payload)}, idOf(env), nil
+		Digest: checkpoint.Digest(env.Payload)}, idOf(env), env, nil
 }
 
 // idOf digests each member of env behind its length, so no two envelopes

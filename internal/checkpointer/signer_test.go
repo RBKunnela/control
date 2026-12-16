@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	evidencev1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/evidence/v1alpha1"
+	evidencev1 "github.com/guardana/control/api/gen/go/guardana/control/evidence/v1"
 	"github.com/guardana/control/internal/evidence/checkpoint"
 )
 
@@ -50,7 +50,7 @@ func TestACheckpointIsDueWhenALineWasSpooledAndTheIntervalPassed(t *testing.T) {
 
 // wantCheckpoint holds cp to its sequence, the digest before it and the one
 // request it seals.
-func wantCheckpoint(t *testing.T, cp *evidencev1alpha1.Checkpoint, sequence uint64, prev, request string) {
+func wantCheckpoint(t *testing.T, cp *evidencev1.Checkpoint, sequence uint64, prev, request string) {
 	t.Helper()
 	if cp.GetSequence() != sequence || cp.GetPrevCheckpointDigest() != prev || len(cp.GetSeals()) != 1 ||
 		cp.GetSeals()[0].GetRequestId() != request {

@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"slices"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
 	"github.com/guardana/control/internal/canon"
 	"github.com/guardana/control/internal/policy/strictjson"
@@ -36,7 +36,7 @@ type Allowed struct {
 // RuleSpec is what a finding of one rule carries.
 type RuleSpec struct {
 	Severity   controlv1.FindingSeverity
-	Escalation findingv1alpha1.Escalation
+	Escalation findingv1.Escalation
 }
 
 // Procedure is a procedure document as ReadProcedure accepted it. Only

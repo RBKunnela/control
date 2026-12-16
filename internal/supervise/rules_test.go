@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
 	"github.com/guardana/control/internal/supervise"
 )
@@ -15,7 +15,7 @@ import (
 const (
 	low      = controlv1.FindingSeverity_FINDING_SEVERITY_LOW
 	critical = controlv1.FindingSeverity_FINDING_SEVERITY_CRITICAL
-	inform   = findingv1alpha1.Escalation_ESCALATION_INFORM
+	inform   = findingv1.Escalation_ESCALATION_INFORM
 )
 
 func id(rule string, anchor ...string) string {
@@ -237,7 +237,7 @@ func TestADifferentStepAfterAFailureIsAContinuationAndARetryIsNot(t *testing.T) 
 
 	for name, c := range map[string]struct {
 		first []call
-		want  []*findingv1alpha1.FindingRecord
+		want  []*findingv1.FindingRecord
 	}{
 		"a retry": {[]call{
 			{req: "r1", tool: "get_order", upstream: "shop", outcome: "fail"},
@@ -246,7 +246,7 @@ func TestADifferentStepAfterAFailureIsAContinuationAndARetryIsNot(t *testing.T) 
 		"a retry at the failure's own time": {[]call{
 			{req: "r1", tool: "get_order", upstream: "shop", outcome: "fail"},
 			{req: "r2", tool: "get_order", upstream: "shop", at: 3 * time.Second},
-		}, []*findingv1alpha1.FindingRecord{continued}},
+		}, []*findingv1.FindingRecord{continued}},
 		"a held request": {[]call{{req: "r1", tool: "get_order", upstream: "shop", outcome: "held"}}, nil},
 	} {
 		calls := append(c.first,
@@ -346,24 +346,24 @@ func TestAContinuationStartsAfterTheFailure(t *testing.T) {
 		{req: "r2", tool: "issue_refund", upstream: "pay", at: time.Second},
 	}
 	mail := func(at time.Duration) call { return call{req: "r4", tool: "send_mail", upstream: "mail", at: at} }
-	continued := func(v controlv1.FindingVerdict, next string) *findingv1alpha1.FindingRecord {
+	continued := func(v controlv1.FindingVerdict, next string) *findingv1.FindingRecord {
 		return want(p, "CONTINUED_AFTER_FAILURE", critical, alert, v, id("CONTINUED_AFTER_FAILURE", "r1"),
 			evRef("r1-e4", "r1"), evRef(next+"-e1", next))
 	}
 	for name, c := range map[string]struct {
 		x    supervise.Export
-		want []*findingv1alpha1.FindingRecord
+		want []*findingv1.FindingRecord
 	}{
 		"a retry after the failure": {export(append(failed,
 			call{req: "r5", tool: "get_order", upstream: "shop", at: 10 * time.Second}, mail(20*time.Second))...), nil},
 		"another step after the failure": {export(append(failed, mail(10*time.Second))...),
-			[]*findingv1alpha1.FindingRecord{continued(suspected, "r4")}},
+			[]*findingv1.FindingRecord{continued(suspected, "r4")}},
 		"another step a nanosecond after": {export(append(failed, mail(3*time.Second+1))...),
-			[]*findingv1alpha1.FindingRecord{continued(suspected, "r4")}},
+			[]*findingv1.FindingRecord{continued(suspected, "r4")}},
 		"another step at the failure": {export(append(failed, mail(3*time.Second))...),
-			[]*findingv1alpha1.FindingRecord{continued(indetermin, "r4")}},
+			[]*findingv1.FindingRecord{continued(indetermin, "r4")}},
 		"a failure with no time": {untimed(export(failed...), "r1", 4),
-			[]*findingv1alpha1.FindingRecord{continued(indetermin, "r2")}},
+			[]*findingv1.FindingRecord{continued(indetermin, "r2")}},
 	} {
 		t.Run(name, func(t *testing.T) { sameFindings(t, closedRun(t, p, c.x).Findings, c.want...) })
 	}

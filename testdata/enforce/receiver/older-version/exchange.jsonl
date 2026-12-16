@@ -1,0 +1,3 @@
+{"as":"a","post":"/enforce/v1alpha1/admit","body":{"tool":"read_file","arguments":{"$b64":"{\"path\":\"notes.txt\"}"}},"status":404,"answer":{"code":"ERROR_CODE_UNSUPPORTED_VERSION","message":"this receiver serves /enforce/v1/admit, complete and abort"}}
+{"as":"a","post":"/enforce/v1alpha1/complete","body":{"handle":"h-1","status":"COMPLETION_STATUS_SUCCESS"},"status":404,"answer":{"code":"ERROR_CODE_UNSUPPORTED_VERSION","message":"this receiver serves /enforce/v1/admit, complete and abort"}}
+{"as":"a","post":"/enforce/v1alpha1/abort","body":{"handle":"h-1","cause":"ABORT_CAUSE_NOT_SENT"},"status":404,"answer":{"code":"ERROR_CODE_UNSUPPORTED_VERSION","message":"this receiver serves /enforce/v1/admit, complete and abort"}}

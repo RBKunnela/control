@@ -11,7 +11,7 @@ import (
 	"google.golang.org/protobuf/reflect/protoreflect"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	enforcev1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/enforce/v1alpha1"
+	enforcev1 "github.com/guardana/control/api/gen/go/guardana/control/enforce/v1"
 	"github.com/guardana/control/pkg/contract"
 )
 
@@ -35,8 +35,8 @@ func readBody(r io.Reader, limit int64) ([]byte, error) {
 // decodeAdmit, decodeComplete and decodeAbort read one request strictly: the
 // protobuf JSON mapping with no member the message does not declare, then
 // every bound and every value the operation needs.
-func decodeAdmit(data []byte) (*enforcev1alpha1.AdmitRequest, error) {
-	req := &enforcev1alpha1.AdmitRequest{}
+func decodeAdmit(data []byte) (*enforcev1.AdmitRequest, error) {
+	req := &enforcev1.AdmitRequest{}
 	if err := unmarshal(data, req); err != nil {
 		return nil, err
 	}
@@ -50,14 +50,14 @@ func decodeAdmit(data []byte) (*enforcev1alpha1.AdmitRequest, error) {
 	return req, nil
 }
 
-func decodeComplete(data []byte) (*enforcev1alpha1.CompleteRequest, error) {
-	req := &enforcev1alpha1.CompleteRequest{}
+func decodeComplete(data []byte) (*enforcev1.CompleteRequest, error) {
+	req := &enforcev1.CompleteRequest{}
 	if err := unmarshal(data, req); err != nil {
 		return nil, err
 	}
 	switch {
 	case req.GetHandle() == "",
-		req.GetStatus() == enforcev1alpha1.CompletionStatus_COMPLETION_STATUS_UNSPECIFIED || !declared(req.GetStatus()),
+		req.GetStatus() == enforcev1.CompletionStatus_COMPLETION_STATUS_UNSPECIFIED || !declared(req.GetStatus()),
 		len(req.GetSentArguments()) == 0 || len(req.GetSentArguments()) > contract.MaxArgumentsBytes,
 		!resultHash(req.GetResultHash()),
 		len(req.GetSideEffectConfirmation()) > contract.MaxStringBytes,
@@ -67,12 +67,12 @@ func decodeComplete(data []byte) (*enforcev1alpha1.CompleteRequest, error) {
 	return req, nil
 }
 
-func decodeAbort(data []byte) (*enforcev1alpha1.AbortRequest, error) {
-	req := &enforcev1alpha1.AbortRequest{}
+func decodeAbort(data []byte) (*enforcev1.AbortRequest, error) {
+	req := &enforcev1.AbortRequest{}
 	if err := unmarshal(data, req); err != nil {
 		return nil, err
 	}
-	if req.GetHandle() == "" || req.GetCause() == enforcev1alpha1.AbortCause_ABORT_CAUSE_UNSPECIFIED || !declared(req.GetCause()) {
+	if req.GetHandle() == "" || req.GetCause() == enforcev1.AbortCause_ABORT_CAUSE_UNSPECIFIED || !declared(req.GetCause()) {
 		return nil, errMalformed
 	}
 	return req, nil

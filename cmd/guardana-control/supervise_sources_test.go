@@ -37,7 +37,7 @@ func TestSuperviseSaysWhatOfASourceItRead(t *testing.T) {
 		!strings.Contains(stdout, want) || !strings.Contains(stdout, "not checked: source "+descriptor+" absent\n") {
 		t.Errorf("exit %d, stderr %q, stdout\n%s\nwant 1, %q and the source not checked", code, stderr, stdout, want)
 	}
-	want := []string{"0.2 SOURCE_STATE_NEVER_HEARD:agent-runtime:300", "0.2 SOURCE_STATE_NOT_READ::0"}
+	want := []string{"1.0 SOURCE_STATE_NEVER_HEARD:agent-runtime:300", "1.0 SOURCE_STATE_NOT_READ::0"}
 	if got := loggedReports(t, tr.findings); !slices.Equal(got, want) {
 		t.Errorf("the findings log and its export hold the reports %q, want %q", got, want)
 	}
@@ -123,9 +123,9 @@ func TestSuperviseASilentSourceIsNotAPass(t *testing.T) {
 			if silent := strings.Contains(stdout, "not checked: source agent-runtime silent\n"); silent != (c.code == 1) {
 				t.Errorf("stdout names the source silent: %v, want %v:\n%s", silent, c.code == 1, stdout)
 			}
-			want := []string{"0.1"}
+			want := []string{"1.0"}
 			if c.code == 1 {
-				want = []string{"0.2 SOURCE_STATE_SILENT:agent-runtime:300"}
+				want = []string{"1.0 SOURCE_STATE_SILENT:agent-runtime:300"}
 			}
 			if got := loggedReports(t, tr.findings); !slices.Equal(got, want) {
 				t.Errorf("the findings log and its export hold the reports %q, want %q", got, want)
@@ -368,6 +368,37 @@ func TestSuperviseAnotherSourcesDoubtIsNotThisSources(t *testing.T) {
 	code, stdout, _ = invoke(t, tr.args("--evidence", x, "--source", other, "--log", log)...)
 	if want := `source "other-runtime" is in doubt`; code != exitFail || !strings.Contains(stdout, want) {
 		t.Errorf("supervised against the other source: exit %d, stdout\n%s\nwant 1 and %q", code, stdout, want)
+	}
+}
+
+// TestSuperviseALineOfALaterMinorIsNotAPass: a line of the source's log
+// this build does not read may be any run's call, so the run checked against
+// the log alone exits 0 and the same run with one 1.1 line appended exits 1,
+// naming the line and leaving the rules that read reports not checked.
+func TestSuperviseALineOfALaterMinorIsNotAPass(t *testing.T) {
+	const why = `not checked: source "agent-runtime" is in doubt: its log holds lines of a version this build does not read, any of which may be a call of a run judged`
+	tr := newSupTree(t)
+	writeFixture(t, tr.procedure, supProcedure02)
+	descriptor, log := tr.source(t)
+	tr.importSpans(t, descriptor, log, spansLine(toolSpan("00f067aa0ba90001", "search_docs", tr.run, 1, supBase.Add(5*time.Second))), 0, 0)
+	x := tr.export(t, tr.run, supBase, conformingCalls()...)
+	tr.closeRun(t, tr.run)
+	if code, stdout, stderr := invoke(t, tr.args("--evidence", x, "--source", descriptor, "--log", log)...); code != exitOK || stderr != "" {
+		t.Fatalf("before the later line: exit %d, stderr %q, stdout\n%s\nwant 0", code, stderr, stdout)
+	}
+	appendLaterMinor(t, log)
+	code, stdout, stderr := invoke(t, tr.args("--evidence", x, "--source", descriptor, "--log", log)...)
+	if code != exitFail || stderr != "" || strings.Contains(stdout, "finding ") {
+		t.Fatalf("exit %d, stderr %q, stdout\n%s\nwant 1 and no finding", code, stderr, stdout)
+	}
+	wants := []string{"source agent-runtime: 1 line(s) of its log are of a version this build does not read; every run is in doubt\n"}
+	for _, rule := range []string{"STEP_OUTSIDE_PROCEDURE", "DENIED_ACTION_RETRIED_AROUND"} {
+		wants = append(wants, "rule "+rule+" "+why+"\n")
+	}
+	for _, want := range wants {
+		if !strings.Contains(stdout, want) {
+			t.Errorf("stdout does not hold %q:\n%s", want, stdout)
+		}
 	}
 }
 

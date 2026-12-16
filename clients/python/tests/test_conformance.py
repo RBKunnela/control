@@ -77,7 +77,7 @@ class CaseFiles(unittest.TestCase):
     def test_every_case_names_a_rule_and_a_defect_the_second_client_has(self) -> None:
         for case in cases.client_cases():
             control = harness.as_object(case["negative_control"], "negative_control")
-            self.assertEqual(case["contract"], "v1alpha1")
+            self.assertEqual(case["contract"], "v1")
             self.assertTrue(case["rule"] and control["breaks"], case["id"])
             self.assertIn(control["defect"], DEFECTS, case["id"])
 

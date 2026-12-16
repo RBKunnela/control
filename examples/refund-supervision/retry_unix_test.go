@@ -12,7 +12,7 @@ import (
 	"strings"
 	"testing"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
 	"github.com/guardana/control/internal/findinglog"
 	"google.golang.org/protobuf/encoding/protojson"
 )
@@ -251,7 +251,7 @@ func readExport(t *testing.T, out string) ([]string, []string, exportTrailer) {
 				t.Errorf("the export's header names %s %s", line.Format, line.Version)
 			}
 		case "finding_record":
-			r := &findingv1alpha1.Record{}
+			r := &findingv1.Record{}
 			if err := protojson.Unmarshal(line.FindingRecord, r); err != nil || r.GetFindingRecord() == nil {
 				t.Fatalf("the export's finding_record %s is no finding record: %v", line.FindingRecord, err)
 			}

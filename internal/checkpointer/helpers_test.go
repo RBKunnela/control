@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	evidencev1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/evidence/v1alpha1"
+	evidencev1 "github.com/guardana/control/api/gen/go/guardana/control/evidence/v1"
 	"github.com/guardana/control/internal/checkpointfile"
 	"github.com/guardana/control/internal/evidence/checkpoint"
 )
@@ -69,11 +69,11 @@ func (l *memLog) Append(_ context.Context, line []byte) (bool, error) {
 }
 
 // checkpoints decodes every line kept.
-func (l *memLog) checkpoints(t *testing.T) []*evidencev1alpha1.Checkpoint {
+func (l *memLog) checkpoints(t *testing.T) []*evidencev1.Checkpoint {
 	t.Helper()
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	var out []*evidencev1alpha1.Checkpoint
+	var out []*evidencev1.Checkpoint
 	for _, line := range l.lines {
 		env, err := checkpointfile.ParseEnvelope(line)
 		if err != nil {

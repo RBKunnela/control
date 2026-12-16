@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
-	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
+	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1"
 	"github.com/guardana/control/internal/supervise"
 )
 
@@ -70,7 +70,7 @@ func TestTheJoinWalksEachSpanOncePerCallAndIsBoundedInTotal(t *testing.T) {
 		for _, f := range plane {
 			if len(f.GetRefs()) != 1 || f.GetRefs()[0].GetEvent() == nil {
 				t.Fatalf("r-last at %d: a finding rests on an observation: %s", last,
-					dump([]*findingv1alpha1.FindingRecord{f}))
+					dump([]*findingv1.FindingRecord{f}))
 			}
 		}
 	}

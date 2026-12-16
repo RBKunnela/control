@@ -18,7 +18,7 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/guardana/control/adapters/enforce"
-	enforcev1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/enforce/v1alpha1"
+	enforcev1 "github.com/guardana/control/api/gen/go/guardana/control/enforce/v1"
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
 	"github.com/guardana/control/internal/evidence"
 	"github.com/guardana/control/internal/gateway"
@@ -60,8 +60,8 @@ func admitBody(tool, args string, pad int) string {
 func executedHandle(t *testing.T, p *plane, token, tool, args string) string {
 	t.Helper()
 	status, body := operate(t, p, token, enforce.PathAdmit, admitBody(tool, args, 0))
-	resp := &enforcev1alpha1.AdmitResponse{}
-	if status != http.StatusOK || protojson.Unmarshal([]byte(body), resp) != nil || resp.GetOutcome() != enforcev1alpha1.Outcome_OUTCOME_EXECUTE {
+	resp := &enforcev1.AdmitResponse{}
+	if status != http.StatusOK || protojson.Unmarshal([]byte(body), resp) != nil || resp.GetOutcome() != enforcev1.Outcome_OUTCOME_EXECUTE {
 		t.Fatalf("admit %s: %d %s", tool, status, body)
 	}
 	return resp.GetExecution().GetHandle()

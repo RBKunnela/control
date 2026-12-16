@@ -40,13 +40,13 @@ def _message(suffix: str) -> str:
     return name
 
 
-ADMIT_REQUEST: Final = _message("enforce.v1alpha1.AdmitRequest")
-ADMIT_RESPONSE: Final = _message("enforce.v1alpha1.AdmitResponse")
-COMPLETE_REQUEST: Final = _message("enforce.v1alpha1.CompleteRequest")
-COMPLETE_RESPONSE: Final = _message("enforce.v1alpha1.CompleteResponse")
-ABORT_REQUEST: Final = _message("enforce.v1alpha1.AbortRequest")
-ABORT_RESPONSE: Final = _message("enforce.v1alpha1.AbortResponse")
-ERROR: Final = _message("enforce.v1alpha1.Error")
+ADMIT_REQUEST: Final = _message("enforce.v1.AdmitRequest")
+ADMIT_RESPONSE: Final = _message("enforce.v1.AdmitResponse")
+COMPLETE_REQUEST: Final = _message("enforce.v1.CompleteRequest")
+COMPLETE_RESPONSE: Final = _message("enforce.v1.CompleteResponse")
+ABORT_REQUEST: Final = _message("enforce.v1.AbortRequest")
+ABORT_RESPONSE: Final = _message("enforce.v1.AbortResponse")
+ERROR: Final = _message("enforce.v1.Error")
 
 
 def _members(pairs: list[tuple[str, object]]) -> dict[str, object]:

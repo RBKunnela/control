@@ -13,8 +13,8 @@ import (
 	"testing"
 	"time"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
-	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
+	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1"
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
 	"github.com/guardana/control/internal/detector"
 	"github.com/guardana/control/internal/evidence/evidencetest"
@@ -263,18 +263,18 @@ func openFindingKind(t *testing.T, dir string, segmentBytes int64) (func(int) bo
 		t.Fatal(err)
 	}
 	const run = "run-00112233445566778899aabbccddeeff"
-	procedure := &findingv1alpha1.ProcedureRef{ProcedureId: "refund", Version: "1", Digest: strings.Repeat("a", 64)}
+	procedure := &findingv1.ProcedureRef{ProcedureId: "refund", Version: "1", Digest: strings.Repeat("a", 64)}
 	write := func(i int) bool {
-		f := &findingv1alpha1.FindingRecord{SchemaVersion: "0.1", TenantId: "tenant-a", ProjectId: "project-a", Procedure: procedure,
-			Escalation: findingv1alpha1.Escalation_ESCALATION_ALERT,
-			Refs: []*findingv1alpha1.Reference{{Ref: &findingv1alpha1.Reference_Event{Event: &findingv1alpha1.EventRef{EventId: "evt-1",
+		f := &findingv1.FindingRecord{SchemaVersion: "0.1", TenantId: "tenant-a", ProjectId: "project-a", Procedure: procedure,
+			Escalation: findingv1.Escalation_ESCALATION_ALERT,
+			Refs: []*findingv1.Reference{{Ref: &findingv1.Reference_Event{Event: &findingv1.EventRef{EventId: "evt-1",
 				RequestId: "req-1"}}}},
 			Finding: &controlv1.Finding{FindingId: kindID("findings", i), RuleId: "repeated_denial", RuleVersion: "1",
 				Severity: controlv1.FindingSeverity_FINDING_SEVERITY_HIGH, Verdict: controlv1.FindingVerdict_FINDING_VERDICT_CONFIRMED,
 				RunId: run, Source: controlv1.FindingSource_FINDING_SOURCE_DETERMINISTIC}}
-		res, err := l.Write(context.Background(), []*findingv1alpha1.FindingRecord{f}, &findingv1alpha1.SuperviseReport{
+		res, err := l.Write(context.Background(), []*findingv1.FindingRecord{f}, &findingv1.SuperviseReport{
 			SchemaVersion: "0.1", TenantId: "tenant-a", ProjectId: "project-a", RunId: run,
-			Read: &findingv1alpha1.ReadCounts{EventsTaken: 1}, Procedure: procedure})
+			Read: &findingv1.ReadCounts{EventsTaken: 1}, Procedure: procedure})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -324,12 +324,12 @@ func openDetectorKind(t *testing.T, dir string, segmentBytes int64) (func(int) b
 	}
 	write := func(i int) bool {
 		rule := fmt.Sprintf("rule-%d", i)
-		f := &findingv1alpha1.FindingRecord{SchemaVersion: "0.4", TenantId: "tenant-a", ProjectId: "project-a",
-			Escalation: findingv1alpha1.Escalation_ESCALATION_ALERT,
-			Refs: []*findingv1alpha1.Reference{{Ref: &findingv1alpha1.Reference_Event{Event: &findingv1alpha1.EventRef{EventId: "evt-1",
+		f := &findingv1.FindingRecord{SchemaVersion: "0.4", TenantId: "tenant-a", ProjectId: "project-a",
+			Escalation: findingv1.Escalation_ESCALATION_ALERT,
+			Refs: []*findingv1.Reference{{Ref: &findingv1.Reference_Event{Event: &findingv1.EventRef{EventId: "evt-1",
 				RequestId: "req-1", RunId: copiedRun}}}},
-			Detector: &findingv1alpha1.DetectorRef{DetectorId: "acme-scan", Version: "1", DescriptorDigest: copiedDescriptor,
-				RulePack: &findingv1alpha1.RulePackRef{PackId: "acme-rules", Version: "1", Digest: copiedPack}},
+			Detector: &findingv1.DetectorRef{DetectorId: "acme-scan", Version: "1", DescriptorDigest: copiedDescriptor,
+				RulePack: &findingv1.RulePackRef{PackId: "acme-rules", Version: "1", Digest: copiedPack}},
 			Anchor: []string{"req-1"},
 			Finding: &controlv1.Finding{FindingId: kindID("detector-findings", i), RuleId: rule, RuleVersion: "1",
 				Severity: controlv1.FindingSeverity_FINDING_SEVERITY_HIGH, Verdict: controlv1.FindingVerdict_FINDING_VERDICT_SUSPECTED,
@@ -338,7 +338,7 @@ func openDetectorKind(t *testing.T, dir string, segmentBytes int64) (func(int) b
 		if last, ok := l.LastImport("acme-scan"); ok {
 			seq = last.GetBatchSequence() + 1
 		}
-		res, err := l.Import(context.Background(), []*findingv1alpha1.FindingRecord{f}, &findingv1alpha1.ImportReport{
+		res, err := l.Import(context.Background(), []*findingv1.FindingRecord{f}, &findingv1.ImportReport{
 			SchemaVersion: "0.4", TenantId: "tenant-a", ProjectId: "project-a", DetectorId: "acme-scan",
 			DescriptorDigest: copiedDescriptor, DescriptorSerial: 1, BatchSequence: seq, BatchDigest: copiedPack,
 			ImportedAt: timestamppb.New(time.Unix(1_800_000_000, 0))})

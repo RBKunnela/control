@@ -14,7 +14,7 @@ import (
 	"sync"
 	"time"
 
-	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1alpha1"
+	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1"
 	"github.com/guardana/control/internal/observe"
 	"github.com/guardana/control/internal/recordlog"
 	"github.com/guardana/control/internal/segmentlog"
@@ -100,7 +100,7 @@ func open(cfg Config, ops fileOps) (*Log, error) {
 		rc.Now = time.Now
 	}
 	rl, err := segmentlog.Open(rc, segmentlog.Options{OpenLive: func(root *os.Root, name string) (segmentlog.LiveFile, error) {
-		return openLiveWith(root, name, ops)
+		return openLiveWith(root, name, l.bound, ops)
 	}})
 	if errors.Is(err, segmentlog.ErrLocked) {
 		return nil, fmt.Errorf("%w: %w", ErrLocked, err)
@@ -160,7 +160,14 @@ type visitor struct {
 func (v *visitor) line(line []byte) error {
 	v.number++
 	rec, closes, err := v.ids.read(v.pending, line)
-	if err != nil {
+	var u unreadVersion
+	switch {
+	case v.bound.refusesLater(err):
+		return fmt.Errorf("%w: %w: line %d", ErrDamaged, ErrBinding, v.number)
+	case errors.As(err, &u):
+		u.number = v.number
+		return fmt.Errorf("%w of the segments not pruned", u)
+	case err != nil:
 		return fmt.Errorf("%w: line %d: %w", ErrDamaged, v.number, err)
 	}
 	if v.bound.refuses(rec) {

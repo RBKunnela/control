@@ -17,16 +17,16 @@ import (
 	"google.golang.org/protobuf/encoding/protojson"
 
 	"github.com/guardana/control/adapters/enforce"
-	enforcev1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/enforce/v1alpha1"
+	enforcev1 "github.com/guardana/control/api/gen/go/guardana/control/enforce/v1"
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
 )
 
 // admitReadOrder admits read_order through the enforcement API plane p's
 // adapter under token and decodes the answer.
-func admitReadOrder(t *testing.T, p *plane, token string) *enforcev1alpha1.AdmitResponse {
+func admitReadOrder(t *testing.T, p *plane, token string) *enforcev1.AdmitResponse {
 	t.Helper()
 	status, body := operate(t, p, token, enforce.PathAdmit, admitBody(enforceRead, `{"id":"ord-1"}`, 0))
-	resp := &enforcev1alpha1.AdmitResponse{}
+	resp := &enforcev1.AdmitResponse{}
 	if status != http.StatusOK || protojson.Unmarshal([]byte(body), resp) != nil {
 		t.Fatalf("admit read_order: %d %s", status, body)
 	}
@@ -42,14 +42,14 @@ func admitReadOrder(t *testing.T, p *plane, token string) *enforcev1alpha1.Admit
 func TestAnEnforcementAPICallReadsAnyActivePrincipalStopAsUnknown(t *testing.T) {
 	for _, c := range []struct {
 		name, stopped string
-		outcome       enforcev1alpha1.Outcome
+		outcome       enforcev1.Outcome
 		verdict       controlv1.Verdict
 		codes         []string
 	}{
-		{"no stop", "", enforcev1alpha1.Outcome_OUTCOME_EXECUTE, controlv1.Verdict_VERDICT_ALLOW, []string{"RULE_ALLOW"}},
-		{"a stop of another principal", "alice", enforcev1alpha1.Outcome_OUTCOME_BLOCK, controlv1.Verdict_VERDICT_INDETERMINATE,
+		{"no stop", "", enforcev1.Outcome_OUTCOME_EXECUTE, controlv1.Verdict_VERDICT_ALLOW, []string{"RULE_ALLOW"}},
+		{"a stop of another principal", "alice", enforcev1.Outcome_OUTCOME_BLOCK, controlv1.Verdict_VERDICT_INDETERMINATE,
 			[]string{codeStopStateUnavailable}},
-		{"a stop of the configured principal", runsPrincipal, enforcev1alpha1.Outcome_OUTCOME_BLOCK, controlv1.Verdict_VERDICT_INDETERMINATE,
+		{"a stop of the configured principal", runsPrincipal, enforcev1.Outcome_OUTCOME_BLOCK, controlv1.Verdict_VERDICT_INDETERMINATE,
 			[]string{codeStopStateUnavailable}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
@@ -117,12 +117,12 @@ func TestAPrincipalPauseOfAnyoneCoversEveryEnforcementAPICall(t *testing.T) {
 	writePauseFile(t, path, pauseClear)
 	p := servedEnforcer(t, tr)
 	token := tr.openRun(t)
-	if resp := admitReadOrder(t, p, token); resp.GetOutcome() != enforcev1alpha1.Outcome_OUTCOME_EXECUTE {
+	if resp := admitReadOrder(t, p, token); resp.GetOutcome() != enforcev1.Outcome_OUTCOME_EXECUTE {
 		t.Fatalf("read_order under a clear pause file: %v %v", resp.GetOutcome(), resp.GetDecision().GetReasonCodes())
 	}
 	writePauseFile(t, path, byAlice)
 	p.poller.Poll()
-	if resp := admitReadOrder(t, p, token); resp.GetOutcome() != enforcev1alpha1.Outcome_OUTCOME_BLOCK ||
+	if resp := admitReadOrder(t, p, token); resp.GetOutcome() != enforcev1.Outcome_OUTCOME_BLOCK ||
 		!slices.Equal(resp.GetDecision().GetReasonCodes(), []string{"PAUSED"}) {
 		t.Errorf("read_order under a pause of alice: %v %v", resp.GetOutcome(), resp.GetDecision().GetReasonCodes())
 	}

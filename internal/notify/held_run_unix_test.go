@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
 	"github.com/guardana/control/internal/approvals"
 	"github.com/guardana/control/internal/findinglog"
@@ -168,14 +168,14 @@ func TestAFindingIsCarriedByTheIdentifierRule(t *testing.T) {
 	l, err := findinglog.Open(findinglog.Config{Dir: r.findings, Tenant: tenant, Project: "project-a"})
 	mustDo(t, err)
 	carried, refused := finding(idA, confirmed, alert), finding(idB, confirmed, alert)
-	for _, f := range []*findingv1alpha1.FindingRecord{carried, refused} {
+	for _, f := range []*findingv1.FindingRecord{carried, refused} {
 		f.TenantId = tenant
 		f.Procedure.ProcedureId = "zwrot-płatności"
 	}
 	refused.Finding.RuleId = strings.Repeat("r", 1025)
 	rep := report()
 	rep.TenantId, rep.Procedure.ProcedureId = tenant, "zwrot-płatności"
-	_, err = l.Write(t.Context(), []*findingv1alpha1.FindingRecord{carried, refused}, rep)
+	_, err = l.Write(t.Context(), []*findingv1.FindingRecord{carried, refused}, rep)
 	mustDo(t, errors.Join(err, l.Close()))
 	o := r.options(true)
 	o.Format = FormatNotice

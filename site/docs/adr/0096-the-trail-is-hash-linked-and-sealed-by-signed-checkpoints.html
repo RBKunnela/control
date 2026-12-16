@@ -159,6 +159,9 @@ first and warn.
 <code>prev_event_digest</code> is empty at chain start or contains <code>sha256:</code> followed by
 64 lowercase hex digits. The Python verifier agrees with the Go verifier on
 every shared case and checks only part of the event schema.</p>
+<p>Amended by <a href="/docs/adr/0108-the-newest-checkpoint-is-anchored-by-a-copy-kept-off-the-collectors-host">ADR-0108</a>:
+an anchor kept off the collector's host shows the removal of checkpoints up to
+the anchored sequence; the checkpoint payload moves to <code>guardana.control.evidence.v1</code>.</p>
 <h2 id="context">Context</h2>
 <p>ADR-0004 planned a hash chain and signed checkpoints and forbade calling the
 trail tamper-evident until both exist. The status page says the trail is not

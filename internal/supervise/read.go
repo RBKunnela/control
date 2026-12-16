@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"strconv"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
-	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
+	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1"
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
 	"github.com/guardana/control/internal/observe"
 	"google.golang.org/protobuf/proto"
@@ -42,7 +42,7 @@ type read struct {
 	// spans holds, by source, the observations a span graph is built from:
 	// those taken, and the run's observations of a subject other than a tool.
 	spans  map[*Source][]*observev1.Observation
-	counts *findingv1alpha1.ReadCounts
+	counts *findingv1.ReadCounts
 	// runs are the runs read, all of tenant.
 	runs   map[string]bool
 	tenant string
@@ -55,7 +55,7 @@ func newRead(runs map[string]bool, tenant, recorded string) *read {
 		runs: runs, tenant: tenant, recorded: recorded,
 		doubtful: map[string]bool{}, exportOf: map[*controlv1.Event]int{}, obsSource: map[string]*Source{}, obsDoubt: map[string]bool{},
 		spans:  map[*Source][]*observev1.Observation{},
-		counts: &findingv1alpha1.ReadCounts{EventsLeftOut: map[string]uint64{}, ObservationsLeftOut: map[string]uint64{}},
+		counts: &findingv1.ReadCounts{EventsLeftOut: map[string]uint64{}, ObservationsLeftOut: map[string]uint64{}},
 	}
 }
 

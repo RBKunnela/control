@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
 	"github.com/guardana/control/internal/findinglog"
 	"github.com/guardana/control/internal/supervise"
 	"google.golang.org/protobuf/encoding/protojson"
@@ -20,8 +20,8 @@ func id02(rule string, anchor ...string) string {
 }
 
 // only is the findings of rule in res.
-func only(res *supervise.Result, rule string) []*findingv1alpha1.FindingRecord {
-	var out []*findingv1alpha1.FindingRecord
+func only(res *supervise.Result, rule string) []*findingv1.FindingRecord {
+	var out []*findingv1.FindingRecord
 	for _, f := range res.Findings {
 		if f.GetFinding().GetRuleId() == rule {
 			out = append(out, f)
@@ -271,8 +271,7 @@ func busyTree() ([]call, map[string]string) {
 }
 
 // TestEveryEventOfA02RecordNamesItsRun: under 0.2 every event reference
-// carries the run of its event, a record with one is schema 0.2 and one
-// without is 0.1, and the findings log writes each.
+// carries the run of its event, and the findings log writes each record.
 func TestEveryEventOfA02RecordNamesItsRun(t *testing.T) {
 	calls, runOf := busyTree()
 	res := treeEvaluate(t, supervise.Input{Procedure: inheritProc(t), Tree: family(runID, childRun, grandchildRun),
@@ -290,8 +289,8 @@ func TestEveryEventOfA02RecordNamesItsRun(t *testing.T) {
 }
 
 // checkRuns holds f's event references to the runs runOf gives by request,
-// its schema to "0.4", and f to what the findings log writes.
-func checkRuns(t *testing.T, f *findingv1alpha1.FindingRecord, runOf map[string]string) {
+// its schema to "1.0", and f to what the findings log writes.
+func checkRuns(t *testing.T, f *findingv1.FindingRecord, runOf map[string]string) {
 	t.Helper()
 	events := 0
 	for _, r := range f.GetRefs() {
@@ -304,10 +303,10 @@ func checkRuns(t *testing.T, f *findingv1alpha1.FindingRecord, runOf map[string]
 			t.Errorf("%s cites %s with run %q, want %q", f.GetFinding().GetRuleId(), e.GetEventId(), e.GetRunId(), want)
 		}
 	}
-	if f.GetSchemaVersion() != "0.4" {
-		t.Errorf("%s with %d events is schema %s, want 0.4", f.GetFinding().GetRuleId(), events, f.GetSchemaVersion())
+	if f.GetSchemaVersion() != "1.0" {
+		t.Errorf("%s with %d events is schema %s, want 1.0", f.GetFinding().GetRuleId(), events, f.GetSchemaVersion())
 	}
-	if _, err := findinglog.Line(&findingv1alpha1.Record{Record: &findingv1alpha1.Record_FindingRecord{FindingRecord: f}}); err != nil {
+	if _, err := findinglog.Line(&findingv1.Record{Record: &findingv1.Record_FindingRecord{FindingRecord: f}}); err != nil {
 		t.Errorf("the log refuses %s: %v", protojson.Format(f), err)
 	}
 }
@@ -329,7 +328,7 @@ func TestNoEventOfA01RecordNamesItsRun(t *testing.T) {
 	}
 	for _, f := range old.Findings {
 		for _, r := range f.GetRefs() {
-			if r.GetEvent().GetRunId() != "" || f.GetSchemaVersion() != "0.4" {
+			if r.GetEvent().GetRunId() != "" || f.GetSchemaVersion() != "1.0" {
 				t.Fatalf("a 0.1 finding names an event's run: %s", protojson.Format(f))
 			}
 		}

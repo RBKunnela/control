@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
-	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
+	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1"
 	"github.com/guardana/control/internal/findinglog"
 	"github.com/guardana/control/internal/observe"
 	"github.com/guardana/control/internal/observelog"
@@ -120,9 +120,9 @@ func threeSegmentFindingsLog(t *testing.T, dir string) *findinglog.Log {
 	}
 	t.Cleanup(func() { _ = l.Close() })
 	for range 3 {
-		if _, err := l.Write(context.Background(), nil, &findingv1alpha1.SuperviseReport{SchemaVersion: "0.1", TenantId: "tenant-a",
-			ProjectId: "project-a", RunId: "run-0123456789abcdef0123456789abcdef", Read: &findingv1alpha1.ReadCounts{EventsTaken: 1},
-			Procedure: &findingv1alpha1.ProcedureRef{ProcedureId: "refund", Version: "1", Digest: strings.Repeat("a", 64)}}); err != nil {
+		if _, err := l.Write(context.Background(), nil, &findingv1.SuperviseReport{SchemaVersion: "0.1", TenantId: "tenant-a",
+			ProjectId: "project-a", RunId: "run-0123456789abcdef0123456789abcdef", Read: &findingv1.ReadCounts{EventsTaken: 1},
+			Procedure: &findingv1.ProcedureRef{ProcedureId: "refund", Version: "1", Digest: strings.Repeat("a", 64)}}); err != nil {
 			t.Fatal(err)
 		}
 	}

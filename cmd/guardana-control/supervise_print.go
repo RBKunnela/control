@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
 	"github.com/guardana/control/internal/findinglog"
 	"github.com/guardana/control/internal/supervise"
 )
@@ -59,13 +59,17 @@ func superviseLines(in supervise.Input, res *supervise.Result, unread []string, 
 	return append(out, loggedLines(logged)...)
 }
 
-// prunedLines name, in order of id, each source whose log had segments
-// pruned and how many: the report folds them into one line.
+// prunedLines name, in order of id, each source whose log is not read whole,
+// by segments pruned or lines of a version this build does not read, and how
+// many: the report folds them into one line.
 func prunedLines(sources []supervise.Source) []string {
 	var out []string
 	for _, s := range slices.SortedFunc(slices.Values(sources), func(a, b supervise.Source) int { return strings.Compare(a.SourceID, b.SourceID) }) {
 		if s.Pruned > 0 {
 			out = append(out, fmt.Sprintf("source %s: %d segment(s) of its log were pruned", oneLine(s.SourceID), s.Pruned))
+		}
+		if s.Newer > 0 {
+			out = append(out, fmt.Sprintf("source %s: %d line(s) of its log are of a version this build does not read; every run is in doubt", oneLine(s.SourceID), s.Newer))
 		}
 	}
 	return out
@@ -73,7 +77,7 @@ func prunedLines(sources []supervise.Source) []string {
 
 // egressLines are each egress source's counts of the run's connections, then
 // each connection it lists.
-func egressLines(r *findingv1alpha1.SuperviseReport) []string {
+func egressLines(r *findingv1.SuperviseReport) []string {
 	var out []string
 	for _, e := range r.GetEgress() {
 		id := "egress " + oneLine(e.GetSourceId()) + ": "
@@ -143,13 +147,13 @@ func joinedIDs(ids []string) string {
 
 // treeLines names a 0.2 report's children mode and its tree, the supervised
 // run first and each other run after its parent; a 0.1 report has neither.
-func treeLines(r *findingv1alpha1.SuperviseReport) []string {
+func treeLines(r *findingv1.SuperviseReport) []string {
 	members := r.GetRunTree()
 	if len(members) == 0 {
 		return nil
 	}
 	mode, notJudged := "children: inherit, every run of the tree judged", ""
-	if r.GetChildren() == findingv1alpha1.ChildrenMode_CHILDREN_MODE_SEPARATE {
+	if r.GetChildren() == findingv1.ChildrenMode_CHILDREN_MODE_SEPARATE {
 		mode, notJudged = "children: separate, the run's own calls judged", ", not judged"
 	}
 	out := []string{mode, "tree: " + oneLine(members[0].GetRunId())}
@@ -162,7 +166,7 @@ func treeLines(r *findingv1alpha1.SuperviseReport) []string {
 // findingLine is the rule, verdict, escalation and id of a finding, the run
 // it names when runs are, then each record it rests on by its ids and how
 // many more it left out.
-func findingLine(f *findingv1alpha1.FindingRecord, namesRuns bool) string {
+func findingLine(f *findingv1.FindingRecord, namesRuns bool) string {
 	fd := f.GetFinding()
 	line := fmt.Sprintf("finding %s %s %s %s", oneLine(fd.GetRuleId()),
 		enumWord(fd.GetVerdict().String(), "FINDING_VERDICT_"), enumWord(f.GetEscalation().String(), "ESCALATION_"),
@@ -191,12 +195,12 @@ func findingLine(f *findingv1alpha1.FindingRecord, namesRuns bool) string {
 	return line + " " + strings.Join(refs, ", ")
 }
 
-func supervisedRuleLine(r *findingv1alpha1.RuleResult) string {
+func supervisedRuleLine(r *findingv1.RuleResult) string {
 	line := "rule " + oneLine(r.GetRuleId()) + " "
 	switch r.GetState() {
-	case findingv1alpha1.RuleState_RULE_STATE_CHECKED:
+	case findingv1.RuleState_RULE_STATE_CHECKED:
 		return line + "checked"
-	case findingv1alpha1.RuleState_RULE_STATE_OFF:
+	case findingv1.RuleState_RULE_STATE_OFF:
 		return line + "off: " + oneLine(r.GetWhy())
 	}
 	return line + "not checked: " + oneLine(r.GetWhy())

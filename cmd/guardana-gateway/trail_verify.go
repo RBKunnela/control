@@ -18,7 +18,7 @@ import (
 	"github.com/guardana/control/internal/policykey"
 )
 
-const trailVerifyForm = "--export <file>... --checkpoints <file> --plane <id>=<public-key-file>... --tenant <id> --project <id>"
+const trailVerifyForm = "--export <file>... --checkpoints <file> --plane <id>=<public-key-file>... [--anchor <file>] --tenant <id> --project <id>"
 
 const (
 	// maxTrailVerifyFileBytes bounds one evidence or checkpoint export,
@@ -42,8 +42,8 @@ var trailVerifyDefaults = trailVerifyBounds{file: maxTrailVerifyFileBytes, total
 // trailVerifyArgs is what trail verify reads: its own flags, and the
 // tenant and project it shares with trail export, each given once.
 type trailVerifyArgs struct {
-	exports, checkpoints, planes valueList
-	tenant, project              string
+	exports, checkpoints, planes, anchors valueList
+	tenant, project                       string
 }
 
 // declareTrailVerify declares trail verify's own flags on the trail
@@ -52,14 +52,16 @@ func declareTrailVerify(flags *flag.FlagSet) *trailVerifyArgs {
 	a := &trailVerifyArgs{}
 	flags.Var(&a.exports, "export", "trail verify: an evidence export `file`; repeated in chain order, the first from the start")
 	flags.Var(&a.checkpoints, "checkpoints", "trail verify: the checkpoint export `file`; given once")
-	flags.Var(&a.planes, "plane", "trail verify: an expected plane and the public key file its checkpoints verify under, as `id=file`; repeatable")
+	flags.Var(&a.planes, "plane", "trail verify: an expected plane and the public key file its checkpoints verify under, as `id=file`; repeatable. "+
+		"trail anchor: a plane to anchor and the key its envelopes must verify under, the same way")
+	flags.Var(&a.anchors, "anchor", "trail verify: a checkpoint anchor `file` from trail anchor, kept off the collector's host; at most once")
 	return a
 }
 
 // trailVerifyOnly and trailExportOnly are the flags one of the two takes
 // and the other refuses.
 var (
-	trailVerifyOnly = []string{"export", "checkpoints", "plane"}
+	trailVerifyOnly = []string{"export", "checkpoints", "plane", "anchor"}
 	trailExportOnly = []string{"after", "limit", "max-bytes", "request", "run", "kind"}
 )
 
@@ -74,12 +76,13 @@ func strayFlag(flags *flag.FlagSet, names []string) string {
 	return stray
 }
 
-// trailVerify judges evidence exports against a checkpoint export and
-// prints one line per request, per chain fault and per plane, then a
-// summary. It exits 0 when every request is verified, pruned or filtered and
-// no chain has a fault; 1 on an altered or truncated request or a chain
-// fault; 3 when the only finding is an unsealed request; 2 on input it
-// cannot judge.
+// trailVerify judges evidence exports against a checkpoint export and, when
+// given, an anchor, and prints one line per request, per chain fault, per
+// plane and per anchored plane, then a summary. It exits 0 when every request
+// is verified, pruned or filtered, no chain has a fault and an anchor given
+// matches every plane; 1 on an altered or truncated request, a chain fault or
+// an anchor that does not match; 3 when the only finding is an unsealed
+// request; 2 on input it cannot judge.
 func trailVerify(flags *flag.FlagSet, a *trailVerifyArgs, tenants, projects valueList, stdout, stderr io.Writer) int {
 	refuse := func(message string) int {
 		writeLine(stderr, brand.Gateway+": trail verify: "+oneLine(message))
@@ -108,10 +111,10 @@ func trailVerifyUsage(flags *flag.FlagSet, a *trailVerifyArgs, tenants, projects
 	if stray := strayFlag(flags, trailExportOnly); stray != "" {
 		return "--" + stray + " is trail export's"
 	}
-	if flags.NArg() != 0 || len(a.exports) == 0 || len(a.checkpoints) != 1 || len(a.planes) == 0 ||
+	if flags.NArg() != 0 || len(a.exports) == 0 || len(a.checkpoints) != 1 || len(a.planes) == 0 || len(a.anchors) > 1 ||
 		len(tenants) != 1 || tenants[0] == "" || len(projects) != 1 || projects[0] == "" {
-		return "takes --export at least once, --checkpoints once, --plane at least once, --tenant once, " +
-			"--project once, and no argument"
+		return "takes --export at least once, --checkpoints once, --plane at least once, --anchor at most once, " +
+			"--tenant once, --project once, and no argument"
 	}
 	return ""
 }
@@ -152,7 +155,27 @@ func trailVerifyInput(a *trailVerifyArgs, b trailVerifyBounds) (checkpoint.Input
 		return checkpoint.Input{}, refusedInput("checkpoints", a.checkpoints[0], err)
 	}
 	in.Checkpoints, in.HeadPruned = envs, h.PrunedBefore > 0
+	if in.Anchor, err = trailVerifyAnchor(a.anchors, b.file, &budget); err != nil {
+		return checkpoint.Input{}, err
+	}
 	return in, nil
+}
+
+// trailVerifyAnchor reads the one anchor file of paths, or none when there
+// is no path.
+func trailVerifyAnchor(paths []string, file int64, budget *int64) (*checkpoint.Anchor, error) {
+	if len(paths) == 0 {
+		return nil, nil
+	}
+	raw, err := readTrailVerifyFile("anchor", paths[0], min(file, checkpointfile.MaxAnchorBytes), budget)
+	if err != nil {
+		return nil, err
+	}
+	anchor, err := checkpointfile.ReadAnchor(raw)
+	if err != nil {
+		return nil, refusedInput("anchor", paths[0], err)
+	}
+	return anchor, nil
 }
 
 // wholeCheckpoints refuses a checkpoint export that is not the log's whole:
@@ -225,6 +248,7 @@ func printTrailVerify(w io.Writer, rep checkpoint.Report) error {
 		}
 		fmt.Fprintf(&b, " faults=%d\n", p.Faults)
 	}
+	anchorCounts := printAnchor(&b, rep.Anchor)
 	fmt.Fprintf(&b, "summary: %d requests:", len(rep.Requests))
 	for v := checkpoint.Verified; v <= checkpoint.Filtered; v++ {
 		fmt.Fprintf(&b, " %s=%d", v, counts[v])
@@ -237,9 +261,31 @@ func printTrailVerify(w io.Writer, rep checkpoint.Report) error {
 			fmt.Fprintf(&b, "; plane %s not verified", planeName(p.ID))
 		}
 	}
+	if rep.Anchored {
+		fmt.Fprintf(&b, "; anchor: matched=%d contradicted=%d not_checkable=%d", anchorCounts[checkpoint.Matched],
+			anchorCounts[checkpoint.Contradicted], anchorCounts[checkpoint.NotCheckable])
+	} else {
+		b.WriteString("; anchor: none")
+	}
 	b.WriteString("\n")
 	_, err := io.WriteString(w, b.String())
 	return err
+}
+
+// printAnchor writes the anchor's line for each plane, then its anchor_gone
+// lines, and returns the planes counted by verdict.
+func printAnchor(b *strings.Builder, results []checkpoint.AnchorResult) map[checkpoint.AnchorVerdict]int {
+	counts := map[checkpoint.AnchorVerdict]int{}
+	for _, r := range results {
+		counts[r.Verdict]++
+		fmt.Fprintf(b, "anchor %s %s sequence=%d envelopes=%d\n", planeName(r.Plane), r.Verdict, r.Sequence, r.Envelopes)
+	}
+	for _, r := range results {
+		if r.GoneFrom > 0 {
+			fmt.Fprintf(b, "anchor_gone %s sequence=%d-%d pruned_or_removed\n", planeName(r.Plane), r.GoneFrom, r.GoneTo)
+		}
+	}
+	return counts
 }
 
 func planeName(id string) string {
@@ -261,11 +307,12 @@ func verdictExit(v checkpoint.Verdict) int {
 	return exitFail
 }
 
-// trailVerifyExit is 1 on a chain fault, a request asking 1 or no plane
-// judged, else 3 on a request asking 3, else 0.
+// trailVerifyExit is 1 on a chain fault, no plane judged, an anchor given
+// whose verdict on a plane is not matched or a request asking 1, else 3 on a
+// request asking 3, else 0.
 func trailVerifyExit(rep checkpoint.Report) int {
 	code := exitOK
-	if len(rep.Faults) > 0 || len(rep.Planes) == 0 {
+	if len(rep.Faults) > 0 || len(rep.Planes) == 0 || rep.Anchored && !allMatched(rep.Anchor) {
 		return exitFail
 	}
 	for _, r := range rep.Requests {
@@ -277,4 +324,15 @@ func trailVerifyExit(rep checkpoint.Report) int {
 		}
 	}
 	return code
+}
+
+// allMatched reports whether an anchor's verdict on every plane, and on at
+// least one, is matched.
+func allMatched(results []checkpoint.AnchorResult) bool {
+	for _, r := range results {
+		if r.Verdict != checkpoint.Matched {
+			return false
+		}
+	}
+	return len(results) > 0
 }

@@ -16,7 +16,7 @@ import (
 	"testing"
 	"time"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
 	"github.com/guardana/control/internal/findinglog"
 	"github.com/guardana/control/internal/reaction/stoplist"
@@ -111,13 +111,13 @@ func TestReactWritesNothingForAFindingThatMayNotStop(t *testing.T) {
 	billing.ProjectID = "billing"
 	otherProject := openRun(t, tr.runs, billing, "1h").runID
 	now := time.Now()
-	with := func(f *findingv1alpha1.FindingRecord, change func(*findingv1alpha1.FindingRecord)) *findingv1alpha1.FindingRecord {
+	with := func(f *findingv1.FindingRecord, change func(*findingv1.FindingRecord)) *findingv1.FindingRecord {
 		change(f)
 		return f
 	}
 	for _, c := range []struct {
 		name string
-		f    *findingv1alpha1.FindingRecord
+		f    *findingv1.FindingRecord
 		now  time.Time
 	}{
 		{"suspected", finding(1, tr.open, denial, controlv1.FindingVerdict_FINDING_VERDICT_SUSPECTED), now},
@@ -128,18 +128,18 @@ func TestReactWritesNothingForAFindingThatMayNotStop(t *testing.T) {
 		{"a run id no run has", finding(1, "local-run-7", denial, confirmed), now},
 		{"another tenant's run", finding(1, tr.alien, denial, confirmed), now},
 		{"another tenant's child run", finding(1, alienChild, denial, confirmed), now},
-		{"another tenant", with(finding(1, tr.alien, denial, confirmed), func(f *findingv1alpha1.FindingRecord) { f.TenantId = "globex" }), now},
+		{"another tenant", with(finding(1, tr.alien, denial, confirmed), func(f *findingv1.FindingRecord) { f.TenantId = "globex" }), now},
 		{"another project's run", finding(1, otherProject, denial, confirmed), now},
-		{"another project", with(finding(1, tr.open, denial, confirmed), func(f *findingv1alpha1.FindingRecord) { f.ProjectId = "billing" }), now},
-		{"a procedure digest the route does not list", with(finding(1, tr.open, denial, confirmed), func(f *findingv1alpha1.FindingRecord) {
+		{"another project", with(finding(1, tr.open, denial, confirmed), func(f *findingv1.FindingRecord) { f.ProjectId = "billing" }), now},
+		{"a procedure digest the route does not list", with(finding(1, tr.open, denial, confirmed), func(f *findingv1.FindingRecord) {
 			f.Procedure.Digest = strings.Repeat("e", 64)
 		}), now},
-		{"a procedure version the route does not list", with(finding(1, tr.open, denial, confirmed), func(f *findingv1alpha1.FindingRecord) {
+		{"a procedure version the route does not list", with(finding(1, tr.open, denial, confirmed), func(f *findingv1.FindingRecord) {
 			f.Procedure.Version = "2"
 		}), now},
 		{"a rule the route does not list", finding(1, tr.open, "DEADLINE_EXCEEDED", confirmed), now},
 		{"a retry confirmed before it could no longer stop", finding(1, tr.open, "DENIED_ACTION_RETRIED_ARGUMENTS", confirmed), now},
-		{"a rule version the route does not list", with(finding(1, tr.open, denial, confirmed), func(f *findingv1alpha1.FindingRecord) {
+		{"a rule version the route does not list", with(finding(1, tr.open, denial, confirmed), func(f *findingv1.FindingRecord) {
 			f.Finding.RuleVersion = "1"
 		}), now},
 	} {
@@ -184,7 +184,7 @@ func TestReactStopsAChild(t *testing.T) {
 func TestReactRefusesARouteNamingARuleThatMayNotStop(t *testing.T) {
 	tr := newStopTree(t)
 	log := tr.findingsDir(t, "log", finding(1, tr.open, denial, confirmed))
-	findingOf := func(n int, id, version string) *findingv1alpha1.FindingRecord {
+	findingOf := func(n int, id, version string) *findingv1.FindingRecord {
 		f := finding(n, tr.open, id, confirmed)
 		f.Finding.RuleVersion = version
 		return f
@@ -254,7 +254,7 @@ func TestAModelsOrAnUnknownFindingStopsNothing(t *testing.T) {
 		f := finding(1, tr.open, denial, confirmed)
 		change(f.Finding)
 		r := newReactor(context.Background(), tr.parsed, tr.judged(t, now), plane.Lookup, tr.stops, clockAt(now))
-		if err := r.each([]*findingv1alpha1.Record{{Record: &findingv1alpha1.Record_FindingRecord{FindingRecord: f}}}); err != nil {
+		if err := r.each([]*findingv1.Record{{Record: &findingv1.Record_FindingRecord{FindingRecord: f}}}); err != nil {
 			t.Fatal(err)
 		}
 		return r
@@ -350,7 +350,7 @@ func TestAPassStopsAtARunItCannotLookUp(t *testing.T) {
 	r := newReactor(context.Background(), tr.parsed, tr.judged(t, now),
 		func(context.Context, string) (runs.Record, error) { return runs.Record{}, broken }, tr.stops, clockAt(now))
 	f := finding(1, tr.open, denial, confirmed)
-	if err := r.each([]*findingv1alpha1.Record{{Record: &findingv1alpha1.Record_FindingRecord{FindingRecord: f}}}); !errors.Is(err, broken) {
+	if err := r.each([]*findingv1.Record{{Record: &findingv1.Record_FindingRecord{FindingRecord: f}}}); !errors.Is(err, broken) {
 		t.Fatalf("each = %v, want the lookup's error", err)
 	}
 }

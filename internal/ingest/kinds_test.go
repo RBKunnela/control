@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1alpha1"
+	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1"
 	"github.com/guardana/control/internal/ingest"
 	"github.com/guardana/control/internal/ingest/egresslog"
 	"github.com/guardana/control/internal/ingest/obsrecords"

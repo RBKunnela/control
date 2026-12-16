@@ -4,7 +4,7 @@ import (
 	"cmp"
 	"slices"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
 )
 
@@ -289,7 +289,7 @@ func (e *evaluation) exceptionsTaken() []draft {
 // judged. The waivers of the rules that were are written either way.
 func (e *evaluation) takenState(states map[string]ruleState, base ruleState) ruleState {
 	if len(e.p.exceptions) == 0 {
-		return ruleState{state: findingv1alpha1.RuleState_RULE_STATE_OFF, why: "the procedure states no exception"}
+		return ruleState{state: findingv1.RuleState_RULE_STATE_OFF, why: "the procedure states no exception"}
 	}
 	if base.state != checked.state {
 		return base

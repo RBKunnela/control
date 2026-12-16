@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
-	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
+	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1"
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
 	"github.com/guardana/control/internal/supervise"
 	"google.golang.org/protobuf/encoding/protojson"
@@ -254,14 +254,14 @@ func handID(fields ...string) string {
 	return "fnd-" + hex.EncodeToString(h.Sum(nil)[:16])
 }
 
-func evRef(event, req string) *findingv1alpha1.Reference {
-	return &findingv1alpha1.Reference{Ref: &findingv1alpha1.Reference_Event{
-		Event: &findingv1alpha1.EventRef{EventId: event, RequestId: req}}}
+func evRef(event, req string) *findingv1.Reference {
+	return &findingv1.Reference{Ref: &findingv1.Reference_Event{
+		Event: &findingv1.EventRef{EventId: event, RequestId: req}}}
 }
 
-func obsRef(src, id string) *findingv1alpha1.Reference {
-	return &findingv1alpha1.Reference{Ref: &findingv1alpha1.Reference_Observation{
-		Observation: &findingv1alpha1.ObservationRef{SourceId: src, ObservationId: id}}}
+func obsRef(src, id string) *findingv1.Reference {
+	return &findingv1.Reference{Ref: &findingv1.Reference_Observation{
+		Observation: &findingv1.ObservationRef{SourceId: src, ObservationId: id}}}
 }
 
 // want is the finding record a rule of the refund procedure writes.
@@ -274,11 +274,11 @@ var ruleVersions = map[string]string{
 	"DENIED_ACTION_RETRIED_AROUND": "1", "EXCEPTION_TAKEN": "1",
 }
 
-func want(p *supervise.Procedure, rule string, sev controlv1.FindingSeverity, esc findingv1alpha1.Escalation,
-	verdict controlv1.FindingVerdict, id string, refs ...*findingv1alpha1.Reference) *findingv1alpha1.FindingRecord {
-	return &findingv1alpha1.FindingRecord{
-		SchemaVersion: "0.4", TenantId: tenant, ProjectId: proj,
-		Procedure:  &findingv1alpha1.ProcedureRef{ProcedureId: "refund", Version: "1", Digest: p.Digest()},
+func want(p *supervise.Procedure, rule string, sev controlv1.FindingSeverity, esc findingv1.Escalation,
+	verdict controlv1.FindingVerdict, id string, refs ...*findingv1.Reference) *findingv1.FindingRecord {
+	return &findingv1.FindingRecord{
+		SchemaVersion: "1.0", TenantId: tenant, ProjectId: proj,
+		Procedure:  &findingv1.ProcedureRef{ProcedureId: "refund", Version: "1", Digest: p.Digest()},
 		Escalation: esc, Refs: refs, Detector: builtin(), SupervisedRunId: runID,
 		Finding: &controlv1.Finding{FindingId: id, RuleId: rule, RuleVersion: ruleVersions[rule], Severity: sev,
 			Verdict: verdict, RunId: runID, Source: controlv1.FindingSource_FINDING_SOURCE_DETERMINISTIC},
@@ -287,15 +287,15 @@ func want(p *supervise.Procedure, rule string, sev controlv1.FindingSeverity, es
 
 // builtin is the detector every record names, spelled here rather than read
 // from the package.
-func builtin() *findingv1alpha1.DetectorRef {
-	return &findingv1alpha1.DetectorRef{DetectorId: "supervise", Version: "1", RulePack: &findingv1alpha1.RulePackRef{
+func builtin() *findingv1.DetectorRef {
+	return &findingv1.DetectorRef{DetectorId: "supervise", Version: "1", RulePack: &findingv1.RulePackRef{
 		PackId: "supervise", Version: "1", Digest: "sha256:c94d925513cf923c3687ff5d0a411a90b268efd5ff4a19ef14d55420762d10ac"}}
 }
 
 // withAnchor is want with got's anchor when that anchor and want's other
 // members give want's id by handID, and want unchanged otherwise, so a
 // wrong anchor still fails the comparison.
-func withAnchor(got, want *findingv1alpha1.FindingRecord) *findingv1alpha1.FindingRecord {
+func withAnchor(got, want *findingv1.FindingRecord) *findingv1.FindingRecord {
 	f, p := want.GetFinding(), want.GetProcedure()
 	fields := append([]string{want.GetTenantId(), want.GetProjectId(), want.GetSupervisedRunId(), p.GetProcedureId(), p.GetVersion(),
 		f.GetRuleId(), f.GetRuleVersion()}, got.GetAnchor()...)
@@ -327,7 +327,7 @@ func evaluate(t *testing.T, in supervise.Input) *supervise.Result {
 	return res
 }
 
-func sameFindings(t *testing.T, got []*findingv1alpha1.FindingRecord, want ...*findingv1alpha1.FindingRecord) {
+func sameFindings(t *testing.T, got []*findingv1.FindingRecord, want ...*findingv1.FindingRecord) {
 	t.Helper()
 	if len(got) != len(want) {
 		t.Fatalf("%d findings, want %d:\n%s", len(got), len(want), dump(got))
@@ -339,7 +339,7 @@ func sameFindings(t *testing.T, got []*findingv1alpha1.FindingRecord, want ...*f
 	}
 }
 
-func dump(rs []*findingv1alpha1.FindingRecord) string {
+func dump(rs []*findingv1.FindingRecord) string {
 	var b strings.Builder
 	for _, r := range rs {
 		b.WriteString(protojson.Format(r))

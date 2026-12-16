@@ -1,7 +1,7 @@
 package supervise
 
 import (
-	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1alpha1"
+	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1"
 )
 
 // MaxWalkSteps bounds the span steps one plane call's walk takes, and

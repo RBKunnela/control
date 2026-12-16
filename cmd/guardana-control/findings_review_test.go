@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
 	"github.com/guardana/control/internal/operators"
 	"github.com/guardana/control/internal/policy/bundle"
@@ -378,7 +378,7 @@ func TestAReviewIsRefusedWhatItCannotRecord(t *testing.T) {
 		t.Errorf("a refused review made the reviews log: %v", err)
 	}
 	var r review.Review
-	err := targetOf(&r, findingsReviewArgs{finding: fid(9)}, []*findingv1alpha1.FindingRecord{finding(9, reviewRun, denial, controlv1.FindingVerdict(99))})
+	err := targetOf(&r, findingsReviewArgs{finding: fid(9)}, []*findingv1.FindingRecord{finding(9, reviewRun, denial, controlv1.FindingVerdict(99))})
 	if err == nil || !strings.Contains(err.Error(), "has no verdict a review records") {
 		t.Errorf("a finding of no recordable verdict: %v", err)
 	}
@@ -413,7 +413,7 @@ func TestHistoryCannotJudgeATargetTheFindingsNoLongerShow(t *testing.T) {
 		"a finding whose verdict now is none": {single, "the finding's verdict now is none a review records"},
 		"a group findings cannot form":        {group, "bound; the group now is unknown"},
 	} {
-		j := judge{findings: []*findingv1alpha1.FindingRecord{finding(2, reviewRun, denial, suspectedVerdict), none},
+		j := judge{findings: []*findingv1.FindingRecord{finding(2, reviewRun, denial, suspectedVerdict), none},
 			groups: map[review.By]map[string]review.Group{}}
 		if now, ok := j.now(tc.r); ok || !strings.Contains(now, tc.says) {
 			t.Errorf("%s: %q, %t; want %q, not judged", name, now, ok, tc.says)

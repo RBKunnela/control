@@ -227,14 +227,16 @@ pinned to <code>0.2</code> must change. <code>react --findings</code> refuses a 
 log and skips any finding whose detector is not <code>supervise</code>: in this release
 no outside finding stops anything, and routes, stop lists and the plane do not
 change.</p>
-<p>Finding records are version <code>0.4</code> and add <code>anchor</code> and <code>detector</code>; <code>detector</code>
+<p>Finding records are version <code>1.0</code>; a batch may also carry them at <code>0.4</code>,
+which added <code>anchor</code> and <code>detector</code>; <code>detector</code>
 records the detector id and version, the rule pack (id, version and digest),
-and, for an outside detector, the descriptor digest.</p>
-<p><code>supervise</code> appends <code>0.4</code> records to an existing log using its built-in rule
+and, for an outside detector, the descriptor digest. A finding of any other
+version, a later minor such as <code>1.1</code> included, refuses its batch.</p>
+<p><code>supervise</code> appends <code>1.0</code> records to an existing log using its built-in rule
 pack (<code>supervise</code>, version <code>1</code>, digest
 <code>sha256:c94d925513cf923c3687ff5d0a411a90b268efd5ff4a19ef14d55420762d10ac</code>). A
-<code>0.21</code> build refuses a log holding a <code>0.4</code> record; rolling back needs the
-pre-upgrade backup of the log or a new log.</p>
+<code>0.22</code> or earlier build refuses a log holding a <code>1.0</code> record as damaged;
+rolling back needs the pre-upgrade backup of the log or a new log.</p>
 <h2 id="limits">Limits</h2>
 <p>A descriptor file is at most 32 KiB. A batch holds at most 512 findings, and
 its envelope is at most 8 MiB. A log line is at most 64 KiB.</p>

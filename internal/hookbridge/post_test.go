@@ -7,7 +7,7 @@ import (
 	"sync"
 	"testing"
 
-	enforcev1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/enforce/v1alpha1"
+	enforcev1 "github.com/guardana/control/api/gen/go/guardana/control/enforce/v1"
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
 	"github.com/guardana/control/internal/hookbridge"
 )
@@ -52,7 +52,7 @@ func postMatches(t *testing.T, b impl) []string {
 	}
 	var miss []string
 	_, completes, aborts := e.c.sent()
-	check(&miss, out.Result != hookbridge.PostRecorded || out.Ending != enforcev1alpha1.Ending_ENDING_RECORDED || out.Err != nil, "outcome %+v", out)
+	check(&miss, out.Result != hookbridge.PostRecorded || out.Ending != enforcev1.Ending_ENDING_RECORDED || out.Err != nil, "outcome %+v", out)
 	check(&miss, completes != 1 || len(aborts) != 0, "%d completes, aborts %v", completes, aborts)
 	check(&miss, e.entries() != 0, "%d entries", e.entries())
 	return append(miss, e.wantClosing(kindDone, statusSuccess, "")...)

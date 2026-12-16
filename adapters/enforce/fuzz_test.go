@@ -12,7 +12,7 @@ import (
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
 
-	enforcev1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/enforce/v1alpha1"
+	enforcev1 "github.com/guardana/control/api/gen/go/guardana/control/enforce/v1"
 	"github.com/guardana/control/pkg/contract"
 )
 
@@ -95,7 +95,7 @@ func decodeChecked(t *testing.T, op uint8, body []byte) (proto.Message, error) {
 	return req, err
 }
 
-func checkAdmit(t *testing.T, req *enforcev1alpha1.AdmitRequest) {
+func checkAdmit(t *testing.T, req *enforcev1.AdmitRequest) {
 	t.Helper()
 	if req.GetTool() == "" || len(req.GetTool()) > contract.MaxStringBytes || len(req.GetArguments()) > contract.MaxArgumentsBytes ||
 		len(req.GetTraceparent()) > contract.MaxStringBytes || !requestKey(req.GetRequestKey()) {
@@ -106,7 +106,7 @@ func checkAdmit(t *testing.T, req *enforcev1alpha1.AdmitRequest) {
 // aHash is the result hash format, stated apart from the decoder's check.
 var aHash = regexp.MustCompile(`^(sha256:[0-9a-f]{64})?$`)
 
-func checkComplete(t *testing.T, req *enforcev1alpha1.CompleteRequest) {
+func checkComplete(t *testing.T, req *enforcev1.CompleteRequest) {
 	t.Helper()
 	if req.GetHandle() == "" || req.GetStatus() == 0 || !declared(req.GetStatus()) ||
 		len(req.GetSentArguments()) == 0 || len(req.GetSentArguments()) > contract.MaxArgumentsBytes ||

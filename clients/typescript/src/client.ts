@@ -8,7 +8,7 @@ import { request } from "node:http";
 import { encodeUtf8 } from "./json.ts";
 import { type Decoded, type Schema, type Seconds, encodeMessage } from "./protojson.ts";
 import {
-  AbortCause, AbortRequest, AbortResponse, AdmitRequest, AdmitResponse, CompleteRequest, CompleteResponse,
+  API_VERSION, AbortCause, AbortRequest, AbortResponse, AdmitRequest, AdmitResponse, CompleteRequest, CompleteResponse,
   CompletionStatus, Ending, ErrorCode, MAX_ANSWER_BYTES, PATH_ABORT, PATH_ADMIT, PATH_COMPLETE,
   RUN_TOKEN_HEADER, type Answer, type Refusal, decodeAnswer, declared,
 } from "./wire.ts";
@@ -160,6 +160,10 @@ export class Client {
     }
     if (m.outcome !== 1) {
       result.error = { kind: "blocked", message: "the call was blocked" };
+      return { result };
+    }
+    if (m.decision === undefined) {
+      result.error = { kind: "malformed_answer", message: "an EXECUTE answer with no decision" };
       return { result };
     }
     const ex = (m.execution as Decoded | undefined) ?? {};
@@ -350,7 +354,12 @@ function answerError(a: Answer | { kind: "transport"; reason: string }): CallErr
       return { kind: "malformed_answer", message: `the receiver's answer is malformed: ${a.reason}` };
     case "refusal": {
       const code = declared(ErrorCode, a.refusal.code) ?? "an unspecified code";
-      return { kind: "refused", message: `the receiver refused the request: ${a.refusal.status} ${code}`, refusal: a.refusal };
+      // This client sends only its own version's paths, so the refusal means
+      // the plane serves another one.
+      const version = code === "ERROR_CODE_UNSUPPORTED_VERSION"
+        ? `; the plane does not serve /enforce/${API_VERSION}/: it is older than this client or serves another version of the API`
+        : "";
+      return { kind: "refused", message: `the receiver refused the request: ${a.refusal.status} ${code}${version}`, refusal: a.refusal };
     }
     case "message":
       throw new Error("an answer that was read is not an error");

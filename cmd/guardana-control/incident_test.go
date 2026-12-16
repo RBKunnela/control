@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
 	"github.com/guardana/control/internal/brand"
 	"github.com/guardana/control/internal/incident"
 	"github.com/guardana/control/internal/reaction/stoplist"
@@ -234,7 +234,7 @@ func TestIncidentExportRefuses(t *testing.T) {
 }
 
 // alienFinding is finding n of run under another tenant.
-func alienFinding(n int, run string) *findingv1alpha1.FindingRecord {
+func alienFinding(n int, run string) *findingv1.FindingRecord {
 	f := finding(n, run, denial, confirmed)
 	f.TenantId = otherTenant.TenantID
 	return f

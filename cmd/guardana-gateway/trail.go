@@ -21,7 +21,8 @@ const maxShownID = 64
 const shapeNote = "the check proves each chain's shape and not its integrity: a record altered to keep that shape passes it"
 
 const trailForm = "{[segments] [export [--after <cursor>] [--limit <n>] [--max-bytes <n>] [--request <id>]... [--run <id>]... " +
-	"[--tenant <id>]... [--project <id>]... [--kind <kind>]...] <file or dir>|verify " + trailVerifyForm + "|" + trailCheckpointsForm + "}"
+	"[--tenant <id>]... [--project <id>]... [--kind <kind>]...] <file or dir>|verify " + trailVerifyForm + "|" + trailCheckpointsForm +
+	"|" + trailAnchorForm + "}"
 
 // declareTrail declares the flags of trail export and trail verify on the
 // trail command's set, so the help lists them; plain trail takes none of
@@ -48,6 +49,8 @@ func declareTrail(flags *flag.FlagSet) commandFunc {
 		switch sub {
 		case "checkpoints":
 			return trailCheckpointsCommand(flags, args[1:], &q.After, &q.Limit, stdout, stderr)
+		case "anchor":
+			return trailAnchorCommand(flags, &v.planes, args[1:], stdout, stderr)
 		case "verify":
 			if err := flags.Parse(args[1:]); err != nil {
 				return exitUsage

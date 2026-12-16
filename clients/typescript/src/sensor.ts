@@ -11,7 +11,7 @@ import { JsonError, type JsonValue, encodeUtf8, parseJsonBytes } from "./json.ts
 import { type Decoded, type EnumType, type Schema, type Seconds, encodeMessage, enumType, formatTimestamp } from "./protojson.ts";
 
 export const OBSERVATION_RECORDS = "observation-records";
-export const RECORD_VERSION = "0.5";
+export const RECORD_VERSION = "1.0";
 export const DESCRIPTOR_VERSION = "0.1";
 export const MAX_LINE_BYTES = 65536;
 export const MAX_TEXT_BYTES = 256;

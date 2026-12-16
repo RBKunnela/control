@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
 	"github.com/guardana/control/internal/brand"
 	"github.com/guardana/control/internal/findinglog"
@@ -41,9 +41,9 @@ func newNotifyRig(t *testing.T) notifyRig {
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, err = l.Write(context.Background(), []*findingv1alpha1.FindingRecord{
-		ntFinding(ntAlertID, findingv1alpha1.Escalation_ESCALATION_ALERT),
-		ntFinding(ntInformID, findingv1alpha1.Escalation_ESCALATION_INFORM),
+	_, err = l.Write(context.Background(), []*findingv1.FindingRecord{
+		ntFinding(ntAlertID, findingv1.Escalation_ESCALATION_ALERT),
+		ntFinding(ntInformID, findingv1.Escalation_ESCALATION_INFORM),
 	}, ntReport())
 	if err := errors.Join(err, l.Close()); err != nil {
 		t.Fatal(err)
@@ -63,13 +63,13 @@ func ntOwnerDir(t *testing.T) string {
 	return dir
 }
 
-func ntFinding(id string, esc findingv1alpha1.Escalation) *findingv1alpha1.FindingRecord {
-	return &findingv1alpha1.FindingRecord{
+func ntFinding(id string, esc findingv1.Escalation) *findingv1.FindingRecord {
+	return &findingv1.FindingRecord{
 		SchemaVersion: "0.1", TenantId: "tenant-a", ProjectId: "project-a",
-		Procedure:  &findingv1alpha1.ProcedureRef{ProcedureId: "refund", Version: "1", Digest: "aa"},
+		Procedure:  &findingv1.ProcedureRef{ProcedureId: "refund", Version: "1", Digest: "aa"},
 		Escalation: esc,
-		Refs: []*findingv1alpha1.Reference{
-			{Ref: &findingv1alpha1.Reference_Event{Event: &findingv1alpha1.EventRef{EventId: "evt-1", RequestId: "req-1"}}},
+		Refs: []*findingv1.Reference{
+			{Ref: &findingv1.Reference_Event{Event: &findingv1.EventRef{EventId: "evt-1", RequestId: "req-1"}}},
 		},
 		Finding: &controlv1.Finding{
 			FindingId: id, RuleId: "repeated_denial", RuleVersion: "1",
@@ -79,10 +79,10 @@ func ntFinding(id string, esc findingv1alpha1.Escalation) *findingv1alpha1.Findi
 	}
 }
 
-func ntReport() *findingv1alpha1.SuperviseReport {
-	return &findingv1alpha1.SuperviseReport{
+func ntReport() *findingv1.SuperviseReport {
+	return &findingv1.SuperviseReport{
 		SchemaVersion: "0.1", TenantId: "tenant-a", ProjectId: "project-a", RunId: ntRunID,
-		Procedure: &findingv1alpha1.ProcedureRef{ProcedureId: "refund", Version: "1", Digest: "aa"},
+		Procedure: &findingv1.ProcedureRef{ProcedureId: "refund", Version: "1", Digest: "aa"},
 	}
 }
 
@@ -201,8 +201,8 @@ func TestNotifyRefusesAStateNotInitialised(t *testing.T) {
 // run says how many bytes it is and exits 1.
 func TestNotifyExitsOneOnAWriteNoWriterWillClose(t *testing.T) {
 	r := newNotifyRig(t)
-	rec := &findingv1alpha1.Record{Record: &findingv1alpha1.Record_FindingRecord{
-		FindingRecord: ntFinding("fnd-22222222222222222222222222222222", findingv1alpha1.Escalation_ESCALATION_ALERT)}}
+	rec := &findingv1.Record{Record: &findingv1.Record_FindingRecord{
+		FindingRecord: ntFinding("fnd-22222222222222222222222222222222", findingv1.Escalation_ESCALATION_ALERT)}}
 	line, err := findinglog.Line(rec)
 	if err != nil {
 		t.Fatal(err)
@@ -254,8 +254,8 @@ func TestNotifySaysWhatWasPruned(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, id := range []string{ntAlertID, ntInformID} {
-		if _, err := log.Write(context.Background(), []*findingv1alpha1.FindingRecord{
-			ntFinding(id, findingv1alpha1.Escalation_ESCALATION_ALERT)}, ntReport()); err != nil {
+		if _, err := log.Write(context.Background(), []*findingv1.FindingRecord{
+			ntFinding(id, findingv1.Escalation_ESCALATION_ALERT)}, ntReport()); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -285,7 +285,7 @@ func TestNotifyExitsOnAPruneOnlyOfWhatItHadNotRead(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		_, err = log.Write(context.Background(), []*findingv1alpha1.FindingRecord{ntFinding(id, findingv1alpha1.Escalation_ESCALATION_ALERT)}, ntReport())
+		_, err = log.Write(context.Background(), []*findingv1.FindingRecord{ntFinding(id, findingv1.Escalation_ESCALATION_ALERT)}, ntReport())
 		if err := errors.Join(err, log.Close()); err != nil {
 			t.Fatal(err)
 		}

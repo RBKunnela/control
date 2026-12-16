@@ -1,0 +1,16 @@
+{
+  "note": "the anchor states sequence 3 beside checkpoint 2's envelope",
+  "tenant": "acme",
+  "project": "orders",
+  "exports": [
+    "export-1.jsonl"
+  ],
+  "checkpoints": "checkpoints.jsonl",
+  "planes": {
+    "plane-a": "../keys/plane-a.pub"
+  },
+  "exit": 2,
+  "requests": {},
+  "faults": [],
+  "anchor": "anchor.json"
+}

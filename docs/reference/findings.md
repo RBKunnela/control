@@ -18,8 +18,12 @@ and no plane reads them.
 
 ## The finding record and its log
 
-The finding record uses `guardana.control.finding.v1alpha1`, outside the `v1`
-promise. A `FindingRecord` holds the tenant, project, procedure (id, version and
+The finding record uses `guardana.control.finding.v1`, written at `1.0`,
+which may carry any member of `0.1` to `0.4`; a single-file log's header
+stays `0.2`. `findings export` counts a later `1.x` minor's line, valid as
+`1.0` without its unknown members, as an `unsupported_version` gap; other
+readers refuse its log by version, and any other such line is damage. A
+`FindingRecord` holds the tenant, project, procedure (id, version and
 digest), escalation and a `v1` finding with its id, rule, severity, verdict and
 run. It references plane events and observations
 ([observations](observations.md)). Finding ids use `fnd-` plus 32 hex digits.
@@ -55,8 +59,8 @@ covers only remaining segments, so reruns write findings from pruned segments
 as new. If any segments were pruned, `react` prints `findings log: <n>
 segment(s) pruned, their findings not read` and exits `1`.
 
-A record is schema `0.2` exactly when it carries a member `0.2` added and none
-that `0.3` or `0.4` added
+A `0.x` record is schema `0.2` exactly when it carries a member `0.2` added
+and none that `0.3` or `0.4` added
 ([ADR-0047](../adr/0047-a-procedure-states-its-exceptions-resources-and-children.md)):
 
 | Member | In `0.2` |
@@ -87,8 +91,7 @@ refuses duplicate connections, connections out of order by event time then
 observation id, missing `source_id`, `observation_id`, `host` or `event_time`,
 and ports above 65535. A source id must be 1 to 128 bytes and use only `A-Z`,
 `a-z`, `0-9`, `.`, `_`, `:` and `-`. A host must be valid, use its canonical
-spelling and be at most 253 bytes. The `0.20` readers (`react`, `notify`,
-`findings export`) refuse logs with `0.3` records as damaged.
+spelling and be at most 253 bytes.
 
 A record is schema `0.4` exactly when it sets `FindingRecord.detector`,
 `FindingRecord.anchor` or `FindingRecord.supervised_run_id`
@@ -102,10 +105,9 @@ A `0.4` record always sets `detector`.
 | `FindingRecord.supervised_run_id` | the supervised run the finding id hashes, set on every built-in detector record of schema `0.4` and on no other record |
 | `ImportReport` | new line type, only in a `detector-findings` log, with `detector_id`, `descriptor_digest`, `descriptor_serial`, `batch_sequence`, `batch_digest`, `findings_written` and `imported_at` (the importer's clock) |
 
-`supervise` appends `0.4` records to an existing log. `findings import` writes
-outside finding records and import reports to a `detector-findings` log
-([outside detectors](detectors.md)). A `0.21` build refuses logs with `0.4`
-records. Rollback requires the pre-upgrade log backup or a new log.
+`supervise` and `findings import` write `1.0` records, also to a log of older
+ones. A `0.22` or earlier build refuses logs with `1.0` records as damaged.
+Rollback requires the pre-upgrade log backup or a new log.
 
 ## notify
 

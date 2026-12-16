@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
-	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
+	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1"
 	"github.com/guardana/control/internal/supervise"
 	"google.golang.org/protobuf/encoding/protojson"
 )
@@ -118,8 +118,8 @@ func TestAnAuthenticatingEgressSourceListsTheRunsConnections(t *testing.T) {
 	if got := listed(res); fmt.Sprint(got) != fmt.Sprint(want) {
 		t.Fatalf("egress\n got %q\nwant %q", got, want)
 	}
-	if v := res.Report.GetSchemaVersion(); v != "0.3" {
-		t.Errorf("a report naming egress is %q, want 0.3", v)
+	if v := res.Report.GetSchemaVersion(); v != "1.0" {
+		t.Errorf("a report naming egress is %q, want 1.0", v)
 	}
 	if n := res.Report.GetRead().GetObservationsLeftOut(); len(n) != 0 {
 		t.Errorf("connections counted as left out: %v", n)
@@ -138,7 +138,7 @@ func TestAConnectionInARuntimeSourceIsLeftOutAsBefore(t *testing.T) {
 	if n := res.Report.GetRead().GetObservationsLeftOut(); fmt.Sprint(n) != "map[basis not claimed:1]" {
 		t.Errorf("left out %v, want the connection counted", n)
 	}
-	if res.Report.GetEgress() != nil || res.Report.GetSchemaVersion() != "0.1" {
+	if res.Report.GetEgress() != nil || res.Report.GetSchemaVersion() != "1.0" {
 		t.Errorf("a report of no egress source is %s with %v", res.Report.GetSchemaVersion(), res.Report.GetEgress())
 	}
 }
@@ -312,6 +312,6 @@ func TestAChildsConnectionIsNotTheSupervisedRuns(t *testing.T) {
 	res := treeEvaluate(t, supervise.Input{Procedure: inheritProc(t), Tree: tree, Exports: []supervise.Export{export(conforming()...)},
 		Sources: []supervise.Source{egressSource("egress-a", conn{id: "obs-root", at: time.Minute}, conn{id: "obs-child", caller: childRun, at: time.Minute})}})
 	if got := listed(res); fmt.Sprint(got) != "[egress-a attributed 1 outside 0 unknown 0 [obs-root api.example.com:443 1m0s]]" {
-		t.Errorf("egress %q:\n%s", got, protojson.Format(&findingv1alpha1.Record{Record: &findingv1alpha1.Record_SuperviseReport{SuperviseReport: res.Report}}))
+		t.Errorf("egress %q:\n%s", got, protojson.Format(&findingv1.Record{Record: &findingv1.Record_SuperviseReport{SuperviseReport: res.Report}}))
 	}
 }

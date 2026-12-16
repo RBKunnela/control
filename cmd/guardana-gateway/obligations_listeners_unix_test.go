@@ -14,7 +14,7 @@ import (
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 
 	adaptermcp "github.com/guardana/control/adapters/mcp"
-	enforcev1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/enforce/v1alpha1"
+	enforcev1 "github.com/guardana/control/api/gen/go/guardana/control/enforce/v1"
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
 )
 
@@ -206,15 +206,15 @@ tools:
 		args := []byte(`{"id":"` + c.id + `"}`)
 		resp := client.admit(c.tool, args)
 		switch resp.GetOutcome() {
-		case enforcev1alpha1.Outcome_OUTCOME_EXECUTE:
+		case enforcev1.Outcome_OUTCOME_EXECUTE:
 			if obl := resp.GetExecution().GetObligations(); len(obl) != 0 {
 				t.Errorf("enforce %s %s was handed obligations to apply: %v", c.tool, c.id, obl)
 			}
-			if ending := client.complete(resp.GetExecution().GetHandle(), resp.GetExecution().GetAuthorizedArguments()); ending != enforcev1alpha1.Ending_ENDING_RECORDED {
+			if ending := client.complete(resp.GetExecution().GetHandle(), resp.GetExecution().GetAuthorizedArguments()); ending != enforcev1.Ending_ENDING_RECORDED {
 				t.Errorf("enforce %s %s completed as %v", c.tool, c.id, ending)
 			}
 			out[i] = true
-		case enforcev1alpha1.Outcome_OUTCOME_BLOCK:
+		case enforcev1.Outcome_OUTCOME_BLOCK:
 		default:
 			t.Fatalf("enforce %s %s was answered %v", c.tool, c.id, resp.GetOutcome())
 		}

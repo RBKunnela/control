@@ -36,7 +36,8 @@ A source without a descriptor has no path coverage. Coverage refuses egress
 or process logs unless the source's descriptor is paired with the same
 directory. Missing, renamed or wrong-kind descriptors would leave hosts or
 executables unprinted. The operator fixes the pairing. A directory without a
-log is never heard. Coverage also refuses unreadable or unparseable inputs.
+log is never heard. Coverage also refuses unreadable or unparseable inputs,
+and a log holding lines of a later `1.x` minor, whose hosts it cannot show.
 
 ## The inventory
 

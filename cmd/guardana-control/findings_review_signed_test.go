@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
 	"github.com/guardana/control/internal/canon"
 	"github.com/guardana/control/internal/policykey"
 	"github.com/guardana/control/internal/policystate"
@@ -191,7 +191,7 @@ func TestHistoryShowsAsAuthenticatedOnlyASignatureItVerified(t *testing.T) {
 // one member more is refused before anything is signed.
 func TestASignedGroupReviewOfTheBoundIsWritten(t *testing.T) {
 	tr := newSignedReviewTree(t)
-	var fs []*findingv1alpha1.FindingRecord
+	var fs []*findingv1.FindingRecord
 	for n := 10; n < 10+review.MaxGroupMembers-3; n++ {
 		fs = append(fs, finding(n, reviewRun, denial, suspectedVerdict))
 	}

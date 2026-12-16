@@ -10,7 +10,7 @@ import (
 	"path/filepath"
 	"strconv"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
 	"github.com/guardana/control/internal/brand"
 	"github.com/guardana/control/internal/files"
 	"github.com/guardana/control/internal/lineexport"
@@ -36,6 +36,7 @@ const (
 	typeReport      = "supervise_report"
 	typeImport      = "import_report"
 	gapMalformed    = "malformed"
+	gapVersion      = "unsupported_version"
 	gapConflict     = "conflicting_finding"
 	identityLogID   = "log_id"
 	identityContent = "content"
@@ -235,7 +236,8 @@ func segmentCommitted(k logKind, r io.ReaderAt, size int64) (int64, error) {
 	if err != nil {
 		return 0, err
 	}
-	committed, err := scanLog(k, io.NewSectionReader(r, 0, end), false, nil)
+	var newer int
+	committed, err := scanLog(k, io.NewSectionReader(r, 0, end), false, nil, &newer)
 	return committed, err
 }
 
@@ -277,7 +279,8 @@ func judgeCommitted(r io.ReaderAt, size int64) (int64, string, error) {
 	if err != nil {
 		return 0, "", err
 	}
-	committed, err := scanLog(kindFindings, io.NewSectionReader(r, 0, end), true, nil)
+	var newer int
+	committed, err := scanLog(kindFindings, io.NewSectionReader(r, 0, end), true, nil, &newer)
 	if err != nil || committed == 0 {
 		return committed, identityNone, err
 	}
@@ -324,10 +327,17 @@ func (b *kindBinding) judge(l lineexport.Line) lineexport.Verdict {
 
 // judgeLine says what record one committed line of a log of kind k is,
 // header saying whether a header may stand there, and returns the record of
-// a line that is a finding or a report. The log was judged before the
-// export, so a gap here is a line changed since.
-func judgeLine(k logKind, l lineexport.Line, header bool) (lineexport.Verdict, *findingv1alpha1.Record) {
+// a line that is a finding or a report. A line of a version this build does
+// not read is that gap, returned with a later minor's record as far as this
+// build reads it, so a binding judges it as any other; the log was judged
+// before the export, so any other gap here is a line changed since.
+func judgeLine(k logKind, l lineexport.Line, header bool) (lineexport.Verdict, *findingv1.Record) {
 	r, err := unmarshalLineIn(k, l.Bytes)
+	if err != nil {
+		if u, ok := unreadVersionOf(k, l.Bytes); ok {
+			return lineexport.Verdict{Type: lineexport.Gap, Reason: gapVersion}, u.record
+		}
+	}
 	switch {
 	case err != nil:
 		return lineexport.Verdict{Type: lineexport.Gap, Reason: gapMalformed}, nil

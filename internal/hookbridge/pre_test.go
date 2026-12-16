@@ -3,13 +3,16 @@ package hookbridge_test
 import (
 	"context"
 	"errors"
+	"net"
+	"net/http"
 	"os"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
-	enforcev1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/enforce/v1alpha1"
+	enforcev1 "github.com/guardana/control/api/gen/go/guardana/control/enforce/v1"
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
 	"github.com/guardana/control/internal/hookbridge"
 )
@@ -43,7 +46,44 @@ func preScenarios() []scenario {
 		{"pre denies when the receiver is unreachable", preUnreachable},
 		{"pre aborts and denies when the store is widened", preStoreWidened},
 		{"pre of a call already admitted is refused by its request key", preSameCall},
+		{"pre denies and says so when the plane is older", preOlderPlane},
 	}
+}
+
+// olderReceiver answers every request as a plane of an earlier version of
+// the API answers a path it does not serve, and counts the requests.
+func olderReceiver(t *testing.T, hits *atomic.Int64) string {
+	t.Helper()
+	socket := socketPath(t)
+	ln, err := (&net.ListenConfig{}).Listen(context.Background(), "unix", socket)
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv := &http.Server{ReadHeaderTimeout: 5 * time.Second, Handler: http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		hits.Add(1)
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusNotFound)
+		_, _ = w.Write([]byte(`{"code":"ERROR_CODE_UNSUPPORTED_VERSION","message":"this receiver serves /enforce/v1alpha1/admit, complete and abort"}`))
+	})}
+	go func() { _ = srv.Serve(ln) }()
+	t.Cleanup(func() { _ = srv.Close() })
+	return socket
+}
+
+func preOlderPlane(t *testing.T, b impl) []string {
+	e := setup(t, b, planeOptions{rules: []string{allowRefunds}})
+	var hits atomic.Int64
+	e.c.inner = clientFor(t, olderReceiver(t, &hits))
+	out, err := e.pre(admitEvent("c-1", refundInput))
+	if err != nil {
+		return []string{"read: " + err.Error()}
+	}
+	var miss []string
+	check(&miss, out.Allow || out.Reason != olderPlane, "outcome %+v, want a deny that names the older plane", out)
+	admits, completes, aborts := e.c.sent()
+	check(&miss, hits.Load() != 1 || admits != 1 || completes != 0 || len(aborts) != 0, "%d requests (%d admits, %d completes, aborts %v), want the one admit", hits.Load(), admits, completes, aborts)
+	check(&miss, e.entries() != 0, "%d entries", e.entries())
+	return miss
 }
 
 func preAllows(t *testing.T, b impl) []string {
@@ -107,7 +147,7 @@ func preRewrite(t *testing.T, b impl) []string {
 	var miss []string
 	_, _, aborts := e.c.sent()
 	check(&miss, out.Allow || !strings.Contains(out.Reason, "changed input"), "outcome %+v, want a deny", out)
-	check(&miss, !slices.Equal(aborts, []enforcev1alpha1.AbortCause{enforcev1alpha1.AbortCause_ABORT_CAUSE_ARGUMENTS_DIFFER}), "aborts %v", aborts)
+	check(&miss, !slices.Equal(aborts, []enforcev1.AbortCause{enforcev1.AbortCause_ABORT_CAUSE_ARGUMENTS_DIFFER}), "aborts %v", aborts)
 	check(&miss, e.entries() != 0, "%d entries", e.entries())
 	return append(miss, e.wantClosing(kindFailed, statusBlocked, "EXECUTED_ARGS_MISMATCH")...)
 }
@@ -121,7 +161,7 @@ func preObligation(t *testing.T, b impl) []string {
 	var miss []string
 	_, _, aborts := e.c.sent()
 	check(&miss, out.Allow || !strings.Contains(out.Reason, "obligation"), "outcome %+v, want a deny", out)
-	check(&miss, !slices.Equal(aborts, []enforcev1alpha1.AbortCause{enforcev1alpha1.AbortCause_ABORT_CAUSE_OBLIGATION}), "aborts %v", aborts)
+	check(&miss, !slices.Equal(aborts, []enforcev1.AbortCause{enforcev1.AbortCause_ABORT_CAUSE_OBLIGATION}), "aborts %v", aborts)
 	check(&miss, e.entries() != 0, "%d entries", e.entries())
 	return append(miss, e.wantClosing(kindFailed, statusBlocked, "OBLIGATION_NOT_UNDERSTOOD")...)
 }
@@ -151,7 +191,7 @@ func preStoreWidened(t *testing.T, b impl) []string {
 	var miss []string
 	_, _, aborts := e.c.sent()
 	check(&miss, out.Allow || out.Err == nil, "outcome %+v, want a deny", out)
-	check(&miss, !slices.Equal(aborts, []enforcev1alpha1.AbortCause{enforcev1alpha1.AbortCause_ABORT_CAUSE_NOT_SENT}), "aborts %v", aborts)
+	check(&miss, !slices.Equal(aborts, []enforcev1.AbortCause{enforcev1.AbortCause_ABORT_CAUSE_NOT_SENT}), "aborts %v", aborts)
 	check(&miss, e.entries() != 0, "%d entries", e.entries())
 	return append(miss, e.wantClosing(kindFailed, statusBlocked, "EVIDENCE_UNAVAILABLE")...)
 }

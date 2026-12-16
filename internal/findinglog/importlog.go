@@ -5,7 +5,7 @@ import (
 	"errors"
 	"fmt"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
 	"github.com/guardana/control/internal/recordlog"
 	"google.golang.org/protobuf/proto"
 )
@@ -30,7 +30,7 @@ const ErrHeld Error = "findinglog: the log holds a finding of the import under i
 // ErrBinding; and for an append past the log's byte bound as
 // recordlog.ErrBudget. A log whose live segment changed under it, or that a
 // seal left part way, refuses this import and every later one.
-func (l *Log) Import(ctx context.Context, findings []*findingv1alpha1.FindingRecord, report *findingv1alpha1.ImportReport) (Result, error) {
+func (l *Log) Import(ctx context.Context, findings []*findingv1.FindingRecord, report *findingv1.ImportReport) (Result, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	switch {
@@ -55,7 +55,7 @@ func (l *Log) Import(ctx context.Context, findings []*findingv1alpha1.FindingRec
 	}
 	r := proto.CloneOf(report)
 	r.FindingsWritten = uint64(b.found.Written) //nolint:gosec // G115: a count is never negative
-	line, err := marshalLineIn(l.kind, &findingv1alpha1.Record{Record: &findingv1alpha1.Record_ImportReport{ImportReport: r}})
+	line, err := marshalLineIn(l.kind, &findingv1.Record{Record: &findingv1.Record_ImportReport{ImportReport: r}})
 	if err != nil {
 		return Result{}, fmt.Errorf("%w: the report: %w", ErrRecord, err)
 	}
@@ -74,17 +74,17 @@ func (l *Log) Import(ctx context.Context, findings []*findingv1alpha1.FindingRec
 // tenant, project, detector and descriptor, whose records are of another
 // tenant or project than the log, or whose batch sequence is not above the
 // last the log holds of its detector.
-func (l *Log) ofReport(findings []*findingv1alpha1.FindingRecord, report *findingv1alpha1.ImportReport) error {
+func (l *Log) ofReport(findings []*findingv1.FindingRecord, report *findingv1.ImportReport) error {
 	for i, f := range findings {
 		d := f.GetDetector()
 		switch {
-		case l.bound.refuses(&findingv1alpha1.Record{Record: &findingv1alpha1.Record_FindingRecord{FindingRecord: f}}):
+		case l.bound.refuses(&findingv1.Record{Record: &findingv1.Record_FindingRecord{FindingRecord: f}}):
 			return fmt.Errorf("%w: finding %d of the import", ErrBinding, i)
 		case d.GetDetectorId() != report.GetDetectorId() || d.GetDescriptorDigest() != report.GetDescriptorDigest():
 			return fmt.Errorf("%w: finding %d of the import is not of the report's detector and descriptor", ErrRecord, i)
 		}
 	}
-	if l.bound.refuses(&findingv1alpha1.Record{Record: &findingv1alpha1.Record_ImportReport{ImportReport: report}}) {
+	if l.bound.refuses(&findingv1.Record{Record: &findingv1.Record_ImportReport{ImportReport: report}}) {
 		return fmt.Errorf("%w: the report of the import", ErrBinding)
 	}
 	if last, ok := l.imports[report.GetDetectorId()]; ok && report.GetBatchSequence() <= last.GetBatchSequence() {
@@ -95,7 +95,7 @@ func (l *Log) ofReport(findings []*findingv1alpha1.FindingRecord, report *findin
 
 // LastImport is a copy of the last import report the log's segments not
 // pruned hold of the detector, and false when they hold none.
-func (l *Log) LastImport(detectorID string) (*findingv1alpha1.ImportReport, bool) {
+func (l *Log) LastImport(detectorID string) (*findingv1.ImportReport, bool) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	r, ok := l.imports[detectorID]

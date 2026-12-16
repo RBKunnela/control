@@ -139,16 +139,17 @@ conflicting copies, a broken chain or events of two runs leaves all rules
 unchecked. An unfinished request leaves rules about call endings unchecked
 unless held on an open run. `supervise` keeps findings and leaves
 `STEP_OUTSIDE_PROCEDURE` and `DENIED_ACTION_RETRIED_AROUND` unchecked if an
-observation has two contents, a source doubts a judged run, a join is cut short,
-a source is sampled, silent, unheard or unread, or a write is unclosed. Pruned
-observation log segments put their source in doubt and leave both rules
-unchecked. `supervise` exits `1`. The pruning doubt line gives a
-segment count only when it names one source. The doubt lasts until a new log
-starts ([observations](observations.md#the-log)). The step rules rest on
-something not seen: `SUSPECTED` at most, `INDETERMINATE` while a `--source` is
-absent, never heard or silent, and checked only on a closed run whose exports
-are whole. Under `0.2`, `CONFIRMED` findings rely solely on their own run's
-events. Findings needing another run's events are at most `SUSPECTED`.
+observation has two contents, a source doubts a judged run, a join is cut
+short, a source is sampled, silent, unheard or unread, or a write is unclosed.
+Pruned observation log segments, or log lines of a later `1.x` minor, put their
+source in doubt and leave both rules unchecked. `supervise` exits `1`. The
+pruning doubt line gives a segment count only when it names one source. The
+doubt lasts until a new log starts ([observations](observations.md#the-log)).
+The step rules rest on something not seen: `SUSPECTED` at most, `INDETERMINATE`
+while a `--source` is absent, never heard or silent, and checked only on a
+closed run whose exports are whole. Under `0.2`, `CONFIRMED` findings rely
+solely on their own run's events. Findings needing another run's events are at
+most `SUSPECTED`.
 
 ## Output and exit status
 

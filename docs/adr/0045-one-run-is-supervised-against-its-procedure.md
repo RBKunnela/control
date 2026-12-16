@@ -38,6 +38,10 @@ Amended by [ADR-0069](0069-an-egress-proxys-access-log-is-an-independent-sensor-
 which decides that `supervise` refuses, as an input error, a `--source` whose
 kind names no run, such as an egress proxy's access log, and one with no kind.
 
+Amended by [ADR-0106](0106-the-observation-and-finding-contracts-move-to-v1-and-0x-records-stay-readable.md):
+the finding record moves to `guardana.control.finding.v1` and is written at
+`1.0`; the `0.x` records are still read.
+
 ## Context
 
 A plane decides each call on its own. Whether a run as a whole kept to the

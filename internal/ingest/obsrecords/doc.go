@@ -1,6 +1,6 @@
 // Package obsrecords imports observation records an outside sensor wrote as
 // JSON lines in the record's own form: each line one observation record of
-// observe/v1alpha1, read by the record codec's strict decoder.
+// observe/v1, read by the record codec's strict decoder.
 //
 // What a line may not state is what makes a record trustworthy: its source,
 // trust and descriptor digest come from the descriptor, its arrival time

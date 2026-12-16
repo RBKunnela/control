@@ -10,7 +10,7 @@ import (
 	"path/filepath"
 	"strconv"
 
-	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1alpha1"
+	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1"
 	"github.com/guardana/control/internal/observe"
 	"github.com/guardana/control/internal/recordlog"
 	"github.com/guardana/control/internal/segmentlog"
@@ -147,7 +147,8 @@ func readLog(dir string) (Committed, error) {
 	defer done()
 	var out []*observev1.Record
 	bound := binding{tenant: m.Tenant, project: m.Project}
-	_, committed, err := scanLog(r, func(write []*observev1.Record) { out = append(out, write...) })
+	var newer int
+	_, committed, err := scanBound(r, &bound, func(write []*observev1.Record) { out = append(out, write...) }, &newer)
 	var fault *lineFault
 	switch {
 	case errors.As(err, &fault) && errors.Is(fault.cause, bufio.ErrBufferFull):
@@ -166,7 +167,7 @@ func readLog(dir string) (Committed, error) {
 		return Committed{}, fmt.Errorf("%w: a sealed segment ends in a write no import report closes", ErrDamaged)
 	}
 	_, pruned := m.Counts()
-	return Committed{Records: out, Unclosed: committed < total || m.Tail > 0, Pruned: m.Dropped + pruned}, nil
+	return Committed{Records: out, Unclosed: committed < total || m.Tail > 0, Pruned: m.Dropped + pruned, Newer: newer}, nil
 }
 
 // shorter refuses a segment that opened shorter than the log was read with:

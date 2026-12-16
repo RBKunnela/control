@@ -30,6 +30,10 @@ observations are written to a segment log bound to one tenant and project and
 exported at format `0.2`. The single file is still read and exported, never
 written.
 
+Amended by [ADR-0106](0106-the-observation-and-finding-contracts-move-to-v1-and-0x-records-stay-readable.md):
+the record moves to `guardana.control.observe.v1` and is written at `1.0`;
+the `0.x` records are still read.
+
 ## Context
 
 ADR-0039 fixed what an observation says and left its shape open. The first

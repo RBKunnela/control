@@ -16,7 +16,7 @@ import (
 
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
 	"github.com/guardana/control/internal/brand"
 	"github.com/guardana/control/internal/findinglog"
@@ -170,19 +170,19 @@ func writeFinding(t *testing.T, dir, run string) {
 		t.Fatal(err)
 	}
 	defer func() { _ = log.Close() }()
-	proc := func() *findingv1alpha1.ProcedureRef {
-		return &findingv1alpha1.ProcedureRef{ProcedureId: "refund", Version: "3", Digest: fixtureProcedure}
+	proc := func() *findingv1.ProcedureRef {
+		return &findingv1.ProcedureRef{ProcedureId: "refund", Version: "3", Digest: fixtureProcedure}
 	}
-	f := &findingv1alpha1.FindingRecord{
+	f := &findingv1.FindingRecord{
 		SchemaVersion: "0.1", TenantId: runsTenant, ProjectId: "orders", Procedure: proc(),
-		Escalation: findingv1alpha1.Escalation_ESCALATION_ALERT,
+		Escalation: findingv1.Escalation_ESCALATION_ALERT,
 		Finding: &controlv1.Finding{FindingId: childFinding, RuleId: fixtureRule, RuleVersion: "1",
 			Severity: controlv1.FindingSeverity_FINDING_SEVERITY_HIGH, RunId: run,
 			Verdict: controlv1.FindingVerdict_FINDING_VERDICT_CONFIRMED, Source: controlv1.FindingSource_FINDING_SOURCE_DETERMINISTIC},
 	}
-	report := &findingv1alpha1.SuperviseReport{SchemaVersion: "0.1", TenantId: runsTenant, ProjectId: "orders",
-		RunId: run, Procedure: proc(), Read: &findingv1alpha1.ReadCounts{EventsTaken: 1}}
-	if _, err := log.Write(context.Background(), []*findingv1alpha1.FindingRecord{f}, report); err != nil {
+	report := &findingv1.SuperviseReport{SchemaVersion: "0.1", TenantId: runsTenant, ProjectId: "orders",
+		RunId: run, Procedure: proc(), Read: &findingv1.ReadCounts{EventsTaken: 1}}
+	if _, err := log.Write(context.Background(), []*findingv1.FindingRecord{f}, report); err != nil {
 		t.Fatal(err)
 	}
 }

@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
 	"github.com/guardana/control/internal/findinglog"
 	"github.com/guardana/control/internal/policykey"
@@ -176,15 +176,15 @@ func fid(n int) string { return fmt.Sprintf("fnd-%032x", n) }
 
 // finding is a deterministic finding of the refund procedure, numbered n,
 // about run, of rule at the version supervise gives it, with verdict.
-func finding(n int, run, rule string, verdict controlv1.FindingVerdict) *findingv1alpha1.FindingRecord {
+func finding(n int, run, rule string, verdict controlv1.FindingVerdict) *findingv1.FindingRecord {
 	version := "1"
 	if rule == denial {
 		version = "2"
 	}
-	return &findingv1alpha1.FindingRecord{
+	return &findingv1.FindingRecord{
 		SchemaVersion: "0.1", TenantId: "acme", ProjectId: "orders",
-		Procedure:  &findingv1alpha1.ProcedureRef{ProcedureId: "refund", Version: "1", Digest: stopProcDigest},
-		Escalation: findingv1alpha1.Escalation_ESCALATION_ALERT,
+		Procedure:  &findingv1.ProcedureRef{ProcedureId: "refund", Version: "1", Digest: stopProcDigest},
+		Escalation: findingv1.Escalation_ESCALATION_ALERT,
 		Finding: &controlv1.Finding{FindingId: fid(n), RuleId: rule, RuleVersion: version,
 			Severity: controlv1.FindingSeverity_FINDING_SEVERITY_HIGH, Verdict: verdict, RunId: run,
 			Source: controlv1.FindingSource_FINDING_SOURCE_DETERMINISTIC},
@@ -198,12 +198,12 @@ const (
 )
 
 // appendLog appends findings to the log in dir, closed by one report.
-func appendLog(t *testing.T, dir string, findings ...*findingv1alpha1.FindingRecord) {
+func appendLog(t *testing.T, dir string, findings ...*findingv1.FindingRecord) {
 	t.Helper()
-	report := &findingv1alpha1.SuperviseReport{SchemaVersion: "0.1", TenantId: "acme", ProjectId: "orders",
-		RunId: "run-" + strings.Repeat("0", 32), Procedure: &findingv1alpha1.ProcedureRef{
+	report := &findingv1.SuperviseReport{SchemaVersion: "0.1", TenantId: "acme", ProjectId: "orders",
+		RunId: "run-" + strings.Repeat("0", 32), Procedure: &findingv1.ProcedureRef{
 			ProcedureId: "refund", Version: "1", Digest: stopProcDigest},
-		Read: &findingv1alpha1.ReadCounts{EventsTaken: 1}}
+		Read: &findingv1.ReadCounts{EventsTaken: 1}}
 	for _, f := range findings {
 		if f.GetTenantId() != "acme" || f.GetProjectId() != "orders" {
 			report.TenantId, report.ProjectId = f.GetTenantId(), f.GetProjectId()
@@ -223,18 +223,18 @@ func appendLog(t *testing.T, dir string, findings ...*findingv1alpha1.FindingRec
 
 // singleLog writes findings and report as the one write of a single-file
 // log in dir, the one form that is bound to no tenant or project.
-func singleLog(t *testing.T, dir string, findings []*findingv1alpha1.FindingRecord, report *findingv1alpha1.SuperviseReport) {
+func singleLog(t *testing.T, dir string, findings []*findingv1.FindingRecord, report *findingv1.SuperviseReport) {
 	t.Helper()
 	var b []byte
 	for _, f := range findings {
-		line, err := findinglog.Line(&findingv1alpha1.Record{Record: &findingv1alpha1.Record_FindingRecord{FindingRecord: f}})
+		line, err := findinglog.Line(&findingv1.Record{Record: &findingv1.Record_FindingRecord{FindingRecord: f}})
 		if err != nil {
 			t.Fatal(err)
 		}
 		b = append(append(b, line...), '\n')
 	}
 	report.FindingsWritten = uint64(len(findings))
-	line, err := findinglog.Line(&findingv1alpha1.Record{Record: &findingv1alpha1.Record_SuperviseReport{SuperviseReport: report}})
+	line, err := findinglog.Line(&findingv1.Record{Record: &findingv1.Record_SuperviseReport{SuperviseReport: report}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -242,7 +242,7 @@ func singleLog(t *testing.T, dir string, findings []*findingv1alpha1.FindingReco
 }
 
 // findingsDir is a new owner-only findings directory holding findings.
-func (tr stopTree) findingsDir(t *testing.T, name string, findings ...*findingv1alpha1.FindingRecord) string {
+func (tr stopTree) findingsDir(t *testing.T, name string, findings ...*findingv1.FindingRecord) string {
 	t.Helper()
 	dir := ownerDir(t, filepath.Join(tr.dir, name))
 	if len(findings) > 0 {

@@ -7,7 +7,7 @@ import (
 	"sync"
 	"time"
 
-	enforcev1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/enforce/v1alpha1"
+	enforcev1 "github.com/guardana/control/api/gen/go/guardana/control/enforce/v1"
 	"github.com/guardana/control/internal/gateway"
 )
 
@@ -37,7 +37,7 @@ type entry struct {
 	expires time.Time
 	key     string
 	state   state
-	ending  enforcev1alpha1.Ending
+	ending  enforcev1.Ending
 }
 
 type keyRef struct{ run, key string }
@@ -76,15 +76,15 @@ func newHandles(maxSpent, maxPerRun int) *handles {
 // flight or an open execution of run holds, and with UNAVAILABLE a run that
 // holds maxPerRun slots, its admits in flight included. No key reserves no
 // key.
-func (h *handles) reserve(run, key string) enforcev1alpha1.ErrorCode {
+func (h *handles) reserve(run, key string) enforcev1.ErrorCode {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	ref := keyRef{run, key}
 	switch {
 	case key != "" && h.keys[ref]:
-		return enforcev1alpha1.ErrorCode_ERROR_CODE_DUPLICATE_REQUEST
+		return enforcev1.ErrorCode_ERROR_CODE_DUPLICATE_REQUEST
 	case h.perRun[run] >= h.maxPerRun:
-		return enforcev1alpha1.ErrorCode_ERROR_CODE_UNAVAILABLE
+		return enforcev1.ErrorCode_ERROR_CODE_UNAVAILABLE
 	}
 	if key != "" {
 		h.keys[ref] = true
@@ -134,15 +134,15 @@ func (h *handles) mint(e *entry) (string, bool) {
 // then calls spend. A handle unknown, of another run or expired at now is
 // HANDLE_UNKNOWN, whatever else is true of it; a spent one is HANDLE_SPENT
 // with its ending, and one being closed is HANDLE_SPENT with no ending yet.
-func (h *handles) take(id, run string, now time.Time) (*entry, enforcev1alpha1.ErrorCode, enforcev1alpha1.Ending) {
+func (h *handles) take(id, run string, now time.Time) (*entry, enforcev1.ErrorCode, enforcev1.Ending) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	e, ok := h.byID[id]
 	switch {
 	case !ok || e.run != run || !now.Before(e.expires):
-		return nil, enforcev1alpha1.ErrorCode_ERROR_CODE_HANDLE_UNKNOWN, 0
+		return nil, enforcev1.ErrorCode_ERROR_CODE_HANDLE_UNKNOWN, 0
 	case e.state != stateOpen && e.state != stateMinting:
-		return nil, enforcev1alpha1.ErrorCode_ERROR_CODE_HANDLE_SPENT, e.ending
+		return nil, enforcev1.ErrorCode_ERROR_CODE_HANDLE_SPENT, e.ending
 	}
 	e.state = stateClosing
 	return e, 0, 0
@@ -168,7 +168,7 @@ func (h *handles) settle(e *entry) bool {
 // spend records how the execution of id ended, lets go of the execution,
 // frees its request key and its run's slot, and forgets the oldest spent
 // handle past the bound.
-func (h *handles) spend(id string, e *entry, ending enforcev1alpha1.Ending) {
+func (h *handles) spend(id string, e *entry, ending enforcev1.Ending) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	e.state, e.ending, e.d = stateSpent, ending, gateway.Disposition{}

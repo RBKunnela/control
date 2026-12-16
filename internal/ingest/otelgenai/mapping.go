@@ -7,7 +7,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1alpha1"
+	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1"
 	"github.com/guardana/control/internal/observe"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
@@ -112,7 +112,7 @@ func (im *importer) observation(s *span, rule subjectRule, operation string) (*o
 	c.drop(&s.attrs, kept)
 	c.add(s.events)
 	o := &observev1.Observation{
-		SchemaVersion: observe.SchemaVersion,
+		SchemaVersion: observe.SchemaVersion10,
 		ObservationId: observe.ObservationID(im.desc.GetTenantId(), im.desc.GetProjectId(), im.desc.GetSourceId(), s.traceID, s.spanID),
 		TenantId:      im.desc.GetTenantId(),
 		ProjectId:     im.desc.GetProjectId(),

@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"time"
 
-	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1alpha1"
+	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1"
 	"github.com/guardana/control/internal/observe"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
@@ -98,7 +98,7 @@ func (im *importer) line(line []byte) {
 		return
 	}
 	o := &observev1.Observation{
-		SchemaVersion: observe.SchemaVersion04,
+		SchemaVersion: observe.SchemaVersion10,
 		TenantId:      im.desc.GetTenantId(),
 		ProjectId:     im.desc.GetProjectId(),
 		Source:        im.source(),
@@ -199,11 +199,11 @@ func copyTime(t *timestamppb.Timestamp) *timestamppb.Timestamp {
 	return &timestamppb.Timestamp{Seconds: t.GetSeconds(), Nanos: t.GetNanos()}
 }
 
-// report is SchemaVersion04, as every record naming this kind is, and names
+// report is SchemaVersion10, as every record this build writes is, and names
 // no run in doubt: a process names no run.
 func (im *importer) report(in *lines) *observev1.ImportReport {
 	return &observev1.ImportReport{
-		SchemaVersion:        observe.SchemaVersion04,
+		SchemaVersion:        observe.SchemaVersion10,
 		TenantId:             im.desc.GetTenantId(),
 		ProjectId:            im.desc.GetProjectId(),
 		Source:               im.source(),

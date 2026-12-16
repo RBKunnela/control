@@ -123,7 +123,7 @@ class SecondClient:
         try:
             connection.request(
                 "POST",
-                f"/enforce/v1alpha1/{operation}",
+                f"/enforce/v1/{operation}",
                 json.dumps(body).encode("utf-8"),
                 {"Run-Token": self._token, "Content-Type": "application/json"},
             )
@@ -187,6 +187,8 @@ class SecondClient:
             raise CallPending("held", replace(answer, outcome="OUTCOME_PENDING", held=_held(held)))
         if not self._executes(admitted):
             raise CallBlocked("blocked", answer)
+        if answer.decision is None:
+            raise MalformedAnswer("no decision to execute under", answer)
         execution = admitted.get("execution")
         if not isinstance(execution, dict) or not execution.get("handle"):
             raise MalformedAnswer("nothing to execute under", answer)

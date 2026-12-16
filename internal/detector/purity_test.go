@@ -26,7 +26,7 @@ var allowedStdlib = []string{
 // allowedModule are the packages of this module and its one outside module
 // those files may import, each but those onlyNames holds read in whole.
 var allowedModule = []string{
-	brand.ModulePath + "/api/gen/go/guardana/control/v1", brand.ModulePath + "/api/gen/go/guardana/control/finding/v1alpha1",
+	brand.ModulePath + "/api/gen/go/guardana/control/v1", brand.ModulePath + "/api/gen/go/guardana/control/finding/v1",
 	brand.ModulePath + "/internal/canon", brand.ModulePath + "/internal/policy", brand.ModulePath + "/internal/policy/bundle",
 	brand.ModulePath + "/internal/policy/strictjson", brand.ModulePath + "/internal/policykey",
 	brand.ModulePath + "/internal/operators", brand.ModulePath + "/internal/trust",

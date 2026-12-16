@@ -7,7 +7,7 @@ import (
 	"math"
 	"time"
 
-	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1alpha1"
+	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1"
 	"github.com/guardana/control/internal/observe"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
@@ -108,7 +108,7 @@ func (im *importer) line(line []byte) {
 	c := im.connection(vals)
 	c.Port = port
 	o := &observev1.Observation{
-		SchemaVersion: observe.SchemaVersion03,
+		SchemaVersion: observe.SchemaVersion10,
 		TenantId:      im.desc.GetTenantId(),
 		ProjectId:     im.desc.GetProjectId(),
 		Source:        im.source(),

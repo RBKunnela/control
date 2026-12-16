@@ -45,7 +45,7 @@ func supervisionFormats() map[string]format {
 		},
 		"`notify` state directory": {readIn: "internal/notify/formats_test.go"},
 		"Policy comparison report": {writeOnly: "policy compare writes it and nothing in the tree reads it back"},
-		"Finding records and log":  {gap: "no record of 0.2, 0.3 or 0.4 stands in the tree to read, and the writer builds one only from a whole supervised run", gapRead: "`0.1`, `0.2`, `0.3`, `0.4`"},
+		"Finding records and log":  {readIn: "internal/findinglog/formats_test.go"},
 		"Detector batch":           {gap: "a batch is read only under an admission its signed descriptor grants, which has no fixture yet", gapRead: "`detector-batch/v1alpha1`"},
 	}
 }

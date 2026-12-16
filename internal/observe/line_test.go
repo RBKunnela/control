@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1alpha1"
+	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1"
 	"github.com/guardana/control/internal/observe"
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/encoding/protowire"
@@ -71,7 +71,7 @@ type recordCase struct {
 var observationCases = []recordCase{
 	{"version absent", func(o *observev1.Observation) { o.SchemaVersion = "" }, "absent"},
 	{"version next minor", func(o *observev1.Observation) { o.SchemaVersion = "0.6" }, "minor"},
-	{"version major", func(o *observev1.Observation) { o.SchemaVersion = "1.0" }, "major"},
+	{"version major", func(o *observev1.Observation) { o.SchemaVersion = "2.0" }, "major"},
 	{"id absent", func(o *observev1.Observation) { o.ObservationId = "" }, "observation_id"},
 	{"id 31 digits", func(o *observev1.Observation) { o.ObservationId = fixtureObservationID[:35] }, "observation_id"},
 	{"id 33 digits", func(o *observev1.Observation) { o.ObservationId = fixtureObservationID + "0" }, "observation_id"},

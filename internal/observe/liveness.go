@@ -3,7 +3,7 @@ package observe
 import (
 	"time"
 
-	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1alpha1"
+	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1"
 )
 
 // Liveness is what a source's import reports say of it at one time. The zero

@@ -16,12 +16,14 @@ EXECUTE = (
     b'"execution":{"handle":"h-1","authorizedArguments":"eyJhIjoxfQ=="}}'
 )
 OBLIGED = (
-    b'{"outcome":"OUTCOME_EXECUTE","execution":{"handle":"h-1",'
+    b'{"outcome":"OUTCOME_EXECUTE","decision":{"schemaVersion":"1.0","verdict":1},'
+    b'"execution":{"handle":"h-1",'
     b'"authorizedArguments":"eyJhIjoxfQ==","obligations":[{"type":"x"}]}}'
 )
 ABORT_NOT_SENT = {"handle": "h-1", "cause": "ABORT_CAUSE_NOT_SENT"}
 INNER_EXECUTE = (
-    b'{"outcome":"OUTCOME_EXECUTE","execution":{"handle":"h-2",'
+    b'{"outcome":"OUTCOME_EXECUTE","decision":{"schemaVersion":"1.0","verdict":1},'
+    b'"execution":{"handle":"h-2",'
     b'"authorizedArguments":"eyJhIjoxfQ=="}}'
 )
 INNER_BLOCK = (

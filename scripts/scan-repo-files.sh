@@ -74,9 +74,13 @@ done <<<"${lockfiles}"
   die "osv-scanner printed no 'Scanned' line for ${unread}, so it did not read every lockfile repo_files lists"
 # A file read as holding no package was not understood, listed above or not:
 # every advisory against what it pins would go unreported.
-empty="$(grep -E '^Scanned .* file and found 0 packages?$' "${osv_log}" |
-  sed -e "s|^Scanned ${copy}/||" -e 's| file and found 0 packages*$||' | LC_ALL=C sort | tr '\n' ' ')" || true
-[[ -z "${empty}" ]] ||
+# grep's 1 is no such line; any other failure, or a line found, refuses.
+zero="$(grep -E '^Scanned .* file and found 0 packages?$' "${osv_log}")" || [[ $? -eq 1 ]] ||
+  die "could not search ${osv_log}"
+if [[ -n "${zero}" ]]; then
+  empty="$(printf '%s\n' "${zero}" | sed -e "s|^Scanned ${copy}/||" -e 's| file and found 0 packages*$||' |
+    LC_ALL=C sort | tr '\n' ' ')" || empty="a file it could not name "
   die "osv-scanner found no package in ${empty% }, so it read none of what that file pins"
+fi
 printf 'scan-repo-files: osv-scanner read each of the %d lockfile(s) repo_files lists: %s\n' \
   "${count}" "$(printf '%s' "${lockfiles}" | tr '\n' ' ')"

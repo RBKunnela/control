@@ -15,7 +15,7 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/guardana/control/adapters/otel"
-	evidencev1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/evidence/v1alpha1"
+	evidencev1 "github.com/guardana/control/api/gen/go/guardana/control/evidence/v1"
 	"github.com/guardana/control/internal/checkpointfile"
 	"github.com/guardana/control/internal/checkpointlog"
 )
@@ -27,7 +27,7 @@ func signedCheckpoints(t *testing.T, tenant, project string, n int) [][]byte {
 	var out [][]byte
 	prev := ""
 	for i := range n {
-		cp := &evidencev1alpha1.Checkpoint{PlaneId: "plane-a", TenantId: tenant, ProjectId: project,
+		cp := &evidencev1.Checkpoint{PlaneId: "plane-a", TenantId: tenant, ProjectId: project,
 			Sequence: uint64(i + 1), PrevCheckpointDigest: prev,
 			IssuedAt: timestamppb.New(time.Date(2026, time.March, 1, 12, i, 0, 0, time.UTC))}
 		line, digest, err := checkpointfile.Sign(cp, testCheckpointKey)

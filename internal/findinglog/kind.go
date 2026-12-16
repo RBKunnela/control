@@ -1,7 +1,7 @@
 package findinglog
 
 import (
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
 	"github.com/guardana/control/internal/canon"
 	"github.com/guardana/control/internal/detector"
 	"github.com/guardana/control/internal/recordlog"
@@ -59,7 +59,7 @@ func recordConfigOf(k logKind, dir string) recordlog.Config {
 // detector's findings, supervise reports and a single-file log's header in
 // a log supervision writes, and any other detector's findings and import
 // reports in a detector findings log.
-func (k logKind) admits(r *findingv1alpha1.Record) error {
+func (k logKind) admits(r *findingv1.Record) error {
 	switch {
 	case k == kindEither:
 		return nil
@@ -77,7 +77,7 @@ func (k logKind) admits(r *findingv1alpha1.Record) error {
 }
 
 // admitsFinding holds a finding to the kind of log by its detector.
-func (k logKind) admitsFinding(f *findingv1alpha1.FindingRecord) error {
+func (k logKind) admitsFinding(f *findingv1.FindingRecord) error {
 	id := f.GetDetector().GetDetectorId()
 	builtin := id == "" || id == detector.Builtin
 	switch {
@@ -106,13 +106,13 @@ func (k logKind) opens(field string, first bool) bool {
 }
 
 // closes reports whether r closes a write: a report of either kind.
-func closes(r *findingv1alpha1.Record) bool {
+func closes(r *findingv1.Record) bool {
 	return r.GetSuperviseReport() != nil || r.GetImportReport() != nil
 }
 
 // written is how many findings the report r says its write appended, and
 // false for a record that is no report.
-func written(r *findingv1alpha1.Record) (uint64, bool) {
+func written(r *findingv1.Record) (uint64, bool) {
 	switch {
 	case r.GetSuperviseReport() != nil:
 		return r.GetSuperviseReport().GetFindingsWritten(), true
@@ -126,7 +126,7 @@ func written(r *findingv1alpha1.Record) (uint64, bool) {
 // "0.4", a tenant and a project, a detector outside the product, its
 // descriptor's digest and serial, the batch's sequence and digest, from 1
 // to detector.MaxBatchFindings findings written and the time of the import.
-func checkImportReport(r *findingv1alpha1.ImportReport) error {
+func checkImportReport(r *findingv1.ImportReport) error {
 	if err := checkOrigin(r.GetSchemaVersion(), added{SchemaVersion04, "import_report"}, r.GetTenantId(), r.GetProjectId()); err != nil {
 		return err
 	}

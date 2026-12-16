@@ -7,7 +7,7 @@ import (
 
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	evidencev1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/evidence/v1alpha1"
+	evidencev1 "github.com/guardana/control/api/gen/go/guardana/control/evidence/v1"
 	"github.com/guardana/control/internal/checkpointfile"
 	"github.com/guardana/control/internal/evidence/checkpoint"
 )
@@ -16,7 +16,7 @@ import (
 // one than chain's, so its bytes differ from chain's second.
 func forkOf(t *testing.T, b Binding) []byte {
 	t.Helper()
-	cp := &evidencev1alpha1.Checkpoint{PlaneId: b.Plane, TenantId: b.Tenant, ProjectId: b.Project, Sequence: 2,
+	cp := &evidencev1.Checkpoint{PlaneId: b.Plane, TenantId: b.Tenant, ProjectId: b.Project, Sequence: 2,
 		PrevCheckpointDigest: checkpoint.Digest([]byte("another first checkpoint")), IssuedAt: timestamppb.New(t0.Add(time.Hour))}
 	line, _, err := checkpointfile.Sign(cp, testKey)
 	if err != nil {

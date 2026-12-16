@@ -4,7 +4,7 @@ import (
 	"strconv"
 	"strings"
 
-	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1alpha1"
+	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1"
 )
 
 // field is one value a connection is read from.

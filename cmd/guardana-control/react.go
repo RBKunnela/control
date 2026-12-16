@@ -12,7 +12,7 @@ import (
 	"syscall"
 	"time"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
 	"github.com/guardana/control/internal/approvals"
 	"github.com/guardana/control/internal/findinglog"
@@ -188,7 +188,7 @@ func newReactor(ctx context.Context, route reaction.Route, list reaction.List, l
 // for a reason other than there being no such run stops it, as does a write
 // refused for a reason other than the list's bound or the judge, and so does
 // the end of the pass's context.
-func (r *reactor) each(records []*findingv1alpha1.Record) error {
+func (r *reactor) each(records []*findingv1.Record) error {
 	for _, rec := range records {
 		if fr := rec.GetFindingRecord(); fr != nil {
 			if err := r.ctx.Err(); err != nil {
@@ -202,7 +202,7 @@ func (r *reactor) each(records []*findingv1alpha1.Record) error {
 	return nil
 }
 
-func (r *reactor) finding(fr *findingv1alpha1.FindingRecord) error {
+func (r *reactor) finding(fr *findingv1.FindingRecord) error {
 	f := fr.GetFinding()
 	id := f.GetFindingId()
 	if r.list.Names(id) || r.named[id] {
@@ -247,7 +247,7 @@ var errUnbuilt = errors.New("the stop could not be built under the lock")
 
 // stopping is the stop fr would be at now, when Eligible takes it with run's
 // facts and the route permits it.
-func (r *reactor) stopping(fr *findingv1alpha1.FindingRecord, run reaction.RunFacts, now time.Time) (reaction.StopClaim, bool) {
+func (r *reactor) stopping(fr *findingv1.FindingRecord, run reaction.RunFacts, now time.Time) (reaction.StopClaim, bool) {
 	f := fr.GetFinding()
 	facts := reaction.FindingFacts{DetectorID: fr.GetDetector().GetDetectorId(), Source: f.GetSource(), Verdict: f.GetVerdict(),
 		TenantID: fr.GetTenantId(), ProjectID: fr.GetProjectId(), RunID: f.GetRunId()}
@@ -286,7 +286,7 @@ func (r *reactor) lookupFacts(ctx context.Context, id string) (reaction.RunFacts
 // claim is the stop the finding would be, created at now and expiring as
 // its rule's ExpiresAt says. A finding no rule of the route names makes no
 // claim.
-func (r *reactor) claim(fr *findingv1alpha1.FindingRecord, run reaction.RunFacts, now time.Time) (reaction.StopClaim, bool) {
+func (r *reactor) claim(fr *findingv1.FindingRecord, run reaction.RunFacts, now time.Time) (reaction.StopClaim, bool) {
 	proc, f := fr.GetProcedure(), fr.GetFinding()
 	c := reaction.StopClaim{
 		TenantID: fr.GetTenantId(), ProjectID: fr.GetProjectId(), ProcedureID: proc.GetProcedureId(), ProcedureVersion: proc.GetVersion(),
@@ -309,7 +309,7 @@ func (r *reactor) claim(fr *findingv1alpha1.FindingRecord, run reaction.RunFacts
 // under the lock, over the run as it stands then. A write the list's bound or
 // the judge refuses is named and the pass goes on; any other refusal stops
 // it.
-func (r *reactor) write(fr *findingv1alpha1.FindingRecord) error {
+func (r *reactor) write(fr *findingv1.FindingRecord) error {
 	id, runID := fr.GetFinding().GetFindingId(), fr.GetFinding().GetRunId()
 	stopAt := func(now time.Time) (reaction.Stop, error) {
 		// The run is read again under the lock: an operator may have closed

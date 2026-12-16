@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
 	"github.com/guardana/control/internal/supervise"
 	"google.golang.org/protobuf/encoding/protojson"
@@ -184,28 +184,29 @@ func TestARootClosedWithAnOpenChildKeepsTheTreeOpen(t *testing.T) {
 	}
 }
 
-// TestTheReportNamesTheTreeUnder02Only: a 0.2 report carries the children
-// mode and the tree, the supervised run first; a 0.1 report carries neither.
+// TestTheReportNamesTheTreeUnder02Only: the report of a 0.2 procedure
+// carries the children mode and the tree, the supervised run first; that of
+// a 0.1 procedure carries neither.
 func TestTheReportNamesTheTreeUnder02Only(t *testing.T) {
 	x := export(conforming()...)
-	member := func(id, parent string) *findingv1alpha1.RunTreeMember {
-		return &findingv1alpha1.RunTreeMember{RunId: id, ParentRunId: parent}
+	member := func(id, parent string) *findingv1.RunTreeMember {
+		return &findingv1.RunTreeMember{RunId: id, ParentRunId: parent}
 	}
 	inherit := treeEvaluate(t, supervise.Input{Procedure: inheritProc(t), Tree: family(), Exports: []supervise.Export{x}}).Report
-	wantInherit := []*findingv1alpha1.RunTreeMember{member(runID, ""), member(childRun, runID), member(grandchildRun, childRun)}
-	sameTree(t, "inherit", inherit, "0.2", findingv1alpha1.ChildrenMode_CHILDREN_MODE_INHERIT, wantInherit)
+	wantInherit := []*findingv1.RunTreeMember{member(runID, ""), member(childRun, runID), member(grandchildRun, childRun)}
+	sameTree(t, "inherit", inherit, "1.0", findingv1.ChildrenMode_CHILDREN_MODE_INHERIT, wantInherit)
 
 	child := []supervise.Run{{ID: childRun, Tenant: tenant, Parent: runID}, {ID: grandchildRun, Tenant: tenant, Parent: childRun}}
 	separate := treeEvaluate(t, supervise.Input{Procedure: separateProc(t), Tree: child, Exports: []supervise.Export{x}}).Report
-	sameTree(t, "separate", separate, "0.2", findingv1alpha1.ChildrenMode_CHILDREN_MODE_SEPARATE,
-		[]*findingv1alpha1.RunTreeMember{member(childRun, runID), member(grandchildRun, childRun)})
+	sameTree(t, "separate", separate, "1.0", findingv1.ChildrenMode_CHILDREN_MODE_SEPARATE,
+		[]*findingv1.RunTreeMember{member(childRun, runID), member(grandchildRun, childRun)})
 
 	old := evaluate(t, supervise.Input{Procedure: procWith(t), Exports: []supervise.Export{x}}).Report
-	sameTree(t, "0.1", old, "0.1", findingv1alpha1.ChildrenMode_CHILDREN_MODE_UNSPECIFIED, nil)
+	sameTree(t, "0.1", old, "1.0", findingv1.ChildrenMode_CHILDREN_MODE_UNSPECIFIED, nil)
 }
 
-func sameTree(t *testing.T, name string, r *findingv1alpha1.SuperviseReport, schema string,
-	mode findingv1alpha1.ChildrenMode, tree []*findingv1alpha1.RunTreeMember) {
+func sameTree(t *testing.T, name string, r *findingv1.SuperviseReport, schema string,
+	mode findingv1.ChildrenMode, tree []*findingv1.RunTreeMember) {
 	t.Helper()
 	if r.GetSchemaVersion() != schema || r.GetChildren() != mode || len(r.GetRunTree()) != len(tree) {
 		t.Fatalf("%s: report %s; want schema %s, %s and %d members", name, protojson.Format(r), schema, mode, len(tree))

@@ -3,7 +3,7 @@ package enforceclient
 import (
 	"fmt"
 
-	enforcev1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/enforce/v1alpha1"
+	enforcev1 "github.com/guardana/control/api/gen/go/guardana/control/enforce/v1"
 )
 
 // Error is a refusal or an outcome of this package, matched with errors.Is.
@@ -62,17 +62,26 @@ const (
 	ErrNotSent Error = "enforceclient: the tool was not reached"
 )
 
+// OtherVersion is what a refusal with ERROR_CODE_UNSUPPORTED_VERSION means:
+// this client sends only its own version's paths, so the plane serves
+// another one.
+const OtherVersion = "the plane does not serve /enforce/" + APIVersion + "/: it is older than this client or serves another version of the API"
+
 // RefusalError is a receiver's Error body, answered with a status other
 // than 200.
 type RefusalError struct {
 	Status  int
-	Code    enforcev1alpha1.ErrorCode
+	Code    enforcev1.ErrorCode
 	Message string
-	Ending  enforcev1alpha1.Ending
+	Ending  enforcev1.Ending
 }
 
 func (e *RefusalError) Error() string {
-	return fmt.Sprintf("%s: %d %s: %q", ErrRefused, e.Status, e.Code, e.Message)
+	text := fmt.Sprintf("%s: %d %s: %q", ErrRefused, e.Status, e.Code, e.Message)
+	if e.Code == enforcev1.ErrorCode_ERROR_CODE_UNSUPPORTED_VERSION {
+		text += "; " + OtherVersion
+	}
+	return text
 }
 
 // Is matches ErrRefused.

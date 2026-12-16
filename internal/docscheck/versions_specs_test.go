@@ -15,9 +15,9 @@ import (
 	"strings"
 	"time"
 
-	enforcev1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/enforce/v1alpha1"
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
-	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1alpha1"
+	enforcev1 "github.com/guardana/control/api/gen/go/guardana/control/enforce/v1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
+	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1"
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
 	"github.com/guardana/control/internal/approvals"
 	"github.com/guardana/control/internal/attempts"
@@ -87,6 +87,15 @@ func versionSpecs() map[string]versionSpec {
 				{"internal/checkpointfile/export.go#exportMajor", readsMajor},
 			},
 			refuses: checkpointExportRefuses,
+		},
+		"Checkpoint anchor": {
+			owner: "trail-checkpoints",
+			name:  func() string { return checkpointfile.AnchorFormat },
+			cites: []versionCite{
+				{"internal/checkpointfile/anchor.go#AnchorVersion", writes | reads},
+				{"internal/checkpointfile/anchor.go#anchorMajor", readsMajor},
+			},
+			refuses: checkpointAnchorRefuses,
 		},
 		"Segment manifest": {
 			owner: "trail-collector",
@@ -275,7 +284,7 @@ func versionSpecs() map[string]versionSpec {
 		},
 		"Enforcement API": {
 			owner: "enforce-receiver",
-			name:  func() string { return protoPackage(&enforcev1alpha1.AdmitRequest{}) },
+			name:  func() string { return protoPackage(&enforcev1.AdmitRequest{}) },
 			cites: []versionCite{
 				{"adapters/enforce/adapter.go#APIVersion", writes | reads},
 				{"internal/enforceclient/client.go#APIVersion", writes | reads},
@@ -285,12 +294,15 @@ func versionSpecs() map[string]versionSpec {
 			owner: "observations",
 			name:  func() string { return protoPackage(&observev1.Record{}) },
 			cites: []versionCite{
-				{"internal/observe/version.go#SchemaVersion", writes | reads},
-				{"internal/observe/version.go#SchemaVersion02", writes | reads},
-				{"internal/observe/version.go#SchemaVersion03", writes | reads},
-				{"internal/observe/version.go#SchemaVersion04", writes | reads},
-				{"internal/observe/version.go#SchemaVersion05", writes | reads},
-				{"internal/observe/version.go#checkVersion/major", readsMajor},
+				{"internal/observe/version.go#SchemaVersion", reads},
+				{"internal/observe/version.go#SchemaVersion02", reads},
+				{"internal/observe/version.go#SchemaVersion03", reads},
+				{"internal/observe/version.go#SchemaVersion04", reads},
+				{"internal/observe/version.go#SchemaVersion05", reads},
+				{"internal/observe/version.go#SchemaVersion10", writes | reads},
+				// The major whose minors table the reader keeps; the reader
+				// takes two majors, so the probe checks what it reads.
+				{"internal/observe/version.go#NewerMinor/major", 0},
 			},
 			refuses: func(v string) (bool, error) { return errors.Is(observe.CheckVersion(v), observe.ErrVersion), nil },
 		},
@@ -300,7 +312,6 @@ func versionSpecs() map[string]versionSpec {
 				{"internal/observe/version.go#descriptorSchema01", reads},
 				{"internal/observe/version.go#descriptorSchema02", reads},
 				{"internal/observe/version.go#descriptorSchema03", reads},
-				{"internal/observe/version.go#checkVersion/major", readsMajor},
 			},
 			refuses: func(v string) (bool, error) {
 				_, err := ingest.ReadDescriptor([]byte(`{"schema_version":` + strconv.Quote(v) + `}`))
@@ -348,16 +359,18 @@ func versionSpecs() map[string]versionSpec {
 		},
 		"Finding records and log": {
 			owner: "run-supervision",
-			name:  func() string { return protoPackage(&findingv1alpha1.Record{}) },
+			name:  func() string { return protoPackage(&findingv1.Record{}) },
 			cites: []versionCite{
 				{"internal/supervise/evaluate.go#RecordSchemaVersion", writes},
-				{"internal/supervise/record.go#recordSchema04", writes},
-				{"internal/supervise/report.go#reportSchema02", writes},
-				{"internal/supervise/egress.go#reportSchema03", writes},
 				{"internal/findinglog/check.go#SchemaVersion01", reads},
-				{"internal/findinglog/check.go#SchemaVersion02", writes | reads},
+				{"internal/findinglog/check.go#SchemaVersion02", reads},
 				{"internal/findinglog/check.go#SchemaVersion03", reads},
 				{"internal/findinglog/check.go#SchemaVersion04", reads},
+				{"internal/findinglog/version.go#SchemaVersion10", writes | reads},
+				// The majors the reader tells apart: major 1's minors table
+				// and the majors it refuses by name.
+				{"internal/findinglog/version.go#NewerMinor/major", 0},
+				{"internal/findinglog/version.go#otherMajor/major", 0},
 			},
 		},
 		"Rule pack": {
@@ -512,6 +525,26 @@ func checkpointExportRefuses(v string) (bool, error) {
 	_, _, _, err := checkpointfile.ReadExport(bytes.NewReader(header), 1)
 	return err != nil, nil
 }
+
+// checkpointAnchorRefuses reads a one-plane anchor whose version is v, the
+// only member changed.
+func checkpointAnchorRefuses(v string) (bool, error) {
+	raw, err := fs.ReadFile(os.DirFS(versionsRepoRoot()), versionsAnchorGolden)
+	if err != nil {
+		return false, err
+	}
+	const written = `"version":"` + checkpointfile.AnchorVersion + `"`
+	if bytes.Count(raw, []byte(written)) != 1 {
+		return false, errors.New(versionsAnchorGolden + ": the anchor does not name the written version once")
+	}
+	if _, err := checkpointfile.ReadAnchor(raw); err != nil {
+		return false, fmt.Errorf("%s does not read as written: %w", versionsAnchorGolden, err)
+	}
+	_, err = checkpointfile.ReadAnchor(bytes.Replace(raw, []byte(written), []byte(`"version":`+strconv.Quote(v)), 1))
+	return err != nil, nil
+}
+
+const versionsAnchorGolden = "testdata/trail-verify/anchor-at-the-newest/anchor.json"
 
 // egressFormatRefuses reads the Envoy fixture's descriptor with its format
 // set to v. The format is the only member changed, so a refusal is the

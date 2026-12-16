@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
 	"github.com/guardana/control/internal/supervise"
 )
 
@@ -25,12 +25,12 @@ func TestOnlyAToolCallIsAStep(t *testing.T) {
 		kind      string
 		requests  []string
 		observed  []string
-		want      []*findingv1alpha1.FindingRecord
+		want      []*findingv1.FindingRecord
 		unrelated string
 	}{
 		{kind: "tool", requests: []string{"r2"}},
-		{kind: "prompt", observed: []string{"obs-1"}, want: []*findingv1alpha1.FindingRecord{skipped}, unrelated: "wipe_disk"},
-		{kind: "resource", observed: []string{"obs-1"}, want: []*findingv1alpha1.FindingRecord{skipped}, unrelated: "wipe_disk"},
+		{kind: "prompt", observed: []string{"obs-1"}, want: []*findingv1.FindingRecord{skipped}, unrelated: "wipe_disk"},
+		{kind: "resource", observed: []string{"obs-1"}, want: []*findingv1.FindingRecord{skipped}, unrelated: "wipe_disk"},
 	} {
 		t.Run(c.kind, func(t *testing.T) {
 			calls := []call{lookup, {req: "r2", kind: c.kind, tool: "issue_refund", upstream: "pay",

@@ -11,8 +11,8 @@ import (
 	"slices"
 	"strconv"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
-	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
+	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1"
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
 	"github.com/guardana/control/internal/coverage"
 	ondisk "github.com/guardana/control/internal/files"
@@ -310,17 +310,17 @@ func (c *casesReader) expect(raw json.RawMessage, where string) caseExpect {
 	if c.err != nil {
 		return caseExpect{}
 	}
-	e := caseExpect{rules: map[string]findingv1alpha1.RuleState{}}
+	e := caseExpect{rules: map[string]findingv1.RuleState{}}
 	rules, err := strictjson.ReadObject(m["rules"])
 	if err != nil {
 		c.fail(where+".rules", err)
 	}
 	for _, id := range slices.Sorted(maps.Keys(rules)) {
-		n, ok := enumNumber(findingv1alpha1.RuleState(0).Descriptor(), "RULE_STATE_", c.string(rules, where+".rules", id))
+		n, ok := enumNumber(findingv1.RuleState(0).Descriptor(), "RULE_STATE_", c.string(rules, where+".rules", id))
 		if !ok || n == 0 {
 			c.refuse(where+".rules", id, errors.New("want CHECKED, NOT_CHECKED or OFF"))
 		}
-		e.rules[id] = findingv1alpha1.RuleState(n)
+		e.rules[id] = findingv1.RuleState(n)
 	}
 	for i, item := range c.list(m["findings"], where+".findings") {
 		e.findings = append(e.findings, c.finding(item, at(where+".findings", i)))

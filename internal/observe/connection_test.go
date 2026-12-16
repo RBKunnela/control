@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1alpha1"
+	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1"
 	"github.com/guardana/control/internal/observe"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
@@ -420,16 +420,18 @@ func TestRefusalsByReasonSumToTheRefused(t *testing.T) {
 	}
 }
 
-func TestFillWritesTheSchemaOfRefusalsByReason(t *testing.T) {
+// TestFillWritesOneVersionWhateverTheMembers: 1.0 holds the members of
+// every older minor, so Fill writes it for each of them.
+func TestFillWritesOneVersionWhateverTheMembers(t *testing.T) {
 	for _, c := range []struct {
 		every bool
 		by    map[string]uint64
 		want  string
 	}{
-		{false, map[string]uint64{"time": 1}, "0.3"},
-		{true, map[string]uint64{"time": 1}, "0.3"},
-		{true, nil, "0.2"},
-		{false, nil, "0.1"},
+		{false, map[string]uint64{"time": 1}, "1.0"},
+		{true, map[string]uint64{"time": 1}, "1.0"},
+		{true, nil, "1.0"},
+		{false, nil, "1.0"},
 	} {
 		var d observe.Doubt
 		if c.every {

@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1alpha1"
+	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1"
 	"github.com/guardana/control/internal/ingest/egresslog"
 	"google.golang.org/protobuf/proto"
 )
@@ -97,7 +97,7 @@ func TestAnAddressCallerIsAnAddress(t *testing.T) {
 		if c.GetCallersDropped() != 1 || c.GetStringsDropped() != 0 {
 			t.Fatalf("%s: callers_dropped %d, strings_dropped %d; want 1 and 0", raw, c.GetCallersDropped(), c.GetStringsDropped())
 		}
-		if b.Report.GetSchemaVersion() != "0.3" {
+		if b.Report.GetSchemaVersion() != "1.0" {
 			t.Fatalf("%s: report schema %q", raw, b.Report.GetSchemaVersion())
 		}
 	}

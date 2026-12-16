@@ -10,8 +10,8 @@ covers: [internal/observe/**, internal/observelog/**, internal/ingest/**, intern
 An observation is what a source says an agent did: testimony, never a
 decision. The plane never reads one, and nothing in it grants or refuses a
 call ([ADR-0039](../adr/0039-many-channels-into-one-core.md)). The record is
-`guardana.control.observe.v1alpha1`, versions `0.1` to `0.4`, outside the v1
-compatibility promise ([ADR-0040](../adr/0040-observations-a-record-a-log-and-one-importer.md)).
+`guardana.control.observe.v1`, written at `1.0` and read at `0.1` to `0.5`
+and `1.0` ([ADR-0040](../adr/0040-observations-a-record-a-log-and-one-importer.md)).
 It is `experimental`; [status.md](../status.md) is the inventory.
 
 ## The source descriptor
@@ -35,7 +35,7 @@ another kind is refused
 | `source_id` | yes | 1 to 128 characters of `A-Z a-z 0-9 . _ : -` |
 | `kind` | yes | a kind above |
 | `trust` | yes | `TRUST_SELF_REPORTED`, `TRUST_PLATFORM`, or `TRUST_INDEPENDENT` where the kind allows it |
-| `convention` | `otel-genai-traces` | `{"name": "opentelemetry.gen_ai", "version": "1.41.0"}`; no other version of these developing conventions is read |
+| `convention` | `otel-genai-traces` | `{"name": "opentelemetry.gen_ai", "version": "1.41.0"}`; no other version is read |
 | `otlp_version` | `otel-genai-traces` | `1.11.1` |
 | `select.service_name` | `otel-genai-traces` | only spans from resources with this `service.name` are imported |
 | `sampling` | no | `SAMPLING_COMPLETE` or `SAMPLING_PARTIAL`. Absent or unspecified means partial, printed as `sampled` by [coverage](coverage.md) |
@@ -54,8 +54,7 @@ Spans from the selected resource become observations for
 `generate_content`, `text_completion` or `embeddings` (model,
 `gen_ai.request.model`). Other spans are skipped and counted as
 `no_operation`, `unmapped_operation`, `operation:retrieval` or
-`operation:invoke_workflow`. The importer leaves the last two operations
-unmapped, though the conventions name them.
+`operation:invoke_workflow`.
 
 Only these are copied: the operation, the name above, `gen_ai.provider.name`,
 `server.address`, `error.type` and the run attribute. A copied string longer
@@ -74,7 +73,7 @@ counted. A span's name and its status message are never copied.
 
 ## What an import drops
 
-The importer keeps no content, so there is nothing to redact. It refuses
+The importer keeps no content. It refuses
 capture settings. It drops and counts content attributes
 (`gen_ai.input.messages`, `gen_ai.output.messages`,
 `gen_ai.system_instructions`, `gen_ai.tool.call.arguments`,
@@ -136,13 +135,16 @@ no runs.
 `source.kind` names the kind, empty for `otel-genai-traces`. A log takes
 one kind per source.
 
-A record is `0.5` exactly when it is an observation or import report that
-names `observation-records`. It is `0.4` exactly when it carries a host
-process event or is an import report naming `host-process-events`.
-Otherwise, a connection, `refused_by`, `callers_dropped` or a kind calls for
-`0.3`, a doubt member in a report calls for `0.2`, and other records are
-`0.1`. The writer omits default-valued members. Readers refuse those
-members, unsupported versions and versions the members do not call for.
+A `1.0` record may carry any member. A `0.x` record is `0.5` exactly when it
+names `observation-records`, and `0.4` exactly when it carries a host process
+event or names `host-process-events`. Otherwise, a connection, `refused_by`,
+`callers_dropped` or a kind calls for `0.3`, a doubt member in a report calls
+for `0.2`, and other records are `0.1`. The writer omits default-valued
+members; readers refuse them and versions the members do not call for. A later
+`1.x` minor's line, valid as `1.0` without its unknown members, is no damage:
+export counts it as `unsupported_version`, `supervise` doubts its source's
+runs, and other readers refuse the log by version. Another major is refused;
+any other line is damage.
 
 Doubt lasts for the log's life. Doubt about every run includes later runs.
 After pruning, `coverage` calls the source's log not whole and

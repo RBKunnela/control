@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
 	"github.com/guardana/control/internal/recordlog"
 	"github.com/guardana/control/internal/segmentlog"
 )
@@ -104,7 +104,7 @@ func TestTheLogSealsAtItsSegmentBoundAndRefusesAtItsOwn(t *testing.T) {
 		if sealed, _ := l.Manifest().Counts(); sealed != 1 {
 			t.Errorf("bound %d: %d segments sealed after two writes, want 1", c.most, sealed)
 		}
-		_, err = l.Write(bg, []*findingv1alpha1.FindingRecord{finding(idC, confirmed, "repeated_denial")}, report())
+		_, err = l.Write(bg, []*findingv1.FindingRecord{finding(idC, confirmed, "repeated_denial")}, report())
 		if !errors.Is(err, c.want) || (err == nil) != (c.want == nil) {
 			t.Errorf("bound %d: the third write = %v, want %v", c.most, err, c.want)
 		}
@@ -273,7 +273,7 @@ func TestALogIsBoundToOneTenantAndProject(t *testing.T) {
 		}
 		f := finding(idA, confirmed, "repeated_denial")
 		other(&f.TenantId, &f.ProjectId)
-		if _, err := l.Write(bg, []*findingv1alpha1.FindingRecord{f}, report()); !errors.Is(err, ErrBinding) {
+		if _, err := l.Write(bg, []*findingv1.FindingRecord{f}, report()); !errors.Is(err, ErrBinding) {
 			t.Errorf("a finding of %s = %v, want ErrBinding", name, err)
 		}
 	}

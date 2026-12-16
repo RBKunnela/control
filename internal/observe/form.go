@@ -7,7 +7,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1alpha1"
+	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1"
 	"google.golang.org/protobuf/reflect/protoreflect"
 )
 
@@ -16,8 +16,10 @@ import (
 var ErrLineForm = errors.New("observe: line not in the writer's form")
 
 // memberNames are the JSON names of every field a record can carry; mapNames
-// are those of its map fields, whose own members are keys, not names.
-var memberNames, mapNames = recordNames()
+// are those of its map fields, whose own members are keys, not names; and
+// protoNames the proto names of those fields that are no field's JSON name,
+// a spelling the writer never uses.
+var memberNames, mapNames, protoNames = recordNames()
 
 // CheckLineForm refuses a line, with or without its one newline, that is not
 // spelled as MarshalLine spells a line: whitespace or a byte beyond ASCII
@@ -25,8 +27,13 @@ var memberNames, mapNames = recordNames()
 // the writer escapes, and an escape the writer does not write. It judges
 // spelling only: a line it passes still needs UnmarshalLine, and the two
 // together hold a line to the writer's form without encoding it again.
-func CheckLineForm(line []byte) error {
-	s := formScan{b: bytes.TrimSuffix(line, []byte("\n")), colon: -1}
+func CheckLineForm(line []byte) error { return checkLineForm(line, false) }
+
+// checkLineForm is CheckLineForm; with later, a member name this build
+// cannot name passes, as a later minor may carry one, but a proto name of a
+// field it can name still does not.
+func checkLineForm(line []byte, later bool) error {
+	s := formScan{b: bytes.TrimSuffix(line, []byte("\n")), colon: -1, later: later}
 	for i := 0; i < len(s.b); {
 		c := s.b[i]
 		switch {
@@ -57,6 +64,7 @@ type formScan struct {
 	inMap []bool
 	key   string
 	colon int
+	later bool
 }
 
 // member checks the string opening at offset i and, when a colon follows
@@ -70,7 +78,7 @@ func (s *formScan) member(i int) (int, error) {
 		return end, nil
 	}
 	name := string(s.b[i+1 : end-1])
-	if !s.mapOpen() && !memberNames[name] {
+	if !s.mapOpen() && !memberNames[name] && (!s.later || protoNames[name]) {
 		return 0, fmt.Errorf("%w: member %s is not a field's JSON name", ErrLineForm, quoted(name, maxIdentifierBytes))
 	}
 	s.key, s.colon = name, end
@@ -164,8 +172,8 @@ func escapedRune(b []byte) (rune, bool) {
 
 // recordNames walks the record's messages, the well-known types aside, which
 // protojson writes as strings.
-func recordNames() (names, maps map[string]bool) {
-	names, maps = map[string]bool{}, map[string]bool{}
+func recordNames() (names, maps, proto map[string]bool) {
+	names, maps, proto = map[string]bool{}, map[string]bool{}, map[string]bool{}
 	seen := map[protoreflect.FullName]bool{}
 	var walk func(protoreflect.MessageDescriptor)
 	walk = func(md protoreflect.MessageDescriptor) {
@@ -177,6 +185,7 @@ func recordNames() (names, maps map[string]bool) {
 		for i := range fields.Len() {
 			fd := fields.Get(i)
 			names[fd.JSONName()] = true
+			proto[string(fd.Name())] = true
 			if fd.IsMap() {
 				maps[fd.JSONName()] = true
 				fd = fd.MapValue()
@@ -187,5 +196,8 @@ func recordNames() (names, maps map[string]bool) {
 		}
 	}
 	walk((&observev1.Record{}).ProtoReflect().Descriptor())
-	return names, maps
+	for name := range names {
+		delete(proto, name)
+	}
+	return names, maps, proto
 }

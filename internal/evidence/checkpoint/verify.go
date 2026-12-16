@@ -5,13 +5,14 @@ import (
 	"fmt"
 	"slices"
 
-	evidencev1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/evidence/v1alpha1"
+	evidencev1 "github.com/guardana/control/api/gen/go/guardana/control/evidence/v1"
 	"github.com/guardana/control/pkg/contract"
 )
 
 // Verify judges the exported trail against the checkpoints: one verdict per
-// request, named by an event or by a seal of an accepted checkpoint, and the
-// faults of each expected plane's chain. It refuses, with ErrInput or
+// request, named by an event or by a seal of an accepted checkpoint, the
+// faults of each expected plane's chain, and, given an anchor, its verdict on
+// each expected plane. It refuses, with ErrInput or
 // ErrBound, input it cannot judge whole, and then reports nothing.
 //
 // A checkpoint is accepted when its payload type is PayloadType, its payload
@@ -33,6 +34,10 @@ type judged struct {
 func verify(in Input) (Report, *trail, error) {
 	in.Limits = in.Limits.withDefaults()
 	if err := checkInput(in); err != nil {
+		return Report{}, nil, err
+	}
+	anchored, err := checkAnchor(in)
+	if err != nil {
 		return Report{}, nil, err
 	}
 	t, err := readTrail(in)
@@ -63,7 +68,10 @@ func verify(in Input) (Report, *trail, error) {
 		all = append(all, j)
 	}
 	t.lowest = t.lowestCovering(walkers)
-	rep := Report{Faults: faults, Planes: planes, Events: t.events, Gaps: t.gaps, Duplicates: t.dup}
+	rep := Report{Faults: faults, Planes: planes, Events: t.events, Gaps: t.gaps, Duplicates: t.dup, Anchored: in.Anchor != nil}
+	if rep.Anchored {
+		rep.Anchor = judgeAnchor(in, anchored, acc, bothPruned(in))
+	}
 	for _, j := range all {
 		t.settle(j.o, j.walkers)
 		rep.Requests = append(rep.Requests, t.verdict(j.r, j.o))
@@ -73,7 +81,7 @@ func verify(in Input) (Report, *trail, error) {
 
 // requestIDs is every request a present line or an accepted seal names, at
 // most limit, sorted.
-func (t *trail) requestIDs(seals map[string][]*evidencev1alpha1.Seal, limit int) ([]string, error) {
+func (t *trail) requestIDs(seals map[string][]*evidencev1.Seal, limit int) ([]string, error) {
 	ids := make([]string, 0, len(t.requests)+len(seals))
 	for id := range t.requests {
 		ids = append(ids, id)
@@ -116,9 +124,9 @@ func checkInput(in Input) error {
 
 // sealsByRequest is every accepted checkpoint's seals by request id, at
 // most limit in all, and the checkpoint each came from.
-func sealsByRequest(acc []accepted, limit int) (map[string][]*evidencev1alpha1.Seal, map[*evidencev1alpha1.Seal]*evidencev1alpha1.Checkpoint, error) {
-	out := map[string][]*evidencev1alpha1.Seal{}
-	origin := map[*evidencev1alpha1.Seal]*evidencev1alpha1.Checkpoint{}
+func sealsByRequest(acc []accepted, limit int) (map[string][]*evidencev1.Seal, map[*evidencev1.Seal]*evidencev1.Checkpoint, error) {
+	out := map[string][]*evidencev1.Seal{}
+	origin := map[*evidencev1.Seal]*evidencev1.Checkpoint{}
 	total := 0
 	for _, a := range acc {
 		for _, s := range a.cp.GetSeals() {

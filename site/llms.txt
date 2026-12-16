@@ -107,7 +107,7 @@ This is alpha software and not a security boundary: do not deploy it as one. Wha
 ## Specification
 
 - [Wire contracts](https://control.guardana.dev/docs/contracts): What the v1 messages are versioned by, what a receiver refuses them for, and how the evidence events chain.
-- [Trail verification](https://control.guardana.dev/docs/spec/trail-verification): The checkpoint, its signed envelope and the checkpoint export, and how `guardana-gateway trail verify` judges evidence exports against signed checkpoints.
+- [Trail verification](https://control.guardana.dev/docs/spec/trail-verification): The checkpoint, its envelope, export and anchor, and how `guardana-gateway trail verify` judges evidence exports against signed checkpoints.
 
 ## Extending
 
@@ -230,3 +230,6 @@ This is alpha software and not a security boundary: do not deploy it as one. Wha
 - [ADR-0103: An incident package states what it holds and what it does not](https://control.guardana.dev/docs/adr/0103-an-incident-package-states-what-it-holds-and-what-it-does-not): Decision record, accepted.
 - [ADR-0104: A component is promoted by a checklist whose evidence the gate resolves](https://control.guardana.dev/docs/adr/0104-a-component-is-promoted-by-a-checklist-whose-evidence-the-gate-resolves): Decision record, proposed.
 - [ADR-0105: Every format names its owner, its class and the rule an upgrade reads it by](https://control.guardana.dev/docs/adr/0105-every-format-names-its-owner-its-class-and-the-rule-an-upgrade-reads-it-by): Decision record, proposed.
+- [ADR-0106: The observation and finding contracts move to v1, and 0.x records stay readable](https://control.guardana.dev/docs/adr/0106-the-observation-and-finding-contracts-move-to-v1-and-0x-records-stay-readable): Decision record, proposed.
+- [ADR-0107: The enforcement API moves to v1 with the same messages and the same refusal](https://control.guardana.dev/docs/adr/0107-the-enforcement-api-moves-to-v1-with-the-same-messages-and-the-same-refusal): Decision record, proposed.
+- [ADR-0108: The newest checkpoint is anchored by a copy kept off the collector's host](https://control.guardana.dev/docs/adr/0108-the-newest-checkpoint-is-anchored-by-a-copy-kept-off-the-collectors-host): Decision record, proposed.

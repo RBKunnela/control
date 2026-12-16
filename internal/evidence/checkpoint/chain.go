@@ -3,16 +3,16 @@ package checkpoint
 import (
 	"slices"
 
-	evidencev1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/evidence/v1alpha1"
-	"github.com/guardana/control/internal/policy/bundle"
+	evidencev1 "github.com/guardana/control/api/gen/go/guardana/control/evidence/v1"
 )
 
 // accepted is a checkpoint whose signature its plane's key verifies, of the
 // verified tenant and project: its seals count.
 type accepted struct {
-	cp     *evidencev1alpha1.Checkpoint
-	digest string
-	index  int
+	cp      *evidencev1.Checkpoint
+	payload []byte
+	digest  string
+	index   int
 }
 
 // chains judges every envelope and returns the accepted checkpoints, the
@@ -20,7 +20,7 @@ type accepted struct {
 // markers are unsigned, so the checkpoint export's head prune counts only
 // beside the first evidence export's.
 func chains(in Input) ([]accepted, []Fault, []Plane) {
-	headPruned := in.HeadPruned && len(in.Exports) > 0 && in.Exports[0].PrunedBefore > 0
+	pruned := bothPruned(in)
 	var faults []Fault
 	byPlane := map[string][]accepted{}
 	for i, env := range in.Checkpoints {
@@ -41,7 +41,7 @@ func chains(in Input) ([]accepted, []Fault, []Plane) {
 	for _, id := range ids {
 		list := byPlane[id]
 		all = append(all, list...)
-		faults = append(faults, sequenceFaults(id, list, headPruned)...)
+		faults = append(faults, sequenceFaults(id, list, pruned)...)
 		planes = append(planes, summarise(id, list))
 	}
 	for i := range planes {
@@ -52,6 +52,12 @@ func chains(in Input) ([]accepted, []Fault, []Plane) {
 		}
 	}
 	return all, faults, planes
+}
+
+// bothPruned is whether both prune markers, the checkpoint export's and the
+// first evidence export's, say the head was pruned.
+func bothPruned(in Input) bool {
+	return in.HeadPruned && len(in.Exports) > 0 && in.Exports[0].PrunedBefore > 0
 }
 
 // judgeEnvelope reads one envelope: its payload type and payload, its plane
@@ -71,7 +77,7 @@ func judgeEnvelope(in Input, env Envelope, index int) (accepted, Fault) {
 		at.Kind = UnexpectedPlane
 		return accepted{}, at
 	}
-	if bundle.VerifyBytesAs(PayloadType, env.Payload, env.Sig, env.KeyID, bundle.Keyring{key.ID: key.Public}) != nil {
+	if !key.Verifies(env) {
 		at.Kind = BadSignature
 		return accepted{}, at
 	}
@@ -79,7 +85,7 @@ func judgeEnvelope(in Input, env Envelope, index int) (accepted, Fault) {
 		at.Kind = OtherScope
 		return accepted{}, at
 	}
-	return accepted{cp: cp, digest: Digest(env.Payload), index: index}, Fault{}
+	return accepted{cp: cp, payload: env.Payload, digest: Digest(env.Payload), index: index}, Fault{}
 }
 
 // sequenceFaults judges one plane's accepted checkpoints in the export's

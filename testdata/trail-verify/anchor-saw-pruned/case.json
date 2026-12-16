@@ -1,0 +1,24 @@
+{
+  "note": "checkpoints 1 and 2 pruned, both exports saying so; anchored at 3 before the prune",
+  "tenant": "acme",
+  "project": "orders",
+  "exports": [
+    "export-1.jsonl"
+  ],
+  "checkpoints": "checkpoints.jsonl",
+  "planes": {
+    "plane-a": "../keys/plane-a.pub"
+  },
+  "exit": 0,
+  "requests": {
+    "req-3": "verified"
+  },
+  "faults": [],
+  "anchor": "anchor.json",
+  "anchors": {
+    "plane-a": "matched"
+  },
+  "anchor_gone": {
+    "plane-a": "1-2"
+  }
+}

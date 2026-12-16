@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1alpha1"
+	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1"
 	"github.com/guardana/control/internal/observe"
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/reflect/protoreflect"
@@ -53,7 +53,7 @@ func TestUnmarshalLineIsStrict(t *testing.T) {
 			t.Errorf("%s: UnmarshalLine = %v, %v, want ErrLine saying %q", name, r, err, c.want)
 		}
 	}
-	if _, err := observe.UnmarshalLine([]byte(replace(obs, `"schemaVersion":"0.1"`, `"schemaVersion":"1.0"`))); !errors.Is(err, observe.ErrVersion) {
+	if _, err := observe.UnmarshalLine([]byte(replace(obs, `"schemaVersion":"0.1"`, `"schemaVersion":"2.0"`))); !errors.Is(err, observe.ErrVersion) {
 		t.Errorf("another major: %v, want ErrVersion", err)
 	}
 }

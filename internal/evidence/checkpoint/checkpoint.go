@@ -10,7 +10,7 @@ import (
 
 	"google.golang.org/protobuf/encoding/protojson"
 
-	evidencev1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/evidence/v1alpha1"
+	evidencev1 "github.com/guardana/control/api/gen/go/guardana/control/evidence/v1"
 	"github.com/guardana/control/internal/evidence"
 	"github.com/guardana/control/pkg/contract"
 )
@@ -43,7 +43,7 @@ var ErrFormat = errors.New("checkpoint: not a checkpoint")
 
 // Encode checks cp and returns its canonical bytes, the DSSE payload a plane
 // signs: the protobuf JSON mapping in the evidence line's spelling.
-func Encode(cp *evidencev1alpha1.Checkpoint) ([]byte, error) {
+func Encode(cp *evidencev1.Checkpoint) ([]byte, error) {
 	if err := Check(cp); err != nil {
 		return nil, err
 	}
@@ -61,14 +61,14 @@ func Encode(cp *evidencev1alpha1.Checkpoint) ([]byte, error) {
 // one JSON object of the protobuf JSON mapping with no unknown member and no
 // null, and a checkpoint Check accepts. It does not require the bytes to be
 // the ones Encode writes.
-func Decode(payload []byte) (*evidencev1alpha1.Checkpoint, error) {
+func Decode(payload []byte) (*evidencev1.Checkpoint, error) {
 	if err := fits(payload); err != nil {
 		return nil, err
 	}
 	if evidence.HoldsNull(payload) {
 		return nil, fmt.Errorf("%w: a null", ErrFormat)
 	}
-	cp := &evidencev1alpha1.Checkpoint{}
+	cp := &evidencev1.Checkpoint{}
 	if err := (protojson.UnmarshalOptions{DiscardUnknown: false}).Unmarshal(payload, cp); err != nil {
 		return nil, fmt.Errorf("%w: not the JSON of a checkpoint", ErrFormat)
 	}
@@ -96,7 +96,7 @@ func Digest(payload []byte) string { return evidence.LineDigest(payload) }
 // sequence 1 and a link on every other; with no valid issued_at; or with
 // more than MaxSealsPerCheckpoint seals, a seal Check refuses, or two seals
 // out of order or of one chain.
-func Check(cp *evidencev1alpha1.Checkpoint) error {
+func Check(cp *evidencev1.Checkpoint) error {
 	if cp == nil {
 		return fmt.Errorf("%w: nil", ErrFormat)
 	}
@@ -128,7 +128,7 @@ func checkSequence(sequence uint64, prev string) error {
 	return nil
 }
 
-func checkSeals(seals []*evidencev1alpha1.Seal) error {
+func checkSeals(seals []*evidencev1.Seal) error {
 	if len(seals) > MaxSealsPerCheckpoint {
 		return fmt.Errorf("%w: %d seals, the bound is %d", ErrFormat, len(seals), MaxSealsPerCheckpoint)
 	}
@@ -143,7 +143,7 @@ func checkSeals(seals []*evidencev1alpha1.Seal) error {
 	return nil
 }
 
-func checkSeal(s *evidencev1alpha1.Seal) error {
+func checkSeal(s *evidencev1.Seal) error {
 	switch {
 	case contract.CheckID(s.GetRequestId()) != nil:
 		return errors.New("request_id is not an identifier")
@@ -162,6 +162,6 @@ func checkSeal(s *evidencev1alpha1.Seal) error {
 // isLink is a present link: CheckLink passes an empty one.
 func isLink(s string) bool { return s != "" && evidence.CheckLink(s) == nil }
 
-func compareSeals(a, b *evidencev1alpha1.Seal) int {
+func compareSeals(a, b *evidencev1.Seal) int {
 	return cmp.Or(cmp.Compare(a.GetRequestId(), b.GetRequestId()), cmp.Compare(a.GetChainStartDigest(), b.GetChainStartDigest()))
 }

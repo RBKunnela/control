@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
 	"github.com/guardana/control/internal/detector"
 	"github.com/guardana/control/internal/reviewlog/review"
@@ -44,9 +44,9 @@ func TestALaterMemberChangesTheDigest(t *testing.T) {
 	}
 }
 
-func finding(id, rule, run string, verdict controlv1.FindingVerdict, anchor ...string) *findingv1alpha1.FindingRecord {
-	return &findingv1alpha1.FindingRecord{TenantId: "acme", ProjectId: "orders", Anchor: anchor,
-		Procedure: &findingv1alpha1.ProcedureRef{ProcedureId: "refund", Version: "2"},
+func finding(id, rule, run string, verdict controlv1.FindingVerdict, anchor ...string) *findingv1.FindingRecord {
+	return &findingv1.FindingRecord{TenantId: "acme", ProjectId: "orders", Anchor: anchor,
+		Procedure: &findingv1.ProcedureRef{ProcedureId: "refund", Version: "2"},
 		Finding:   &controlv1.Finding{FindingId: id, RuleId: rule, RuleVersion: "1", RunId: run, Verdict: verdict}}
 }
 
@@ -56,7 +56,7 @@ const (
 )
 
 func TestGroupingByRuleKeepsOneOccurrencePerFinding(t *testing.T) {
-	records := []*findingv1alpha1.FindingRecord{
+	records := []*findingv1.FindingRecord{
 		finding("fnd-b", "repeated_denial", "run-1", suspected),
 		finding("fnd-a", "repeated_denial", "run-1", suspected),
 		finding("fnd-c", "skipped_step", "run-2", suspected),
@@ -87,7 +87,7 @@ func TestGroupingByRuleKeepsOneOccurrencePerFinding(t *testing.T) {
 }
 
 func TestAFindingWithoutItsKeyIsCountedUngrouped(t *testing.T) {
-	records := []*findingv1alpha1.FindingRecord{
+	records := []*findingv1.FindingRecord{
 		finding("fnd-a", "r", "run-1", suspected, "req-1"),
 		finding("fnd-b", "r", "", suspected),
 	}
@@ -95,7 +95,7 @@ func TestAFindingWithoutItsKeyIsCountedUngrouped(t *testing.T) {
 	if err != nil || len(run.Groups) != 1 || run.Ungrouped != 1 || run.Groups[0].ID != "grp-e1d8c4eed7d9e7d3945975acf37b3b87" {
 		t.Errorf("by run = %+v, %v; want the run-1 group and one ungrouped", run, err)
 	}
-	records[0].Detector = &findingv1alpha1.DetectorRef{DetectorId: "acme-scan"}
+	records[0].Detector = &findingv1.DetectorRef{DetectorId: "acme-scan"}
 	res, err := review.GroupFindings(review.ByResource, "acme", "orders", records)
 	if err != nil || len(res.Groups) != 1 || res.Ungrouped != 1 || res.Groups[0].ID != "grp-10312384b67e4aa0992cfbd7c725bf2f" {
 		t.Errorf("by resource = %+v, %v; want the req-1 group of acme-scan and one ungrouped", res, err)
@@ -105,7 +105,7 @@ func TestAFindingWithoutItsKeyIsCountedUngrouped(t *testing.T) {
 func TestGroupingRefusesAnotherProjectAndAnUnknownKey(t *testing.T) {
 	other := finding("fnd-x", "r", "run-1", suspected)
 	other.ProjectId = "billing"
-	records := []*findingv1alpha1.FindingRecord{finding("fnd-a", "r", "run-1", suspected), other}
+	records := []*findingv1.FindingRecord{finding("fnd-a", "r", "run-1", suspected), other}
 	if _, err := review.GroupFindings(review.ByRule, "acme", "orders", records); !errors.Is(err, review.ErrCrossProject) {
 		t.Errorf("a finding of another project: %v, want ErrCrossProject", err)
 	}
@@ -116,7 +116,7 @@ func TestGroupingRefusesAnotherProjectAndAnUnknownKey(t *testing.T) {
 		t.Errorf("an unknown key: %v, want ErrMalformed", err)
 	}
 	unspecified := finding("fnd-a", "r", "run-1", controlv1.FindingVerdict_FINDING_VERDICT_UNSPECIFIED)
-	if _, err := review.GroupFindings(review.ByRule, "acme", "orders", []*findingv1alpha1.FindingRecord{unspecified}); !errors.Is(err, review.ErrMalformed) {
+	if _, err := review.GroupFindings(review.ByRule, "acme", "orders", []*findingv1.FindingRecord{unspecified}); !errors.Is(err, review.ErrMalformed) {
 		t.Errorf("an unspecified verdict: %v, want ErrMalformed", err)
 	}
 }

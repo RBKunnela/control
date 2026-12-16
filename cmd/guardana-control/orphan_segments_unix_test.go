@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
 	"github.com/guardana/control/internal/findinglog"
 	"github.com/guardana/control/internal/segmentlog"
 )
@@ -47,7 +47,7 @@ func orphanBesideSingle(t *testing.T, name string) notifyRig {
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, err = log.Write(context.Background(), []*findingv1alpha1.FindingRecord{ntFinding(ntAlertID, findingv1alpha1.Escalation_ESCALATION_ALERT)}, ntReport())
+	_, err = log.Write(context.Background(), []*findingv1.FindingRecord{ntFinding(ntAlertID, findingv1.Escalation_ESCALATION_ALERT)}, ntReport())
 	if err := errors.Join(err, log.Close()); err != nil {
 		t.Fatal(err)
 	}

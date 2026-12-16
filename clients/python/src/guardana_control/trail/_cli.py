@@ -1,4 +1,4 @@
-"""The command: verify --export, --checkpoints, --plane, --tenant and --project."""
+"""The command: verify --export, --checkpoints, --plane, --anchor, --tenant and --project."""
 
 from __future__ import annotations
 
@@ -9,6 +9,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Final, TextIO
 
+from ._anchor import MAX_ANCHOR_BYTES, AnchorVerdict, read_anchor
 from ._checkpoint import key_id, parse_public
 from ._errors import BoundError, InputError, Refused
 from ._exports import CheckpointExport, read_checkpoint_export, read_evidence_export
@@ -18,7 +19,7 @@ from ._verify import verify
 
 FORM: Final = (
     "--export <file>... --checkpoints <file> --plane <id>=<public-key-file>... "
-    "--tenant <id> --project <id>"
+    "[--anchor <file>] --tenant <id> --project <id>"
 )
 MAX_FILE_BYTES: Final = 256 << 20
 MAX_TOTAL_BYTES: Final = 1 << 30
@@ -32,12 +33,12 @@ EXIT_UNSEALED: Final = 3
 
 PROGRAM: Final = __name__.rpartition(".")[0] + ": verify"
 
-_VERIFY_FLAGS: Final = ("export", "checkpoints", "plane", "tenant", "project")
+_VERIFY_FLAGS: Final = ("export", "checkpoints", "plane", "anchor", "tenant", "project")
 # Flags trail export takes, which verify names and refuses.
 _EXPORT_FLAGS: Final = ("after", "limit", "max-bytes", "request", "run", "kind")
 _USAGE: Final = (
     "takes --export at least once, --checkpoints once, --plane at least once, "
-    "--tenant once, --project once, and no argument"
+    "--anchor at most once, --tenant once, --project once, and no argument"
 )
 
 
@@ -95,6 +96,7 @@ def usage_problem(values: dict[str, list[str]], rest: list[str]) -> str:
         or not values["export"]
         or len(values["checkpoints"]) != 1
         or not values["plane"]
+        or len(values["anchor"]) > 1
         or len(tenants) != 1
         or tenants[0] == ""
         or len(projects) != 1
@@ -175,12 +177,18 @@ def read_input(values: dict[str, list[str]], bounds: Bounds) -> Input:
         exports.append(export)
     path = values["checkpoints"][0]
     try:
-        checkpoints = read_checkpoint_export(
-            read_regular(path, min(bounds.file, budget)), limits.checkpoints
-        )
+        raw = read_regular(path, min(bounds.file, budget))
+        budget -= len(raw)
+        checkpoints = read_checkpoint_export(raw, limits.checkpoints)
         _whole(checkpoints)
     except Refused as exc:
         raise _refused("checkpoints", path, exc) from None
+    anchor = None
+    for path in values["anchor"]:
+        try:
+            anchor = read_anchor(read_regular(path, min(bounds.file, MAX_ANCHOR_BYTES, budget)))
+        except Refused as exc:
+            raise _refused("anchor", path, exc) from None
     return Input(
         tenant=values["tenant"][0],
         project=values["project"][0],
@@ -189,6 +197,7 @@ def read_input(values: dict[str, list[str]], bounds: Bounds) -> Input:
         checkpoints=checkpoints.envelopes,
         head_pruned=checkpoints.pruned_before > 0,
         limits=limits,
+        anchor=anchor,
     )
 
 
@@ -229,6 +238,7 @@ def render(report: Report) -> str:
         if p.newest > 0 and p.issued_at is not None:
             line += f" issued_at={p.issued_at.rfc3339_nano()}"
         out.append(line + f" faults={p.faults}\n")
+    out += _anchor_lines(report)
     counts = " ".join(
         f"{v}={sum(r.verdict == v for r in report.requests)}"
         for v in Verdict
@@ -243,16 +253,44 @@ def render(report: Report) -> str:
             summary += f"; plane {_plane(p.id)} verified checkpoints {p.lowest} through {p.newest}"
         else:
             summary += f"; plane {_plane(p.id)} not verified"
+    if report.anchored:
+        tally = {v: sum(a.verdict == v for a in report.anchor) for v in AnchorVerdict}
+        summary += (
+            f"; anchor: matched={tally[AnchorVerdict.MATCHED]}"
+            f" contradicted={tally[AnchorVerdict.CONTRADICTED]}"
+            f" not_checkable={tally[AnchorVerdict.NOT_CHECKABLE]}"
+        )
+    else:
+        summary += "; anchor: none"
     out.append(summary + "\n")
     return "".join(out)
 
 
-def exit_status(report: Report) -> int:
-    """1 on a chain fault, no plane, or a request not verified, pruned, filtered or unsealed.
+def _anchor_lines(report: Report) -> list[str]:
+    """The anchor's line for each plane, then its anchor_gone lines."""
+    out = [
+        f"anchor {_plane(a.plane)} {a.verdict} sequence={a.sequence} envelopes={a.envelopes}\n"
+        for a in report.anchor
+    ]
+    out += [
+        f"anchor_gone {_plane(a.plane)} sequence={a.gone_from}-{a.gone_to} pruned_or_removed\n"
+        for a in report.anchor
+        if a.gone_from > 0
+    ]
+    return out
 
-    Else 3 when a request is unsealed, else 0.
+
+def exit_status(report: Report) -> int:
+    """1 on a chain fault, no plane, a request not verified, pruned, filtered or unsealed.
+
+    Also 1 when an anchor was given and its verdict on some plane, or on every
+    plane of none, is not matched. Else 3 when a request is unsealed, else 0.
     """
     if report.faults or not report.planes:
+        return EXIT_FAIL
+    if report.anchored and (
+        not report.anchor or any(a.verdict != AnchorVerdict.MATCHED for a in report.anchor)
+    ):
         return EXIT_FAIL
     code = EXIT_OK
     for r in report.requests:

@@ -126,6 +126,36 @@ def scan(text: str) -> list[tuple[str, str]]:
     return out
 
 
+def elements(text: str) -> list[str]:
+    """The values of the one JSON list text holds, in order, each as written.
+
+    Anything after the list but white space is refused.
+    """
+    i = _skip(text, 0)
+    if i >= len(text) or text[i] != "[":
+        raise InputError("not a JSON list")
+    i = _skip(text, i + 1)
+    out: list[str] = []
+    if i < len(text) and text[i] == "]":
+        i += 1
+    else:
+        while True:
+            start = i
+            _, i = _value(text, start, _LOOSE)
+            out.append(text[start:i])
+            i = _skip(text, i)
+            if i < len(text) and text[i] == ",":
+                i = _skip(text, i + 1)
+                continue
+            if i < len(text) and text[i] == "]":
+                i += 1
+                break
+            raise InputError("not a JSON list")
+    if _skip(text, i) != len(text):
+        raise InputError("bytes after the list")
+    return out
+
+
 def members(text: str, allowed: Collection[str], required: Iterable[str] = ()) -> dict[str, str]:
     """scan's members, each named in allowed, every one in required present."""
     found = dict(scan(text))

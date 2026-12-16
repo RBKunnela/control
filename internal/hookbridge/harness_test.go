@@ -9,7 +9,7 @@ import (
 	"sync"
 	"testing"
 
-	enforcev1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/enforce/v1alpha1"
+	enforcev1 "github.com/guardana/control/api/gen/go/guardana/control/enforce/v1"
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
 	"github.com/guardana/control/internal/enforceclient"
 	"github.com/guardana/control/internal/hookbridge"
@@ -38,11 +38,11 @@ type recording struct {
 	mu           sync.Mutex
 	answers      []enforceclient.Answer
 	completes    int
-	aborts       []enforcev1alpha1.AbortCause
+	aborts       []enforcev1.AbortCause
 	loseComplete bool
 }
 
-func (r *recording) Admit(ctx context.Context, tool string, args []byte, key string, carry enforceclient.Carry) (enforceclient.Answer, enforceclient.Admission, enforcev1alpha1.AbortCause, error) {
+func (r *recording) Admit(ctx context.Context, tool string, args []byte, key string, carry enforceclient.Carry) (enforceclient.Answer, enforceclient.Admission, enforcev1.AbortCause, error) {
 	ans, adm, cause, err := r.inner.Admit(ctx, tool, args, key, carry)
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -50,18 +50,18 @@ func (r *recording) Admit(ctx context.Context, tool string, args []byte, key str
 	return ans, adm, cause, err
 }
 
-func (r *recording) Complete(ctx context.Context, handle string, sent []byte, res enforceclient.Result, toolErr error) (enforcev1alpha1.Ending, error) {
+func (r *recording) Complete(ctx context.Context, handle string, sent []byte, res enforceclient.Result, toolErr error) (enforcev1.Ending, error) {
 	ending, err := r.inner.Complete(ctx, handle, sent, res, toolErr)
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	r.completes++
 	if r.loseComplete {
-		return enforcev1alpha1.Ending_ENDING_UNSPECIFIED, fmt.Errorf("%w: the answer was lost", enforceclient.ErrTransport)
+		return enforcev1.Ending_ENDING_UNSPECIFIED, fmt.Errorf("%w: the answer was lost", enforceclient.ErrTransport)
 	}
 	return ending, err
 }
 
-func (r *recording) Abort(ctx context.Context, handle string, cause enforcev1alpha1.AbortCause) (enforcev1alpha1.Ending, error) {
+func (r *recording) Abort(ctx context.Context, handle string, cause enforcev1.AbortCause) (enforcev1.Ending, error) {
 	ending, err := r.inner.Abort(ctx, handle, cause)
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -69,7 +69,7 @@ func (r *recording) Abort(ctx context.Context, handle string, cause enforcev1alp
 	return ending, err
 }
 
-func (r *recording) sent() (admits, completes int, aborts []enforcev1alpha1.AbortCause) {
+func (r *recording) sent() (admits, completes int, aborts []enforcev1.AbortCause) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	return len(r.answers), r.completes, slices.Clone(r.aborts)

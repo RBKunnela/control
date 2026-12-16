@@ -11,7 +11,7 @@ import (
 
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	evidencev1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/evidence/v1alpha1"
+	evidencev1 "github.com/guardana/control/api/gen/go/guardana/control/evidence/v1"
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
 	"github.com/guardana/control/internal/evidence"
 	"github.com/guardana/control/internal/evidence/checkpoint"
@@ -106,19 +106,19 @@ func (c *chain) rewrite(t *testing.T, i int) {
 }
 
 // seal is the seal of the chain's first count events.
-func (c *chain) seal(count int) *evidencev1alpha1.Seal {
-	return &evidencev1alpha1.Seal{RequestId: c.request, ChainStartDigest: digestOf(c.lines[0]),
+func (c *chain) seal(count int) *evidencev1.Seal {
+	return &evidencev1.Seal{RequestId: c.request, ChainStartDigest: digestOf(c.lines[0]),
 		EventCount: uint64(count), LastLineDigest: digestOf(c.lines[count-1])} //nolint:gosec // G115: a test chain is a few lines
 }
 
 // cp is a checkpoint of plane in the test's tenant and project.
-func cp(plane string, seq uint64, prev string, seals ...*evidencev1alpha1.Seal) *evidencev1alpha1.Checkpoint {
-	return &evidencev1alpha1.Checkpoint{PlaneId: plane, TenantId: tenant, ProjectId: project, Sequence: seq,
+func cp(plane string, seq uint64, prev string, seals ...*evidencev1.Seal) *evidencev1.Checkpoint {
+	return &evidencev1.Checkpoint{PlaneId: plane, TenantId: tenant, ProjectId: project, Sequence: seq,
 		PrevCheckpointDigest: prev, IssuedAt: timestamppb.New(t0.Add(time.Duration(seq) * time.Minute)), Seals: seals} //nolint:gosec // G115: a test sequence is small
 }
 
 // signed is c signed by k under the id keyOf gives k.
-func signed(t *testing.T, k ed25519.PrivateKey, c *evidencev1alpha1.Checkpoint) checkpoint.Envelope {
+func signed(t *testing.T, k ed25519.PrivateKey, c *evidencev1.Checkpoint) checkpoint.Envelope {
 	t.Helper()
 	payload, err := checkpoint.Encode(c)
 	if err != nil {
@@ -133,7 +133,7 @@ func signed(t *testing.T, k ed25519.PrivateKey, c *evidencev1alpha1.Checkpoint) 
 
 // planeChain signs checkpoints 1 to len(seals) of plane-a, each sealing its
 // list and naming the one before it.
-func planeChain(t *testing.T, k ed25519.PrivateKey, seals ...[]*evidencev1alpha1.Seal) []checkpoint.Envelope {
+func planeChain(t *testing.T, k ed25519.PrivateKey, seals ...[]*evidencev1.Seal) []checkpoint.Envelope {
 	t.Helper()
 	var out []checkpoint.Envelope
 	prev := ""

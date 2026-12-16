@@ -5,7 +5,7 @@ import (
 	"encoding/hex"
 	"fmt"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
 	"google.golang.org/protobuf/proto"
 )
@@ -17,7 +17,7 @@ type key struct {
 	verdict controlv1.FindingVerdict
 }
 
-func keyOf(f *findingv1alpha1.FindingRecord) key {
+func keyOf(f *findingv1.FindingRecord) key {
 	return key{id: f.GetFinding().GetFindingId(), verdict: f.GetFinding().GetVerdict()}
 }
 
@@ -26,10 +26,14 @@ func keyOf(f *findingv1alpha1.FindingRecord) key {
 // cannot disagree with the lines it describes.
 type index map[key]string
 
-// digest is the SHA-256 of the record's deterministic wire encoding, which
-// two equal records share whatever their JSON spelling.
-func digest(f *findingv1alpha1.FindingRecord) (string, error) {
-	b, err := proto.MarshalOptions{Deterministic: true}.Marshal(f)
+// digest is the SHA-256 of the record's deterministic wire encoding with
+// schema_version cleared, which two equal records share whatever their JSON
+// spelling and whichever version each was written under, so a record of an
+// older version and its 1.0 copy are a duplicate, not a conflict.
+func digest(f *findingv1.FindingRecord) (string, error) {
+	c := proto.CloneOf(f)
+	c.SchemaVersion = ""
+	b, err := proto.MarshalOptions{Deterministic: true}.Marshal(c)
 	if err != nil {
 		return "", err
 	}
@@ -48,10 +52,10 @@ type batch struct {
 // nor an earlier one of findings holds, and counts the rest: a duplicate when
 // the content is the same, a conflict when it is not. One finding the writer
 // refuses refuses them all.
-func (ids index) fresh(k logKind, findings []*findingv1alpha1.FindingRecord) (batch, error) {
+func (ids index) fresh(k logKind, findings []*findingv1.FindingRecord) (batch, error) {
 	b := batch{added: index{}}
 	for i, f := range findings {
-		line, err := marshalLineIn(k, &findingv1alpha1.Record{Record: &findingv1alpha1.Record_FindingRecord{FindingRecord: f}})
+		line, err := marshalLineIn(k, &findingv1.Record{Record: &findingv1.Record_FindingRecord{FindingRecord: f}})
 		if err != nil {
 			return batch{}, fmt.Errorf("%w: finding %d: %w", ErrRecord, i, err)
 		}

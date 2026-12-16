@@ -9,7 +9,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protoreflect"
@@ -30,10 +30,10 @@ var (
 // runes a reader could take for something other than text escaped, and a
 // newline. It refuses a record unmarshalLine would refuse, and one carrying a
 // field this build cannot name, which protojson would drop without a word.
-func marshalLine(r *findingv1alpha1.Record) ([]byte, error) { return marshalLineIn(kindFindings, r) }
+func marshalLine(r *findingv1.Record) ([]byte, error) { return marshalLineIn(kindFindings, r) }
 
 // marshalLineIn is marshalLine for a line of a log of kind k.
-func marshalLineIn(k logKind, r *findingv1alpha1.Record) ([]byte, error) {
+func marshalLineIn(k logKind, r *findingv1.Record) ([]byte, error) {
 	if err := checkRecordIn(k, r); err != nil {
 		return nil, err
 	}
@@ -58,7 +58,7 @@ func marshalLineIn(k logKind, r *findingv1alpha1.Record) ([]byte, error) {
 
 // Line is the line a writer writes for r, its newline left out, in a log
 // of whichever kind holds it. It refuses a record no writer writes.
-func Line(r *findingv1alpha1.Record) ([]byte, error) {
+func Line(r *findingv1.Record) ([]byte, error) {
 	b, err := marshalLineIn(kindEither, r)
 	if err != nil {
 		return nil, err
@@ -69,19 +69,19 @@ func Line(r *findingv1alpha1.Record) ([]byte, error) {
 // unmarshalLine reads one log line, with or without its newline, held to the
 // writer's form. Its errors can quote the line, so a caller that may not
 // repeat a line's bytes does not repeat them.
-func unmarshalLine(line []byte) (*findingv1alpha1.Record, error) {
+func unmarshalLine(line []byte) (*findingv1.Record, error) {
 	return unmarshalLineIn(kindFindings, line)
 }
 
 // unmarshalLineIn is unmarshalLine for a line of a log of kind k.
-func unmarshalLineIn(k logKind, line []byte) (*findingv1alpha1.Record, error) {
+func unmarshalLineIn(k logKind, line []byte) (*findingv1.Record, error) {
 	if n := len(bytes.TrimSuffix(line, []byte("\n"))); n > MaxLineBytes {
 		return nil, fmt.Errorf("%w: %d bytes, limit %d", errLineTooLong, n, MaxLineBytes)
 	}
 	if err := checkLineForm(line); err != nil {
 		return nil, err
 	}
-	r := &findingv1alpha1.Record{}
+	r := &findingv1.Record{}
 	if err := unmarshalStrict(line, r); err != nil {
 		return nil, err
 	}

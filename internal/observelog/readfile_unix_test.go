@@ -13,7 +13,7 @@ import (
 	"syscall"
 	"testing"
 
-	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1alpha1"
+	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1"
 	"github.com/guardana/control/internal/observe"
 	"google.golang.org/protobuf/proto"
 )
@@ -64,7 +64,7 @@ func TestReadFileReturnsWhatTheWriterWroteWhileItHoldsTheLog(t *testing.T) {
 		t.Fatalf("ReadFile = %v", err)
 	}
 	counted := &observev1.ImportCounts{Read: 2, Duplicate: 1}
-	secondAsWritten := &observev1.ImportReport{SchemaVersion: "0.1", TenantId: "tenant-a", ProjectId: "project-a",
+	secondAsWritten := &observev1.ImportReport{SchemaVersion: "1.0", TenantId: "tenant-a", ProjectId: "project-a",
 		Source: second.GetSource(), ReceivedTime: second.GetReceivedTime(), Counts: counted}
 	sameRecords(t, got, []*observev1.Record{observationRecord(a), observationRecord(b), reportRecord(first), reportRecord(secondAsWritten)})
 	if !bytes.Equal(contents(t, path), before) {

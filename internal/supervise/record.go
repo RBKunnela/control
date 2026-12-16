@@ -7,7 +7,7 @@ import (
 	"encoding/hex"
 	"slices"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
 )
 
@@ -21,20 +21,20 @@ const (
 // carry: a plane event in a coherent trail can confirm, an observation can
 // only suggest, a record in doubt can do neither.
 type ref struct {
-	r *findingv1alpha1.Reference
+	r *findingv1.Reference
 	v controlv1.FindingVerdict
 	// run is the run of a plane event, "" for an observation.
 	run string
 }
 
 // cite is the reference a record carries: under 0.2 an event names its run.
-func (r ref) cite(namesRuns bool) *findingv1alpha1.Reference {
+func (r ref) cite(namesRuns bool) *findingv1.Reference {
 	e := r.r.GetEvent()
 	if !namesRuns || e == nil {
 		return r.r
 	}
-	return &findingv1alpha1.Reference{Ref: &findingv1alpha1.Reference_Event{
-		Event: &findingv1alpha1.EventRef{EventId: e.GetEventId(), RequestId: e.GetRequestId(), RunId: r.run}}}
+	return &findingv1.Reference{Ref: &findingv1.Reference_Event{
+		Event: &findingv1.EventRef{EventId: e.GetEventId(), RequestId: e.GetRequestId(), RunId: r.run}}}
 }
 
 // weaker is the weaker of two verdicts; anything not confirmed or suspected
@@ -74,10 +74,6 @@ type draft struct {
 	run           string
 }
 
-// recordSchema04 is the version of every finding record this package
-// writes: each names its detector, its anchor and the run supervised.
-const recordSchema04 = "0.4"
-
 // findingIDDomain separates this hash from every other SHA-256 the product
 // takes, as the observation id's domain does.
 const findingIDDomain = "finding-id:1"
@@ -109,11 +105,11 @@ type scope struct {
 	proc                 *Procedure
 }
 
-func (s scope) procedureRef() *findingv1alpha1.ProcedureRef {
-	return &findingv1alpha1.ProcedureRef{ProcedureId: s.proc.id, Version: s.proc.version, Digest: s.proc.digest}
+func (s scope) procedureRef() *findingv1.ProcedureRef {
+	return &findingv1.ProcedureRef{ProcedureId: s.proc.id, Version: s.proc.version, Digest: s.proc.digest}
 }
 
-func (s scope) record(d draft) *findingv1alpha1.FindingRecord {
+func (s scope) record(d draft) *findingv1.FindingRecord {
 	spec := s.proc.rules[d.rule]
 	verdict := d.cap
 	if !CanConfirm(d.rule) {
@@ -125,13 +121,13 @@ func (s scope) record(d draft) *findingv1alpha1.FindingRecord {
 	kept, leftOut := cut(d.refs)
 	leftOut += d.leftOut
 	namesRuns := s.proc.schema == ProcedureSchema02 || leftOut > 0
-	refs := make([]*findingv1alpha1.Reference, 0, len(kept))
+	refs := make([]*findingv1.Reference, 0, len(kept))
 	for _, r := range kept {
 		refs = append(refs, r.cite(namesRuns))
 	}
 	fields := append([]string{s.tenant, s.project, s.run, s.proc.id, s.proc.version, d.rule, d.version}, d.anchor...)
-	return &findingv1alpha1.FindingRecord{
-		SchemaVersion: recordSchema04, TenantId: s.tenant, ProjectId: s.project,
+	return &findingv1.FindingRecord{
+		SchemaVersion: RecordSchemaVersion, TenantId: s.tenant, ProjectId: s.project,
 		Procedure: s.procedureRef(), Escalation: spec.Escalation, Refs: refs, RefsLeftOut: leftOut,
 		Detector: builtinDetector(), Anchor: slices.Clone(d.anchor), SupervisedRunId: s.run,
 		Finding: &controlv1.Finding{

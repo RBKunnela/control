@@ -12,7 +12,7 @@ import (
 	"errors"
 	"fmt"
 
-	evidencev1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/evidence/v1alpha1"
+	evidencev1 "github.com/guardana/control/api/gen/go/guardana/control/evidence/v1"
 	"github.com/guardana/control/internal/evidence"
 	"github.com/guardana/control/internal/evidence/checkpoint"
 	"github.com/guardana/control/internal/policy/bundle"
@@ -44,7 +44,7 @@ type signatureJSON struct {
 // Sign encodes cp, signs it with key under checkpoint.PayloadType and the
 // key's id, and returns the envelope line, without a line end, and the
 // digest the next checkpoint names as its previous one.
-func Sign(cp *evidencev1alpha1.Checkpoint, key ed25519.PrivateKey) (line []byte, digest string, err error) {
+func Sign(cp *evidencev1.Checkpoint, key ed25519.PrivateKey) (line []byte, digest string, err error) {
 	payload, err := checkpoint.Encode(cp)
 	if err != nil {
 		return nil, "", err

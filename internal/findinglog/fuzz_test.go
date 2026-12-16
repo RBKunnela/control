@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"testing"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
 	"google.golang.org/protobuf/proto"
 )
 
@@ -53,7 +53,7 @@ func FuzzReadLog(f *testing.F) {
 
 // wholeWrites fails t unless got is at most one header, then whole writes,
 // the last of them ending with its report.
-func wholeWrites(t *testing.T, got []*findingv1alpha1.Record) {
+func wholeWrites(t *testing.T, got []*findingv1.Record) {
 	t.Helper()
 	writes := got
 	if len(got) > 0 && got[0].GetLogHeader() != nil {

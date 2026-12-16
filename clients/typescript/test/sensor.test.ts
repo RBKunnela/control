@@ -3,15 +3,17 @@
 // buildLine writes from the span the line states. A kept line must be the
 // line the sensor writes, with the id the importer derives; a line refused
 // for a reason a span can carry must be refused by the builder for that
-// reason; every other refused line must be one the sensor never writes. The
-// import report's own members are the importer's and are not compared here.
+// reason; every other refused line must be one the sensor never writes. A
+// kept 0.5 line is an upgrade read: the importer keeps it as the 1.0 line the
+// builder writes. The import report's own members are the importer's and are
+// not compared here.
 // It fails on a rule it does not know and on a case it did not run.
 
 import assert from "node:assert/strict";
 import { Buffer } from "node:buffer";
 import { test } from "node:test";
 import { encodeUtf8, parseJson } from "../src/json.ts";
-import { DescriptorRefusal, type EndedSpan, LineRefusal, buildLine, readDescriptor } from "../src/sensor.ts";
+import { DescriptorRefusal, type EndedSpan, LineRefusal, RECORD_VERSION, buildLine, readDescriptor } from "../src/sensor.ts";
 import { type PortCase, SENSOR_KEYS, plain, portCases } from "./fixtures.ts";
 
 const SUITE = "testdata/ports/sensor/cases.json";
@@ -23,6 +25,7 @@ const RULES = [
 // refused for any other reason states what no span handed to it can.
 const SPAN_REASONS = new Set(["stage", "run", "text", "content_dropped", "record"]);
 const MAX_LINE_BYTES = 65536;
+const UPGRADE_READ = "0.5";
 
 type Obj = Record<string, unknown>;
 
@@ -76,8 +79,16 @@ function judge(desc: ReturnType<typeof readDescriptor>, line: string): Verdict {
   }
   assert.ok(built.line.endsWith("\n") && Buffer.byteLength(built.line) - 1 <= MAX_LINE_BYTES, "the builder wrote a line out of bounds");
   const mine = readValue(built.line.slice(0, -1));
-  const same = Buffer.byteLength(line) <= MAX_LINE_BYTES && sameValue(mine, readValue(line));
+  const same = Buffer.byteLength(line) <= MAX_LINE_BYTES && sameValue(mine, asWritten(readValue(line)));
   return same ? { kept: built.observationId, built: mine as Obj } : { unwritten: true };
+}
+
+// asWritten is a line's value as the importer writes it: a 0.5 observation
+// under the version the builder writes, any other value as it is.
+function asWritten(v: unknown): unknown {
+  const o = isObj(v) ? v.observation : undefined;
+  if (!isObj(o) || o.schemaVersion !== UPGRADE_READ) return v;
+  return { ...v, observation: { ...o, schemaVersion: RECORD_VERSION } };
 }
 
 function sameValue(a: unknown, b: unknown): boolean {

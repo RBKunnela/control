@@ -200,6 +200,7 @@ class Imports(unittest.TestCase):
                 f"{PACKAGE}/enforce/_wire.py",
                 f"{PACKAGE}/trail/__init__.py",
                 f"{PACKAGE}/trail/__main__.py",
+                f"{PACKAGE}/trail/_anchor.py",
                 f"{PACKAGE}/trail/_checkpoint.py",
                 f"{PACKAGE}/trail/_cli.py",
                 f"{PACKAGE}/trail/_ed25519.py",

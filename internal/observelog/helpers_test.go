@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1alpha1"
+	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1"
 	"github.com/guardana/control/internal/observe"
 	"github.com/guardana/control/internal/segmentlog"
 	"google.golang.org/protobuf/types/known/timestamppb"
@@ -100,7 +100,7 @@ func observation(span, name, received string) *observev1.Observation {
 
 func report(received string) *observev1.ImportReport {
 	return &observev1.ImportReport{
-		SchemaVersion: "0.1",
+		SchemaVersion: "1.0",
 		TenantId:      "tenant-a",
 		ProjectId:     "project-a",
 		Source:        &observev1.SourceRef{SourceId: "agent-runtime", DescriptorSha256: "d1"},

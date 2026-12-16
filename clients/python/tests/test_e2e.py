@@ -15,7 +15,8 @@ import time
 import unittest
 from pathlib import Path
 
-from guardana_control.enforce import CallBlocked, Client, Result, Status
+from guardana_control.enforce import CallBlocked, CallRefused, Client, Result, Status
+from tests.test_older import older_client
 
 BUNDLE = "enforce-e2e"
 TENANT, PRINCIPAL, AGENT = "acme", "agent-runner", "refund-worker"
@@ -316,7 +317,7 @@ class Plane(unittest.TestCase):
         """The plane's whole answer to one request, as the bytes it put on the socket."""
         sent = json.dumps(body).encode("utf-8")
         head = (
-            f"POST /enforce/v1alpha1/{operation} HTTP/1.1\r\nHost: plane\r\nRun-Token: {token}\r\n"
+            f"POST /enforce/v1/{operation} HTTP/1.1\r\nHost: plane\r\nRun-Token: {token}\r\n"
             f"Content-Type: application/json\r\nContent-Length: {len(sent)}\r\n"
             "Connection: close\r\n\r\n"
         ).encode("ascii")
@@ -382,6 +383,14 @@ class Plane(unittest.TestCase):
             ("VERDICT_DENY", ("deny-refunds",), ("RULE_DENY",)),
         )
         self.assertEqual(ran, [large], "the denied call reached the tool")
+
+        with older_client(), self.assertRaises(CallRefused) as older:
+            Client(socket_path, token, 30.0).call("read_order", b'{"id":"ord-3"}', tool)
+        self.assertEqual(
+            (older.exception.status, older.exception.code),
+            (404, "ERROR_CODE_UNSUPPORTED_VERSION"),
+        )
+        self.assertEqual(ran, [large], "a v1alpha1 client's call reached the tool")
 
         # The third trail is the admit made by hand and given up.
         summary = self.await_trails(3)

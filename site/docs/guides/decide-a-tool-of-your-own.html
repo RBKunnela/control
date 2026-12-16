@@ -210,7 +210,7 @@ guardana-gateway run --config gateway.yaml
 <p>The arguments travel as base64, so no JSON library reorders them:</p>
 <pre><code>curl --unix-socket /run/guardana/enforce.sock -H &#34;Run-Token: $TOKEN&#34; \
   -d &#39;{&#34;tool&#34;:&#34;refund&#34;,&#34;arguments&#34;:&#34;eyJvcmRlcl9pZCI6Im9yZC0xIn0=&#34;}&#39; \
-  http://plane/enforce/v1alpha1/admit
+  http://plane/enforce/v1/admit
 </code></pre>
 <p>The answer's <code>outcome</code> is one of three:</p>
 <ul>
@@ -222,9 +222,11 @@ which differ from yours when a rewriting obligation applied. Keep
 <code>guardana-control approvals approve</code>; send the same tool and arguments again
 after <code>pending.retryAfter</code>.</li>
 </ul>
+<p>An <code>OUTCOME_EXECUTE</code> answer with no <code>decision</code> or no <code>execution.handle</code> is
+malformed; run nothing.</p>
 <p>An obligation you do not know is a reason to abort, never to run.</p>
 <h3 id="4-report-how-it-ended">4. Report how it ended</h3>
-<p>Send <code>complete</code> to <code>/enforce/v1alpha1/complete</code> with the handle, the bytes you
+<p>Send <code>complete</code> to <code>/enforce/v1/complete</code> with the handle, the bytes you
 sent and a status: success, failure, timeout, cancelled or unknown. When you
 cannot tell whether the effect happened, say timeout or unknown; the trail
 keeps it uncertain. A <code>resultHash</code>, if you send one, is <code>sha256:</code> and 64

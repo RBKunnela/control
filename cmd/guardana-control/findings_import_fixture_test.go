@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
 	"github.com/guardana/control/internal/detector"
 	"github.com/guardana/control/internal/policy"
@@ -117,26 +117,26 @@ func digestOfDescriptor(t *testing.T, path string) string {
 // outsideRecord is a finding of acme-scan under rule about importRun, of
 // source and verdict, naming the descriptor digest, under the id of its
 // members.
-func outsideRecord(digest, rule string, source controlv1.FindingSource, verdict controlv1.FindingVerdict) *findingv1alpha1.FindingRecord {
+func outsideRecord(digest, rule string, source controlv1.FindingSource, verdict controlv1.FindingVerdict) *findingv1.FindingRecord {
 	anchor := []string{"req-1"}
-	return &findingv1alpha1.FindingRecord{
-		SchemaVersion: "0.4", TenantId: "acme", ProjectId: "orders", Escalation: findingv1alpha1.Escalation_ESCALATION_ALERT,
-		Refs: []*findingv1alpha1.Reference{{Ref: &findingv1alpha1.Reference_Event{Event: &findingv1alpha1.EventRef{EventId: "evt-1", RequestId: "req-1", RunId: importRun}}}},
+	return &findingv1.FindingRecord{
+		SchemaVersion: "0.4", TenantId: "acme", ProjectId: "orders", Escalation: findingv1.Escalation_ESCALATION_ALERT,
+		Refs: []*findingv1.Reference{{Ref: &findingv1.Reference_Event{Event: &findingv1.EventRef{EventId: "evt-1", RequestId: "req-1", RunId: importRun}}}},
 		Finding: &controlv1.Finding{FindingId: detector.ID("acme-scan", "acme", "orders", importRun, rule, "1", anchor), RuleId: rule, RuleVersion: "1",
 			Severity: controlv1.FindingSeverity_FINDING_SEVERITY_HIGH, Verdict: verdict, RunId: importRun, Source: source},
-		Detector: &findingv1alpha1.DetectorRef{DetectorId: "acme-scan", Version: "1", DescriptorDigest: digest,
-			RulePack: &findingv1alpha1.RulePackRef{PackId: "acme-rules", Version: "7", Digest: importPackDigest}},
+		Detector: &findingv1.DetectorRef{DetectorId: "acme-scan", Version: "1", DescriptorDigest: digest,
+			RulePack: &findingv1.RulePackRef{PackId: "acme-rules", Version: "7", Digest: importPackDigest}},
 		Anchor: anchor,
 	}
 }
 
-func (tr importTree) heuristic(rule string) *findingv1alpha1.FindingRecord {
+func (tr importTree) heuristic(rule string) *findingv1.FindingRecord {
 	return outsideRecord(tr.descriptorDigest, rule, controlv1.FindingSource_FINDING_SOURCE_HEURISTIC, controlv1.FindingVerdict_FINDING_VERDICT_SUSPECTED)
 }
 
 // batchBody is the members of batch seq of findings under the tree's
 // descriptor, with each of changes set.
-func (tr importTree) batchBody(t *testing.T, seq int64, findings []*findingv1alpha1.FindingRecord, changes map[string]any) map[string]any {
+func (tr importTree) batchBody(t *testing.T, seq int64, findings []*findingv1.FindingRecord, changes map[string]any) map[string]any {
 	t.Helper()
 	items := make([]json.RawMessage, 0, len(findings))
 	for _, f := range findings {
@@ -173,7 +173,7 @@ func signedBatch(t *testing.T, body map[string]any, key ed25519.PrivateKey) []by
 
 // batch writes batch seq of findings, signed by the detector, and returns
 // its path.
-func (tr importTree) batch(t *testing.T, seq int64, findings ...*findingv1alpha1.FindingRecord) string {
+func (tr importTree) batch(t *testing.T, seq int64, findings ...*findingv1.FindingRecord) string {
 	t.Helper()
 	return tr.batchFile(t, "batch-"+strconv.FormatInt(seq, 10), signedBatch(t, tr.batchBody(t, seq, findings, nil), detectorKey()))
 }

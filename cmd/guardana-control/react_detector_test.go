@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
 	"github.com/guardana/control/internal/recordlog"
 	"github.com/guardana/control/internal/runs"
 )
@@ -35,10 +35,10 @@ func TestAnAdmittedDetectorsFindingStopsNothing(t *testing.T) {
 		}
 		f := finding(1, tr.open, denial, confirmed)
 		if detectorID != "" {
-			f.Detector = &findingv1alpha1.DetectorRef{DetectorId: detectorID, Version: "1"}
+			f.Detector = &findingv1.DetectorRef{DetectorId: detectorID, Version: "1"}
 		}
 		r := newReactor(context.Background(), tr.parsed, tr.judged(t, now), lookup, tr.stops, clockAt(now))
-		if err := r.each([]*findingv1alpha1.Record{{Record: &findingv1alpha1.Record_FindingRecord{FindingRecord: f}}}); err != nil {
+		if err := r.each([]*findingv1.Record{{Record: &findingv1.Record_FindingRecord{FindingRecord: f}}}); err != nil {
 			t.Fatal(err)
 		}
 		return r

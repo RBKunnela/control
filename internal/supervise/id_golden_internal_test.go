@@ -4,7 +4,7 @@ import (
 	"slices"
 	"testing"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
 	"github.com/guardana/control/internal/detector"
 	"github.com/guardana/control/internal/findinglog"
@@ -13,7 +13,7 @@ import (
 
 // idGoldens pin the finding id of one supervision of each rule, the second
 // of a child run. A finding keeps its id across record schemas, so a record
-// of 0.4 is never a new finding to notify or react to.
+// of 1.0 is never a new finding to notify or react to.
 var idGoldens = map[string][2]string{
 	RuleRepeatedDenial:               {"fnd-13c0d3bcf4147b4508268f12a01888ef", "fnd-6a0413800b2cddd6c1ce51f73d135892"},
 	RuleStepOutsideProcedure:         {"fnd-3084dd9a543d6023392a0515eb3c48b0", "fnd-f24999e28cfc5b62e127a1f063967a83"},
@@ -56,13 +56,13 @@ func TestEveryRuleKeepsItsFindingIDs(t *testing.T) {
 	}
 }
 
-// TestEveryRecordIs04AndNamesItsDetectorAndAnchor: each rule's record names
+// TestEveryRecordIs10AndNamesItsDetectorAndAnchor: each rule's record names
 // the built-in detector, carries the anchor its id hashes and the run it
 // supervised, and its id is the one the checker's domain computes.
-func TestEveryRecordIs04AndNamesItsDetectorAndAnchor(t *testing.T) {
+func TestEveryRecordIs10AndNamesItsDetectorAndAnchor(t *testing.T) {
 	specs := map[string]RuleSpec{}
 	for _, row := range ruleTable {
-		specs[row.id] = RuleSpec{Severity: controlv1.FindingSeverity_FINDING_SEVERITY_HIGH, Escalation: findingv1alpha1.Escalation_ESCALATION_ALERT}
+		specs[row.id] = RuleSpec{Severity: controlv1.FindingSeverity_FINDING_SEVERITY_HIGH, Escalation: findingv1.Escalation_ESCALATION_ALERT}
 	}
 	s := scope{tenant: "t1", project: "A", run: "run-0123456789abcdef0123456789abcdef",
 		proc: &Procedure{id: "refund", version: "2", digest: "d", schema: ProcedureSchema01, rules: specs}}
@@ -71,7 +71,7 @@ func TestEveryRecordIs04AndNamesItsDetectorAndAnchor(t *testing.T) {
 		d.named("run-11111111111111111111111111111111")
 		r := s.record(d)
 		switch {
-		case r.GetSchemaVersion() != "0.4":
+		case r.GetSchemaVersion() != "1.0":
 			t.Errorf("%s: schema %q", row.id, r.GetSchemaVersion())
 		case !proto.Equal(r.GetDetector(), builtinDetector()):
 			t.Errorf("%s: detector %v", row.id, r.GetDetector())

@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
 	"github.com/guardana/control/internal/incident"
 	"github.com/guardana/control/internal/reviewlog/review"
@@ -29,34 +29,34 @@ var when = time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC)
 // finding is a finding record of the scope's project about run, citing
 // event evt-<id> of request req-<id>, with every member set, those beyond
 // the allowlist to the canary.
-func finding(id, run string, verdict controlv1.FindingVerdict) *findingv1alpha1.Record {
+func finding(id, run string, verdict controlv1.FindingVerdict) *findingv1.Record {
 	c := uint32(900)
-	return &findingv1alpha1.Record{Record: &findingv1alpha1.Record_FindingRecord{FindingRecord: &findingv1alpha1.FindingRecord{
+	return &findingv1.Record{Record: &findingv1.Record_FindingRecord{FindingRecord: &findingv1.FindingRecord{
 		SchemaVersion: "0.4", TenantId: tenant, ProjectId: project,
-		Procedure:  &findingv1alpha1.ProcedureRef{ProcedureId: "refunds", Version: "3", Digest: "sha256:aa"},
-		Escalation: findingv1alpha1.Escalation_ESCALATION_ALERT,
-		Refs: []*findingv1alpha1.Reference{
-			{Ref: &findingv1alpha1.Reference_Event{Event: &findingv1alpha1.EventRef{EventId: "evt-" + id, RequestId: "req-" + id, RunId: run}}},
-			{Ref: &findingv1alpha1.Reference_Observation{Observation: &findingv1alpha1.ObservationRef{SourceId: "src-1", ObservationId: "obs-" + id}}},
+		Procedure:  &findingv1.ProcedureRef{ProcedureId: "refunds", Version: "3", Digest: "sha256:aa"},
+		Escalation: findingv1.Escalation_ESCALATION_ALERT,
+		Refs: []*findingv1.Reference{
+			{Ref: &findingv1.Reference_Event{Event: &findingv1.EventRef{EventId: "evt-" + id, RequestId: "req-" + id, RunId: run}}},
+			{Ref: &findingv1.Reference_Observation{Observation: &findingv1.ObservationRef{SourceId: "src-1", ObservationId: "obs-" + id}}},
 		},
 		Finding: &controlv1.Finding{FindingId: id, RuleId: "R1", RuleVersion: "1", Severity: controlv1.FindingSeverity_FINDING_SEVERITY_HIGH,
 			Verdict: verdict, RequestId: "req-" + id, RunId: run, EvidenceRefs: []string{canary + "-evidence"},
 			FrameworkMappings: []string{canary + "-mapping"}, RecommendedAction: canary + "-recommended",
 			Source: controlv1.FindingSource_FINDING_SOURCE_DETERMINISTIC, ConfidencePermille: &c},
 		RefsLeftOut: 2,
-		Detector: &findingv1alpha1.DetectorRef{DetectorId: "acme-scan", Version: "1", DescriptorDigest: "sha256:dd",
-			RulePack: &findingv1alpha1.RulePackRef{PackId: "pack", Version: "7", Digest: "sha256:ee"}},
+		Detector: &findingv1.DetectorRef{DetectorId: "acme-scan", Version: "1", DescriptorDigest: "sha256:dd",
+			RulePack: &findingv1.RulePackRef{PackId: "pack", Version: "7", Digest: "sha256:ee"}},
 		Anchor:          []string{canary + "-anchor"},
 		SupervisedRunId: run,
 	}}}
 }
 
-func confirmed(id, run string) *findingv1alpha1.Record {
+func confirmed(id, run string) *findingv1.Record {
 	return finding(id, run, controlv1.FindingVerdict_FINDING_VERDICT_CONFIRMED)
 }
 
-func report() *findingv1alpha1.Record {
-	return &findingv1alpha1.Record{Record: &findingv1alpha1.Record_SuperviseReport{SuperviseReport: &findingv1alpha1.SuperviseReport{
+func report() *findingv1.Record {
+	return &findingv1.Record{Record: &findingv1.Record_SuperviseReport{SuperviseReport: &findingv1.SuperviseReport{
 		SchemaVersion: "0.4", TenantId: tenant, ProjectId: project, RunId: runA}}}
 }
 
@@ -126,7 +126,7 @@ func fullInput() incident.Input {
 	return incident.Input{
 		Tenant: tenant, Project: project, Scope: incident.Scope{FindingID: "f-1"},
 		Findings: []incident.FindingsLog{{Origin: incident.Origin{File: "findings"},
-			Records: []*findingv1alpha1.Record{report(), confirmed("f-1", runA), confirmed("f-2", runB)}}},
+			Records: []*findingv1.Record{report(), confirmed("f-1", runA), confirmed("f-2", runB)}}},
 		Reviews: &incident.ReviewsLog{Origin: incident.Origin{File: "reviews"}, Tenant: tenant, Project: project, LogID: "log-of-reviews",
 			Lines: []review.Line{reviewOf("f-1", 1), reviewOf("f-2", 1)}},
 		Trail: &incident.Trail{Origin: incident.Origin{File: "trail.jsonl"}, Whole: true, Events: append(events("f-1", runA), events("f-2", runB)[:5]...)},

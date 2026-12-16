@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
 	"github.com/guardana/control/internal/detector"
 	"github.com/guardana/control/internal/recordlog"
@@ -21,26 +21,26 @@ const batchDigest = "sha256:4444444444444444444444444444444444444444444444444444
 
 // importReport is the report of batch seq of outside04's detector, before
 // the log sets its findings written.
-func importReport(seq int64) *findingv1alpha1.ImportReport {
-	return &findingv1alpha1.ImportReport{SchemaVersion: "0.4", TenantId: "tenant-a", ProjectId: "project-a", DetectorId: "acme-scan",
+func importReport(seq int64) *findingv1.ImportReport {
+	return &findingv1.ImportReport{SchemaVersion: "0.4", TenantId: "tenant-a", ProjectId: "project-a", DetectorId: "acme-scan",
 		DescriptorDigest: descriptorDigest, DescriptorSerial: 3, BatchSequence: seq, BatchDigest: batchDigest,
 		ImportedAt: &timestamppb.Timestamp{Seconds: 1796212800}}
 }
 
-func importRecord(r *findingv1alpha1.ImportReport) *findingv1alpha1.Record {
-	return &findingv1alpha1.Record{Record: &findingv1alpha1.Record_ImportReport{ImportReport: r}}
+func importRecord(r *findingv1.ImportReport) *findingv1.Record {
+	return &findingv1.Record{Record: &findingv1.Record_ImportReport{ImportReport: r}}
 }
 
 // writtenImport is importReport(1) as the log writes it after n findings.
-func writtenImport(n uint64) *findingv1alpha1.Record {
+func writtenImport(n uint64) *findingv1.Record {
 	r := importReport(1)
 	r.FindingsWritten = n
 	return importRecord(r)
 }
 
 // outsideAt is outside04 for rule, a finding of its own id.
-func outsideAt(rule string) *findingv1alpha1.FindingRecord {
-	return change04(outside04(controlv1.FindingSource_FINDING_SOURCE_HEURISTIC), func(f *findingv1alpha1.FindingRecord) {
+func outsideAt(rule string) *findingv1.FindingRecord {
+	return change04(outside04(controlv1.FindingSource_FINDING_SOURCE_HEURISTIC), func(f *findingv1.FindingRecord) {
 		f.Finding.RuleId = rule
 		f.Finding.FindingId = detector.ID("acme-scan", "tenant-a", "project-a", runID, rule, "1", f.Anchor)
 	})
@@ -57,7 +57,7 @@ func openDetectorLog(t *testing.T, dir string) *Log {
 }
 
 // detectorLine is the writer's line for r in a detector findings log.
-func detectorLine(t testing.TB, r *findingv1alpha1.Record) string {
+func detectorLine(t testing.TB, r *findingv1.Record) string {
 	t.Helper()
 	b, err := marshalLineIn(kindDetector, r)
 	mustDo(t, err)
@@ -71,14 +71,14 @@ func detectorLine(t testing.TB, r *findingv1alpha1.Record) string {
 func TestAnImportAppendsItsBatchClosedByItsReport(t *testing.T) {
 	dir := logDir(t)
 	l := openDetectorLog(t, dir)
-	got, err := l.Import(bg, []*findingv1alpha1.FindingRecord{outsideAt("R1"), outsideAt("R2")}, importReport(1))
+	got, err := l.Import(bg, []*findingv1.FindingRecord{outsideAt("R1"), outsideAt("R2")}, importReport(1))
 	if err != nil || got.Written != 2 {
 		t.Fatalf("Import = %+v, %v; want 2 written", got, err)
 	}
 	mustDo(t, l.Close())
 	c, err := ReadDetectorLog(dir)
 	mustDo(t, err)
-	want := []*findingv1alpha1.Record{findingRecord(outsideAt("R1")), findingRecord(outsideAt("R2")), writtenImport(2)}
+	want := []*findingv1.Record{findingRecord(outsideAt("R1")), findingRecord(outsideAt("R2")), writtenImport(2)}
 	if len(c.Records) != len(want) || c.Kind != KindDetectorFindings {
 		t.Fatalf("read back %d records of kind %q", len(c.Records), c.Kind)
 	}
@@ -106,30 +106,30 @@ func TestAnImportAppendsItsBatchClosedByItsReport(t *testing.T) {
 func TestAnImportIsRefusedWholeAndWritesNothing(t *testing.T) {
 	dir := logDir(t)
 	l := openDetectorLog(t, dir)
-	if _, err := l.Import(bg, []*findingv1alpha1.FindingRecord{outsideAt("R1")}, importReport(5)); err != nil {
+	if _, err := l.Import(bg, []*findingv1.FindingRecord{outsideAt("R1")}, importReport(5)); err != nil {
 		t.Fatal(err)
 	}
 	before := contents(t, livePath(dir))
-	conflict := change04(outsideAt("R1"), func(f *findingv1alpha1.FindingRecord) {
+	conflict := change04(outsideAt("R1"), func(f *findingv1.FindingRecord) {
 		f.Finding.Severity = controlv1.FindingSeverity_FINDING_SEVERITY_LOW
 	})
-	otherDescriptor := change04(outsideAt("R3"), func(f *findingv1alpha1.FindingRecord) { f.Detector.DescriptorDigest = batchDigest })
+	otherDescriptor := change04(outsideAt("R3"), func(f *findingv1.FindingRecord) { f.Detector.DescriptorDigest = batchDigest })
 	noSerial := importReport(6)
 	noSerial.DescriptorSerial = 0
 	for name, c := range map[string]struct {
-		findings []*findingv1alpha1.FindingRecord
-		report   *findingv1alpha1.ImportReport
+		findings []*findingv1.FindingRecord
+		report   *findingv1.ImportReport
 		want     error
 	}{
-		"a duplicate":            {[]*findingv1alpha1.FindingRecord{outsideAt("R2"), outsideAt("R1")}, importReport(6), ErrHeld},
-		"a conflict":             {[]*findingv1alpha1.FindingRecord{outsideAt("R2"), conflict}, importReport(6), ErrHeld},
-		"twice in the batch":     {[]*findingv1alpha1.FindingRecord{outsideAt("R2"), outsideAt("R2")}, importReport(6), ErrHeld},
-		"the last sequence":      {[]*findingv1alpha1.FindingRecord{outsideAt("R2")}, importReport(5), ErrRecord},
-		"a lower sequence":       {[]*findingv1alpha1.FindingRecord{outsideAt("R2")}, importReport(4), ErrRecord},
-		"another descriptor":     {[]*findingv1alpha1.FindingRecord{outsideAt("R2"), otherDescriptor}, importReport(6), ErrRecord},
-		"the built-in detector":  {[]*findingv1alpha1.FindingRecord{builtin04()}, importReport(6), ErrRecord},
-		"a report it won't take": {[]*findingv1alpha1.FindingRecord{outsideAt("R2")}, noSerial, ErrRecord},
-		"no report":              {[]*findingv1alpha1.FindingRecord{outsideAt("R2")}, nil, ErrRecord},
+		"a duplicate":            {[]*findingv1.FindingRecord{outsideAt("R2"), outsideAt("R1")}, importReport(6), ErrHeld},
+		"a conflict":             {[]*findingv1.FindingRecord{outsideAt("R2"), conflict}, importReport(6), ErrHeld},
+		"twice in the batch":     {[]*findingv1.FindingRecord{outsideAt("R2"), outsideAt("R2")}, importReport(6), ErrHeld},
+		"the last sequence":      {[]*findingv1.FindingRecord{outsideAt("R2")}, importReport(5), ErrRecord},
+		"a lower sequence":       {[]*findingv1.FindingRecord{outsideAt("R2")}, importReport(4), ErrRecord},
+		"another descriptor":     {[]*findingv1.FindingRecord{outsideAt("R2"), otherDescriptor}, importReport(6), ErrRecord},
+		"the built-in detector":  {[]*findingv1.FindingRecord{builtin04()}, importReport(6), ErrRecord},
+		"a report it won't take": {[]*findingv1.FindingRecord{outsideAt("R2")}, noSerial, ErrRecord},
+		"no report":              {[]*findingv1.FindingRecord{outsideAt("R2")}, nil, ErrRecord},
 	} {
 		if _, err := l.Import(bg, c.findings, c.report); !errors.Is(err, c.want) {
 			t.Errorf("%s: Import = %v, want %v", name, err, c.want)
@@ -138,7 +138,7 @@ func TestAnImportIsRefusedWholeAndWritesNothing(t *testing.T) {
 			t.Fatalf("%s: the refused import changed the live segment", name)
 		}
 	}
-	got, err := l.Import(bg, []*findingv1alpha1.FindingRecord{outsideAt("R2")}, importReport(6))
+	got, err := l.Import(bg, []*findingv1.FindingRecord{outsideAt("R2")}, importReport(6))
 	if err != nil || got.Written != 1 {
 		t.Errorf("the control: Import = %+v, %v", got, err)
 	}
@@ -148,13 +148,13 @@ func TestAnImportIsRefusedWholeAndWritesNothing(t *testing.T) {
 // counts the duplicate and names the conflict.
 func TestAHeldFindingIsCountedInTheRefusal(t *testing.T) {
 	l := openDetectorLog(t, logDir(t))
-	if _, err := l.Import(bg, []*findingv1alpha1.FindingRecord{outsideAt("R1"), outsideAt("R2")}, importReport(1)); err != nil {
+	if _, err := l.Import(bg, []*findingv1.FindingRecord{outsideAt("R1"), outsideAt("R2")}, importReport(1)); err != nil {
 		t.Fatal(err)
 	}
-	conflict := change04(outsideAt("R2"), func(f *findingv1alpha1.FindingRecord) {
+	conflict := change04(outsideAt("R2"), func(f *findingv1.FindingRecord) {
 		f.Finding.Severity = controlv1.FindingSeverity_FINDING_SEVERITY_LOW
 	})
-	got, err := l.Import(bg, []*findingv1alpha1.FindingRecord{outsideAt("R1"), conflict, outsideAt("R3")}, importReport(2))
+	got, err := l.Import(bg, []*findingv1.FindingRecord{outsideAt("R1"), conflict, outsideAt("R3")}, importReport(2))
 	if !errors.Is(err, ErrHeld) || got.Duplicates != 1 || len(got.Conflicts) != 1 || got.Conflicts[0] != conflict.GetFinding().GetFindingId() {
 		t.Errorf("Import = %+v, %v; want one duplicate and the conflict named", got, err)
 	}
@@ -167,15 +167,15 @@ func TestAHeldFindingIsCountedInTheRefusal(t *testing.T) {
 func TestEachKindOfLogRefusesTheOthersWriterAndReader(t *testing.T) {
 	det, sup := logDir(t), logDir(t)
 	dl := openDetectorLog(t, det)
-	if _, err := dl.Write(bg, []*findingv1alpha1.FindingRecord{outsideAt("R1")}, report()); !errors.Is(err, ErrRecord) {
+	if _, err := dl.Write(bg, []*findingv1.FindingRecord{outsideAt("R1")}, report()); !errors.Is(err, ErrRecord) {
 		t.Errorf("a supervise write into a detector log = %v, want ErrRecord", err)
 	}
-	if _, err := dl.Import(bg, []*findingv1alpha1.FindingRecord{outsideAt("R1")}, importReport(1)); err != nil {
+	if _, err := dl.Import(bg, []*findingv1.FindingRecord{outsideAt("R1")}, importReport(1)); err != nil {
 		t.Fatal(err)
 	}
 	mustDo(t, dl.Close())
 	sl := openLog(t, sup)
-	if _, err := sl.Import(bg, []*findingv1alpha1.FindingRecord{outsideAt("R1")}, importReport(1)); !errors.Is(err, ErrRecord) {
+	if _, err := sl.Import(bg, []*findingv1.FindingRecord{outsideAt("R1")}, importReport(1)); !errors.Is(err, ErrRecord) {
 		t.Errorf("an import into the log supervision writes = %v, want ErrRecord", err)
 	}
 	write(t, sl, builtin04())
@@ -210,7 +210,7 @@ func eachReadsItsOwnKind(t *testing.T, det, sup string) {
 func TestEitherReaderReadsEachKind(t *testing.T) {
 	det, sup := logDir(t), logDir(t)
 	dl := openDetectorLog(t, det)
-	if _, err := dl.Import(bg, []*findingv1alpha1.FindingRecord{outsideAt("R1")}, importReport(1)); err != nil {
+	if _, err := dl.Import(bg, []*findingv1.FindingRecord{outsideAt("R1")}, importReport(1)); err != nil {
 		t.Fatal(err)
 	}
 	mustDo(t, dl.Close())
@@ -264,7 +264,7 @@ func TestALineOfTheOtherKindIsDamage(t *testing.T) {
 // one detector at one sequence are refused at the open; the same reports of
 // two detectors are the control.
 func TestAnImportReportNotAboveItsDetectorsLastIsDamage(t *testing.T) {
-	other := change04(outsideAt("R1"), func(f *findingv1alpha1.FindingRecord) {
+	other := change04(outsideAt("R1"), func(f *findingv1.FindingRecord) {
 		f.Detector.DetectorId = "beta-scan"
 		f.Finding.FindingId = detector.ID("beta-scan", "tenant-a", "project-a", runID, "R1", "1", f.Anchor)
 	})
@@ -292,7 +292,7 @@ func TestAnImportReportNotAboveItsDetectorsLastIsDamage(t *testing.T) {
 func TestAnImportACrashCutIsCutAndItsBatchNotTheLast(t *testing.T) {
 	dir := logDir(t)
 	l := openDetectorLog(t, dir)
-	if _, err := l.Import(bg, []*findingv1alpha1.FindingRecord{outsideAt("R1")}, importReport(1)); err != nil {
+	if _, err := l.Import(bg, []*findingv1.FindingRecord{outsideAt("R1")}, importReport(1)); err != nil {
 		t.Fatal(err)
 	}
 	mustDo(t, l.Close())
@@ -305,7 +305,7 @@ func TestAnImportACrashCutIsCutAndItsBatchNotTheLast(t *testing.T) {
 	if last, ok := again.LastImport("acme-scan"); !ok || last.GetBatchSequence() != 1 {
 		t.Errorf("LastImport = %v, %t; want batch 1", last, ok)
 	}
-	if got, err := again.Import(bg, []*findingv1alpha1.FindingRecord{outsideAt("R2")}, importReport(2)); err != nil || got.Written != 1 {
+	if got, err := again.Import(bg, []*findingv1.FindingRecord{outsideAt("R2")}, importReport(2)); err != nil || got.Written != 1 {
 		t.Errorf("the batch imported again: %+v, %v", got, err)
 	}
 }
@@ -347,33 +347,33 @@ func TestATornTailOfTheOtherKindIsDamage(t *testing.T) {
 // TestAnImportReportIsHeldToWhatAnImportWrites: each member out of form is
 // refused naming it; the report as written is the control.
 func TestAnImportReportIsHeldToWhatAnImportWrites(t *testing.T) {
-	edit := func(f func(*findingv1alpha1.ImportReport)) *findingv1alpha1.Record {
+	edit := func(f func(*findingv1.ImportReport)) *findingv1.Record {
 		r := writtenImport(1)
 		f(r.GetImportReport())
 		return r
 	}
-	for want, r := range map[string]*findingv1alpha1.Record{
-		"import_report: not a member of schema": edit(func(r *findingv1alpha1.ImportReport) { r.SchemaVersion = "0.3" }),
-		"tenant_id":                             edit(func(r *findingv1alpha1.ImportReport) { r.TenantId = "" }),
-		"project_id":                            edit(func(r *findingv1alpha1.ImportReport) { r.ProjectId = "" }),
-		"import_report.detector_id":             edit(func(r *findingv1alpha1.ImportReport) { r.DetectorId = detector.Builtin }),
-		"import_report.descriptor_digest":       edit(func(r *findingv1alpha1.ImportReport) { r.DescriptorDigest = "sha256:12" }),
-		"import_report.descriptor_serial":       edit(func(r *findingv1alpha1.ImportReport) { r.DescriptorSerial = 0 }),
-		"import_report.batch_sequence":          edit(func(r *findingv1alpha1.ImportReport) { r.BatchSequence = 0 }),
-		"import_report.batch_digest":            edit(func(r *findingv1alpha1.ImportReport) { r.BatchDigest = "" }),
-		"import_report.findings_written":        edit(func(r *findingv1alpha1.ImportReport) { r.FindingsWritten = detector.MaxBatchFindings + 1 }),
-		"import_report.imported_at":             edit(func(r *findingv1alpha1.ImportReport) { r.ImportedAt = nil }),
+	for want, r := range map[string]*findingv1.Record{
+		"import_report: not a member of schema": edit(func(r *findingv1.ImportReport) { r.SchemaVersion = "0.3" }),
+		"tenant_id":                             edit(func(r *findingv1.ImportReport) { r.TenantId = "" }),
+		"project_id":                            edit(func(r *findingv1.ImportReport) { r.ProjectId = "" }),
+		"import_report.detector_id":             edit(func(r *findingv1.ImportReport) { r.DetectorId = detector.Builtin }),
+		"import_report.descriptor_digest":       edit(func(r *findingv1.ImportReport) { r.DescriptorDigest = "sha256:12" }),
+		"import_report.descriptor_serial":       edit(func(r *findingv1.ImportReport) { r.DescriptorSerial = 0 }),
+		"import_report.batch_sequence":          edit(func(r *findingv1.ImportReport) { r.BatchSequence = 0 }),
+		"import_report.batch_digest":            edit(func(r *findingv1.ImportReport) { r.BatchDigest = "" }),
+		"import_report.findings_written":        edit(func(r *findingv1.ImportReport) { r.FindingsWritten = detector.MaxBatchFindings + 1 }),
+		"import_report.imported_at":             edit(func(r *findingv1.ImportReport) { r.ImportedAt = nil }),
 	} {
 		if _, err := marshalLineIn(kindDetector, r); err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("%s: %v", want, err)
 		}
 	}
-	none := edit(func(r *findingv1alpha1.ImportReport) { r.FindingsWritten = 0 })
+	none := edit(func(r *findingv1.ImportReport) { r.FindingsWritten = 0 })
 	if _, err := marshalLineIn(kindDetector, none); err == nil {
 		t.Error("a report of no findings was written")
 	}
-	most := edit(func(r *findingv1alpha1.ImportReport) { r.FindingsWritten = detector.MaxBatchFindings })
-	for name, r := range map[string]*findingv1alpha1.Record{"as written": writtenImport(1), "at the bound": most} {
+	most := edit(func(r *findingv1.ImportReport) { r.FindingsWritten = detector.MaxBatchFindings })
+	for name, r := range map[string]*findingv1.Record{"as written": writtenImport(1), "at the bound": most} {
 		if _, err := marshalLineIn(kindDetector, r); err != nil {
 			t.Errorf("%s: %v", name, err)
 		}
@@ -384,7 +384,7 @@ func TestAnImportReportIsHeldToWhatAnImportWrites(t *testing.T) {
 // and of an import report, which the line of supervision's log refuses,
 // reads back as the record.
 func TestLineSpellsARecordOfEitherKindOfLog(t *testing.T) {
-	for name, r := range map[string]*findingv1alpha1.Record{
+	for name, r := range map[string]*findingv1.Record{
 		"an outside finding": findingRecord(outsideAt("R1")), "an import report": writtenImport(1), "a built-in finding": findingRecord(builtin04()),
 	} {
 		b, err := Line(r)
@@ -407,7 +407,7 @@ func TestLineSpellsARecordOfEitherKindOfLog(t *testing.T) {
 func TestADetectorLogIsExportedWithItsImportReports(t *testing.T) {
 	dir := logDir(t)
 	l := openDetectorLog(t, dir)
-	if _, err := l.Import(bg, []*findingv1alpha1.FindingRecord{outsideAt("R1")}, importReport(1)); err != nil {
+	if _, err := l.Import(bg, []*findingv1.FindingRecord{outsideAt("R1")}, importReport(1)); err != nil {
 		t.Fatal(err)
 	}
 	mustDo(t, l.Close())

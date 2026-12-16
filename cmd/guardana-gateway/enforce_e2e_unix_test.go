@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	enforcev1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/enforce/v1alpha1"
+	enforcev1 "github.com/guardana/control/api/gen/go/guardana/control/enforce/v1"
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
 	"github.com/guardana/control/internal/channel"
 	"github.com/guardana/control/internal/enforceclient"
@@ -171,7 +171,7 @@ func TestTheEnforcementAPIDecidesAndACooperatingClientEnforces(t *testing.T) {
 	tool := &toolFixture{}
 	exec := func(_ context.Context, authorized []byte) (enforceclient.Result, error) {
 		tool.run(authorized)
-		return enforceclient.Result{Status: enforcev1alpha1.CompletionStatus_COMPLETION_STATUS_SUCCESS}, nil
+		return enforceclient.Result{Status: enforcev1.CompletionStatus_COMPLETION_STATUS_SUCCESS}, nil
 	}
 	defecting := newRawClient(t, tr.socket, runA)
 	blockBoth(t, collector, cooperatingClient(t, tr, runA), defecting, tool, exec)
@@ -189,7 +189,7 @@ func blockBoth(t *testing.T, collector *acceptingCollector, cooperating *enforce
 	if !errors.Is(err, enforceclient.ErrBlocked) || ans.Ran || len(tool.ran) != 0 {
 		t.Fatalf("the cooperating client's refund: %v, ran %t, tool ran %d time(s)", err, ans.Ran, len(tool.ran))
 	}
-	if resp := defecting.admit(enforceRefund, []byte(`{"id":"ord-2"}`)); resp.GetOutcome() != enforcev1alpha1.Outcome_OUTCOME_BLOCK {
+	if resp := defecting.admit(enforceRefund, []byte(`{"id":"ord-2"}`)); resp.GetOutcome() != enforcev1.Outcome_OUTCOME_BLOCK {
 		t.Fatalf("the defecting client's refund was answered %v", resp.GetOutcome())
 	}
 	tool.run([]byte(`{"id":"ord-2"}`))
@@ -212,14 +212,14 @@ func blockBoth(t *testing.T, collector *acceptingCollector, cooperating *enforce
 func executeAndSweep(t *testing.T, collector *acceptingCollector, sp *servedPlane, cooperating *enforceclient.Client, defecting *rawClient, tool *toolFixture, exec enforceclient.Exec) {
 	t.Helper()
 	ans, err := cooperating.Call(context.Background(), enforceRead, []byte(`{"id":"ord-3"}`), exec)
-	if err != nil || !ans.Ran || ans.Ending != enforcev1alpha1.Ending_ENDING_RECORDED || string(tool.ran[1]) != `{"id":"ord-3"}` {
+	if err != nil || !ans.Ran || ans.Ending != enforcev1.Ending_ENDING_RECORDED || string(tool.ran[1]) != `{"id":"ord-3"}` {
 		t.Fatalf("the read: %v, ran %t, ending %v, tool ran with %q", err, ans.Ran, ans.Ending, tool.ran)
 	}
 	if trail := trailOn(t, collector, "ord-3", kindCompleted); !hasKind(trail, kindStarted) {
 		t.Error("the read completed without ACTION_STARTED")
 	}
 
-	if resp := defecting.admit(enforceRead, []byte(`{"id":"ord-4"}`)); resp.GetOutcome() != enforcev1alpha1.Outcome_OUTCOME_EXECUTE {
+	if resp := defecting.admit(enforceRead, []byte(`{"id":"ord-4"}`)); resp.GetOutcome() != enforcev1.Outcome_OUTCOME_EXECUTE {
 		t.Fatalf("the read to abandon was answered %v", resp.GetOutcome())
 	}
 	abandoned(t, "the execution nobody completed", trailOn(t, collector, "ord-4", kindFailed, kindCompleted))
@@ -234,10 +234,10 @@ func executeAndSweep(t *testing.T, collector *acceptingCollector, sp *servedPlan
 func haltOneRun(t *testing.T, sp *servedPlane, tr enforceTree, tool *toolFixture, exec enforceclient.Exec, defecting *rawClient, runB string) {
 	t.Helper()
 	resp := defecting.admit(enforceNote, []byte(`{"id":"ord-5"}`))
-	if resp.GetOutcome() != enforcev1alpha1.Outcome_OUTCOME_EXECUTE {
+	if resp.GetOutcome() != enforcev1.Outcome_OUTCOME_EXECUTE {
 		t.Fatalf("the note to misreport was answered %v", resp.GetOutcome())
 	}
-	if ending := defecting.complete(resp.GetExecution().GetHandle(), []byte(`{"id":"ord-6"}`)); ending != enforcev1alpha1.Ending_ENDING_RECORDED {
+	if ending := defecting.complete(resp.GetExecution().GetHandle(), []byte(`{"id":"ord-6"}`)); ending != enforcev1.Ending_ENDING_RECORDED {
 		t.Fatalf("the misreported note ended %v", ending)
 	}
 	before := len(tool.ran)
@@ -293,7 +293,7 @@ func TestAStopAbandonsWhatIsOpen(t *testing.T) {
 	token := tr.openRun(t)
 	sp := serveEnforce(t, tr)
 	defecting := newRawClient(t, tr.socket, token)
-	if resp := defecting.admit(enforceRead, []byte(`{"id":"ord-9"}`)); resp.GetOutcome() != enforcev1alpha1.Outcome_OUTCOME_EXECUTE {
+	if resp := defecting.admit(enforceRead, []byte(`{"id":"ord-9"}`)); resp.GetOutcome() != enforcev1.Outcome_OUTCOME_EXECUTE {
 		t.Fatalf("the read to leave open was answered %v", resp.GetOutcome())
 	}
 	if h := enforceHealth(t, sp.health); healthCount(t, h, "enforce", "open_handles") != 1 {

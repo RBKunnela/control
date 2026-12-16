@@ -227,7 +227,7 @@ func defects() map[string]defect {
 			})
 		}},
 		"any-version": {request: func(path, token, body string, _ map[string]string) (string, string, string) {
-			return anyVersion.ReplaceAllString(path, "/enforce/v1alpha1/"), token, body
+			return anyVersion.ReplaceAllString(path, "/enforce/v1/"), token, body
 		}},
 		"records-an-uncertain-effect-as-failed": {pipeline: recordAs(controlv1.ResultStatus_RESULT_STATUS_TIMEOUT, controlv1.ResultStatus_RESULT_STATUS_FAILURE)},
 		"records-a-cancel-as-success":           {pipeline: recordAs(controlv1.ResultStatus_RESULT_STATUS_CANCELLED, controlv1.ResultStatus_RESULT_STATUS_SUCCESS)},
@@ -287,8 +287,8 @@ func TestTheReceiverCasesAgreeWithTheirIndex(t *testing.T) {
 	cases := receiverCases(t)
 	var listed []string
 	for _, c := range cases {
-		if c.Contract != "v1alpha1" || c.Rule == "" || c.NegativeControl.Defect == "" || c.NegativeControl.Breaks == "" {
-			t.Errorf("%s: needs contract v1alpha1, a rule and a negative control: %+v", c.ID, c)
+		if c.Contract != "v1" || c.Rule == "" || c.NegativeControl.Defect == "" || c.NegativeControl.Breaks == "" {
+			t.Errorf("%s: needs contract v1, a rule and a negative control: %+v", c.ID, c)
 		}
 		listed = append(listed, c.ID)
 	}

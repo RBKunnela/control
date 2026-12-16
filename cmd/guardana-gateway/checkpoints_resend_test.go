@@ -13,7 +13,7 @@ import (
 
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	evidencev1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/evidence/v1alpha1"
+	evidencev1 "github.com/guardana/control/api/gen/go/guardana/control/evidence/v1"
 	"github.com/guardana/control/internal/checkpointfile"
 	"github.com/guardana/control/internal/checkpointlog"
 	"github.com/guardana/control/internal/evidence/checkpoint"
@@ -36,7 +36,7 @@ func planeKeyFile(t *testing.T) string {
 // first checkpoint than signedCheckpoints' does.
 func forkedSecond(t *testing.T) []byte {
 	t.Helper()
-	cp := &evidencev1alpha1.Checkpoint{PlaneId: "plane-a", TenantId: "acme", ProjectId: "orders", Sequence: 2,
+	cp := &evidencev1.Checkpoint{PlaneId: "plane-a", TenantId: "acme", ProjectId: "orders", Sequence: 2,
 		PrevCheckpointDigest: checkpoint.Digest([]byte("another first checkpoint")),
 		IssuedAt:             timestamppb.New(time.Date(2026, time.March, 1, 13, 0, 0, 0, time.UTC))}
 	line, _, err := checkpointfile.Sign(cp, testCheckpointKey)

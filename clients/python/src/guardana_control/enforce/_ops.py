@@ -141,6 +141,8 @@ def admit(post: Post, tool: str, arguments: bytes) -> Admitted:
         return Admitted(PENDING, decision, held=_held(_nested(answer, "pending")))
     if outcome != EXECUTE:
         return Admitted(BLOCK, decision)
+    if decision is None:
+        return Admitted(BLOCK, decision, unreadable="an EXECUTE answer with no decision")
     execution = _nested(answer, "execution")
     handle = _text(execution, "handle")
     if not handle:

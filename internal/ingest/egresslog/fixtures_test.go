@@ -5,7 +5,7 @@ import (
 	"slices"
 	"testing"
 
-	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1alpha1"
+	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1"
 )
 
 const (
@@ -61,7 +61,7 @@ func TestEnvoySNIFixture(t *testing.T) {
 func checkEnvoyReport(t *testing.T, r *observev1.ImportReport, source, input, latest string) {
 	t.Helper()
 	switch {
-	case r.GetSchemaVersion() != "0.3":
+	case r.GetSchemaVersion() != "1.0":
 		t.Fatalf("report schema %q", r.GetSchemaVersion())
 	case r.GetEarliestEventTime().AsTime().Format("15:04:05.000") != "10:00:00.250",
 		r.GetLatestEventTime().AsTime().Format("15:04:05.000") != latest:
@@ -108,7 +108,7 @@ func TestSquidFixture(t *testing.T) {
 	if c.GetRead() != 3 || c.GetObserved() != 3 || c.GetRefused() != 0 || c.GetStringsDropped() != 1 || len(c.GetRefusedBy()) != 0 {
 		t.Fatalf("counts %v", c)
 	}
-	if b.Report.GetEveryRunDoubted() || b.Report.GetSchemaVersion() != "0.3" || b.Report.GetSource().GetKind() != "egress-access-log" {
+	if b.Report.GetEveryRunDoubted() || b.Report.GetSchemaVersion() != "1.0" || b.Report.GetSource().GetKind() != "egress-access-log" {
 		t.Fatalf("a report that refused nothing: %v", b.Report)
 	}
 }
@@ -121,7 +121,7 @@ func checkConns(t *testing.T, obs []*observev1.Observation, want []conn) {
 	for i, o := range obs {
 		got[i] = connOf(o)
 		switch {
-		case o.GetSchemaVersion() != "0.3", o.GetStage() != observev1.Stage_STAGE_INDIRECT,
+		case o.GetSchemaVersion() != "1.0", o.GetStage() != observev1.Stage_STAGE_INDIRECT,
 			o.GetSubject().GetKind() != observev1.SubjectKind_SUBJECT_KIND_CONNECTION,
 			o.GetCorrelation().GetBasis() != observev1.Basis_BASIS_NONE, o.GetOutcome() != nil,
 			o.GetTenantId() != "tenant-a", o.GetProjectId() != "project-a",

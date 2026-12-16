@@ -2,11 +2,11 @@
 
 Python client for the Guardana Control enforcement API. Your tool asks a
 plane before acting and reports the outcome. The same policy, approvals and
-evidence trail apply as for an MCP call.
+evidence trail apply as for MCP calls.
 
-This client is `experimental`. Its `v1alpha1` contract may change with any
-release. Use the client from the plane's release. Python 3.11 or later, no
-dependencies.
+This `experimental` client speaks enforcement API `v1` under `/enforce/v1/`.
+Planes older than 0.23 refuse it, and the client says so. Use the client from
+the plane's release. Python 3.11 or later, no dependencies.
 
 ```
 pip install guardana-control
@@ -42,29 +42,29 @@ except CallPending as held:
 
 What `call` does:
 
-- Runs the tool only after reading an `EXECUTE` answer in full. It uses
+- Runs the tool only after reading the full `EXECUTE` answer. It uses
   plane-authorized bytes, which differ from yours when a rule rewrites them.
 - Sends one `complete` or `abort`, never both or twice.
 - Reports `UNKNOWN` if the tool raises, since the effect is uncertain.
   Raise `NotSent` only when the bytes never left.
-- Returns only if the tool ran and the closing record was written. Otherwise
-  it raises. Among exceptions, only `EnforceError` exposes `answer.ran`, which
-  says whether the tool was entered and did not exit via `NotSent`.
+- Returns only if the tool ran and the closing record was written, raising
+  otherwise. Among exceptions, only `EnforceError` exposes `answer.ran`,
+  saying whether the tool was entered without exiting via `NotSent`.
 - For other exceptions, `call` reports `UNKNOWN` before reraising the tool's
-  own exception or an interrupt that follows the tool's return. After
-  sending `abort`, it reraises an exception from your clock or an interrupt
-  before the tool ran. Misuse raises `TypeError` or `ValueError` before sending.
+  own exception or an interrupt following its return. After sending `abort`,
+  it reraises an exception from your clock or an interrupt before the tool
+  ran. Misuse raises `TypeError` or `ValueError` before sending.
 - Raises `ToolRaised`, an `EnforceError` with the outer call's answer, if
   the tool lets an exception from its own call escape, alone or in a group.
 
-It cooperates and is not a security boundary. It runs inside the process it
-constrains, so a plane reports its calls as `decided, not enforced`.
+It is cooperative, not a security boundary. It runs in the process it
+constrains, so planes report its calls as `decided, not enforced`.
 
 ## Verify an evidence trail
 
 `guardana_control.trail` is a second verifier based on
 [Trail verification](https://control.guardana.dev/docs/spec/trail-verification/).
-It uses only the standard library to check evidence exports against
+Using only the standard library, it checks evidence exports against
 checkpoints offline and makes no decisions.
 
 ```text
@@ -73,8 +73,6 @@ python -m guardana_control.trail verify --export <file>... \
   --tenant <id> --project <id>
 ```
 
-See the guide
-[Decide a tool of your own](https://control.guardana.dev/docs/guides/decide-a-tool-of-your-own/).
-The cases in
-[testdata/enforce](https://github.com/guardana/control/tree/main/testdata/enforce)
+See [Decide a tool of your own](https://control.guardana.dev/docs/guides/decide-a-tool-of-your-own/).
+Cases in [testdata/enforce](https://github.com/guardana/control/tree/main/testdata/enforce)
 show the rules clients follow.

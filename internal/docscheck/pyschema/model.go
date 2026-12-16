@@ -8,7 +8,7 @@ import (
 
 	"google.golang.org/protobuf/reflect/protoreflect"
 
-	enforcev1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/enforce/v1alpha1"
+	enforcev1 "github.com/guardana/control/api/gen/go/guardana/control/enforce/v1"
 )
 
 // Kind is how one value of a member is written in JSON.
@@ -88,13 +88,13 @@ const (
 // it reads at the top of a request or an answer.
 func Roots() []protoreflect.MessageDescriptor {
 	return []protoreflect.MessageDescriptor{
-		(&enforcev1alpha1.AdmitRequest{}).ProtoReflect().Descriptor(),
-		(&enforcev1alpha1.AdmitResponse{}).ProtoReflect().Descriptor(),
-		(&enforcev1alpha1.CompleteRequest{}).ProtoReflect().Descriptor(),
-		(&enforcev1alpha1.CompleteResponse{}).ProtoReflect().Descriptor(),
-		(&enforcev1alpha1.AbortRequest{}).ProtoReflect().Descriptor(),
-		(&enforcev1alpha1.AbortResponse{}).ProtoReflect().Descriptor(),
-		(&enforcev1alpha1.Error{}).ProtoReflect().Descriptor(),
+		(&enforcev1.AdmitRequest{}).ProtoReflect().Descriptor(),
+		(&enforcev1.AdmitResponse{}).ProtoReflect().Descriptor(),
+		(&enforcev1.CompleteRequest{}).ProtoReflect().Descriptor(),
+		(&enforcev1.CompleteResponse{}).ProtoReflect().Descriptor(),
+		(&enforcev1.AbortRequest{}).ProtoReflect().Descriptor(),
+		(&enforcev1.AbortResponse{}).ProtoReflect().Descriptor(),
+		(&enforcev1.Error{}).ProtoReflect().Descriptor(),
 	}
 }
 

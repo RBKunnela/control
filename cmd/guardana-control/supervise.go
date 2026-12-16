@@ -10,8 +10,8 @@ import (
 	"strconv"
 	"strings"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
-	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
+	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1"
 	"github.com/guardana/control/internal/brand"
 	ondisk "github.com/guardana/control/internal/files"
 	"github.com/guardana/control/internal/findinglog"
@@ -132,7 +132,7 @@ func superviseStatus(res *supervise.Result, unread []string) int {
 		return exitFail
 	}
 	for _, rule := range res.Report.GetRules() {
-		if s := rule.GetState(); s != findingv1alpha1.RuleState_RULE_STATE_CHECKED && s != findingv1alpha1.RuleState_RULE_STATE_OFF {
+		if s := rule.GetState(); s != findingv1.RuleState_RULE_STATE_CHECKED && s != findingv1.RuleState_RULE_STATE_OFF {
 			return exitFail
 		}
 	}
@@ -163,7 +163,7 @@ func appendFindings(dir string, p *supervise.Procedure, res *supervise.Result) (
 
 // egressSaw reports whether an egress source saw a connection that is, or
 // may be, the run's.
-func egressSaw(r *findingv1alpha1.SuperviseReport) bool {
+func egressSaw(r *findingv1.SuperviseReport) bool {
 	for _, e := range r.GetEgress() {
 		if e.GetAttributed() > 0 || e.GetOutsideWindow() > 0 || e.GetUnknownRun() > 0 || e.GetUnnamed() > 0 {
 			return true

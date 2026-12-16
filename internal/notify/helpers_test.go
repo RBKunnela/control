@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
 	"github.com/guardana/control/internal/findinglog"
 	"github.com/guardana/control/internal/segmentlog"
@@ -33,8 +33,8 @@ const (
 const keyA = `"` + idA + `:FINDING_VERDICT_CONFIRMED"` + "\n"
 
 const (
-	alert     = findingv1alpha1.Escalation_ESCALATION_ALERT
-	inform    = findingv1alpha1.Escalation_ESCALATION_INFORM
+	alert     = findingv1.Escalation_ESCALATION_ALERT
+	inform    = findingv1.Escalation_ESCALATION_INFORM
 	confirmed = controlv1.FindingVerdict_FINDING_VERDICT_CONFIRMED
 	suspected = controlv1.FindingVerdict_FINDING_VERDICT_SUSPECTED
 )
@@ -161,7 +161,7 @@ func ownerDir(t *testing.T) string {
 }
 
 // write appends one supervision's findings to the rig's log.
-func (r rig) write(t *testing.T, findings ...*findingv1alpha1.FindingRecord) {
+func (r rig) write(t *testing.T, findings ...*findingv1.FindingRecord) {
 	t.Helper()
 	l, err := findinglog.Open(r.config())
 	mustDo(t, err)
@@ -222,13 +222,13 @@ func (r rig) delivered(t *testing.T) string {
 	return string(b)
 }
 
-func finding(id string, verdict controlv1.FindingVerdict, esc findingv1alpha1.Escalation) *findingv1alpha1.FindingRecord {
-	return &findingv1alpha1.FindingRecord{
+func finding(id string, verdict controlv1.FindingVerdict, esc findingv1.Escalation) *findingv1.FindingRecord {
+	return &findingv1.FindingRecord{
 		SchemaVersion: "0.1", TenantId: "tenant-a", ProjectId: "project-a",
-		Procedure:  &findingv1alpha1.ProcedureRef{ProcedureId: "refund", Version: "1", Digest: "aa"},
+		Procedure:  &findingv1.ProcedureRef{ProcedureId: "refund", Version: "1", Digest: "aa"},
 		Escalation: esc,
-		Refs: []*findingv1alpha1.Reference{
-			{Ref: &findingv1alpha1.Reference_Event{Event: &findingv1alpha1.EventRef{EventId: "evt-1", RequestId: "req-1"}}},
+		Refs: []*findingv1.Reference{
+			{Ref: &findingv1.Reference_Event{Event: &findingv1.EventRef{EventId: "evt-1", RequestId: "req-1"}}},
 		},
 		Finding: &controlv1.Finding{
 			FindingId: id, RuleId: "repeated_denial", RuleVersion: "1",
@@ -238,10 +238,10 @@ func finding(id string, verdict controlv1.FindingVerdict, esc findingv1alpha1.Es
 	}
 }
 
-func report() *findingv1alpha1.SuperviseReport {
-	return &findingv1alpha1.SuperviseReport{
+func report() *findingv1.SuperviseReport {
+	return &findingv1.SuperviseReport{
 		SchemaVersion: "0.1", TenantId: "tenant-a", ProjectId: "project-a", RunId: runID,
-		Procedure: &findingv1alpha1.ProcedureRef{ProcedureId: "refund", Version: "1", Digest: "aa"},
+		Procedure: &findingv1.ProcedureRef{ProcedureId: "refund", Version: "1", Digest: "aa"},
 	}
 }
 

@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	enforcev1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/enforce/v1alpha1"
+	enforcev1 "github.com/guardana/control/api/gen/go/guardana/control/enforce/v1"
 	"github.com/guardana/control/internal/enforceclient"
 )
 
@@ -88,7 +88,7 @@ func callerContext(t *testing.T, id string, deadlineMS int, answers []scripted) 
 func toolResult(t *testing.T, d toolDoes) enforceclient.Result {
 	t.Helper()
 	res := enforceclient.Result{
-		Status:                 enforcev1alpha1.CompletionStatus(enforcev1alpha1.CompletionStatus_value[d.Status]),
+		Status:                 enforcev1.CompletionStatus(enforcev1.CompletionStatus_value[d.Status]),
 		ResultHash:             d.ResultHash,
 		SideEffectConfirmation: d.SideEffectConfirmation,
 	}
@@ -131,8 +131,8 @@ func TestTheCaseFilesAgreeWithTheirIndex(t *testing.T) {
 	cases := loadCases(t)
 	var listed []string
 	for _, c := range cases {
-		if c.Contract != "v1alpha1" || c.Rule == "" || c.NegativeControl.Defect == "" || c.NegativeControl.Breaks == "" {
-			t.Errorf("%s: needs contract v1alpha1, a rule and a negative control: %+v", c.ID, c)
+		if c.Contract != "v1" || c.Rule == "" || c.NegativeControl.Defect == "" || c.NegativeControl.Breaks == "" {
+			t.Errorf("%s: needs contract v1, a rule and a negative control: %+v", c.ID, c)
 		}
 		if !slices.Contains(defects, c.NegativeControl.Defect) {
 			t.Errorf("%s: no mutant implements defect %q", c.ID, c.NegativeControl.Defect)

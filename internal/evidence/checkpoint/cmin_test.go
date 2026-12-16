@@ -3,7 +3,7 @@ package checkpoint_test
 import (
 	"testing"
 
-	evidencev1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/evidence/v1alpha1"
+	evidencev1 "github.com/guardana/control/api/gen/go/guardana/control/evidence/v1"
 	"github.com/guardana/control/internal/evidence/checkpoint"
 )
 
@@ -113,7 +113,7 @@ func TestAForkIsAlteredWithEveryLineSealed(t *testing.T) {
 func TestTheForwardWalkRunsOnce(t *testing.T) {
 	const n = 200
 	c := newChain(t, "req-1", "a", n)
-	lists := make([][]*evidencev1alpha1.Seal, n)
+	lists := make([][]*evidencev1.Seal, n)
 	for i := range n {
 		lists[i] = seals(c.seal(i + 1))
 	}

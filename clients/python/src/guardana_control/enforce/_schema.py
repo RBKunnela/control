@@ -3,49 +3,49 @@
 
 # Each member of a message under its JSON name: (kind, shape, type name).
 MESSAGES: dict[str, dict[str, tuple[str, str, str]]] = {
-    "guardana.control.enforce.v1alpha1.AbortRequest": {
+    "guardana.control.enforce.v1.AbortRequest": {
         "handle": ("string", "one", ""),
-        "cause": ("enum", "one", "guardana.control.enforce.v1alpha1.AbortCause"),
+        "cause": ("enum", "one", "guardana.control.enforce.v1.AbortCause"),
     },
-    "guardana.control.enforce.v1alpha1.AbortResponse": {
-        "ending": ("enum", "one", "guardana.control.enforce.v1alpha1.Ending"),
+    "guardana.control.enforce.v1.AbortResponse": {
+        "ending": ("enum", "one", "guardana.control.enforce.v1.Ending"),
     },
-    "guardana.control.enforce.v1alpha1.AdmitRequest": {
+    "guardana.control.enforce.v1.AdmitRequest": {
         "tool": ("string", "one", ""),
         "arguments": ("bytes", "one", ""),
         "requestKey": ("string", "one", ""),
         "traceparent": ("string", "one", ""),
     },
-    "guardana.control.enforce.v1alpha1.AdmitResponse": {
-        "outcome": ("enum", "one", "guardana.control.enforce.v1alpha1.Outcome"),
+    "guardana.control.enforce.v1.AdmitResponse": {
+        "outcome": ("enum", "one", "guardana.control.enforce.v1.Outcome"),
         "decision": ("message", "one", "guardana.control.v1.Decision"),
-        "execution": ("message", "one", "guardana.control.enforce.v1alpha1.Execution"),
-        "pending": ("message", "one", "guardana.control.enforce.v1alpha1.Pending"),
+        "execution": ("message", "one", "guardana.control.enforce.v1.Execution"),
+        "pending": ("message", "one", "guardana.control.enforce.v1.Pending"),
     },
-    "guardana.control.enforce.v1alpha1.CompleteRequest": {
+    "guardana.control.enforce.v1.CompleteRequest": {
         "handle": ("string", "one", ""),
         "sentArguments": ("bytes", "one", ""),
-        "status": ("enum", "one", "guardana.control.enforce.v1alpha1.CompletionStatus"),
+        "status": ("enum", "one", "guardana.control.enforce.v1.CompletionStatus"),
         "startedAt": ("timestamp", "one", ""),
         "endedAt": ("timestamp", "one", ""),
         "resultHash": ("string", "one", ""),
         "sideEffectConfirmation": ("string", "one", ""),
     },
-    "guardana.control.enforce.v1alpha1.CompleteResponse": {
-        "ending": ("enum", "one", "guardana.control.enforce.v1alpha1.Ending"),
+    "guardana.control.enforce.v1.CompleteResponse": {
+        "ending": ("enum", "one", "guardana.control.enforce.v1.Ending"),
     },
-    "guardana.control.enforce.v1alpha1.Error": {
-        "code": ("enum", "one", "guardana.control.enforce.v1alpha1.ErrorCode"),
+    "guardana.control.enforce.v1.Error": {
+        "code": ("enum", "one", "guardana.control.enforce.v1.ErrorCode"),
         "message": ("string", "one", ""),
-        "ending": ("enum", "one", "guardana.control.enforce.v1alpha1.Ending"),
+        "ending": ("enum", "one", "guardana.control.enforce.v1.Ending"),
     },
-    "guardana.control.enforce.v1alpha1.Execution": {
+    "guardana.control.enforce.v1.Execution": {
         "handle": ("string", "one", ""),
         "expiresAt": ("timestamp", "one", ""),
         "authorizedArguments": ("bytes", "one", ""),
         "obligations": ("message", "list", "guardana.control.v1.Obligation"),
     },
-    "guardana.control.enforce.v1alpha1.Pending": {
+    "guardana.control.enforce.v1.Pending": {
         "approvalId": ("string", "one", ""),
         "actionDigest": ("string", "one", ""),
         "expiresAt": ("timestamp", "one", ""),
@@ -78,11 +78,11 @@ MESSAGES: dict[str, dict[str, tuple[str, str, str]]] = {
     },
 }
 ENUMS: dict[str, dict[str, int]] = {
-    "guardana.control.enforce.v1alpha1.AbortCause": {"ABORT_CAUSE_UNSPECIFIED": 0, "ABORT_CAUSE_ARGUMENTS_DIFFER": 1, "ABORT_CAUSE_OBLIGATION": 2, "ABORT_CAUSE_NOT_SENT": 3},
-    "guardana.control.enforce.v1alpha1.CompletionStatus": {"COMPLETION_STATUS_UNSPECIFIED": 0, "COMPLETION_STATUS_SUCCESS": 1, "COMPLETION_STATUS_FAILURE": 2, "COMPLETION_STATUS_TIMEOUT": 3, "COMPLETION_STATUS_CANCELLED": 4, "COMPLETION_STATUS_UNKNOWN": 5},
-    "guardana.control.enforce.v1alpha1.Ending": {"ENDING_UNSPECIFIED": 0, "ENDING_RECORDED": 1, "ENDING_RECORD_FAILED": 2, "ENDING_UNRECORDED": 3, "ENDING_ABANDONED": 4},
-    "guardana.control.enforce.v1alpha1.ErrorCode": {"ERROR_CODE_UNSPECIFIED": 0, "ERROR_CODE_UNAUTHENTICATED": 1, "ERROR_CODE_MALFORMED": 2, "ERROR_CODE_UNSUPPORTED_VERSION": 3, "ERROR_CODE_HANDLE_UNKNOWN": 4, "ERROR_CODE_HANDLE_SPENT": 5, "ERROR_CODE_DUPLICATE_REQUEST": 6, "ERROR_CODE_UNAVAILABLE": 7},
-    "guardana.control.enforce.v1alpha1.Outcome": {"OUTCOME_UNSPECIFIED": 0, "OUTCOME_EXECUTE": 1, "OUTCOME_BLOCK": 2, "OUTCOME_PENDING": 3},
+    "guardana.control.enforce.v1.AbortCause": {"ABORT_CAUSE_UNSPECIFIED": 0, "ABORT_CAUSE_ARGUMENTS_DIFFER": 1, "ABORT_CAUSE_OBLIGATION": 2, "ABORT_CAUSE_NOT_SENT": 3},
+    "guardana.control.enforce.v1.CompletionStatus": {"COMPLETION_STATUS_UNSPECIFIED": 0, "COMPLETION_STATUS_SUCCESS": 1, "COMPLETION_STATUS_FAILURE": 2, "COMPLETION_STATUS_TIMEOUT": 3, "COMPLETION_STATUS_CANCELLED": 4, "COMPLETION_STATUS_UNKNOWN": 5},
+    "guardana.control.enforce.v1.Ending": {"ENDING_UNSPECIFIED": 0, "ENDING_RECORDED": 1, "ENDING_RECORD_FAILED": 2, "ENDING_UNRECORDED": 3, "ENDING_ABANDONED": 4},
+    "guardana.control.enforce.v1.ErrorCode": {"ERROR_CODE_UNSPECIFIED": 0, "ERROR_CODE_UNAUTHENTICATED": 1, "ERROR_CODE_MALFORMED": 2, "ERROR_CODE_UNSUPPORTED_VERSION": 3, "ERROR_CODE_HANDLE_UNKNOWN": 4, "ERROR_CODE_HANDLE_SPENT": 5, "ERROR_CODE_DUPLICATE_REQUEST": 6, "ERROR_CODE_UNAVAILABLE": 7},
+    "guardana.control.enforce.v1.Outcome": {"OUTCOME_UNSPECIFIED": 0, "OUTCOME_EXECUTE": 1, "OUTCOME_BLOCK": 2, "OUTCOME_PENDING": 3},
     "guardana.control.v1.EnforcementMode": {"ENFORCEMENT_MODE_UNSPECIFIED": 0, "ENFORCEMENT_MODE_OBSERVE": 1, "ENFORCEMENT_MODE_SHADOW": 2, "ENFORCEMENT_MODE_WARN": 3, "ENFORCEMENT_MODE_APPROVE": 4, "ENFORCEMENT_MODE_ENFORCE": 5, "ENFORCEMENT_MODE_LOCKDOWN": 6},
     "guardana.control.v1.PolicyFreshness": {"POLICY_FRESHNESS_UNSPECIFIED": 0, "POLICY_FRESHNESS_FRESH": 1, "POLICY_FRESHNESS_STALE": 2},
     "guardana.control.v1.Verdict": {"VERDICT_UNSPECIFIED": 0, "VERDICT_ALLOW": 1, "VERDICT_DENY": 2, "VERDICT_REQUIRE_APPROVAL": 3, "VERDICT_ALLOW_WITH_OBLIGATIONS": 4, "VERDICT_INDETERMINATE": 5},

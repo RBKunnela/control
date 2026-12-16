@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
 	"github.com/guardana/control/internal/detector"
 	"github.com/guardana/control/internal/findinglog"
@@ -22,15 +22,15 @@ const (
 
 // acmeFinding is a finding of acme-scan under the admitted descriptor d, of
 // rule SECRET_IN_ARGS about anchor, claiming source, under its id.
-func acmeFinding(d detector.Descriptor, source controlv1.FindingSource, anchor ...string) *findingv1alpha1.FindingRecord {
+func acmeFinding(d detector.Descriptor, source controlv1.FindingSource, anchor ...string) *findingv1.FindingRecord {
 	pack := d.RulePack()
-	return &findingv1alpha1.FindingRecord{
+	return &findingv1.FindingRecord{
 		SchemaVersion: "0.4", TenantId: "t1", ProjectId: "A",
-		Escalation: findingv1alpha1.Escalation_ESCALATION_ALERT,
-		Refs: []*findingv1alpha1.Reference{{Ref: &findingv1alpha1.Reference_Event{
-			Event: &findingv1alpha1.EventRef{EventId: "e1", RequestId: "q1"}}}},
-		Detector: &findingv1alpha1.DetectorRef{DetectorId: d.DetectorID(), Version: "4.2", DescriptorDigest: d.Digest(),
-			RulePack: &findingv1alpha1.RulePackRef{PackId: pack.ID, Version: pack.Version, Digest: pack.Digest}},
+		Escalation: findingv1.Escalation_ESCALATION_ALERT,
+		Refs: []*findingv1.Reference{{Ref: &findingv1.Reference_Event{
+			Event: &findingv1.EventRef{EventId: "e1", RequestId: "q1"}}}},
+		Detector: &findingv1.DetectorRef{DetectorId: d.DetectorID(), Version: "4.2", DescriptorDigest: d.Digest(),
+			RulePack: &findingv1.RulePackRef{PackId: pack.ID, Version: pack.Version, Digest: pack.Digest}},
 		Anchor: anchor,
 		Finding: &controlv1.Finding{
 			FindingId: detector.ID(d.DetectorID(), "t1", "A", batchRun, "SECRET_IN_ARGS", "1", anchor),
@@ -42,7 +42,7 @@ func acmeFinding(d detector.Descriptor, source controlv1.FindingSource, anchor .
 
 // batchMembers is a batch's members for d at sequence seq; findings are
 // spelled by protojson.
-func batchMembers(t *testing.T, d detector.Descriptor, seq int64, fs ...*findingv1alpha1.FindingRecord) map[string]string {
+func batchMembers(t *testing.T, d detector.Descriptor, seq int64, fs ...*findingv1.FindingRecord) map[string]string {
 	t.Helper()
 	items := make([]string, 0, len(fs))
 	for _, f := range fs {
@@ -73,7 +73,7 @@ func signedBatch(t *testing.T, members map[string]string, signer, keyid string) 
 	return envelope(t, detector.BatchPayloadType, batchBody(members), signer, keyid)
 }
 
-func acmeBatch(t *testing.T, d detector.Descriptor, seq int64, fs ...*findingv1alpha1.FindingRecord) []byte {
+func acmeBatch(t *testing.T, d detector.Descriptor, seq int64, fs ...*findingv1.FindingRecord) []byte {
 	t.Helper()
 	return signedBatch(t, batchMembers(t, d, seq, fs...), "acme", idOf("acme"))
 }
@@ -201,26 +201,26 @@ func TestEveryCapPair(t *testing.T) {
 func TestAFindingIsRefusedForEachDefect(t *testing.T) {
 	a := admitted(t)
 	cases := map[string]struct {
-		edit func(*findingv1alpha1.FindingRecord)
+		edit func(*findingv1.FindingRecord)
 		want detector.FindingCause
 	}{
-		"its anchor after its id":       {func(f *findingv1alpha1.FindingRecord) { f.Anchor = []string{"q3"} }, detector.FindingIDMismatch},
-		"its run after its id":          {func(f *findingv1alpha1.FindingRecord) { f.Finding.RunId = "run-ffffffffffffffffffffffffffffffff" }, detector.FindingIDMismatch},
-		"its rule version after its id": {func(f *findingv1alpha1.FindingRecord) { f.Finding.RuleVersion = "2" }, detector.FindingIDMismatch},
-		"another project":               {func(f *findingv1alpha1.FindingRecord) { f.ProjectId = "B" }, detector.FindingWrongScope},
-		"the built-in detector's name":  {func(f *findingv1alpha1.FindingRecord) { f.Detector.DetectorId = detector.Builtin }, detector.FindingWrongDetector},
-		"another descriptor's digest":   {func(f *findingv1alpha1.FindingRecord) { f.Detector.DescriptorDigest = packDigest }, detector.FindingWrongDetector},
-		"another rule pack version":     {func(f *findingv1alpha1.FindingRecord) { f.Detector.RulePack.Version = "8" }, detector.FindingWrongDetector},
-		"no detector version":           {func(f *findingv1alpha1.FindingRecord) { f.Detector.Version = "" }, detector.FindingWrongDetector},
-		"no detector":                   {func(f *findingv1alpha1.FindingRecord) { f.Detector = nil }, detector.FindingWrongDetector},
-		"a supervised run":              {func(f *findingv1alpha1.FindingRecord) { f.SupervisedRunId = batchRun }, detector.FindingRefused},
-		"a procedure": {func(f *findingv1alpha1.FindingRecord) {
-			f.Procedure = &findingv1alpha1.ProcedureRef{ProcedureId: "refund", Version: "1"}
+		"its anchor after its id":       {func(f *findingv1.FindingRecord) { f.Anchor = []string{"q3"} }, detector.FindingIDMismatch},
+		"its run after its id":          {func(f *findingv1.FindingRecord) { f.Finding.RunId = "run-ffffffffffffffffffffffffffffffff" }, detector.FindingIDMismatch},
+		"its rule version after its id": {func(f *findingv1.FindingRecord) { f.Finding.RuleVersion = "2" }, detector.FindingIDMismatch},
+		"another project":               {func(f *findingv1.FindingRecord) { f.ProjectId = "B" }, detector.FindingWrongScope},
+		"the built-in detector's name":  {func(f *findingv1.FindingRecord) { f.Detector.DetectorId = detector.Builtin }, detector.FindingWrongDetector},
+		"another descriptor's digest":   {func(f *findingv1.FindingRecord) { f.Detector.DescriptorDigest = packDigest }, detector.FindingWrongDetector},
+		"another rule pack version":     {func(f *findingv1.FindingRecord) { f.Detector.RulePack.Version = "8" }, detector.FindingWrongDetector},
+		"no detector version":           {func(f *findingv1.FindingRecord) { f.Detector.Version = "" }, detector.FindingWrongDetector},
+		"no detector":                   {func(f *findingv1.FindingRecord) { f.Detector = nil }, detector.FindingWrongDetector},
+		"a supervised run":              {func(f *findingv1.FindingRecord) { f.SupervisedRunId = batchRun }, detector.FindingRefused},
+		"a procedure": {func(f *findingv1.FindingRecord) {
+			f.Procedure = &findingv1.ProcedureRef{ProcedureId: "refund", Version: "1"}
 		}, detector.FindingRefused},
-		"confirmed on an observation": {func(f *findingv1alpha1.FindingRecord) {
+		"confirmed on an observation": {func(f *findingv1.FindingRecord) {
 			f.Finding.Verdict = controlv1.FindingVerdict_FINDING_VERDICT_CONFIRMED
-			f.Refs = []*findingv1alpha1.Reference{{Ref: &findingv1alpha1.Reference_Observation{
-				Observation: &findingv1alpha1.ObservationRef{SourceId: "s", ObservationId: "obs-0123456789abcdef0123456789abcdef"}}}}
+			f.Refs = []*findingv1.Reference{{Ref: &findingv1.Reference_Observation{
+				Observation: &findingv1.ObservationRef{SourceId: "s", ObservationId: "obs-0123456789abcdef0123456789abcdef"}}}}
 		}, detector.FindingRefused},
 	}
 	for name, c := range cases {
@@ -241,7 +241,7 @@ func TestABatchNamesAFindingOnce(t *testing.T) {
 	f := acmeFinding(a.Descriptor(), heur, "q1")
 	confirmed := proto.CloneOf(f)
 	confirmed.Finding.Verdict = controlv1.FindingVerdict_FINDING_VERDICT_CONFIRMED
-	for name, second := range map[string]*findingv1alpha1.FindingRecord{"the same finding": f, "the same id, confirmed": confirmed} {
+	for name, second := range map[string]*findingv1.FindingRecord{"the same finding": f, "the same id, confirmed": confirmed} {
 		v := detector.VerifyBatch(acmeBatch(t, a.Descriptor(), 1, f, second), a, 0, midway, findinglog.CheckFinding)
 		if i, cause := v.Refused(); v.State() != detector.BatchFindingRefused || i != 1 || cause != detector.FindingDuplicateID {
 			t.Errorf("%s: %s at %d for %s, want the second refused as a duplicate id", name, v.State(), i, cause)
@@ -320,8 +320,8 @@ func TestABatchOutOfShapeIsMalformed(t *testing.T) {
 	}
 }
 
-func many(d detector.Descriptor, n int) []*findingv1alpha1.FindingRecord {
-	out := make([]*findingv1alpha1.FindingRecord, 0, n)
+func many(d detector.Descriptor, n int) []*findingv1.FindingRecord {
+	out := make([]*findingv1.FindingRecord, 0, n)
 	for i := range n {
 		out = append(out, acmeFinding(d, heur, "q"+strconv.Itoa(i)))
 	}

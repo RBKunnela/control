@@ -16,7 +16,7 @@ import (
 	"testing"
 	"time"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
 	"github.com/guardana/control/internal/detector"
 	"github.com/guardana/control/internal/findinglog"
@@ -27,6 +27,14 @@ import (
 )
 
 // floorOf is the detector floor in the tree's state directory.
+// written10 is f as the importer writes it: its members unchanged, at
+// version 1.0.
+func written10(f *findingv1.FindingRecord) *findingv1.FindingRecord {
+	c := proto.CloneOf(f)
+	c.SchemaVersion = "1.0"
+	return c
+}
+
 func (tr importTree) floorOf(t *testing.T) policystate.DetectorFloor {
 	t.Helper()
 	f, err := policystate.ReadDetectorOf(t.Context(), tr.state)
@@ -54,7 +62,7 @@ func TestAnImportAppendsTheBatchThenItsReportThenRaisesTheFloors(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(c.Records) != 3 || !proto.Equal(c.Records[0].GetFindingRecord(), first) || !proto.Equal(c.Records[1].GetFindingRecord(), second) {
+	if len(c.Records) != 3 || !proto.Equal(c.Records[0].GetFindingRecord(), written10(first)) || !proto.Equal(c.Records[1].GetFindingRecord(), written10(second)) {
 		t.Fatalf("the log holds %v", c.Records)
 	}
 	rep := c.Records[2].GetImportReport()
@@ -73,7 +81,7 @@ func TestAnImportAppendsTheBatchThenItsReportThenRaisesTheFloors(t *testing.T) {
 
 // wantReport fails unless rep is the report of the first batch, the one at
 // path, of two findings under the tree's descriptor, made at or after before.
-func (tr importTree) wantReport(t *testing.T, rep *findingv1alpha1.ImportReport, path string, before time.Time) {
+func (tr importTree) wantReport(t *testing.T, rep *findingv1.ImportReport, path string, before time.Time) {
 	t.Helper()
 	raw, err := os.ReadFile(path) //nolint:gosec // G304: the test's own file
 	if err != nil {
@@ -127,15 +135,15 @@ func TestAnImportIsRefusedWholeForEachCause(t *testing.T) {
 		raw  []byte
 		want string
 	}{
-		"a replayed sequence":        {signedBatch(t, tr.batchBody(t, 1, []*findingv1alpha1.FindingRecord{tr.heuristic("R2")}, nil), detectorKey()), "batch replay"},
-		"a lower sequence":           {signedBatch(t, tr.batchBody(t, 1, []*findingv1alpha1.FindingRecord{tr.heuristic("R1")}, nil), detectorKey()), "batch replay"},
-		"another key's batch":        {signedBatch(t, tr.batchBody(t, 2, []*findingv1alpha1.FindingRecord{tr.heuristic("R2")}, nil), stranger), "batch bad_signature"},
-		"another project's batch":    {signedBatch(t, tr.batchBody(t, 2, []*findingv1alpha1.FindingRecord{tr.heuristic("R2")}, map[string]any{"project_id": "billing"}), detectorKey()), "batch wrong_scope"},
-		"another descriptor's batch": {signedBatch(t, tr.batchBody(t, 2, []*findingv1alpha1.FindingRecord{tr.heuristic("R2")}, map[string]any{"descriptor_digest": importPackDigest}), detectorKey()), "batch wrong_descriptor"},
-		"a class above the cap":      {signedBatch(t, tr.batchBody(t, 2, []*findingv1alpha1.FindingRecord{deterministic}, nil), detectorKey()), "batch finding_refused.above_cap"},
-		"a supplied id of another":   {signedBatch(t, tr.batchBody(t, 2, []*findingv1alpha1.FindingRecord{wrongID}, nil), detectorKey()), "batch finding_refused.id_mismatch"},
-		"a finding twice":            {signedBatch(t, tr.batchBody(t, 2, []*findingv1alpha1.FindingRecord{tr.heuristic("R2"), tr.heuristic("R2")}, nil), detectorKey()), "batch finding_refused.duplicate_id"},
-		"a finding the log holds":    {signedBatch(t, tr.batchBody(t, 2, []*findingv1alpha1.FindingRecord{tr.heuristic("R2"), tr.heuristic("R1")}, nil), detectorKey()), "log held"},
+		"a replayed sequence":        {signedBatch(t, tr.batchBody(t, 1, []*findingv1.FindingRecord{tr.heuristic("R2")}, nil), detectorKey()), "batch replay"},
+		"a lower sequence":           {signedBatch(t, tr.batchBody(t, 1, []*findingv1.FindingRecord{tr.heuristic("R1")}, nil), detectorKey()), "batch replay"},
+		"another key's batch":        {signedBatch(t, tr.batchBody(t, 2, []*findingv1.FindingRecord{tr.heuristic("R2")}, nil), stranger), "batch bad_signature"},
+		"another project's batch":    {signedBatch(t, tr.batchBody(t, 2, []*findingv1.FindingRecord{tr.heuristic("R2")}, map[string]any{"project_id": "billing"}), detectorKey()), "batch wrong_scope"},
+		"another descriptor's batch": {signedBatch(t, tr.batchBody(t, 2, []*findingv1.FindingRecord{tr.heuristic("R2")}, map[string]any{"descriptor_digest": importPackDigest}), detectorKey()), "batch wrong_descriptor"},
+		"a class above the cap":      {signedBatch(t, tr.batchBody(t, 2, []*findingv1.FindingRecord{deterministic}, nil), detectorKey()), "batch finding_refused.above_cap"},
+		"a supplied id of another":   {signedBatch(t, tr.batchBody(t, 2, []*findingv1.FindingRecord{wrongID}, nil), detectorKey()), "batch finding_refused.id_mismatch"},
+		"a finding twice":            {signedBatch(t, tr.batchBody(t, 2, []*findingv1.FindingRecord{tr.heuristic("R2"), tr.heuristic("R2")}, nil), detectorKey()), "batch finding_refused.duplicate_id"},
+		"a finding the log holds":    {signedBatch(t, tr.batchBody(t, 2, []*findingv1.FindingRecord{tr.heuristic("R2"), tr.heuristic("R1")}, nil), detectorKey()), "log held"},
 		"no envelope":                {[]byte("{}"), "batch malformed"},
 	}
 	for name, c := range cases {
@@ -255,7 +263,7 @@ func TestAnImportHoldsABatchToItsBounds(t *testing.T) {
 	tr.descriptor = descriptor
 
 	many := func(n int, seq int64) string {
-		fs := make([]*findingv1alpha1.FindingRecord, n)
+		fs := make([]*findingv1.FindingRecord, n)
 		for i := range fs {
 			fs[i] = tr.heuristic("R" + strconv.Itoa(i))
 		}
@@ -269,8 +277,8 @@ func TestAnImportHoldsABatchToItsBounds(t *testing.T) {
 	largest := tr.heuristic("LARGEST")
 	largest.Refs = nil
 	for range 32 {
-		largest.Refs = append(largest.Refs, &findingv1alpha1.Reference{Ref: &findingv1alpha1.Reference_Event{
-			Event: &findingv1alpha1.EventRef{EventId: strings.Repeat(`"`, 128), RequestId: strings.Repeat(`"`, 128), RunId: importRun}}})
+		largest.Refs = append(largest.Refs, &findingv1.Reference{Ref: &findingv1.Reference_Event{
+			Event: &findingv1.EventRef{EventId: strings.Repeat(`"`, 128), RequestId: strings.Repeat(`"`, 128), RunId: importRun}}})
 	}
 	largest.Anchor = slices.Repeat([]string{strings.Repeat(`\`, 256)}, 8)
 	largest.Finding.FindingId = detector.ID("acme-scan", "acme", "orders", importRun, "LARGEST", "1", largest.Anchor)
@@ -286,12 +294,12 @@ func TestAnImportHoldsABatchToItsBounds(t *testing.T) {
 // the bound passes and one byte more is refused as over the bound, though no
 // finding an import admits comes near it.
 func TestALineOverTheLogsBoundIsRefusedAsABound(t *testing.T) {
-	long := func(extra int) []*findingv1alpha1.FindingRecord {
+	long := func(extra int) []*findingv1.FindingRecord {
 		f := finding(1, importRun, denial, confirmed)
-		f.Refs = []*findingv1alpha1.Reference{{Ref: &findingv1alpha1.Reference_Event{Event: &findingv1alpha1.EventRef{EventId: "evt-1", RequestId: "req-1"}}}}
+		f.Refs = []*findingv1.Reference{{Ref: &findingv1.Reference_Event{Event: &findingv1.EventRef{EventId: "evt-1", RequestId: "req-1"}}}}
 		f = padLineTo(t, f, importMaxLineBytes)
 		f.GetRefs()[0].GetEvent().RequestId += strings.Repeat("q", extra)
-		return []*findingv1alpha1.FindingRecord{f}
+		return []*findingv1.FindingRecord{f}
 	}
 	if err := linesFit(long(0)); err != nil {
 		t.Errorf("a line of the bound: %v", err)
@@ -305,7 +313,7 @@ func TestALineOverTheLogsBoundIsRefusedAsABound(t *testing.T) {
 // each id within the bound of an outside record's, until its log line is
 // want bytes, closing the last gap with the first reference's request id,
 // and returns f.
-func padLineTo(t *testing.T, f *findingv1alpha1.FindingRecord, want int) *findingv1alpha1.FindingRecord {
+func padLineTo(t *testing.T, f *findingv1.FindingRecord, want int) *findingv1.FindingRecord {
 	t.Helper()
 	size := func() int {
 		line, err := lineOf(f)
@@ -315,8 +323,8 @@ func padLineTo(t *testing.T, f *findingv1alpha1.FindingRecord, want int) *findin
 		return len(line)
 	}
 	add := func(n int) {
-		f.Refs = append(f.Refs, &findingv1alpha1.Reference{Ref: &findingv1alpha1.Reference_Event{
-			Event: &findingv1alpha1.EventRef{EventId: strings.Repeat("e", n), RunId: f.GetRefs()[0].GetEvent().GetRunId()}}})
+		f.Refs = append(f.Refs, &findingv1.Reference{Ref: &findingv1.Reference_Event{
+			Event: &findingv1.EventRef{EventId: strings.Repeat("e", n), RunId: f.GetRefs()[0].GetEvent().GetRunId()}}})
 	}
 	before := size()
 	add(1)
@@ -336,8 +344,8 @@ func padLineTo(t *testing.T, f *findingv1alpha1.FindingRecord, want int) *findin
 
 // lineOf is the log line of f, its newline left out, or the error of a
 // finding no log line holds.
-func lineOf(f *findingv1alpha1.FindingRecord) ([]byte, error) {
-	return findinglog.Line(&findingv1alpha1.Record{Record: &findingv1alpha1.Record_FindingRecord{FindingRecord: f}})
+func lineOf(f *findingv1.FindingRecord) ([]byte, error) {
+	return findinglog.Line(&findingv1.Record{Record: &findingv1.Record_FindingRecord{FindingRecord: f}})
 }
 
 // stoppedBeforeRaise imports batch with the floor directory made unwritable
@@ -495,10 +503,10 @@ func (tr importTree) forgeReport(t *testing.T, serial, sequence int64, rule stri
 	if err != nil {
 		t.Fatal(err)
 	}
-	report := &findingv1alpha1.ImportReport{SchemaVersion: findinglog.SchemaVersion04, TenantId: "acme", ProjectId: "orders",
+	report := &findingv1.ImportReport{SchemaVersion: findinglog.SchemaVersion04, TenantId: "acme", ProjectId: "orders",
 		DetectorId: "acme-scan", DescriptorDigest: tr.descriptorDigest, DescriptorSerial: serial, BatchSequence: sequence,
 		BatchDigest: importPackDigest, ImportedAt: timestamppb.New(time.Now().Truncate(time.Second))}
-	if _, err := l.Import(t.Context(), []*findingv1alpha1.FindingRecord{tr.heuristic(rule)}, report); err != nil {
+	if _, err := l.Import(t.Context(), []*findingv1.FindingRecord{tr.heuristic(rule)}, report); err != nil {
 		t.Fatal(err)
 	}
 	if err := l.Close(); err != nil {
@@ -524,7 +532,7 @@ func TestAReportInTheLogRaisesNoFloor(t *testing.T) {
 		tr.forgeReport(t, forged.serial, forged.sequence, "FORGED")
 		before := tr.floorOf(t)
 		refusedImport(t, tr, name+": the forged sequence", tr.importArgs(tr.batch(t, forged.sequence, tr.heuristic("R2"))), "batch replay")
-		stranger := signedBatch(t, tr.batchBody(t, forged.sequence+1, []*findingv1alpha1.FindingRecord{tr.heuristic("R2")}, nil), seeded(0x73))
+		stranger := signedBatch(t, tr.batchBody(t, forged.sequence+1, []*findingv1.FindingRecord{tr.heuristic("R2")}, nil), seeded(0x73))
 		refusedImport(t, tr, name+": another key's batch", tr.importArgs(tr.batchFile(t, "stranger", stranger)), "batch bad_signature")
 		if f := tr.floorOf(t); f != before {
 			t.Errorf("%s: the floor after the refusals = %+v, want %+v", name, f, before)
@@ -630,16 +638,16 @@ func TestAResetOfADetectorFloorNamesItWhole(t *testing.T) {
 // by the batch judge, writing nothing.
 func TestAnImportTakesAnOutsideFindingUpToItsReferenceBound(t *testing.T) {
 	tr := newImportTree(t, nil)
-	cited := func(rule string, events, observations, anchors int) *findingv1alpha1.FindingRecord {
+	cited := func(rule string, events, observations, anchors int) *findingv1.FindingRecord {
 		f := tr.heuristic(rule)
 		f.Refs = nil
 		for i := range events {
-			f.Refs = append(f.Refs, &findingv1alpha1.Reference{Ref: &findingv1alpha1.Reference_Event{
-				Event: &findingv1alpha1.EventRef{EventId: "evt-" + strconv.Itoa(i), RequestId: "req-1", RunId: importRun}}})
+			f.Refs = append(f.Refs, &findingv1.Reference{Ref: &findingv1.Reference_Event{
+				Event: &findingv1.EventRef{EventId: "evt-" + strconv.Itoa(i), RequestId: "req-1", RunId: importRun}}})
 		}
 		for i := range observations {
-			f.Refs = append(f.Refs, &findingv1alpha1.Reference{Ref: &findingv1alpha1.Reference_Observation{
-				Observation: &findingv1alpha1.ObservationRef{SourceId: "proxy", ObservationId: fmt.Sprintf("obs-%032x", i)}}})
+			f.Refs = append(f.Refs, &findingv1.Reference{Ref: &findingv1.Reference_Observation{
+				Observation: &findingv1.ObservationRef{SourceId: "proxy", ObservationId: fmt.Sprintf("obs-%032x", i)}}})
 		}
 		f.Anchor = nil
 		for i := range anchors {

@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
 	"github.com/guardana/control/internal/supervise"
 )
@@ -44,7 +44,7 @@ func TestAnApprovalTakesTheExceptionAndRaisesItsFinding(t *testing.T) {
 	names(t, res, ruleTaken, childRun, id02(ruleTaken, "manual_refund_approved", childRun))
 	taken := only(res, ruleTaken)[0]
 	if f := taken.GetFinding(); f.GetVerdict() != confirmed || f.GetSeverity() != controlv1.FindingSeverity_FINDING_SEVERITY_INFO ||
-		taken.GetEscalation() != findingv1alpha1.Escalation_ESCALATION_INFORM || citedEvents(taken) != "m1-e1 m1-e4" {
+		taken.GetEscalation() != findingv1.Escalation_ESCALATION_INFORM || citedEvents(taken) != "m1-e1 m1-e4" {
 		t.Fatalf("EXCEPTION_TAKEN %s %s %s citing %q", f.GetVerdict(), f.GetSeverity(), taken.GetEscalation(), citedEvents(taken))
 	}
 

@@ -151,7 +151,7 @@ func anyMinorPlan(major string, written []string) readPlan {
 func requiredRefusal(class string) []string {
 	switch class {
 	case classNumbered:
-		return []string{"major", "version"}
+		return []string{"major"}
 	case classKind:
 		return []string{"kind"}
 	case classUnversioned:

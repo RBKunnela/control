@@ -1,0 +1,25 @@
+{
+  "note": "plane-b anchored at 1, the export holding none of its checkpoints",
+  "tenant": "acme",
+  "project": "orders",
+  "exports": [
+    "export-1.jsonl"
+  ],
+  "checkpoints": "checkpoints.jsonl",
+  "planes": {
+    "plane-a": "../keys/plane-a.pub",
+    "plane-b": "../keys/plane-b.pub"
+  },
+  "exit": 1,
+  "requests": {
+    "req-1": "unsealed"
+  },
+  "faults": [
+    "no_checkpoint"
+  ],
+  "anchor": "anchor.json",
+  "anchors": {
+    "plane-a": "matched",
+    "plane-b": "not_checkable"
+  }
+}

@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
 	"google.golang.org/protobuf/proto"
 )
 
@@ -69,7 +69,7 @@ func TestUnmarshalLineRefusesWhatTheWriterDoesNotWrite(t *testing.T) {
 
 // padded is a's line with its rule id grown until the line, newline left
 // out, is n bytes long.
-func padded(t testing.TB, n int) *findingv1alpha1.Record {
+func padded(t testing.TB, n int) *findingv1.Record {
 	t.Helper()
 	base := len(line(t, findingRecord(finding(idA, confirmed, "r")))) - 1
 	return findingRecord(finding(idA, confirmed, strings.Repeat("r", 1+n-base)))
@@ -106,7 +106,7 @@ func TestTheWriterRefusesAFieldItCannotName(t *testing.T) {
 	listed.Refs[0].GetEvent().ProtoReflect().SetUnknown(unknown)
 	rule := report()
 	rule.Rules[0].ProtoReflect().SetUnknown(unknown)
-	for name, r := range map[string]*findingv1alpha1.Record{
+	for name, r := range map[string]*findingv1.Record{
 		"the record":        findingRecord(top),
 		"its finding":       findingRecord(inner),
 		"a listed ref":      findingRecord(listed),

@@ -26,29 +26,58 @@ func tvArgs(dir string, c tvCase) []string {
 	for _, id := range ids {
 		args = append(args, "--plane", id+"="+filepath.Join(dir, c.Planes[id]))
 	}
+	if c.Anchor != "" {
+		args = append(args, "--anchor", filepath.Join(dir, c.Anchor))
+	}
 	return args
 }
 
-// tvOutput is the verdict of each request line and the kind of each chain
-// line the command printed.
-func tvOutput(t *testing.T, stdout string) (map[string]string, []string) {
+// tvOutput is the verdict of each request line, the kind of each chain line,
+// the verdict of each anchor line and the range of each anchor_gone line
+// the command printed.
+func tvOutput(t *testing.T, stdout string) (requests map[string]string, faults []string, anchors, gone map[string]string) {
 	t.Helper()
-	requests, faults := map[string]string{}, []string{}
+	requests, faults, anchors, gone = map[string]string{}, []string{}, map[string]string{}, map[string]string{}
 	for _, line := range strings.Split(strings.TrimSuffix(stdout, "\n"), "\n") {
 		fields := strings.Fields(line)
 		switch {
 		case len(fields) >= 3 && fields[0] == "request":
-			id, err := strconv.Unquote(fields[1])
-			if err != nil {
-				t.Fatalf("request line %q", line)
-			}
-			requests[id] = fields[2]
+			requests[tvQuoted(t, line, fields[1])] = fields[2]
 		case len(fields) >= 3 && fields[0] == "chain":
 			faults = append(faults, fields[2])
+		case len(fields) >= 3 && fields[0] == "anchor":
+			anchors[tvQuoted(t, line, fields[1])] = fields[2]
+		case len(fields) > 0 && fields[0] == "anchor_gone":
+			id, sequences := tvGoneLine(t, line, fields)
+			gone[id] = sequences
 		}
 	}
 	slices.Sort(faults)
-	return requests, faults
+	return requests, faults, anchors, gone
+}
+
+// tvGoneLine is the plane and the range of one anchor_gone line, whose
+// fields are given.
+func tvGoneLine(t *testing.T, line string, fields []string) (id, sequences string) {
+	t.Helper()
+	if len(fields) != 4 || fields[3] != "pruned_or_removed" {
+		t.Fatalf("anchor_gone line %q", line)
+	}
+	sequences, ok := strings.CutPrefix(fields[2], "sequence=")
+	if !ok {
+		t.Fatalf("anchor_gone line %q", line)
+	}
+	return tvQuoted(t, line, fields[1]), sequences
+}
+
+// tvQuoted is the id quoted in line's field.
+func tvQuoted(t *testing.T, line, field string) string {
+	t.Helper()
+	id, err := strconv.Unquote(field)
+	if err != nil {
+		t.Fatalf("line %q: %s is not a quoted id", line, field)
+	}
+	return id
 }
 
 // TestTrailVerifyGivesEveryCaseItsVerdicts runs the command over the set
@@ -69,20 +98,36 @@ func TestTrailVerifyGivesEveryCaseItsVerdicts(t *testing.T) {
 			t.Fatalf("%s: case.json: %v", e.Name(), err)
 		}
 		seen++
-		t.Run(e.Name(), func(t *testing.T) {
-			code, stdout, stderr := trailCommand(t, tvArgs(filepath.Join(trailVerifyDir, e.Name()), c)...)
-			requests, faults := tvOutput(t, stdout)
-			want := append([]string{}, c.Faults...)
-			slices.Sort(want)
-			if code != c.Exit || !mapsEqual(requests, c.Requests) || !slices.Equal(faults, want) {
-				t.Errorf("exit %d, requests %v, faults %v; want %d, %v, %v\nstdout:\n%s\nstderr: %s",
-					code, requests, faults, c.Exit, c.Requests, want, stdout, stderr)
-			}
-		})
+		t.Run(e.Name(), func(t *testing.T) { tvHolds(t, filepath.Join(trailVerifyDir, e.Name()), c) })
 	}
 	if seen < 20 {
 		t.Fatalf("%d cases under %s, want the whole set", seen, trailVerifyDir)
 	}
+}
+
+// tvHolds runs the command over the case in dir and holds it to the case.
+func tvHolds(t *testing.T, dir string, c tvCase) {
+	t.Helper()
+	code, stdout, stderr := trailCommand(t, tvArgs(dir, c)...)
+	requests, faults, anchors, gone := tvOutput(t, stdout)
+	want := append([]string{}, c.Faults...)
+	slices.Sort(want)
+	if code != c.Exit || !mapsEqual(requests, c.Requests) || !slices.Equal(faults, want) || !mapsEqual(anchors, c.Anchors) ||
+		!mapsEqual(gone, c.Gone) {
+		t.Errorf("exit %d, requests %v, faults %v, anchors %v, gone %v; want %d, %v, %v, %v, %v\nstdout:\n%s\nstderr: %s",
+			code, requests, faults, anchors, gone, c.Exit, c.Requests, want, c.Anchors, c.Gone, stdout, stderr)
+	}
+	if none := strings.HasSuffix(stdout, "; anchor: none\n"); code != exitUsage && none != (c.Anchor == "") {
+		t.Errorf("the summary says anchor: none %v, the case's anchor is %q:\n%s", none, c.Anchor, stdout)
+	}
+}
+
+func anchorOf(verdicts ...checkpoint.AnchorVerdict) []checkpoint.AnchorResult {
+	out := make([]checkpoint.AnchorResult, 0, len(verdicts))
+	for _, v := range verdicts {
+		out = append(out, checkpoint.AnchorResult{Plane: "plane-a", Verdict: v})
+	}
+	return out
 }
 
 func mapsEqual(a, b map[string]string) bool {
@@ -111,13 +156,20 @@ func TestEveryVerdictMapsToItsExitStatus(t *testing.T) {
 		rep  checkpoint.Report
 		want int
 	}{
-		"nothing":             {checkpoint.Report{}, 1},
-		"a plane, no request": {checkpoint.Report{Planes: plane}, 0},
-		"a fault":             {checkpoint.Report{Planes: plane, Faults: []checkpoint.Fault{{Kind: checkpoint.Gap}}}, 1},
-		"unsealed":            {checkpoint.Report{Planes: plane, Requests: []checkpoint.Request{{Verdict: checkpoint.Verified}, {Verdict: checkpoint.Unsealed}}}, 3},
-		"unsealed, then bad":  {checkpoint.Report{Planes: plane, Requests: []checkpoint.Request{{Verdict: checkpoint.Unsealed}, {Verdict: checkpoint.Truncated}}}, 1},
-		"unknown":             {checkpoint.Report{Planes: plane, Requests: []checkpoint.Request{{}}}, 1},
-		"verified, no plane":  {checkpoint.Report{Requests: []checkpoint.Request{{Verdict: checkpoint.Verified}}}, 1},
+		"nothing":              {checkpoint.Report{}, 1},
+		"a plane, no request":  {checkpoint.Report{Planes: plane}, 0},
+		"a fault":              {checkpoint.Report{Planes: plane, Faults: []checkpoint.Fault{{Kind: checkpoint.Gap}}}, 1},
+		"unsealed":             {checkpoint.Report{Planes: plane, Requests: []checkpoint.Request{{Verdict: checkpoint.Verified}, {Verdict: checkpoint.Unsealed}}}, 3},
+		"unsealed, then bad":   {checkpoint.Report{Planes: plane, Requests: []checkpoint.Request{{Verdict: checkpoint.Unsealed}, {Verdict: checkpoint.Truncated}}}, 1},
+		"unknown":              {checkpoint.Report{Planes: plane, Requests: []checkpoint.Request{{}}}, 1},
+		"verified, no plane":   {checkpoint.Report{Requests: []checkpoint.Request{{Verdict: checkpoint.Verified}}}, 1},
+		"anchor matched":       {checkpoint.Report{Planes: plane, Anchored: true, Anchor: anchorOf(checkpoint.Matched)}, 0},
+		"anchor contradicted":  {checkpoint.Report{Planes: plane, Anchored: true, Anchor: anchorOf(checkpoint.Matched, checkpoint.Contradicted)}, 1},
+		"anchor not checkable": {checkpoint.Report{Planes: plane, Anchored: true, Anchor: anchorOf(checkpoint.NotCheckable)}, 1},
+		"anchor unknown":       {checkpoint.Report{Planes: plane, Anchored: true, Anchor: anchorOf(checkpoint.AnchorUnknown)}, 1},
+		"anchor of nothing":    {checkpoint.Report{Planes: plane, Anchored: true}, 1},
+		"anchor matched, unsealed": {checkpoint.Report{Planes: plane, Anchored: true, Anchor: anchorOf(checkpoint.Matched),
+			Requests: []checkpoint.Request{{Verdict: checkpoint.Unsealed}}}, 3},
 	} {
 		if got := trailVerifyExit(c.rep); got != c.want {
 			t.Errorf("%s: exit %d, want %d", name, got, c.want)
@@ -138,7 +190,7 @@ func TestTrailVerifyPrintsWhatItVerified(t *testing.T) {
 		`request "req-2" verified sealed=3 tail=0` + "\n",
 		`plane "plane-a" checkpoints=2 lowest=1 newest=2 issued_at=2026-12-01T10:02:00Z faults=0` + "\n",
 		"summary: 2 requests: verified=1 altered=0 truncated=0 unsealed=1 pruned=0 filtered=0; 0 chain faults; 9 events, 0 gaps, 0 duplicates; " +
-			`plane "plane-a" verified checkpoints 1 through 2` + "\n",
+			`plane "plane-a" verified checkpoints 1 through 2; anchor: none` + "\n",
 	} {
 		if !strings.Contains(stdout, want) {
 			t.Errorf("stdout lacks %q:\n%s", want, stdout)

@@ -14,7 +14,7 @@ import (
 	"testing"
 
 	"github.com/guardana/control/adapters/enforce"
-	enforcev1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/enforce/v1alpha1"
+	enforcev1 "github.com/guardana/control/api/gen/go/guardana/control/enforce/v1"
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
 	"github.com/guardana/control/internal/classify"
 	"github.com/guardana/control/internal/enforceclient"
@@ -180,7 +180,7 @@ type argSpy struct {
 	proposed [][]byte
 }
 
-func (a *argSpy) Admit(ctx context.Context, tool string, args []byte, key string, carry enforceclient.Carry) (enforceclient.Answer, enforceclient.Admission, enforcev1alpha1.AbortCause, error) {
+func (a *argSpy) Admit(ctx context.Context, tool string, args []byte, key string, carry enforceclient.Carry) (enforceclient.Answer, enforceclient.Admission, enforcev1.AbortCause, error) {
 	a.mu.Lock()
 	a.proposed = append(a.proposed, bytes.Clone(args))
 	a.mu.Unlock()

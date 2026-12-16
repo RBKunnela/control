@@ -8,7 +8,7 @@ import (
 	"testing/iotest"
 	"time"
 
-	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1alpha1"
+	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1"
 	"github.com/guardana/control/internal/ingest/otelgenai"
 	"google.golang.org/protobuf/proto"
 )
@@ -24,7 +24,7 @@ func TestMixedServiceFile(t *testing.T) {
 	}
 	rt := ts(t, "2026-10-04T10:05:00Z")
 	want := []*observev1.Observation{{
-		SchemaVersion: "0.1", ObservationId: obsID(traceA, 1), TenantId: "tenant-a", ProjectId: "project-a",
+		SchemaVersion: "1.0", ObservationId: obsID(traceA, 1), TenantId: "tenant-a", ProjectId: "project-a",
 		Source: source(), EventTime: ts(t, "2026-10-04T10:00:00.25Z"), ReceivedTime: rt,
 		Stage:                    observev1.Stage_STAGE_COMPLETED,
 		Subject:                  &observev1.Subject{Kind: observev1.SubjectKind_SUBJECT_KIND_TOOL, Name: "read_file", Operation: "execute_tool", Provider: "local", ServerAddress: "files.example"},
@@ -32,7 +32,7 @@ func TestMixedServiceFile(t *testing.T) {
 		Correlation:              &observev1.Correlation{Basis: observev1.Basis_BASIS_CLAIMED, RunId: runA, TraceId: traceA, SpanId: "00f067aa0ba90001", ParentSpanId: "b7ad6b7169203331"},
 		ContentAttributesDropped: 1,
 	}, {
-		SchemaVersion: "0.1", ObservationId: obsID(traceA, 2), TenantId: "tenant-a", ProjectId: "project-a",
+		SchemaVersion: "1.0", ObservationId: obsID(traceA, 2), TenantId: "tenant-a", ProjectId: "project-a",
 		Source: source(), EventTime: ts(t, "2026-10-04T10:00:01.5Z"), ReceivedTime: rt,
 		Stage:                    observev1.Stage_STAGE_COMPLETED,
 		Subject:                  &observev1.Subject{Kind: observev1.SubjectKind_SUBJECT_KIND_MODEL, Name: "model-a", Operation: "chat", Provider: "provider-a", ServerAddress: "api.example"},
@@ -40,7 +40,7 @@ func TestMixedServiceFile(t *testing.T) {
 		Correlation:              &observev1.Correlation{Basis: observev1.Basis_BASIS_NONE, TraceId: traceA, SpanId: "00f067aa0ba90002"},
 		ContentAttributesDropped: 2,
 	}, {
-		SchemaVersion: "0.1", ObservationId: obsID(traceA, 3), TenantId: "tenant-a", ProjectId: "project-a",
+		SchemaVersion: "1.0", ObservationId: obsID(traceA, 3), TenantId: "tenant-a", ProjectId: "project-a",
 		Source: source(), EventTime: ts(t, "2026-10-04T10:00:02Z"), ReceivedTime: rt,
 		Stage:                    observev1.Stage_STAGE_FAILED,
 		Subject:                  &observev1.Subject{Kind: observev1.SubjectKind_SUBJECT_KIND_AGENT, Name: "support", Operation: "invoke_agent"},
@@ -48,7 +48,7 @@ func TestMixedServiceFile(t *testing.T) {
 		Correlation:              &observev1.Correlation{Basis: observev1.Basis_BASIS_NONE, TraceId: traceA, SpanId: "00f067aa0ba90003"},
 		ContentAttributesDropped: 1,
 	}, {
-		SchemaVersion: "0.1", ObservationId: obsID(traceB, 10), TenantId: "tenant-a", ProjectId: "project-a",
+		SchemaVersion: "1.0", ObservationId: obsID(traceB, 10), TenantId: "tenant-a", ProjectId: "project-a",
 		Source: source(), EventTime: ts(t, "2026-10-04T10:00:03Z"), ReceivedTime: rt,
 		Stage:       observev1.Stage_STAGE_COMPLETED,
 		Subject:     &observev1.Subject{Kind: observev1.SubjectKind_SUBJECT_KIND_AGENT, Name: "planner", Operation: "create_agent"},
@@ -59,7 +59,7 @@ func TestMixedServiceFile(t *testing.T) {
 		equal(t, b.Observations[i], want[i])
 	}
 	equal(t, b.Report, &observev1.ImportReport{
-		SchemaVersion: "0.1", TenantId: "tenant-a", ProjectId: "project-a", Source: source(), ReceivedTime: rt,
+		SchemaVersion: "1.0", TenantId: "tenant-a", ProjectId: "project-a", Source: source(), ReceivedTime: rt,
 		InputFirstLineSha256: firstLineSHA256(readTestdata(t, "mixed_service.jsonl")), InputBytes: 4958, Counts: b.Report.GetCounts(),
 		EarliestEventTime: ts(t, "2026-10-04T10:00:00.25Z"), LatestEventTime: ts(t, "2026-10-04T10:00:03Z"),
 	})

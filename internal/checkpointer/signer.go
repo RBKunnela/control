@@ -11,7 +11,7 @@ import (
 
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	evidencev1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/evidence/v1alpha1"
+	evidencev1 "github.com/guardana/control/api/gen/go/guardana/control/evidence/v1"
 	"github.com/guardana/control/internal/checkpointfile"
 )
 
@@ -171,10 +171,10 @@ func (s *Signer) trusted(ctx context.Context) error {
 
 // keep signs one checkpoint over seals after s.last and appends it.
 func (s *Signer) keep(ctx context.Context, now time.Time, seals []Seal) error {
-	cp := &evidencev1alpha1.Checkpoint{PlaneId: s.cfg.Plane, TenantId: s.cfg.Tenant, ProjectId: s.cfg.Project,
+	cp := &evidencev1.Checkpoint{PlaneId: s.cfg.Plane, TenantId: s.cfg.Tenant, ProjectId: s.cfg.Project,
 		Sequence: s.last.Sequence + 1, PrevCheckpointDigest: s.last.Digest, IssuedAt: timestamppb.New(now)}
 	for _, seal := range seals {
-		cp.Seals = append(cp.Seals, &evidencev1alpha1.Seal{RequestId: seal.RequestID, ChainStartDigest: seal.ChainStart,
+		cp.Seals = append(cp.Seals, &evidencev1.Seal{RequestId: seal.RequestID, ChainStartDigest: seal.ChainStart,
 			EventCount: seal.Count, LastLineDigest: seal.Last})
 	}
 	line, digest, err := checkpointfile.Sign(cp, s.cfg.Key)

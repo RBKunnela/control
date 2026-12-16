@@ -55,6 +55,11 @@ const (
 	// that cannot be the start of a line the codec writes or are longer than
 	// any line it writes, or one observation id carried with two contents.
 	ErrDamaged Error = "observelog: the log is damaged"
+	// ErrVersion is a log holding a record of a version this build does not
+	// read: a later minor of major 1, which a writer cannot judge its ids
+	// against and only a reader counts past, or another major. It is not
+	// damage; a release that reads the version reads the log.
+	ErrVersion Error = "observelog: the log holds a record of a version this build does not read"
 	// ErrRecord is an observation or a report the codec will not write, or
 	// none given where one is required. Nothing of the call is written.
 	ErrRecord Error = "observelog: a record the log will not write"

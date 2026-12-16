@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
 	"github.com/guardana/control/internal/operators"
 	"github.com/guardana/control/internal/reviewlog"
 	"github.com/guardana/control/internal/reviewlog/review"
@@ -160,7 +160,7 @@ func historyProblems(unjudged, unverified int) error {
 }
 
 // ofProject refuses findings holding one of another tenant or project.
-func ofProject(findings []*findingv1alpha1.FindingRecord, tenant, project string) error {
+func ofProject(findings []*findingv1.FindingRecord, tenant, project string) error {
 	for _, f := range findings {
 		if f.GetTenantId() != tenant || f.GetProjectId() != project {
 			return fmt.Errorf("the findings logs given hold a finding of another tenant or project than the reviews log's, "+
@@ -173,7 +173,7 @@ func ofProject(findings []*findingv1alpha1.FindingRecord, tenant, project string
 // historyText is the reviews of c as findings judge them now and check
 // verifies their authors, how many name a target findings do not hold, and
 // how many signatures check did not verify.
-func historyText(ctx context.Context, dir string, c reviewlog.Committed, findings []*findingv1alpha1.FindingRecord, check signatureCheck) (string, int, int) {
+func historyText(ctx context.Context, dir string, c reviewlog.Committed, findings []*findingv1.FindingRecord, check signatureCheck) (string, int, int) {
 	var b strings.Builder
 	b.WriteString("reviews log " + oneLine(logName(dir)) + ", log " + oneLine(c.LogID) + ": tenant " + oneLine(c.Tenant) + " project " +
 		oneLine(c.Project) + ", " + strconv.Itoa(len(c.Lines)) + " review(s), each revision counted within this log")
@@ -217,7 +217,7 @@ func historyText(ctx context.Context, dir string, c reviewlog.Committed, finding
 // judge holds the findings reviews are judged against, and their groups
 // under each key once formed.
 type judge struct {
-	findings []*findingv1alpha1.FindingRecord
+	findings []*findingv1.FindingRecord
 	groups   map[review.By]map[string]review.Group
 }
 
@@ -226,7 +226,7 @@ type judge struct {
 func (j judge) now(r review.Review) (string, bool) {
 	t := r.Target
 	if t.Group.ID == "" {
-		var last *findingv1alpha1.FindingRecord
+		var last *findingv1.FindingRecord
 		for _, f := range j.findings {
 			if f.GetFinding().GetFindingId() == t.FindingID {
 				last = f

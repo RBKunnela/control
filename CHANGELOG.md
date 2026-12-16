@@ -22,11 +22,16 @@ verify one.
   fixture with only that version, kind or key changed, and its refusal names
   it, carries an error its reader keeps for that refusal, or is listed as one
   whose reader names nothing. The TypeScript and Python clients run the
-  fixtures of formats they read by the same rule. Golden outcomes in
-  `testdata/policy/goldens/` pin matcher decisions and verdicts for every
-  starter-pack rule and `policy test` case under `agent-policy/v1alpha1`. The
-  policy document, freshness statement, signed envelope, private key file,
-  public key line and policy test case are now `stable`.
+  fixtures of formats they read by the same rule. A read fixture must hold a
+  record and name each version or kind its file name gives, and an import
+  fixture must import with no refused line. Each numbered format has an
+  unsupported-major fixture: the procedure, procedure test cases, coverage
+  inventory, segment manifest and OpenTelemetry GenAI spans rows gain one.
+  Golden outcomes in `testdata/policy/goldens/` pin matcher decisions and
+  verdicts for every starter-pack rule and `policy test` case under
+  `agent-policy/v1alpha1`. The policy document, freshness statement, signed
+  envelope, private key file, public key line and policy test case are now
+  `stable`.
 - Each `implemented` row in `docs/status.md` carries a `Promotion checklist:`
   block naming evidence for adversarial, bounds, fail-closed, formats, docs,
   qualification and limits. An `internal/docscheck` test resolves named tests,
@@ -36,6 +41,20 @@ verify one.
   `stable`. `scripts/test-report.go -evidence docs/status.md` fails `make
   test` when a named test skips, fails, is absent or passes only as a subtest.
   ADR-0104 records the rule.
+
+- `guardana-gateway trail anchor --plane id=key... <checkpoint log dir>`
+  prints a `guardana.control.checkpoint-anchor` `1.0` document
+  (`experimental`): for each named plane, the highest sequence at which its
+  key verifies an envelope, every envelope that verifies there, and the log's
+  prune mark. Envelopes that do not verify are skipped and counted on standard
+  error; a named plane with none exits 2 and prints nothing. `trail verify
+  --anchor FILE` and the Python verifier's `--anchor` judge each plane
+  `matched`, `contradicted` or `not_checkable` by one rule of the trail
+  verification spec; only `matched` on every plane exits 0. Take the anchor on
+  the collector's host and keep it off both hosts. It vouches for the anchored
+  checkpoint and every checkpoint and event from it through the export's
+  newest; below it, the unsigned prune markers decide as without an anchor
+  (ADR-0108). Closes B29.
 
 ### Changed
 
@@ -53,12 +72,62 @@ verify one.
   B16, B25, B37, B39, B41, B42, B44 and B45 move to the backlog's new "After
   1.0" section. The status legend and `RELEASING.md` name the checklist.
 
+- **Breaking:** Observation and finding records move to the proto packages
+  `guardana.control.observe.v1` and `guardana.control.finding.v1`, with the
+  same field numbers; the `v1alpha1` packages are gone. Writers set
+  `schema_version` to `1.0`. Readers still accept observations `0.1` to `0.5`
+  and findings `0.1` to `0.4`, and refuse other majors. A line of a later
+  `1.x` minor is never read as `1.0` and never reported as damage: both
+  exports count it as an `unsupported_version` gap, `supervise` puts its
+  source's runs in doubt, and `observe import`, `coverage`, the findings
+  readers and the log writers refuse the log, naming the version. A damaged
+  line is never taken for a later minor, and a log writer never cuts a
+  complete line of a version it does not read from the log's tail. In `observe
+  export`, a line with no version or an unknown `0.x` minor is now a
+  `malformed` gap, not `unsupported_version`. Content digests leave out
+  `schema_version`, so a `1.0` copy of a 0.22 record is a duplicate, not a
+  conflict. The TypeScript sensor and detector builders write `1.0`, and both
+  port suites add `1.0` cases beside the older ones. 0.22 refuses a `1.0`
+  sensor line or detector batch, and refuses a log holding a `1.0` line as
+  damaged (its `observe export` counts the line as a gap): upgrade the plane
+  before sensors and detectors. After the first `1.0` write, rolling back
+  needs the pre-upgrade backup or a new log (ADR-0106).
+- **Breaking:** The enforcement API moves from
+  `guardana.control.enforce.v1alpha1` to `guardana.control.enforce.v1` with
+  the same messages, field numbers and enum values. The receiver serves `POST
+  /enforce/v1/admit`, `/enforce/v1/complete` and `/enforce/v1/abort`, matched
+  exactly. Other paths, including `/enforce/v1alpha1/`, and request targets
+  with a query or in absolute form get `404` and
+  `ERROR_CODE_UNSUPPORTED_VERSION`. Calls between 0.22 clients and 0.23
+  planes, or 0.23 clients and 0.22 planes, are refused. The tool never runs.
+  The Go, TypeScript and Python clients and `guardana-control hook` say the
+  plane serves another version. Upgrade the plane and every client together.
+  `buf breaking` now compares the package (ADR-0107).
+- **Breaking:** The checkpoint payload moves from proto package
+  `guardana.control.evidence.v1alpha1` to `guardana.control.evidence.v1`. The
+  Go package `api/gen/go/guardana/control/evidence/v1alpha1` is gone. The
+  payload type and every signed byte stay the same, so checkpoints signed by
+  0.22 still verify and 0.22 reads a 0.23 checkpoint export. Only code that
+  imports the generated Go package changes (ADR-0108).
+
 ### Fixed
 
 - The nightly workflow now opens or updates an issue when a scheduled race job
   never gets a runner and is cancelled. The old `!cancelled()` check left three
   nights without macOS race tests unreported. A test in `internal/docscheck`
   verifies that the condition starts with `always()`.
+- The Go (`internal/enforceclient`), Python and TypeScript enforcement
+  clients now treat an `EXECUTE` answer with no decision as malformed and run
+  nothing, as they do for an `EXECUTE` with no handle. ADR-0051 requires the
+  decision on `EXECUTE`. The shared answer vectors gain this case, and every
+  client now refuses a `null` decision.
+- The TypeScript client reads a decision `schema_version` whose minor has
+  leading zeros even when that minor exceeds ten digits, such as
+  `1.0000000000001`, as the Go and Python clients do.
+- `make security` scans the repository with osv-scanner and refuses a
+  lockfile the scanner reads as holding no package. A zero-package line now
+  fails the check even when extracting that file's name fails, and
+  `scripts/scan-repo-files-probe.sh` plants a failing extraction.
 
 ## [0.22.0] - 2026-12-11
 

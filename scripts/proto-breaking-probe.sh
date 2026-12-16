@@ -3,22 +3,19 @@
 # The negative control of buf.yaml's breaking rules. buf.yaml, its comment
 # lines and blank lines aside, has to be exactly the text pinned below: one
 # module, the STANDARD lint rules with ignore comments in the protos refused,
-# the breaking rules `use: [FILE]` and `ignore: [the observation package, the
-# finding package, the enforcement package, the evidence checkpoint package]`,
-# no other rule, exception or
-# per-module override in any YAML spelling. The rules buf itself reads for the
+# the breaking rules `use: [FILE]` and `ignore: [the retired observation,
+# finding, enforcement and evidence v1alpha1 paths]`, no other rule, exception
+# or per-module override in any YAML spelling. The rules buf itself reads for the
 # module have to be the pinned list of the FILE category, so a spelling the
 # text check missed still fails and a buf upgrade that changes the category is
-# noticed. Then, in scratch copies of buf.yaml and api/proto, one field of
-# every file of the frozen v1 package is renumbered, one file per copy, and
-# buf breaking against the unchanged copy has to fail naming that field; a
-# copy that does not compile, or a failure that names something else, is not a
-# detected break. A field of every file of the unstable observation, finding,
-# enforcement and evidence checkpoint packages, which buf.yaml ignores
-# (ADR-0040, ADR-0045, ADR-0051, ADR-0096), renumbered the same way has to pass, and has to fail naming that
-# field once that package's ignore line is dropped from the copy's buf.yaml. A
-# buf that is missing, or a file holding no field this script can find to
-# renumber, fails it.
+# noticed. The retired paths have to hold no file, since their ignore lines
+# would hide any change there. Then, in scratch copies of buf.yaml and
+# api/proto, one field of every file of the frozen v1, observe/v1, finding/v1,
+# enforce/v1 and evidence/v1 packages is renumbered, one file per copy, and buf
+# breaking against the unchanged copy has to fail naming that field; a copy
+# that does not compile, or a failure that names something else, is not a
+# detected break. A buf that is missing, or a file holding no field this
+# script can find to renumber, fails it.
 set -euo pipefail
 
 _PROBE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" >/dev/null 2>&1 && pwd)"
@@ -36,10 +33,14 @@ die() {
 command -v buf >/dev/null 2>&1 || die "buf is not on PATH; nothing was probed"
 
 v1=guardana/control/v1
-observe=guardana/control/observe/v1alpha1
-finding=guardana/control/finding/v1alpha1
-enforce=guardana/control/enforce/v1alpha1
-evidence=guardana/control/evidence/v1alpha1
+observe=guardana/control/observe/v1
+finding=guardana/control/finding/v1
+enforce=guardana/control/enforce/v1
+evidence=guardana/control/evidence/v1
+retired_observe=guardana/control/observe/v1alpha1
+retired_finding=guardana/control/finding/v1alpha1
+retired_enforce=guardana/control/enforce/v1alpha1
+retired_evidence=guardana/control/evidence/v1alpha1
 moved=4000
 
 want_config="version: v2
@@ -53,17 +54,20 @@ breaking:
   use:
     - FILE
   ignore:
-    - api/proto/${observe}
-    - api/proto/${finding}
-    - api/proto/${enforce}
-    - api/proto/${evidence}"
+    - api/proto/${retired_observe}
+    - api/proto/${retired_finding}
+    - api/proto/${retired_enforce}
+    - api/proto/${retired_evidence}"
 # Only whole comment lines are dropped: with every other line pinned, none of
 # them can sit inside a scalar, and a trailing comment fails the comparison.
 got_config="$(sed -e '/^[[:space:]]*#/d' -e '/^[[:space:]]*$/d' buf.yaml)"
 if [[ "${got_config}" != "${want_config}" ]]; then
   diff <(printf '%s\n' "${want_config}") <(printf '%s\n' "${got_config}") >&2 || true
-  die "buf.yaml is not exactly the pinned module with lint ignore comments refused, the FILE rule and the observation, finding, enforcement and evidence checkpoint packages ignored (< pinned, > buf.yaml)"
+  die "buf.yaml is not exactly the pinned module with lint ignore comments refused, the FILE rule and the retired observation, finding, enforcement and evidence paths ignored (< pinned, > buf.yaml)"
 fi
+for retired in "${retired_observe}" "${retired_finding}" "${retired_enforce}" "${retired_evidence}"; do
+  [[ ! -e "api/proto/${retired}" ]] || die "api/proto/${retired} exists, and buf.yaml ignores every change under it"
+done
 
 want_rules="ENUM_NO_DELETE ENUM_SAME_JSON_FORMAT ENUM_SAME_TYPE ENUM_VALUE_NO_DELETE
 ENUM_VALUE_SAME_NAME EXTENSION_MESSAGE_NO_DELETE EXTENSION_NO_DELETE
@@ -135,82 +139,47 @@ renumbered() {
   ! cmp -s "api/proto/${file}" "${dir}/api/proto/${file}" || die "${file} was not changed"
 }
 
-files=0
-for path in "api/proto/${v1}"/*.proto; do
-  [[ -f "${path}" ]] || die "no proto file under api/proto/${v1}"
-  file="${path#api/proto/}"
-  read -r line kind name number <<<"$(first_field "${path}")" || true
-  [[ -n "${number:-}" ]] || die "${file} holds no message field or enum value to renumber"
-  dir="${work}/v1-${files}"
-  renumbered "${dir}" "${file}" "${line}" "${number}"
-  if ! out="$(cd "${dir}" && buf build 2>&1)"; then
-    printf '%s\n' "${out}" >&2
-    die "${file} with ${kind} ${name} field ${number} renumbered does not compile; nothing was compared"
-  fi
-  rc=0
-  out="$(cd "${dir}" && buf breaking --against "${work}/base" 2>&1)" || rc=$?
-  if [[ ${rc} -eq 0 ]]; then
-    die "${file}: ${kind} ${name} field ${number} renumbered passed buf breaking: the frozen package is not compared"
-  fi
-  if ! grep -E "^api/proto/${file}:" <<<"${out}" | grep -F "\"${number}\"" | grep -qF "${kind} \"${name}\""; then
-    printf '%s\n' "${out}" >&2
-    die "${file}: buf breaking failed (exit ${rc}) without naming ${kind} ${name} field ${number}; nothing shows the change was compared"
-  fi
-  files=$((files + 1))
-  unset line kind name number
-done
-
-# ignored checks every file of the unstable package $1, which buf.yaml ignores:
-# its first message field and its first enum value, each renumbered in a copy
-# of its own, have to pass buf breaking, and have to fail naming that field
-# with the package's ignore line dropped, so the pass is the ignore's. It sets
-# ignored_files to the number of files checked.
-ignored() {
-  local pkg="$1" path file want line kind name number dir out rc found messages=0 copies=0
-  ignored_files=0
+# compared checks every file of the frozen package $1: its first message
+# field or enum value, renumbered in a copy of its own, has to fail buf
+# breaking naming that field. It sets compared_files to the number of files
+# checked.
+compared() {
+  local pkg="$1" path file line kind name number dir out rc
+  compared_files=0
   for path in "api/proto/${pkg}"/*.proto; do
     [[ -f "${path}" ]] || die "no proto file under api/proto/${pkg}"
     file="${path#api/proto/}"
-    found=0
-    for want in message enum; do
-      line="" number=""
-      read -r line kind name number <<<"$(first_field "${path}" "${want}")" || true
-      [[ -n "${number}" ]] || continue
-      found=$((found + 1))
-      [[ "${kind}" != message ]] || messages=$((messages + 1))
-      dir="${work}/ignored-${pkg//\//-}-${copies}"
-      copies=$((copies + 1))
-      renumbered "${dir}" "${file}" "${line}" "${number}"
-      if ! out="$(cd "${dir}" && buf build 2>&1 && buf breaking --against "${work}/base" 2>&1)"; then
-        printf '%s\n' "${out}" >&2
-        die "${file}: ${kind} ${name} field ${number} renumbered failed buf breaking: the unstable package is compared"
-      fi
-      grep -qxF "    - api/proto/${pkg}" "${dir}/buf.yaml" || die "the copy's buf.yaml has no ignore line for ${pkg}"
-      grep -vxF "    - api/proto/${pkg}" "${dir}/buf.yaml" >"${dir}/buf.yaml.kept" || die "the copy's buf.yaml could not be rewritten"
-      mv "${dir}/buf.yaml.kept" "${dir}/buf.yaml"
-      rc=0
-      out="$(cd "${dir}" && buf breaking --against "${work}/base" 2>&1)" || rc=$?
-      if [[ ${rc} -eq 0 ]]; then
-        die "${file}: ${kind} ${name} field ${number} renumbered passed buf breaking without its ignore line: the ignore is not what lets it pass"
-      fi
-      if ! grep -E "^api/proto/${file}:" <<<"${out}" | grep -F "\"${number}\"" | grep -qF "${kind} \"${name}\""; then
-        printf '%s\n' "${out}" >&2
-        die "${file}: buf breaking without its ignore line failed (exit ${rc}) without naming ${kind} ${name} field ${number}"
-      fi
-    done
-    [[ ${found} -gt 0 ]] || die "${file} holds no message field or enum value to renumber"
-    ignored_files=$((ignored_files + 1))
+    line="" number=""
+    read -r line kind name number <<<"$(first_field "${path}")" || true
+    [[ -n "${number}" ]] || die "${file} holds no message field or enum value to renumber"
+    dir="${work}/compared-${pkg//\//-}-${compared_files}"
+    renumbered "${dir}" "${file}" "${line}" "${number}"
+    if ! out="$(cd "${dir}" && buf build 2>&1)"; then
+      printf '%s\n' "${out}" >&2
+      die "${file} with ${kind} ${name} field ${number} renumbered does not compile; nothing was compared"
+    fi
+    rc=0
+    out="$(cd "${dir}" && buf breaking --against "${work}/base" 2>&1)" || rc=$?
+    if [[ ${rc} -eq 0 ]]; then
+      die "${file}: ${kind} ${name} field ${number} renumbered passed buf breaking: the frozen package is not compared"
+    fi
+    if ! grep -E "^api/proto/${file}:" <<<"${out}" | grep -F "\"${number}\"" | grep -qF "${kind} \"${name}\""; then
+      printf '%s\n' "${out}" >&2
+      die "${file}: buf breaking failed (exit ${rc}) without naming ${kind} ${name} field ${number}; nothing shows the change was compared"
+    fi
+    compared_files=$((compared_files + 1))
   done
-  [[ ${messages} -gt 0 ]] || die "no file under api/proto/${pkg} holds a message field to renumber"
 }
 
-ignored "${observe}"
-observed="${ignored_files}"
-ignored "${finding}"
-findings="${ignored_files}"
-ignored "${enforce}"
-enforced="${ignored_files}"
-ignored "${evidence}"
-evidenced="${ignored_files}"
+compared "${v1}"
+files="${compared_files}"
+compared "${observe}"
+observed="${compared_files}"
+compared "${finding}"
+findings="${compared_files}"
+compared "${enforce}"
+enforced="${compared_files}"
+compared "${evidence}"
+evidenced="${compared_files}"
 
-printf 'proto-breaking-probe: v1 compared in %d file(s); observe/v1alpha1 ignored in %d file(s), finding/v1alpha1 in %d file(s), enforce/v1alpha1 in %d file(s), evidence/v1alpha1 in %d file(s)\n' "${files}" "${observed}" "${findings}" "${enforced}" "${evidenced}"
+printf 'proto-breaking-probe: v1 compared in %d file(s), observe/v1 in %d file(s), finding/v1 in %d file(s), enforce/v1 in %d file(s), evidence/v1 in %d file(s); observe/v1alpha1, finding/v1alpha1, enforce/v1alpha1 and evidence/v1alpha1 empty\n' "${files}" "${observed}" "${findings}" "${enforced}" "${evidenced}"

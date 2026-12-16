@@ -3,7 +3,7 @@ package supervise
 import (
 	"testing"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
 )
 
@@ -12,8 +12,8 @@ import (
 // table marks never confirmed, and an unknown id, and CONFIRMED for the rest.
 func TestARuleNeverConfirmedIsCappedWhereTheRecordIsMade(t *testing.T) {
 	s := scope{tenant: "t", project: "p", run: "r", proc: &Procedure{id: "proc", version: "1", schema: ProcedureSchema01}}
-	event := ref{r: &findingv1alpha1.Reference{Ref: &findingv1alpha1.Reference_Event{
-		Event: &findingv1alpha1.EventRef{EventId: "e1", RequestId: "q1"}}}, v: confirmed, run: "r"}
+	event := ref{r: &findingv1.Reference{Ref: &findingv1.Reference_Event{
+		Event: &findingv1.EventRef{EventId: "e1", RequestId: "q1"}}}, v: confirmed, run: "r"}
 	want := map[string]controlv1.FindingVerdict{
 		RuleRepeatedDenial: confirmed, RuleStepOutsideProcedure: confirmed, RuleDeadlineExceeded: suspected,
 		RuleRequiredStepSkipped: suspected, RuleStepOutOfOrder: suspected, RuleContinuedAfterFailure: suspected,

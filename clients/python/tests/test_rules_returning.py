@@ -241,6 +241,12 @@ class Returning(Rules):
                 "no handle",
             ),
             (
+                "no decision",
+                b'{"outcome":"OUTCOME_EXECUTE",'
+                b'"execution":{"handle":"h-1","authorizedArguments":"eyJhIjoxfQ=="}}',
+                "no decision",
+            ),
+            (
                 "an error body under 200",
                 b'{"code":"ERROR_CODE_UNAVAILABLE"}',
                 "code: no member of AdmitResponse",

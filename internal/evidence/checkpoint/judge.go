@@ -4,7 +4,7 @@ import (
 	"cmp"
 	"slices"
 
-	evidencev1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/evidence/v1alpha1"
+	evidencev1 "github.com/guardana/control/api/gen/go/guardana/control/evidence/v1"
 )
 
 // outcome is what the checks found of one request.
@@ -56,8 +56,8 @@ func (r *requestLines) forked() bool {
 // checkSeals walks every seal naming the request, one chain at a time and
 // within a chain from the longest seal down, and returns each chain's walker
 // for settle.
-func (t *trail) checkSeals(r *requestLines, seals []*evidencev1alpha1.Seal, o *outcome) []*walker {
-	byChain := map[string][]*evidencev1alpha1.Seal{}
+func (t *trail) checkSeals(r *requestLines, seals []*evidencev1.Seal, o *outcome) []*walker {
+	byChain := map[string][]*evidencev1.Seal{}
 	for _, s := range seals {
 		byChain[s.GetChainStartDigest()] = append(byChain[s.GetChainStartDigest()], s)
 	}
@@ -69,7 +69,7 @@ func (t *trail) checkSeals(r *requestLines, seals []*evidencev1alpha1.Seal, o *o
 	out := make([]*walker, 0, len(starts))
 	for _, start := range starts {
 		list := byChain[start]
-		slices.SortFunc(list, func(a, b *evidencev1alpha1.Seal) int {
+		slices.SortFunc(list, func(a, b *evidencev1.Seal) int {
 			return cmp.Or(cmp.Compare(b.GetEventCount(), a.GetEventCount()), cmp.Compare(a.GetLastLineDigest(), b.GetLastLineDigest()))
 		})
 		w := &walker{t: t, r: r, o: o, start: start, first: t.byDigest[start], list: list, known: map[uint64]*line{}}
@@ -94,7 +94,7 @@ type walker struct {
 	start string
 	// first is the chain's start line when present.
 	first *line
-	list  []*evidencev1alpha1.Seal
+	list  []*evidencev1.Seal
 	known map[uint64]*line
 	// absent is a chain neither whose start nor any seal's last line is
 	// present.
@@ -107,7 +107,7 @@ type walker struct {
 }
 
 // seal judges one seal: the line at its count must be the line it names.
-func (w *walker) seal(s *evidencev1alpha1.Seal) {
+func (w *walker) seal(s *evidencev1.Seal) {
 	count := s.GetEventCount()
 	last := w.t.byDigest[s.GetLastLineDigest()]
 	if at, ok := w.known[count]; ok {

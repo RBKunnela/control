@@ -11,7 +11,7 @@ import (
 
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	evidencev1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/evidence/v1alpha1"
+	evidencev1 "github.com/guardana/control/api/gen/go/guardana/control/evidence/v1"
 	"github.com/guardana/control/internal/checkpointfile"
 	"github.com/guardana/control/internal/recordlog"
 	"github.com/guardana/control/internal/segmentlog"
@@ -90,7 +90,7 @@ func TestAPrunedCheckpointSentAgainIsNotWrittenAgain(t *testing.T) {
 // forkFirst is a first checkpoint of b with other bytes than chain's.
 func forkFirst(t *testing.T, b Binding) []byte {
 	t.Helper()
-	cp := &evidencev1alpha1.Checkpoint{PlaneId: b.Plane, TenantId: b.Tenant, ProjectId: b.Project, Sequence: 1,
+	cp := &evidencev1.Checkpoint{PlaneId: b.Plane, TenantId: b.Tenant, ProjectId: b.Project, Sequence: 1,
 		IssuedAt: timestamppb.New(t0.Add(time.Hour))}
 	line, _, err := checkpointfile.Sign(cp, testKey)
 	if err != nil {

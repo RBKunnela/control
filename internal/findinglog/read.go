@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"io"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
 )
 
 // lineFault is a line the reader refuses: over MaxLineBytes, or judged and
@@ -43,57 +43,124 @@ func (f *lineFault) Unwrap() error { return ErrDamaged }
 // are ErrDamaged: the writer leaves none of them. When keep is not nil, it is
 // handed the header, then each write's records with their lines, newline
 // included, once the write's report closes it.
-func scanLog(k logKind, r io.Reader, header bool, keep func([]*findingv1alpha1.Record, [][]byte)) (int64, error) {
+//
+// A line naming a record version this build does not read is ErrVersion,
+// never damage. When newer is not nil, a line of a later minor of major 1 is
+// skipped and counted there instead: its finding still counts toward its
+// write, and its report still closes it.
+func scanLog(k logKind, r io.Reader, header bool, keep func([]*findingv1.Record, [][]byte), newer *int) (int64, error) {
+	return scanBound(k, r, header, nil, keep, newer)
+}
+
+// scanBound is scanLog of a log bound to bound, when it is not nil: a line
+// of a later minor of another tenant or project is damage, as a line this
+// build reads is.
+func scanBound(k logKind, r io.Reader, header bool, bound *binding, keep func([]*findingv1.Record, [][]byte), newer *int) (int64, error) {
 	reader := bufio.NewReaderSize(r, MaxLineBytes+1)
-	ids, pending := index{}, index{}
-	var write []*findingv1alpha1.Record
-	var lines [][]byte
-	var offset, committed int64
+	s := &scan{ids: index{}, pending: index{}, keep: keep}
+	var offset int64
 	for number := 1; ; number++ {
 		line, err := reader.ReadSlice('\n')
 		switch {
 		case errors.Is(err, bufio.ErrBufferFull):
 			return 0, &lineFault{number: number, offset: offset, over: true}
 		case errors.Is(err, io.EOF) && len(line) == 0:
-			return committed, nil
+			return s.committed, nil
 		case err != nil:
 			return 0, fmt.Errorf("reading line %d: %w", number, err)
 		}
-		record, err := ids.read(k, pending, line, header && number == 1)
-		if err != nil {
-			fault := &lineFault{number: number, offset: offset}
-			errors.As(err, &fault.field)
-			return 0, fault
+		record, err := s.ids.read(k, s.pending, s.unread, line, header && number == 1)
+		if bound.refusesLater(err) {
+			return 0, fmt.Errorf("%w: %w: line %d, at byte %d", ErrDamaged, ErrBinding, number, offset)
+		}
+		closed := err == nil && endsWrite(record)
+		switch skip, ends := s.newerLine(err, newer); {
+		case skip:
+			closed = ends
+		case err != nil:
+			return 0, lineError(err, number, offset)
+		default:
+			s.add(record, line)
 		}
 		offset += int64(len(line))
-		if keep != nil {
-			write = append(write, record)
-			lines = append(lines, bytes.Clone(line))
-		}
-		if closes(record) || record.GetLogHeader() != nil {
-			ids.add(pending)
-			clear(pending)
-			committed = offset
-			if keep != nil {
-				keep(write, lines)
-				write, lines = nil, nil
-			}
+		if closed {
+			s.close(offset)
 		}
 	}
 }
 
+// scan is what scanLog holds between lines: the keys committed and those of
+// the write still open, its records and lines for keep, how many of its
+// findings are of a later minor, and where the last closed write ends.
+type scan struct {
+	ids, pending index
+	keep         func([]*findingv1.Record, [][]byte)
+	write        []*findingv1.Record
+	lines        [][]byte
+	unread       int
+	committed    int64
+}
+
+func (s *scan) add(record *findingv1.Record, line []byte) {
+	if s.keep != nil {
+		s.write = append(s.write, record)
+		s.lines = append(s.lines, bytes.Clone(line))
+	}
+}
+
+// close commits the open write, which ends at offset.
+func (s *scan) close(offset int64) {
+	s.ids.add(s.pending)
+	clear(s.pending)
+	s.unread, s.committed = 0, offset
+	if s.keep != nil {
+		s.keep(s.write, s.lines)
+		s.write, s.lines = nil, nil
+	}
+}
+
+// newerLine reports whether err is a line of a later minor of major 1 that
+// a reader counting them in newer skips, and whether that line closes its
+// write; a skipped finding still counts toward its write's report.
+func (s *scan) newerLine(err error, newer *int) (skip, ends bool) {
+	var u unreadVersion
+	if newer == nil || !errors.As(err, &u) || !NewerMinor(u.version) {
+		return false, false
+	}
+	*newer++
+	if u.record.GetFindingRecord() != nil {
+		s.unread++
+	}
+	return true, closes(u.record)
+}
+
+// lineError is the refusal of line number at offset: ErrVersion for a
+// version this build does not read, ErrDamaged for any other.
+func lineError(err error, number int, offset int64) error {
+	var u unreadVersion
+	if errors.As(err, &u) {
+		return fmt.Errorf("%w: line %d, at byte %d: %w", ErrVersion, number, offset, u)
+	}
+	fault := &lineFault{number: number, offset: offset}
+	errors.As(err, &fault.field)
+	return fault
+}
+
 // read judges one whole line of a log of kind k and adds a finding to
-// pending. A report must count the findings of its write, pending, as the
-// writer sets it, and only a line header says may be one is the header.
-func (ids index) read(k logKind, pending index, line []byte, header bool) (*findingv1alpha1.Record, error) {
+// pending. A report must count the findings of its write, pending and the
+// unread ones of a later minor, as the writer sets it, and only a line
+// header says may be one is the header. A line naming a record version this
+// build does not read is an unreadVersion; a later minor's report still
+// counts its write.
+func (ids index) read(k logKind, pending index, unread int, line []byte, header bool) (*findingv1.Record, error) {
 	r, err := unmarshalLineIn(k, line)
 	if err != nil {
-		return nil, err
+		return nil, unreadLine(k, len(pending)+unread, line, err)
 	}
 	if r.GetLogHeader() != nil && !header {
 		return nil, fieldError("log_header: not the first line of a single-file log")
 	}
-	if n, ok := written(r); ok && n != uint64(len(pending)) {
+	if n, ok := written(r); ok && n != uint64(len(pending)+unread) { //nolint:gosec // G115: two counts of lines, never negative
 		return nil, errors.New("a report that miscounts its write")
 	}
 	f := r.GetFindingRecord()
@@ -113,6 +180,25 @@ func (ids index) read(k logKind, pending index, line []byte, header bool) (*find
 	pending[fk] = sum
 	return r, nil
 }
+
+// unreadLine is the refusal of a line of a log of kind k that did not decode
+// as err: its unreadVersion when it is a whole line of a version this build
+// does not read, unless it is a report that does not count the open write's
+// findings, which number n; err otherwise.
+func unreadLine(k logKind, n int, line []byte, err error) error {
+	u, ok := unreadVersionOf(k, line)
+	if !ok {
+		return err
+	}
+	if w, report := written(u.record); report && w != uint64(n) { //nolint:gosec // G115: a count of lines, never negative
+		return errors.New("a report that miscounts its write")
+	}
+	return u
+}
+
+// endsWrite reports whether r closes a write: a report, or a single-file
+// log's header, which precedes the first.
+func endsWrite(r *findingv1.Record) bool { return closes(r) || r.GetLogHeader() != nil }
 
 // lastLineEnd returns the length of a log of kind k up to and including its last
 // newline. Only the last MaxLineBytes+1 bytes are read: a writer leaves at
@@ -149,7 +235,7 @@ type opening struct {
 }
 
 var openings = func() []opening {
-	fields := (&findingv1alpha1.Record{}).ProtoReflect().Descriptor().Fields()
+	fields := (&findingv1.Record{}).ProtoReflect().Descriptor().Fields()
 	out := make([]opening, 0, fields.Len())
 	for i := range fields.Len() {
 		fd := fields.Get(i)
@@ -167,6 +253,9 @@ var openings = func() []opening {
 func torn(k logKind, tail []byte, first bool) bool {
 	if json.Valid(tail) {
 		r, err := unmarshalLineIn(k, tail)
+		if _, unread := unreadVersionOf(k, tail); err != nil && unread {
+			return true
+		}
 		return err == nil && (first || r.GetLogHeader() == nil)
 	}
 	for _, o := range openings {
@@ -204,4 +293,28 @@ func prefixOfOneValue(b []byte) bool {
 			return false
 		}
 	}
+}
+
+// unreadTail refuses the bytes of a log of kind k in f from end to size,
+// those after its last newline, when they are a whole line of a version
+// this build does not read: a crash leaves a line short of its newline, but
+// such a line may be a later writer's whole write, which is not this
+// writer's to cut. A later minor's line of another tenant or project than
+// bound is damage there as it is before the last newline.
+func unreadTail(k logKind, f io.ReaderAt, end, size int64, bound *binding) error {
+	if end >= size {
+		return nil
+	}
+	tail := make([]byte, size-end)
+	if _, err := f.ReadAt(tail, end); err != nil {
+		return err
+	}
+	u, ok := unreadVersionOf(k, tail)
+	switch {
+	case !ok:
+		return nil
+	case bound.refusesLater(u):
+		return fmt.Errorf("%w: %w: the line after the last newline, at byte %d", ErrDamaged, ErrBinding, end)
+	}
+	return fmt.Errorf("%w: the line after the last newline, at byte %d: %w", ErrVersion, end, u)
 }

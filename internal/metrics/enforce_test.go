@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/guardana/control/adapters/enforce"
-	enforcev1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/enforce/v1alpha1"
+	enforcev1 "github.com/guardana/control/api/gen/go/guardana/control/enforce/v1"
 	"github.com/guardana/control/internal/gateway"
 	"github.com/guardana/control/internal/metrics/metricstest"
 )
@@ -81,11 +81,11 @@ func TestAnEnforcementAPIPlaneWritesOnlyItsAdaptersMetrics(t *testing.T) {
 func TestEnforceOfNamesCodesAsHealthDoes(t *testing.T) {
 	got := EnforceOf(enforce.Stats{
 		Open: 2, Executed: 9, RecordsFailed: 1,
-		Refused: map[enforcev1alpha1.ErrorCode]uint64{
-			enforcev1alpha1.ErrorCode_ERROR_CODE_UNSPECIFIED:         0,
-			enforcev1alpha1.ErrorCode_ERROR_CODE_UNAUTHENTICATED:     6,
-			enforcev1alpha1.ErrorCode_ERROR_CODE_UNSUPPORTED_VERSION: 1,
-			enforcev1alpha1.ErrorCode_ERROR_CODE_HANDLE_SPENT:        0,
+		Refused: map[enforcev1.ErrorCode]uint64{
+			enforcev1.ErrorCode_ERROR_CODE_UNSPECIFIED:         0,
+			enforcev1.ErrorCode_ERROR_CODE_UNAUTHENTICATED:     6,
+			enforcev1.ErrorCode_ERROR_CODE_UNSUPPORTED_VERSION: 1,
+			enforcev1.ErrorCode_ERROR_CODE_HANDLE_SPENT:        0,
 		},
 		RunsRefused: map[gateway.RunCause]uint64{gateway.RunUnknown: 6},
 	})

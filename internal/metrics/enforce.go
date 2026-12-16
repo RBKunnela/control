@@ -6,7 +6,7 @@ import (
 	"strings"
 
 	"github.com/guardana/control/adapters/enforce"
-	enforcev1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/enforce/v1alpha1"
+	enforcev1 "github.com/guardana/control/api/gen/go/guardana/control/enforce/v1"
 	"github.com/guardana/control/internal/gateway"
 )
 
@@ -42,16 +42,16 @@ func EnforceOf(s enforce.Stats) EnforceCounts {
 	return out
 }
 
-func codeLabel(code enforcev1alpha1.ErrorCode) string {
+func codeLabel(code enforcev1.ErrorCode) string {
 	return strings.ToLower(strings.TrimPrefix(code.String(), "ERROR_CODE_"))
 }
 
 // enforceCodes is every error code the contract declares but the unspecified
 // one, as a label spells it.
 func enforceCodes() []string {
-	out := make([]string, 0, len(enforcev1alpha1.ErrorCode_name))
-	for n := range enforcev1alpha1.ErrorCode_name {
-		if code := enforcev1alpha1.ErrorCode(n); code != enforcev1alpha1.ErrorCode_ERROR_CODE_UNSPECIFIED {
+	out := make([]string, 0, len(enforcev1.ErrorCode_name))
+	for n := range enforcev1.ErrorCode_name {
+		if code := enforcev1.ErrorCode(n); code != enforcev1.ErrorCode_ERROR_CODE_UNSPECIFIED {
 			out = append(out, codeLabel(code))
 		}
 	}

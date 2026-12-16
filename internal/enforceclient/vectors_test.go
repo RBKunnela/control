@@ -16,7 +16,7 @@ import (
 	"testing"
 	"time"
 
-	enforcev1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/enforce/v1alpha1"
+	enforcev1 "github.com/guardana/control/api/gen/go/guardana/control/enforce/v1"
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
 	"github.com/guardana/control/internal/enforceclient"
 	"google.golang.org/protobuf/encoding/protojson"
@@ -173,7 +173,7 @@ func runVector(t *testing.T, mk newCaller, v vector) []string {
 	var received []byte
 	a, err := c(context.Background(), vectorTool, []byte(vectorArguments), func(_ context.Context, authorized []byte) (enforceclient.Result, error) {
 		reached, received = true, slices.Clone(authorized)
-		return enforceclient.Result{Status: enforcev1alpha1.CompletionStatus_COMPLETION_STATUS_SUCCESS}, nil
+		return enforceclient.Result{Status: enforcev1.CompletionStatus_COMPLETION_STATUS_SUCCESS}, nil
 	})
 
 	e := v.Expect
@@ -229,7 +229,7 @@ func vectorKind(err error) (string, string) {
 	if !errors.As(err, &refusal) {
 		return kind, ""
 	}
-	return kind, declared(enforcev1alpha1.ErrorCode_name, int32(refusal.Code))
+	return kind, declared(enforcev1.ErrorCode_name, int32(refusal.Code))
 }
 
 func returnMisses(a enforceclient.Answer, err error, e vectorExpect) []string {
@@ -241,7 +241,7 @@ func returnMisses(a enforceclient.Answer, err error, e vectorExpect) []string {
 	if code != e.Code {
 		miss = append(miss, fmt.Sprintf("code %q, want %q", code, e.Code))
 	}
-	if ending := declared(enforcev1alpha1.Ending_name, int32(a.Ending)); ending != e.Ending {
+	if ending := declared(enforcev1.Ending_name, int32(a.Ending)); ending != e.Ending {
 		miss = append(miss, fmt.Sprintf("ending %q, want %q", ending, e.Ending))
 	}
 	return miss
@@ -308,10 +308,10 @@ func senseProblems(v vector) []string {
 func nameProblems(v vector) []string {
 	var p []string
 	e := v.Expect
-	if e.Code != "" && (enforcev1alpha1.ErrorCode_value[e.Code] == 0 || !slices.Contains([]string{"refused", "aborted"}, e.Returns)) {
+	if e.Code != "" && (enforcev1.ErrorCode_value[e.Code] == 0 || !slices.Contains([]string{"refused", "aborted"}, e.Returns)) {
 		p = append(p, fmt.Sprintf("code %q on returns %s", e.Code, e.Returns))
 	}
-	if e.Ending != "" && (enforcev1alpha1.Ending_value[e.Ending] == 0 || len(e.Requests) < 2) {
+	if e.Ending != "" && (enforcev1.Ending_value[e.Ending] == 0 || len(e.Requests) < 2) {
 		p = append(p, fmt.Sprintf("ending %q after requests %v", e.Ending, e.Requests))
 	}
 	return p
@@ -436,9 +436,9 @@ func fullDecision(t *testing.T, verdict controlv1.Verdict, reasons ...string) *c
 	}
 }
 
-func fullExecution(t *testing.T, obligations ...*controlv1.Obligation) *enforcev1alpha1.Execution {
+func fullExecution(t *testing.T, obligations ...*controlv1.Obligation) *enforcev1.Execution {
 	t.Helper()
-	return &enforcev1alpha1.Execution{
+	return &enforcev1.Execution{
 		Handle:              "h-1",
 		ExpiresAt:           at(t, "2026-10-11T12:05:00Z"),
 		AuthorizedArguments: []byte(vectorArguments),
@@ -476,30 +476,30 @@ func unset(m protoreflect.Message, prefix string) []string {
 func TestTheFullAnswerVectorsAreWhatTheReceiverMarshals(t *testing.T) {
 	vectors := loadVectors(t)
 	for id, tc := range map[string]struct {
-		answer *enforcev1alpha1.AdmitResponse
+		answer *enforcev1.AdmitResponse
 		unset  []string
 	}{
 		"admit-execute-full": {
-			answer: &enforcev1alpha1.AdmitResponse{
-				Outcome:   enforcev1alpha1.Outcome_OUTCOME_EXECUTE,
+			answer: &enforcev1.AdmitResponse{
+				Outcome:   enforcev1.Outcome_OUTCOME_EXECUTE,
 				Decision:  fullDecision(t, controlv1.Verdict_VERDICT_ALLOW_WITH_OBLIGATIONS, "RULE_ALLOW", "OBLIGATIONS_ATTACHED"),
 				Execution: fullExecution(t),
 			},
 			unset: []string{"execution.obligations", "pending"},
 		},
 		"admit-execute-full-with-an-obligation": {
-			answer: &enforcev1alpha1.AdmitResponse{
-				Outcome:   enforcev1alpha1.Outcome_OUTCOME_EXECUTE,
+			answer: &enforcev1.AdmitResponse{
+				Outcome:   enforcev1.Outcome_OUTCOME_EXECUTE,
 				Decision:  fullDecision(t, controlv1.Verdict_VERDICT_ALLOW_WITH_OBLIGATIONS, "RULE_ALLOW", "OBLIGATIONS_ATTACHED"),
 				Execution: fullExecution(t, &controlv1.Obligation{Type: "shorten_timeout", Params: map[string]string{"ms": "500"}, Advisory: true}),
 			},
 			unset: []string{"pending"},
 		},
 		"admit-pending-full": {
-			answer: &enforcev1alpha1.AdmitResponse{
-				Outcome:  enforcev1alpha1.Outcome_OUTCOME_PENDING,
+			answer: &enforcev1.AdmitResponse{
+				Outcome:  enforcev1.Outcome_OUTCOME_PENDING,
 				Decision: fullDecision(t, controlv1.Verdict_VERDICT_REQUIRE_APPROVAL, "APPROVAL_REQUIRED"),
-				Pending: &enforcev1alpha1.Pending{
+				Pending: &enforcev1.Pending{
 					ApprovalId:   "ap-1",
 					ActionDigest: "sha256:9f2c",
 					ExpiresAt:    at(t, "2026-10-11T13:00:00.250Z"),
@@ -509,8 +509,8 @@ func TestTheFullAnswerVectorsAreWhatTheReceiverMarshals(t *testing.T) {
 			unset: []string{"execution"},
 		},
 		"admit-block-full": {
-			answer: &enforcev1alpha1.AdmitResponse{
-				Outcome:  enforcev1alpha1.Outcome_OUTCOME_BLOCK,
+			answer: &enforcev1.AdmitResponse{
+				Outcome:  enforcev1.Outcome_OUTCOME_BLOCK,
 				Decision: fullDecision(t, controlv1.Verdict_VERDICT_DENY, "RULE_DENY", "ACTION_UNCLASSIFIED"),
 			},
 			unset: []string{"execution", "pending"},

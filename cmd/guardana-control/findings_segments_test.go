@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
 	"github.com/guardana/control/internal/findinglog"
 	"github.com/guardana/control/internal/segmentlog"
 )
@@ -85,19 +85,19 @@ func TestSuperviseRefusesAFindingsLogOfAnotherProject(t *testing.T) {
 
 // sealedFindings is a findings log in dir of one write per finding, each in
 // a segment of its own, and a last write of no finding in the live segment.
-func sealedFindings(t *testing.T, dir string, findings ...*findingv1alpha1.FindingRecord) {
+func sealedFindings(t *testing.T, dir string, findings ...*findingv1.FindingRecord) {
 	t.Helper()
 	log, err := findinglog.Open(findinglog.Config{Dir: dir, Tenant: "acme", Project: "orders", SegmentBytes: 1, MaxBytes: 1 << 20})
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer func() { _ = log.Close() }()
-	report := &findingv1alpha1.SuperviseReport{SchemaVersion: "0.1", TenantId: "acme", ProjectId: "orders",
-		RunId: "run-" + strings.Repeat("0", 32), Procedure: &findingv1alpha1.ProcedureRef{
+	report := &findingv1.SuperviseReport{SchemaVersion: "0.1", TenantId: "acme", ProjectId: "orders",
+		RunId: "run-" + strings.Repeat("0", 32), Procedure: &findingv1.ProcedureRef{
 			ProcedureId: "refund", Version: "1", Digest: stopProcDigest},
-		Read: &findingv1alpha1.ReadCounts{EventsTaken: 1}}
+		Read: &findingv1.ReadCounts{EventsTaken: 1}}
 	for _, f := range append(findings, nil) {
-		var write []*findingv1alpha1.FindingRecord
+		var write []*findingv1.FindingRecord
 		if f != nil {
 			write = append(write, f)
 		}

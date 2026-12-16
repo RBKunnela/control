@@ -198,7 +198,8 @@ It is <code>experimental</code>.</p>
 or process logs unless the source's descriptor is paired with the same
 directory. Missing, renamed or wrong-kind descriptors would leave hosts or
 executables unprinted. The operator fixes the pairing. A directory without a
-log is never heard. Coverage also refuses unreadable or unparseable inputs.</p>
+log is never heard. Coverage also refuses unreadable or unparseable inputs,
+and a log holding lines of a later <code>1.x</code> minor, whose hosts it cannot show.</p>
 <h2 id="the-inventory">The inventory</h2>
 <p>The inventory requires strict JSON and rejects unknown or repeated members
 and empty path lists.</p>

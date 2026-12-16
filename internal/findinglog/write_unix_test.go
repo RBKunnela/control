@@ -8,7 +8,7 @@ import (
 	"slices"
 	"testing"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
 )
 
@@ -17,7 +17,7 @@ func TestWriteAppendsTheFindingsThenTheReport(t *testing.T) {
 	l := openLog(t, dir)
 	rep := report()
 	rep.FindingsWritten = 9
-	got, err := l.Write(bg, []*findingv1alpha1.FindingRecord{finding(idA, confirmed, "repeated_denial"), finding(idB, suspected, "outside")}, rep)
+	got, err := l.Write(bg, []*findingv1.FindingRecord{finding(idA, confirmed, "repeated_denial"), finding(idB, suspected, "outside")}, rep)
 	if err != nil || got.Written != 2 || got.Duplicates != 0 || len(got.Conflicts) != 0 {
 		t.Fatalf("Write = %+v, %v; want 2 written", got, err)
 	}
@@ -54,7 +54,7 @@ func TestOneWriteFindsTheKeysItAppendsItself(t *testing.T) {
 	dir := logDir(t)
 	l := openLog(t, dir)
 	other := finding(idA, confirmed, "repeated_denial")
-	other.Escalation = findingv1alpha1.Escalation_ESCALATION_INFORM
+	other.Escalation = findingv1.Escalation_ESCALATION_INFORM
 	got := write(t, l, finding(idA, confirmed, "repeated_denial"), finding(idA, confirmed, "repeated_denial"), other)
 	if got.Written != 1 || got.Duplicates != 1 || !slices.Equal(got.Conflicts, []string{idA}) {
 		t.Errorf("Write = %+v, want one of each", got)
@@ -68,65 +68,65 @@ func TestOneWriteFindsTheKeysItAppendsItself(t *testing.T) {
 
 // refusedFindings are records the writer refuses, each a valid finding with
 // one change, so a check that is removed lets its record through.
-func refusedFindings(t testing.TB) map[string]*findingv1alpha1.FindingRecord {
-	change := func(f func(*findingv1alpha1.FindingRecord)) *findingv1alpha1.FindingRecord {
+func refusedFindings(t testing.TB) map[string]*findingv1.FindingRecord {
+	change := func(f func(*findingv1.FindingRecord)) *findingv1.FindingRecord {
 		r := finding(idB, suspected, "outside")
 		f(r)
 		return r
 	}
-	return map[string]*findingv1alpha1.FindingRecord{
+	return map[string]*findingv1.FindingRecord{
 		"nil":                     nil,
-		"version 0.2":             change(func(r *findingv1alpha1.FindingRecord) { r.SchemaVersion = "0.2" }),
-		"no version":              change(func(r *findingv1alpha1.FindingRecord) { r.SchemaVersion = "" }),
-		"no tenant":               change(func(r *findingv1alpha1.FindingRecord) { r.TenantId = "" }),
-		"no project":              change(func(r *findingv1alpha1.FindingRecord) { r.ProjectId = "" }),
-		"no finding":              change(func(r *findingv1alpha1.FindingRecord) { r.Finding = nil }),
-		"an id of 31 digits":      change(func(r *findingv1alpha1.FindingRecord) { r.Finding.FindingId = idB[:35] }),
-		"an id of 33 digits":      change(func(r *findingv1alpha1.FindingRecord) { r.Finding.FindingId = idB + "0" }),
-		"an upper-case id":        change(func(r *findingv1alpha1.FindingRecord) { r.Finding.FindingId = "fnd-FEDCBA9876543210fedcba9876543210" }),
-		"an id of another prefix": change(func(r *findingv1alpha1.FindingRecord) { r.Finding.FindingId = "obs-fedcba9876543210fedcba9876543210" }),
-		"a heuristic source": change(func(r *findingv1alpha1.FindingRecord) {
+		"version 0.2":             change(func(r *findingv1.FindingRecord) { r.SchemaVersion = "0.2" }),
+		"no version":              change(func(r *findingv1.FindingRecord) { r.SchemaVersion = "" }),
+		"no tenant":               change(func(r *findingv1.FindingRecord) { r.TenantId = "" }),
+		"no project":              change(func(r *findingv1.FindingRecord) { r.ProjectId = "" }),
+		"no finding":              change(func(r *findingv1.FindingRecord) { r.Finding = nil }),
+		"an id of 31 digits":      change(func(r *findingv1.FindingRecord) { r.Finding.FindingId = idB[:35] }),
+		"an id of 33 digits":      change(func(r *findingv1.FindingRecord) { r.Finding.FindingId = idB + "0" }),
+		"an upper-case id":        change(func(r *findingv1.FindingRecord) { r.Finding.FindingId = "fnd-FEDCBA9876543210fedcba9876543210" }),
+		"an id of another prefix": change(func(r *findingv1.FindingRecord) { r.Finding.FindingId = "obs-fedcba9876543210fedcba9876543210" }),
+		"a heuristic source": change(func(r *findingv1.FindingRecord) {
 			r.Finding.Source = controlv1.FindingSource_FINDING_SOURCE_HEURISTIC
 		}),
-		"a model source": change(func(r *findingv1alpha1.FindingRecord) {
+		"a model source": change(func(r *findingv1.FindingRecord) {
 			r.Finding.Source = controlv1.FindingSource_FINDING_SOURCE_MODEL
 		}),
-		"no source":              change(func(r *findingv1alpha1.FindingRecord) { r.Finding.Source = 0 }),
-		"no verdict":             change(func(r *findingv1alpha1.FindingRecord) { r.Finding.Verdict = 0 }),
-		"an unknown verdict":     change(func(r *findingv1alpha1.FindingRecord) { r.Finding.Verdict = 9 }),
-		"no severity":            change(func(r *findingv1alpha1.FindingRecord) { r.Finding.Severity = 0 }),
-		"an unknown severity":    change(func(r *findingv1alpha1.FindingRecord) { r.Finding.Severity = 6 }),
-		"no escalation":          change(func(r *findingv1alpha1.FindingRecord) { r.Escalation = 0 }),
-		"an unknown escalation":  change(func(r *findingv1alpha1.FindingRecord) { r.Escalation = 3 }),
-		"evidence refs":          change(func(r *findingv1alpha1.FindingRecord) { r.Finding.EvidenceRefs = []string{"evt-1"} }),
-		"a request id":           change(func(r *findingv1alpha1.FindingRecord) { r.Finding.RequestId = "req-1" }),
-		"a recommended action":   change(func(r *findingv1alpha1.FindingRecord) { r.Finding.RecommendedAction = "stop" }),
-		"framework mappings":     change(func(r *findingv1alpha1.FindingRecord) { r.Finding.FrameworkMappings = []string{"x"} }),
+		"no source":              change(func(r *findingv1.FindingRecord) { r.Finding.Source = 0 }),
+		"no verdict":             change(func(r *findingv1.FindingRecord) { r.Finding.Verdict = 0 }),
+		"an unknown verdict":     change(func(r *findingv1.FindingRecord) { r.Finding.Verdict = 9 }),
+		"no severity":            change(func(r *findingv1.FindingRecord) { r.Finding.Severity = 0 }),
+		"an unknown severity":    change(func(r *findingv1.FindingRecord) { r.Finding.Severity = 6 }),
+		"no escalation":          change(func(r *findingv1.FindingRecord) { r.Escalation = 0 }),
+		"an unknown escalation":  change(func(r *findingv1.FindingRecord) { r.Escalation = 3 }),
+		"evidence refs":          change(func(r *findingv1.FindingRecord) { r.Finding.EvidenceRefs = []string{"evt-1"} }),
+		"a request id":           change(func(r *findingv1.FindingRecord) { r.Finding.RequestId = "req-1" }),
+		"a recommended action":   change(func(r *findingv1.FindingRecord) { r.Finding.RecommendedAction = "stop" }),
+		"framework mappings":     change(func(r *findingv1.FindingRecord) { r.Finding.FrameworkMappings = []string{"x"} }),
 		"a line over the bound":  padded(t, MaxLineBytes+1).GetFindingRecord(),
-		"a field it cannot name": change(func(r *findingv1alpha1.FindingRecord) { r.Refs[0].ProtoReflect().SetUnknown([]byte{0xf8, 0x01, 0x01}) }),
+		"a field it cannot name": change(func(r *findingv1.FindingRecord) { r.Refs[0].ProtoReflect().SetUnknown([]byte{0xf8, 0x01, 0x01}) }),
 	}
 }
 
-func refusedReports() map[string]*findingv1alpha1.SuperviseReport {
-	change := func(f func(*findingv1alpha1.SuperviseReport)) *findingv1alpha1.SuperviseReport {
+func refusedReports() map[string]*findingv1.SuperviseReport {
+	change := func(f func(*findingv1.SuperviseReport)) *findingv1.SuperviseReport {
 		r := report()
 		f(r)
 		return r
 	}
-	return map[string]*findingv1alpha1.SuperviseReport{
+	return map[string]*findingv1.SuperviseReport{
 		"nil":                    nil,
-		"version 0.2":            change(func(r *findingv1alpha1.SuperviseReport) { r.SchemaVersion = "0.2" }),
-		"no tenant":              change(func(r *findingv1alpha1.SuperviseReport) { r.TenantId = "" }),
-		"no project":             change(func(r *findingv1alpha1.SuperviseReport) { r.ProjectId = "" }),
-		"a run id of 31 digits":  change(func(r *findingv1alpha1.SuperviseReport) { r.RunId = runID[:35] }),
-		"a run id of upper case": change(func(r *findingv1alpha1.SuperviseReport) { r.RunId = "run-00112233445566778899AABBCCDDEEFF" }),
-		"a run id of no prefix":  change(func(r *findingv1alpha1.SuperviseReport) { r.RunId = runID[4:] + "0000" }),
-		"a field it cannot name": change(func(r *findingv1alpha1.SuperviseReport) { r.Read.ProtoReflect().SetUnknown([]byte{0xf8, 0x01, 0x01}) }),
-		"a rule it cannot name": change(func(r *findingv1alpha1.SuperviseReport) {
+		"version 0.2":            change(func(r *findingv1.SuperviseReport) { r.SchemaVersion = "0.2" }),
+		"no tenant":              change(func(r *findingv1.SuperviseReport) { r.TenantId = "" }),
+		"no project":             change(func(r *findingv1.SuperviseReport) { r.ProjectId = "" }),
+		"a run id of 31 digits":  change(func(r *findingv1.SuperviseReport) { r.RunId = runID[:35] }),
+		"a run id of upper case": change(func(r *findingv1.SuperviseReport) { r.RunId = "run-00112233445566778899AABBCCDDEEFF" }),
+		"a run id of no prefix":  change(func(r *findingv1.SuperviseReport) { r.RunId = runID[4:] + "0000" }),
+		"a field it cannot name": change(func(r *findingv1.SuperviseReport) { r.Read.ProtoReflect().SetUnknown([]byte{0xf8, 0x01, 0x01}) }),
+		"a rule it cannot name": change(func(r *findingv1.SuperviseReport) {
 			r.Rules[0].ProtoReflect().SetUnknown([]byte{0xf8, 0x01, 0x01})
 		}),
-		"no version":              change(func(r *findingv1alpha1.SuperviseReport) { r.SchemaVersion = "" }),
-		"version 0.1 with spaces": change(func(r *findingv1alpha1.SuperviseReport) { r.SchemaVersion = " 0.1" }),
+		"no version":              change(func(r *findingv1.SuperviseReport) { r.SchemaVersion = "" }),
+		"version 0.1 with spaces": change(func(r *findingv1.SuperviseReport) { r.SchemaVersion = " 0.1" }),
 	}
 }
 
@@ -137,13 +137,13 @@ func TestWriteRefusesARecordItWillNotWriteAndWritesNothing(t *testing.T) {
 	cases := map[string]func(*Log) error{}
 	for name, bad := range refusedFindings(t) {
 		cases["finding: "+name] = func(l *Log) error {
-			_, err := l.Write(bg, []*findingv1alpha1.FindingRecord{finding(idA, confirmed, "repeated_denial"), bad}, report())
+			_, err := l.Write(bg, []*findingv1.FindingRecord{finding(idA, confirmed, "repeated_denial"), bad}, report())
 			return err
 		}
 	}
 	for name, bad := range refusedReports() {
 		cases["report: "+name] = func(l *Log) error {
-			_, err := l.Write(bg, []*findingv1alpha1.FindingRecord{finding(idA, confirmed, "repeated_denial")}, bad)
+			_, err := l.Write(bg, []*findingv1.FindingRecord{finding(idA, confirmed, "repeated_denial")}, bad)
 			return err
 		}
 	}
@@ -200,7 +200,7 @@ func TestLineIsTheBytesTheWriterWrites(t *testing.T) {
 	l := openLog(t, dir)
 	want := heldBytes(t, livePath(dir))
 	write(t, l, a, b)
-	for _, r := range []*findingv1alpha1.Record{findingRecord(a), findingRecord(b), writtenReport(2)} {
+	for _, r := range []*findingv1.Record{findingRecord(a), findingRecord(b), writtenReport(2)} {
 		l, err := Line(r)
 		mustDo(t, err)
 		want = append(append(want, l...), '\n')
@@ -208,7 +208,7 @@ func TestLineIsTheBytesTheWriterWrites(t *testing.T) {
 	if got := heldBytes(t, livePath(dir)); !bytes.Equal(got, want) {
 		t.Errorf("the log is\n%q\nwant\n%q", got, want)
 	}
-	if l, err := Line(&findingv1alpha1.Record{}); err == nil || l != nil {
+	if l, err := Line(&findingv1.Record{}); err == nil || l != nil {
 		t.Errorf("Line of no record = %q, %v; want a refusal", l, err)
 	}
 }

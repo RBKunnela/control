@@ -6,7 +6,7 @@ import (
 	"slices"
 	"strings"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
 	"github.com/guardana/control/internal/supervise"
 )
@@ -15,7 +15,7 @@ import (
 // lists, every finding, and every source never heard, silent or not read,
 // each list sorted.
 type caseExpect struct {
-	rules                       map[string]findingv1alpha1.RuleState
+	rules                       map[string]findingv1.RuleState
 	findings                    []caseFinding
 	neverHeard, silent, notRead []string
 }
@@ -61,12 +61,12 @@ func findingVerdictName(v controlv1.FindingVerdict) string {
 	return strings.TrimPrefix(v.String(), "FINDING_VERDICT_")
 }
 
-func ruleStateName(s findingv1alpha1.RuleState) string {
+func ruleStateName(s findingv1.RuleState) string {
 	return strings.TrimPrefix(s.String(), "RULE_STATE_")
 }
 
 // foundOf is each finding record as a case states a finding.
-func foundOf(records []*findingv1alpha1.FindingRecord) []caseFinding {
+func foundOf(records []*findingv1.FindingRecord) []caseFinding {
 	out := make([]caseFinding, 0, len(records))
 	for _, r := range records {
 		f := caseFinding{rule: r.GetFinding().GetRuleId(), run: r.GetFinding().GetRunId(), verdict: r.GetFinding().GetVerdict()}
@@ -89,7 +89,7 @@ func foundOf(records []*findingv1alpha1.FindingRecord) []caseFinding {
 // compareRules names each rule whose state differs from the one expected,
 // each the report lists and the case does not, and each the case expects
 // and the report does not list.
-func compareRules(want map[string]findingv1alpha1.RuleState, got []*findingv1alpha1.RuleResult) []string {
+func compareRules(want map[string]findingv1.RuleState, got []*findingv1.RuleResult) []string {
 	var out []string
 	listed := map[string]bool{}
 	for _, r := range got {

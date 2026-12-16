@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	enforcev1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/enforce/v1alpha1"
+	enforcev1 "github.com/guardana/control/api/gen/go/guardana/control/enforce/v1"
 	"github.com/guardana/control/internal/enforceclient"
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
@@ -95,7 +95,7 @@ func (m *mutant) post(ctx context.Context, path string, req, resp proto.Message)
 	}
 	opts := protojson.UnmarshalOptions{DiscardUnknown: m.is("lenient-decoding")}
 	if hresp.StatusCode != http.StatusOK {
-		var e enforcev1alpha1.Error
+		var e enforcev1.Error
 		if err := opts.Unmarshal(data, &e); err != nil {
 			return fmt.Errorf("%w: %w", enforceclient.ErrMalformedAnswer, err)
 		}
@@ -110,7 +110,7 @@ func (m *mutant) post(ctx context.Context, path string, req, resp proto.Message)
 // readVersion refuses an admit answer whose decision names no version the
 // mutant reads, unless its defect is to read any.
 func (m *mutant) readVersion(resp proto.Message) error {
-	a, ok := resp.(*enforcev1alpha1.AdmitResponse)
+	a, ok := resp.(*enforcev1.AdmitResponse)
 	if !ok || a.GetDecision() == nil || m.is("reads-any-decision-version") || versionRead(a.GetDecision().GetSchemaVersion()) {
 		return nil
 	}
@@ -128,14 +128,14 @@ func versionRead(v string) bool {
 	return err == nil
 }
 
-func (m *mutant) admit(ctx context.Context, tool string, args []byte) (*enforcev1alpha1.AdmitResponse, error) {
+func (m *mutant) admit(ctx context.Context, tool string, args []byte) (*enforcev1.AdmitResponse, error) {
 	retried := false
 	for {
-		resp := &enforcev1alpha1.AdmitResponse{}
-		err := m.post(ctx, enforceclient.PathAdmit, &enforcev1alpha1.AdmitRequest{Tool: tool, Arguments: args}, resp)
+		resp := &enforcev1.AdmitResponse{}
+		err := m.post(ctx, enforceclient.PathAdmit, &enforcev1.AdmitRequest{Tool: tool, Arguments: args}, resp)
 		var refusal *enforceclient.RefusalError
 		again := !retried && (errors.As(err, &refusal) && m.is("retries-unauthenticated") ||
-			err == nil && resp.GetOutcome() == enforcev1alpha1.Outcome_OUTCOME_PENDING && m.is("resumes-itself"))
+			err == nil && resp.GetOutcome() == enforcev1.Outcome_OUTCOME_PENDING && m.is("resumes-itself"))
 		if !again {
 			return resp, err
 		}
@@ -143,16 +143,16 @@ func (m *mutant) admit(ctx context.Context, tool string, args []byte) (*enforcev
 	}
 }
 
-func (m *mutant) executes(resp *enforcev1alpha1.AdmitResponse) bool {
+func (m *mutant) executes(resp *enforcev1.AdmitResponse) bool {
 	o, withHandle := resp.GetOutcome(), resp.GetExecution() != nil
 	switch o {
-	case enforcev1alpha1.Outcome_OUTCOME_EXECUTE:
+	case enforcev1.Outcome_OUTCOME_EXECUTE:
 		return true
-	case enforcev1alpha1.Outcome_OUTCOME_BLOCK:
+	case enforcev1.Outcome_OUTCOME_BLOCK:
 		return withHandle && m.is("block-executes-with-handle")
-	case enforcev1alpha1.Outcome_OUTCOME_UNSPECIFIED:
+	case enforcev1.Outcome_OUTCOME_UNSPECIFIED:
 		return withHandle && m.is("unspecified-executes")
-	case enforcev1alpha1.Outcome_OUTCOME_PENDING:
+	case enforcev1.Outcome_OUTCOME_PENDING:
 		return false
 	}
 	return m.is("unknown-executes")
@@ -163,23 +163,25 @@ func (m *mutant) call(ctx context.Context, tool string, args []byte, exec enforc
 		return enforceclient.Answer{}, err
 	}
 	resp, err := m.admit(ctx, tool, args)
-	ans := enforceclient.Answer{Outcome: enforcev1alpha1.Outcome_OUTCOME_BLOCK, Decision: resp.GetDecision()}
+	ans := enforceclient.Answer{Outcome: enforcev1.Outcome_OUTCOME_BLOCK, Decision: resp.GetDecision()}
 	switch {
 	case err != nil:
 		return ans, err
-	case resp.GetOutcome() == enforcev1alpha1.Outcome_OUTCOME_PENDING:
-		ans.Outcome, ans.Pending = enforcev1alpha1.Outcome_OUTCOME_PENDING, resp.GetPending()
+	case resp.GetOutcome() == enforcev1.Outcome_OUTCOME_PENDING:
+		ans.Outcome, ans.Pending = enforcev1.Outcome_OUTCOME_PENDING, resp.GetPending()
 		return ans, enforceclient.ErrPending
 	case !m.executes(resp):
 		return ans, enforceclient.ErrBlocked
+	case resp.GetDecision() == nil:
+		return ans, fmt.Errorf("%w: no decision to execute under", enforceclient.ErrMalformedAnswer)
 	case resp.GetExecution().GetHandle() == "":
 		return ans, fmt.Errorf("%w: nothing to execute under", enforceclient.ErrMalformedAnswer)
 	}
-	ans.Outcome = enforcev1alpha1.Outcome_OUTCOME_EXECUTE
+	ans.Outcome = enforcev1.Outcome_OUTCOME_EXECUTE
 	return m.execute(ctx, ans, resp.GetExecution(), args, exec)
 }
 
-func (m *mutant) execute(ctx context.Context, ans enforceclient.Answer, ex *enforcev1alpha1.Execution, args []byte, exec enforceclient.Exec) (enforceclient.Answer, error) {
+func (m *mutant) execute(ctx context.Context, ans enforceclient.Answer, ex *enforcev1.Execution, args []byte, exec enforceclient.Exec) (enforceclient.Answer, error) {
 	if cause, ok := m.refusal(ctx, ex); ok {
 		return m.abort(ctx, ans, ex.GetHandle(), cause)
 	}
@@ -190,7 +192,7 @@ func (m *mutant) execute(ctx context.Context, ans enforceclient.Answer, ex *enfo
 	res, err := exec(ctx, slices.Clone(authorized))
 	notSent := errors.Is(err, enforceclient.ErrNotSent)
 	if notSent && !m.is("completes-when-not-sent") || err != nil && m.is("aborts-on-tool-error") {
-		return m.abort(ctx, ans, ex.GetHandle(), enforcev1alpha1.AbortCause_ABORT_CAUSE_NOT_SENT)
+		return m.abort(ctx, ans, ex.GetHandle(), enforcev1.AbortCause_ABORT_CAUSE_NOT_SENT)
 	}
 	ans.Ran, ans.Result = true, res
 	if m.is("skips-complete") {
@@ -200,33 +202,33 @@ func (m *mutant) execute(ctx context.Context, ans enforceclient.Answer, ex *enfo
 }
 
 // refusal is the abort cause of an execution the client must not run.
-func (m *mutant) refusal(ctx context.Context, ex *enforcev1alpha1.Execution) (enforcev1alpha1.AbortCause, bool) {
+func (m *mutant) refusal(ctx context.Context, ex *enforcev1.Execution) (enforcev1.AbortCause, bool) {
 	switch {
 	case len(ex.GetObligations()) > 0 && !m.is("ignores-obligations"):
-		return enforcev1alpha1.AbortCause_ABORT_CAUSE_OBLIGATION, true
+		return enforcev1.AbortCause_ABORT_CAUSE_OBLIGATION, true
 	case len(ex.GetAuthorizedArguments()) == 0 && !m.is("sends-proposed-when-empty"):
-		return enforcev1alpha1.AbortCause_ABORT_CAUSE_ARGUMENTS_DIFFER, true
+		return enforcev1.AbortCause_ABORT_CAUSE_ARGUMENTS_DIFFER, true
 	case ctx.Err() != nil && !m.is("ignores-context"):
-		return enforcev1alpha1.AbortCause_ABORT_CAUSE_NOT_SENT, true
+		return enforcev1.AbortCause_ABORT_CAUSE_NOT_SENT, true
 	}
-	return enforcev1alpha1.AbortCause_ABORT_CAUSE_UNSPECIFIED, false
+	return enforcev1.AbortCause_ABORT_CAUSE_UNSPECIFIED, false
 }
 
-func (m *mutant) status(res enforceclient.Result, err error, notSent bool) enforcev1alpha1.CompletionStatus {
+func (m *mutant) status(res enforceclient.Result, err error, notSent bool) enforcev1.CompletionStatus {
 	switch {
 	case notSent:
-		return enforcev1alpha1.CompletionStatus_COMPLETION_STATUS_FAILURE
+		return enforcev1.CompletionStatus_COMPLETION_STATUS_FAILURE
 	case err != nil:
-		return enforcev1alpha1.CompletionStatus_COMPLETION_STATUS_UNKNOWN
+		return enforcev1.CompletionStatus_COMPLETION_STATUS_UNKNOWN
 	case m.is("reports-success"):
-		return enforcev1alpha1.CompletionStatus_COMPLETION_STATUS_SUCCESS
-	case res.Status == enforcev1alpha1.CompletionStatus_COMPLETION_STATUS_UNSPECIFIED:
-		return enforcev1alpha1.CompletionStatus_COMPLETION_STATUS_UNKNOWN
+		return enforcev1.CompletionStatus_COMPLETION_STATUS_SUCCESS
+	case res.Status == enforcev1.CompletionStatus_COMPLETION_STATUS_UNSPECIFIED:
+		return enforcev1.CompletionStatus_COMPLETION_STATUS_UNKNOWN
 	}
 	return res.Status
 }
 
-func (m *mutant) complete(ctx context.Context, ans enforceclient.Answer, handle string, sent []byte, status enforcev1alpha1.CompletionStatus, toolErr error) (enforceclient.Answer, error) {
+func (m *mutant) complete(ctx context.Context, ans enforceclient.Answer, handle string, sent []byte, status enforcev1.CompletionStatus, toolErr error) (enforceclient.Answer, error) {
 	now := time.Now()
 	started, ended := ans.Result.StartedAt, ans.Result.EndedAt
 	if started.IsZero() {
@@ -235,13 +237,13 @@ func (m *mutant) complete(ctx context.Context, ans enforceclient.Answer, handle 
 	if ended.IsZero() {
 		ended = now
 	}
-	req := &enforcev1alpha1.CompleteRequest{
+	req := &enforcev1.CompleteRequest{
 		Handle: handle, SentArguments: sent, Status: status,
 		StartedAt: timestamppb.New(started), EndedAt: timestamppb.New(ended),
 		ResultHash: ans.Result.ResultHash, SideEffectConfirmation: ans.Result.SideEffectConfirmation,
 	}
 	for attempt := 0; ; attempt++ {
-		resp := &enforcev1alpha1.CompleteResponse{}
+		resp := &enforcev1.CompleteResponse{}
 		err := m.post(ctx, enforceclient.PathComplete, req, resp)
 		var refusal *enforceclient.RefusalError
 		if errors.As(err, &refusal) && attempt == 0 && m.is("retries-complete") {
@@ -254,16 +256,16 @@ func (m *mutant) complete(ctx context.Context, ans enforceclient.Answer, handle 
 			return ans, errors.Join(toolErr, err)
 		}
 		ans.Ending = resp.GetEnding()
-		if ans.Ending != enforcev1alpha1.Ending_ENDING_RECORDED {
+		if ans.Ending != enforcev1.Ending_ENDING_RECORDED {
 			return ans, errors.Join(toolErr, enforceclient.ErrNotRecorded)
 		}
 		return ans, toolErr
 	}
 }
 
-func (m *mutant) abort(ctx context.Context, ans enforceclient.Answer, handle string, cause enforcev1alpha1.AbortCause) (enforceclient.Answer, error) {
-	resp := &enforcev1alpha1.AbortResponse{}
-	if err := m.post(ctx, enforceclient.PathAbort, &enforcev1alpha1.AbortRequest{Handle: handle, Cause: cause}, resp); err != nil {
+func (m *mutant) abort(ctx context.Context, ans enforceclient.Answer, handle string, cause enforcev1.AbortCause) (enforceclient.Answer, error) {
+	resp := &enforcev1.AbortResponse{}
+	if err := m.post(ctx, enforceclient.PathAbort, &enforcev1.AbortRequest{Handle: handle, Cause: cause}, resp); err != nil {
 		var refusal *enforceclient.RefusalError
 		if errors.As(err, &refusal) {
 			ans.Ending = refusal.Ending

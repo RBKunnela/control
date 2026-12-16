@@ -15,7 +15,7 @@ import (
 	"strconv"
 	"time"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
 	"github.com/guardana/control/internal/brand"
 	"github.com/guardana/control/internal/detector"
 	ondisk "github.com/guardana/control/internal/files"
@@ -23,6 +23,7 @@ import (
 	"github.com/guardana/control/internal/policykey"
 	"github.com/guardana/control/internal/policystate"
 	"github.com/guardana/control/internal/segmentlog"
+	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
@@ -259,14 +260,26 @@ func (imp *importer) judge(ctx context.Context, descRaw, batchRaw []byte, sequen
 	return adm.Descriptor(), verdict, nil
 }
 
+// asWritten is each finding as this build writes it: judged under the
+// version the detector wrote, then stamped SchemaVersion10, which holds the
+// members of every older minor.
+func asWritten(findings []*findingv1.FindingRecord) []*findingv1.FindingRecord {
+	out := make([]*findingv1.FindingRecord, len(findings))
+	for i, f := range findings {
+		out[i] = proto.CloneOf(f)
+		out[i].SchemaVersion = findinglog.SchemaVersion10
+	}
+	return out
+}
+
 // commit appends the accepted batch and its import report, then raises the
 // floors, then prints the batch sequence and the time of the import.
 func (imp *importer) commit(ctx context.Context, d detector.Descriptor, verdict detector.BatchVerdict, batchRaw []byte, now time.Time) int {
 	sum := sha256.Sum256(batchRaw)
-	report := &findingv1alpha1.ImportReport{SchemaVersion: findinglog.SchemaVersion04, TenantId: d.Tenant(), ProjectId: d.Project(),
+	report := &findingv1.ImportReport{SchemaVersion: findinglog.SchemaVersion10, TenantId: d.Tenant(), ProjectId: d.Project(),
 		DetectorId: d.DetectorID(), DescriptorDigest: d.Digest(), DescriptorSerial: d.Serial(), BatchSequence: verdict.Sequence(),
 		BatchDigest: "sha256:" + hex.EncodeToString(sum[:]), ImportedAt: timestamppb.New(now.Truncate(time.Second))}
-	got, err := imp.log.Import(ctx, verdict.Findings(), report)
+	got, err := imp.log.Import(ctx, asWritten(verdict.Findings()), report)
 	switch {
 	case errors.Is(err, findinglog.ErrHeld):
 		return fail(imp.stderr, findingsImportName, refuse("log", "held",
@@ -362,9 +375,9 @@ func batchRefusal(v detector.BatchVerdict) error {
 
 // linesFit refuses a finding whose log line would be longer than a log line
 // may be.
-func linesFit(findings []*findingv1alpha1.FindingRecord) error {
+func linesFit(findings []*findingv1.FindingRecord) error {
 	for i, f := range findings {
-		_, err := findinglog.Line(&findingv1alpha1.Record{Record: &findingv1alpha1.Record_FindingRecord{FindingRecord: f}})
+		_, err := findinglog.Line(&findingv1.Record{Record: &findingv1.Record_FindingRecord{FindingRecord: f}})
 		if errors.Is(err, findinglog.ErrLineTooLong) {
 			return refuse("bound", "line_size", fmt.Sprintf("finding %d is over %d bytes as a log line", i, importMaxLineBytes))
 		}

@@ -151,7 +151,7 @@ Have a tool ask before it acts or a sensor report what happened, hold a client t
 ## Specification
 
 - [Wire contracts](contracts.md): What the v1 messages are versioned by, what a receiver refuses them for, and how the evidence events chain.
-- [Trail verification](spec/trail-verification.md): The checkpoint, its signed envelope and the checkpoint export, and how `guardana-gateway trail verify` judges evidence exports against signed checkpoints.
+- [Trail verification](spec/trail-verification.md): The checkpoint, its envelope, export and anchor, and how `guardana-gateway trail verify` judges evidence exports against signed checkpoints.
 
 ## Extending
 
@@ -272,3 +272,6 @@ Have a tool ask before it acts or a sensor report what happened, hold a client t
 - [ADR-0103: An incident package states what it holds and what it does not](adr/0103-an-incident-package-states-what-it-holds-and-what-it-does-not.md): accepted
 - [ADR-0104: A component is promoted by a checklist whose evidence the gate resolves](adr/0104-a-component-is-promoted-by-a-checklist-whose-evidence-the-gate-resolves.md): proposed
 - [ADR-0105: Every format names its owner, its class and the rule an upgrade reads it by](adr/0105-every-format-names-its-owner-its-class-and-the-rule-an-upgrade-reads-it-by.md): proposed
+- [ADR-0106: The observation and finding contracts move to v1, and 0.x records stay readable](adr/0106-the-observation-and-finding-contracts-move-to-v1-and-0x-records-stay-readable.md): proposed
+- [ADR-0107: The enforcement API moves to v1 with the same messages and the same refusal](adr/0107-the-enforcement-api-moves-to-v1-with-the-same-messages-and-the-same-refusal.md): proposed
+- [ADR-0108: The newest checkpoint is anchored by a copy kept off the collector's host](adr/0108-the-newest-checkpoint-is-anchored-by-a-copy-kept-off-the-collectors-host.md): proposed

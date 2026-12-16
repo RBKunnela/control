@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
 	"github.com/guardana/control/internal/supervise"
 )
@@ -120,7 +120,7 @@ func verdicts(res *supervise.Result, rule string) []string {
 }
 
 // citedEvents is the event ids a finding cites, in order.
-func citedEvents(f *findingv1alpha1.FindingRecord) string {
+func citedEvents(f *findingv1.FindingRecord) string {
 	var out []string
 	for _, r := range f.GetRefs() {
 		if e := r.GetEvent(); e != nil {

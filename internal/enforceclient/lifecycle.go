@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	enforcev1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/enforce/v1alpha1"
+	enforcev1 "github.com/guardana/control/api/gen/go/guardana/control/enforce/v1"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
@@ -45,30 +45,33 @@ type Admission struct {
 // must send in one Abort on adm.Handle; with any other error the client acts
 // on no execution, the receiver's sweep closes one it opened, and the cause
 // is UNSPECIFIED.
-func (c *Client) Admit(ctx context.Context, tool string, args []byte, key string, carry Carry) (Answer, Admission, enforcev1alpha1.AbortCause, error) {
-	const none = enforcev1alpha1.AbortCause_ABORT_CAUSE_UNSPECIFIED
-	ans := Answer{Outcome: enforcev1alpha1.Outcome_OUTCOME_BLOCK}
+func (c *Client) Admit(ctx context.Context, tool string, args []byte, key string, carry Carry) (Answer, Admission, enforcev1.AbortCause, error) {
+	const none = enforcev1.AbortCause_ABORT_CAUSE_UNSPECIFIED
+	ans := Answer{Outcome: enforcev1.Outcome_OUTCOME_BLOCK}
 	if err := ctx.Err(); err != nil {
 		return ans, Admission{}, none, err
 	}
-	resp := &enforcev1alpha1.AdmitResponse{}
-	if err := c.post(ctx, PathAdmit, &enforcev1alpha1.AdmitRequest{Tool: tool, Arguments: args, RequestKey: key}, resp); err != nil {
+	resp := &enforcev1.AdmitResponse{}
+	if err := c.post(ctx, PathAdmit, &enforcev1.AdmitRequest{Tool: tool, Arguments: args, RequestKey: key}, resp); err != nil {
 		return ans, Admission{}, none, err
 	}
 	ans.Decision = resp.GetDecision()
 	switch resp.GetOutcome() {
-	case enforcev1alpha1.Outcome_OUTCOME_EXECUTE:
-	case enforcev1alpha1.Outcome_OUTCOME_PENDING:
-		ans.Outcome, ans.Pending = enforcev1alpha1.Outcome_OUTCOME_PENDING, resp.GetPending()
+	case enforcev1.Outcome_OUTCOME_EXECUTE:
+	case enforcev1.Outcome_OUTCOME_PENDING:
+		ans.Outcome, ans.Pending = enforcev1.Outcome_OUTCOME_PENDING, resp.GetPending()
 		return ans, Admission{}, none, ErrPending
 	default:
 		return ans, Admission{}, none, ErrBlocked
+	}
+	if ans.Decision == nil {
+		return ans, Admission{}, none, fmt.Errorf("%w: an EXECUTE answer with no decision", ErrMalformedAnswer)
 	}
 	ex := resp.GetExecution()
 	if ex.GetHandle() == "" {
 		return ans, Admission{}, none, fmt.Errorf("%w: an EXECUTE answer with no handle", ErrMalformedAnswer)
 	}
-	ans.Outcome = enforcev1alpha1.Outcome_OUTCOME_EXECUTE
+	ans.Outcome = enforcev1.Outcome_OUTCOME_EXECUTE
 	adm := Admission{Handle: ex.GetHandle()}
 	if ts := ex.GetExpiresAt(); ts != nil {
 		adm.ExpiresAt = ts.AsTime()
@@ -82,18 +85,18 @@ func (c *Client) Admit(ctx context.Context, tool string, args []byte, key string
 
 // owed is the cause of the abort an execution needs instead of a run, or
 // UNSPECIFIED when the tool may run.
-func owed(ctx context.Context, ex *enforcev1alpha1.Execution, args []byte, carry Carry) enforcev1alpha1.AbortCause {
+func owed(ctx context.Context, ex *enforcev1.Execution, args []byte, carry Carry) enforcev1.AbortCause {
 	authorized := ex.GetAuthorizedArguments()
 	switch {
 	case len(ex.GetObligations()) > 0:
-		return enforcev1alpha1.AbortCause_ABORT_CAUSE_OBLIGATION
+		return enforcev1.AbortCause_ABORT_CAUSE_OBLIGATION
 	case len(authorized) == 0,
 		carry != CarryAuthorized && !bytes.Equal(authorized, args):
-		return enforcev1alpha1.AbortCause_ABORT_CAUSE_ARGUMENTS_DIFFER
+		return enforcev1.AbortCause_ABORT_CAUSE_ARGUMENTS_DIFFER
 	case ctx.Err() != nil:
-		return enforcev1alpha1.AbortCause_ABORT_CAUSE_NOT_SENT
+		return enforcev1.AbortCause_ABORT_CAUSE_NOT_SENT
 	}
-	return enforcev1alpha1.AbortCause_ABORT_CAUSE_UNSPECIFIED
+	return enforcev1.AbortCause_ABORT_CAUSE_UNSPECIFIED
 }
 
 // Complete sends one complete for handle, reporting sent as the bytes that
@@ -104,14 +107,14 @@ func owed(ctx context.Context, ex *enforcev1alpha1.Execution, args []byte, carry
 //
 // The error is nil only when r could be reported and the receiver answered
 // ENDING_RECORDED; it never includes toolErr.
-func (c *Client) Complete(ctx context.Context, handle string, sent []byte, r Result, toolErr error) (enforcev1alpha1.Ending, error) {
+func (c *Client) Complete(ctx context.Context, handle string, sent []byte, r Result, toolErr error) (enforcev1.Ending, error) {
 	if r.StartedAt.IsZero() {
 		r.StartedAt = c.now()
 	}
 	if r.EndedAt.IsZero() {
 		r.EndedAt = c.now()
 	}
-	req := &enforcev1alpha1.CompleteRequest{
+	req := &enforcev1.CompleteRequest{
 		Handle:                 handle,
 		SentArguments:          sent,
 		Status:                 completionStatus(r.Status, toolErr),
@@ -123,14 +126,14 @@ func (c *Client) Complete(ctx context.Context, handle string, sent []byte, r Res
 	var bad error
 	if !resultHash(r.ResultHash) {
 		bad = ErrBadResult
-		req.Status = enforcev1alpha1.CompletionStatus_COMPLETION_STATUS_UNKNOWN
+		req.Status = enforcev1.CompletionStatus_COMPLETION_STATUS_UNKNOWN
 		req.ResultHash, req.SideEffectConfirmation = "", ""
 	}
-	resp := &enforcev1alpha1.CompleteResponse{}
+	resp := &enforcev1.CompleteResponse{}
 	if err := c.post(ctx, PathComplete, req, resp); err != nil {
 		return refusedEnding(err), errors.Join(bad, err)
 	}
-	if resp.GetEnding() != enforcev1alpha1.Ending_ENDING_RECORDED {
+	if resp.GetEnding() != enforcev1.Ending_ENDING_RECORDED {
 		return resp.GetEnding(), errors.Join(bad, fmt.Errorf("%w: %s", ErrNotRecorded, resp.GetEnding()))
 	}
 	return resp.GetEnding(), bad
@@ -156,38 +159,38 @@ func resultHash(h string) bool {
 
 // Abort sends one abort for handle with cause, and returns the ending the
 // receiver answered or its refusal carried.
-func (c *Client) Abort(ctx context.Context, handle string, cause enforcev1alpha1.AbortCause) (enforcev1alpha1.Ending, error) {
-	resp := &enforcev1alpha1.AbortResponse{}
-	if err := c.post(ctx, PathAbort, &enforcev1alpha1.AbortRequest{Handle: handle, Cause: cause}, resp); err != nil {
+func (c *Client) Abort(ctx context.Context, handle string, cause enforcev1.AbortCause) (enforcev1.Ending, error) {
+	resp := &enforcev1.AbortResponse{}
+	if err := c.post(ctx, PathAbort, &enforcev1.AbortRequest{Handle: handle, Cause: cause}, resp); err != nil {
 		return refusedEnding(err), err
 	}
 	return resp.GetEnding(), nil
 }
 
-func refusedEnding(err error) enforcev1alpha1.Ending {
+func refusedEnding(err error) enforcev1.Ending {
 	if r, ok := refusal(err); ok {
 		return r.Ending
 	}
-	return enforcev1alpha1.Ending_ENDING_UNSPECIFIED
+	return enforcev1.Ending_ENDING_UNSPECIFIED
 }
 
 // completionStatus is what a complete reports. An exec that returned an
 // error could not tell whether the effect happened, so only TIMEOUT or
 // UNKNOWN goes with one; a status this contract does not declare is UNKNOWN.
-func completionStatus(s enforcev1alpha1.CompletionStatus, err error) enforcev1alpha1.CompletionStatus {
+func completionStatus(s enforcev1.CompletionStatus, err error) enforcev1.CompletionStatus {
 	if err != nil {
-		if s == enforcev1alpha1.CompletionStatus_COMPLETION_STATUS_TIMEOUT {
+		if s == enforcev1.CompletionStatus_COMPLETION_STATUS_TIMEOUT {
 			return s
 		}
-		return enforcev1alpha1.CompletionStatus_COMPLETION_STATUS_UNKNOWN
+		return enforcev1.CompletionStatus_COMPLETION_STATUS_UNKNOWN
 	}
 	switch s {
-	case enforcev1alpha1.CompletionStatus_COMPLETION_STATUS_SUCCESS,
-		enforcev1alpha1.CompletionStatus_COMPLETION_STATUS_FAILURE,
-		enforcev1alpha1.CompletionStatus_COMPLETION_STATUS_TIMEOUT,
-		enforcev1alpha1.CompletionStatus_COMPLETION_STATUS_CANCELLED,
-		enforcev1alpha1.CompletionStatus_COMPLETION_STATUS_UNKNOWN:
+	case enforcev1.CompletionStatus_COMPLETION_STATUS_SUCCESS,
+		enforcev1.CompletionStatus_COMPLETION_STATUS_FAILURE,
+		enforcev1.CompletionStatus_COMPLETION_STATUS_TIMEOUT,
+		enforcev1.CompletionStatus_COMPLETION_STATUS_CANCELLED,
+		enforcev1.CompletionStatus_COMPLETION_STATUS_UNKNOWN:
 		return s
 	}
-	return enforcev1alpha1.CompletionStatus_COMPLETION_STATUS_UNKNOWN
+	return enforcev1.CompletionStatus_COMPLETION_STATUS_UNKNOWN
 }

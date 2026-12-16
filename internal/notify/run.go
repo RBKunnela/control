@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
 	"github.com/guardana/control/internal/approvals"
 	"github.com/guardana/control/internal/files"
 	"github.com/guardana/control/internal/findinglog"
@@ -319,7 +319,7 @@ func identity(c findinglog.Committed) []byte {
 // line must be its record, delivered or not, report or finding, before
 // anything is decided on it: a line that is not was changed since it was
 // judged.
-func (d *deliveries) each(ctx context.Context, id []byte, records []*findingv1alpha1.Record, lines [][]byte) error {
+func (d *deliveries) each(ctx context.Context, id []byte, records []*findingv1.Record, lines [][]byte) error {
 	for i, rec := range records {
 		if err := ctx.Err(); err != nil {
 			return err
@@ -343,15 +343,15 @@ func (d *deliveries) each(ctx context.Context, id []byte, records []*findingv1al
 }
 
 // one handles one record whose log line, line, sameRecord has held to it.
-func (d *deliveries) one(ctx context.Context, rec *findingv1alpha1.Record, line []byte) error {
+func (d *deliveries) one(ctx context.Context, rec *findingv1.Record, line []byte) error {
 	f := rec.GetFindingRecord()
 	switch {
 	case f == nil:
 		return nil
-	case f.GetEscalation() == findingv1alpha1.Escalation_ESCALATION_INFORM:
+	case f.GetEscalation() == findingv1.Escalation_ESCALATION_INFORM:
 		d.sum.Inform++
 		return nil
-	case f.GetEscalation() != findingv1alpha1.Escalation_ESCALATION_ALERT:
+	case f.GetEscalation() != findingv1.Escalation_ESCALATION_ALERT:
 		return fmt.Errorf("%w: a finding with escalation %s", ErrChanged, f.GetEscalation())
 	}
 	k := key(f.GetFinding().GetFindingId(), f.GetFinding().GetVerdict())
@@ -401,7 +401,7 @@ func (d *deliveries) failed(k string, err error) {
 }
 
 // findingNotice is the notice of one alert finding.
-func findingNotice(f *findingv1alpha1.FindingRecord) ([]byte, error) {
+func findingNotice(f *findingv1.FindingRecord) ([]byte, error) {
 	return MarshalNotice(Notice{
 		Source: SourceFinding, TenantID: f.GetTenantId(), ProjectID: f.GetProjectId(),
 		FindingID: f.GetFinding().GetFindingId(), Verdict: f.GetFinding().GetVerdict().String(),
@@ -414,7 +414,7 @@ func findingNotice(f *findingv1alpha1.FindingRecord) ([]byte, error) {
 // writes for the record findinglog read for it, so the program is never
 // handed bytes the run did not judge: a line re-spelled to the same record
 // is a log changed as much as one carrying another.
-func sameRecord(line []byte, rec *findingv1alpha1.Record) error {
+func sameRecord(line []byte, rec *findingv1.Record) error {
 	want, err := findinglog.Line(rec)
 	if err != nil {
 		return fmt.Errorf("%w: the record read for a line has no line of its own: %w", ErrChanged, err)

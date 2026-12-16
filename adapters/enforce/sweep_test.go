@@ -14,12 +14,12 @@ import (
 	"time"
 
 	"github.com/guardana/control/adapters/enforce"
-	enforcev1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/enforce/v1alpha1"
+	enforcev1 "github.com/guardana/control/api/gen/go/guardana/control/enforce/v1"
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
 	"github.com/guardana/control/internal/gateway"
 )
 
-const codeUnavailable = enforcev1alpha1.ErrorCode_ERROR_CODE_UNAVAILABLE
+const codeUnavailable = enforcev1.ErrorCode_ERROR_CODE_UNAVAILABLE
 
 func (r *rig) abandoned(t *testing.T) int {
 	t.Helper()

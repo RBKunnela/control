@@ -6,24 +6,24 @@ import (
 	"strconv"
 	"strings"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
 	"github.com/guardana/control/internal/trailchain"
 )
 
 // ruleState is what became of one rule, and why when it was not checked.
 type ruleState struct {
-	state findingv1alpha1.RuleState
+	state findingv1.RuleState
 	why   string
 }
 
-var checked = ruleState{state: findingv1alpha1.RuleState_RULE_STATE_CHECKED}
+var checked = ruleState{state: findingv1.RuleState_RULE_STATE_CHECKED}
 
 func notChecked(why string) ruleState {
-	return ruleState{state: findingv1alpha1.RuleState_RULE_STATE_NOT_CHECKED, why: why}
+	return ruleState{state: findingv1.RuleState_RULE_STATE_NOT_CHECKED, why: why}
 }
 
 func off(member string) ruleState {
-	return ruleState{state: findingv1alpha1.RuleState_RULE_STATE_OFF, why: "the procedure leaves " + member + " out"}
+	return ruleState{state: findingv1.RuleState_RULE_STATE_OFF, why: "the procedure leaves " + member + " out"}
 }
 
 // notApplied is a rule the procedure's schema knows that this build does
@@ -113,13 +113,13 @@ func (e *evaluation) result(drafts []draft, states map[string]ruleState) *Result
 	for _, d := range drafts {
 		res.Findings = append(res.Findings, s.record(d))
 	}
-	res.Report = &findingv1alpha1.SuperviseReport{
+	res.Report = &findingv1.SuperviseReport{
 		SchemaVersion: RecordSchemaVersion, TenantId: s.tenant, ProjectId: s.project, RunId: s.run,
 		Procedure: s.procedureRef(), Read: e.rd.counts, FindingsWritten: uint64(len(res.Findings)),
 	}
 	for _, r := range ruleTable {
 		if slices.Contains(r.schemas, e.p.schema) {
-			res.Report.Rules = append(res.Report.Rules, &findingv1alpha1.RuleResult{
+			res.Report.Rules = append(res.Report.Rules, &findingv1.RuleResult{
 				RuleId: r.id, RuleVersion: r.version, State: states[r.id].state, Why: states[r.id].why})
 		}
 	}
@@ -168,7 +168,7 @@ func (e *evaluation) doubtCut(states map[string]ruleState) {
 		case id == RuleExceptionTaken || len(causes) == 0 || s == notApplied:
 		case s.state == checked.state:
 			states[id] = notChecked(strings.Join(causes, "; "))
-		case s.state == findingv1alpha1.RuleState_RULE_STATE_NOT_CHECKED:
+		case s.state == findingv1.RuleState_RULE_STATE_NOT_CHECKED:
 			states[id] = notChecked(s.why + "; " + strings.Join(causes, "; "))
 		}
 	}
@@ -226,23 +226,21 @@ func (e *evaluation) reportDoubts() []string {
 	if why := inDoubt("observation", slices.Collect(maps.Keys(e.rd.obsDoubt))); why != "" {
 		reports = append(reports, why)
 	}
-	if why := inDoubt("source", sources); why != "" {
-		reports = append(reports, why+": an import refused a copy that may be a call of a run judged")
-	}
-	if why := inDoubt("source", e.sampled); why != "" {
-		reports = append(reports, why+": its descriptor does not say it reports every call")
-	}
-	if why := inDoubt("source", e.unclosed); why != "" {
-		reports = append(reports, why+": its log holds a write no import report closes")
-	}
-	if why := inDoubt("source", e.unplaced); why != "" {
-		reports = append(reports, why+": a connection whose caller is the run could not be placed in the run's window")
-	}
-	if why := inDoubt("source", e.unnamed); why != "" {
-		reports = append(reports, why+": a connection it let through names no run on record and is not placed outside the run's window")
-	}
-	if why := inDoubt("source", e.unwindowed); why != "" {
-		reports = append(reports, why+": the run's window is unknown, so what it saw cannot be placed")
+	for _, d := range []struct {
+		ids    []string
+		reason string
+	}{
+		{sources, "an import refused a copy that may be a call of a run judged"},
+		{e.unread, "its log holds lines of a version this build does not read, any of which may be a call of a run judged"},
+		{e.sampled, "its descriptor does not say it reports every call"},
+		{e.unclosed, "its log holds a write no import report closes"},
+		{e.unplaced, "a connection whose caller is the run could not be placed in the run's window"},
+		{e.unnamed, "a connection it let through names no run on record and is not placed outside the run's window"},
+		{e.unwindowed, "the run's window is unknown, so what it saw cannot be placed"},
+	} {
+		if why := inDoubt("source", d.ids); why != "" {
+			reports = append(reports, why+": "+d.reason)
+		}
 	}
 	reports = append(reports, e.prunedDoubts()...)
 	if slices.Contains(slices.Collect(maps.Values(e.joinDoubt)), true) {
@@ -288,49 +286,40 @@ var reportRules = []string{RuleStepOutsideProcedure, RuleDeniedActionRetriedArou
 var endRules = []string{RuleRepeatedDenial, RuleContinuedAfterFailure, RuleDeniedActionRetriedArguments,
 	RuleDeniedActionRetriedResource, RuleDeniedActionRetriedAround}
 
-// reportSchema02 is the version of a report that carries the children mode
-// and the run tree, which a 0.2 procedure's report always does, or names a
-// source it could not rely on.
-const reportSchema02 = "0.2"
-
-var childrenModes = map[Children]findingv1alpha1.ChildrenMode{
-	ChildrenInherit:  findingv1alpha1.ChildrenMode_CHILDREN_MODE_INHERIT,
-	ChildrenSeparate: findingv1alpha1.ChildrenMode_CHILDREN_MODE_SEPARATE,
+var childrenModes = map[Children]findingv1.ChildrenMode{
+	ChildrenInherit:  findingv1.ChildrenMode_CHILDREN_MODE_INHERIT,
+	ChildrenSeparate: findingv1.ChildrenMode_CHILDREN_MODE_SEPARATE,
 }
 
 // reportTree names the children mode and the tree in a 0.2 procedure's
 // report, the supervised run first and each other run after its parent; a
 // 0.1 report names neither.
-func (e *evaluation) reportTree(r *findingv1alpha1.SuperviseReport) {
+func (e *evaluation) reportTree(r *findingv1.SuperviseReport) {
 	if e.p.schema != ProcedureSchema02 {
 		return
 	}
-	r.SchemaVersion, r.Children = reportSchema02, childrenModes[e.p.children]
+	r.Children = childrenModes[e.p.children]
 	for _, run := range treeOf(e.in) {
-		r.RunTree = append(r.RunTree, &findingv1alpha1.RunTreeMember{RunId: run.ID, ParentRunId: run.Parent})
+		r.RunTree = append(r.RunTree, &findingv1.RunTreeMember{RunId: run.ID, ParentRunId: run.Parent})
 	}
 }
 
 // reportSources names in the report each source it could not rely on: each
-// not read, then each never heard, then each silent. A report that names one
-// carries a member "0.1" does not have, so it is "0.2".
-func (e *evaluation) reportSources(r *findingv1alpha1.SuperviseReport) {
+// not read, then each never heard, then each silent.
+func (e *evaluation) reportSources(r *findingv1.SuperviseReport) {
 	heartbeat := make(map[string]uint32, len(e.in.Sources))
 	for _, s := range e.in.Sources {
 		heartbeat[s.SourceID] = s.HeartbeatSeconds
 	}
 	for range e.in.SourcesNotRead {
-		r.SourcesInDoubt = append(r.SourcesInDoubt, &findingv1alpha1.SourceInDoubt{State: findingv1alpha1.SourceState_SOURCE_STATE_NOT_READ})
+		r.SourcesInDoubt = append(r.SourcesInDoubt, &findingv1.SourceInDoubt{State: findingv1.SourceState_SOURCE_STATE_NOT_READ})
 	}
 	for _, group := range []struct {
 		ids   []string
-		state findingv1alpha1.SourceState
-	}{{e.neverHeard, findingv1alpha1.SourceState_SOURCE_STATE_NEVER_HEARD}, {e.lapsed, findingv1alpha1.SourceState_SOURCE_STATE_SILENT}} {
+		state findingv1.SourceState
+	}{{e.neverHeard, findingv1.SourceState_SOURCE_STATE_NEVER_HEARD}, {e.lapsed, findingv1.SourceState_SOURCE_STATE_SILENT}} {
 		for _, id := range group.ids {
-			r.SourcesInDoubt = append(r.SourcesInDoubt, &findingv1alpha1.SourceInDoubt{SourceId: id, State: group.state, HeartbeatSeconds: heartbeat[id]})
+			r.SourcesInDoubt = append(r.SourcesInDoubt, &findingv1.SourceInDoubt{SourceId: id, State: group.state, HeartbeatSeconds: heartbeat[id]})
 		}
-	}
-	if len(r.SourcesInDoubt) != 0 {
-		r.SchemaVersion = reportSchema02
 	}
 }

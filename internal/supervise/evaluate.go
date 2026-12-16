@@ -4,15 +4,15 @@ import (
 	"fmt"
 	"time"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
-	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
+	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1"
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
 	"github.com/guardana/control/internal/observe"
 )
 
-// RecordSchemaVersion is the version of each report that carries no member
-// of 0.2; every finding record is recordSchema04.
-const RecordSchemaVersion = "0.1"
+// RecordSchemaVersion is the version of every report and finding record
+// this package writes: 1.0 holds every member any of them carries.
+const RecordSchemaVersion = "1.0"
 
 // Run is an opened run, as its record says.
 type Run struct {
@@ -95,6 +95,10 @@ type Source struct {
 	// Pruned counts the segments of the source's log that are gone, so
 	// Observations are not all it reported.
 	Pruned int
+	// Newer counts the lines of the source's log of a later minor this
+	// build does not read. Any of them may be a call of any run, so a source
+	// with one puts every run in doubt.
+	Newer int
 }
 
 // Input is everything one supervision reads. SourcesNotRead names, as the
@@ -133,8 +137,8 @@ type StepMatch struct {
 // EventsTaken is 0 when no plane event of the run was read, and then no rule
 // was checked: that is never a pass.
 type Result struct {
-	Findings []*findingv1alpha1.FindingRecord
-	Report   *findingv1alpha1.SuperviseReport
+	Findings []*findingv1.FindingRecord
+	Report   *findingv1.SuperviseReport
 	Steps    []StepMatch
 	// SourcesNotRead is Input's: the named sources whose observations were
 	// not read, so every finding that rests on what they did not report is
@@ -172,7 +176,7 @@ func Evaluate(in Input) (*Result, error) {
 	for _, id := range RuleIDsOf(e.p.schema) {
 		// The waivers of the rules that were checked are written whatever
 		// EXCEPTION_TAKEN's own state says of the others.
-		if states[id].state == findingv1alpha1.RuleState_RULE_STATE_CHECKED || id == RuleExceptionTaken {
+		if states[id].state == findingv1.RuleState_RULE_STATE_CHECKED || id == RuleExceptionTaken {
 			drafts = append(drafts, e.apply(id)...)
 		}
 	}

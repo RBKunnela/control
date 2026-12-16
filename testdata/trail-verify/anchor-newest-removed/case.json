@@ -1,0 +1,22 @@
+{
+  "note": "checkpoint 3 removed with req-3, the events it alone sealed; anchored at 3 before",
+  "tenant": "acme",
+  "project": "orders",
+  "exports": [
+    "export-1.jsonl"
+  ],
+  "checkpoints": "checkpoints.jsonl",
+  "planes": {
+    "plane-a": "../keys/plane-a.pub"
+  },
+  "exit": 1,
+  "requests": {
+    "req-1": "verified",
+    "req-2": "verified"
+  },
+  "faults": [],
+  "anchor": "anchor.json",
+  "anchors": {
+    "plane-a": "contradicted"
+  }
+}

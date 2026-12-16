@@ -8,7 +8,7 @@ import (
 	"sync"
 	"time"
 
-	enforcev1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/enforce/v1alpha1"
+	enforcev1 "github.com/guardana/control/api/gen/go/guardana/control/enforce/v1"
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
 	"github.com/guardana/control/internal/adapterkit"
 	"github.com/guardana/control/internal/channel"
@@ -19,7 +19,7 @@ import (
 // and the header every request presents its run token in. Any other path,
 // another version's included, is answered ERROR_CODE_UNSUPPORTED_VERSION.
 const (
-	APIVersion     = "v1alpha1"
+	APIVersion     = "v1"
 	PathAdmit      = "/enforce/" + APIVersion + "/admit"
 	PathComplete   = "/enforce/" + APIVersion + "/complete"
 	PathAbort      = "/enforce/" + APIVersion + "/abort"
@@ -57,7 +57,7 @@ type Stats struct {
 	// gateway.RunCauses is a key.
 	RunsRefused map[gateway.RunCause]uint64
 	// Refused counts the contract's refusals by code, run tokens included.
-	Refused map[enforcev1alpha1.ErrorCode]uint64
+	Refused map[enforcev1.ErrorCode]uint64
 }
 
 // Adapter is the enforcement API adapter as the pipeline sees it and as a
@@ -227,7 +227,7 @@ func (a *Adapter) Shutdown(ctx context.Context) error {
 func (a *Adapter) abandon(ctx context.Context, p Pipeline, executions []taken) {
 	for _, t := range executions {
 		a.release(ctx, p, t.e.d)
-		a.handles.spend(t.id, t.e, enforcev1alpha1.Ending_ENDING_ABANDONED)
+		a.handles.spend(t.id, t.e, enforcev1.Ending_ENDING_ABANDONED)
 	}
 }
 

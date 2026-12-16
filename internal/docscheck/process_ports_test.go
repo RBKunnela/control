@@ -374,8 +374,8 @@ func TestProcessPortProblemsRefuseEachPlantedDefect(t *testing.T) {
 			replaceIn(t, s, processPortsFile, sensorLine, strings.Replace(sensorLine, " no ", " maybe ", 1))
 		}, `published is "maybe"`},
 		"the format is not on the versions page": {func(s fstest.MapFS) {
-			replaceIn(t, s, processPortsFile, sensorLine, strings.Replace(sensorLine, "observe.v1alpha1", "observe.v1alpha9", 1))
-		}, ".observe.v1alpha9 is not a format"},
+			replaceIn(t, s, processPortsFile, sensorLine, strings.Replace(sensorLine, "observe.v1 ", "observe.v9 ", 1))
+		}, ".observe.v9 is not a format"},
 		"the format is the member a row names, not a kind it holds": {func(s fstest.MapFS) {
 			replaceIn(t, s, processPortsFile, sensorLine, strings.Replace(sensorLine, sensorFormat, "kind", 1))
 		}, "format kind is not a format"},

@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
 	"github.com/guardana/control/internal/findinglog"
 	"google.golang.org/protobuf/encoding/protojson"
 )
@@ -87,7 +87,7 @@ type supervision struct {
 	code     int
 	out      string
 	dir      string
-	findings []*findingv1alpha1.FindingRecord
+	findings []*findingv1.FindingRecord
 }
 
 // supervise imports the agent's spans, each claiming the run runOf names,
@@ -143,7 +143,7 @@ func (s supervision) expect(t *testing.T, code int, want ...string) {
 	}
 }
 
-func (s supervision) finding(rule string) *findingv1alpha1.FindingRecord {
+func (s supervision) finding(rule string) *findingv1.FindingRecord {
 	for _, f := range s.findings {
 		if f.GetFinding().GetRuleId() == rule {
 			return f
@@ -254,7 +254,7 @@ func (tr tree) notifyOnce(t *testing.T, s supervision) {
 	var got []string
 	lines := bufio.NewScanner(strings.NewReader(readFile(t, received)))
 	for lines.Scan() {
-		r := &findingv1alpha1.Record{}
+		r := &findingv1.Record{}
 		if err := protojson.Unmarshal(lines.Bytes(), r); err != nil || r.GetFindingRecord() == nil {
 			t.Fatalf("the receiver was given %q, which is no finding record: %v", lines.Text(), err)
 		}

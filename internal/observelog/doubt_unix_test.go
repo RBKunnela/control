@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1alpha1"
+	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1"
 	"github.com/guardana/control/internal/observe"
 )
 
@@ -78,12 +78,8 @@ func TestAConflictPutsTheRunsOfBothCopiesInDoubt(t *testing.T) {
 			if got.GetEveryRunDoubted() != c.all || !slices.Equal(got.GetDoubtedRunIds(), c.want) {
 				t.Fatalf("every %v, runs %v; want %v, %v", got.GetEveryRunDoubted(), got.GetDoubtedRunIds(), c.all, c.want)
 			}
-			want := "0.1"
-			if c.all || len(c.want) > 0 {
-				want = "0.2"
-			}
-			if got.GetSchemaVersion() != want {
-				t.Fatalf("schema_version %q, want %q", got.GetSchemaVersion(), want)
+			if got.GetSchemaVersion() != "1.0" {
+				t.Fatalf("schema_version %q, want 1.0", got.GetSchemaVersion())
 			}
 		})
 	}
@@ -194,8 +190,8 @@ func TestAReportOfEveryRunStaysSoThroughAConflict(t *testing.T) {
 			rep.Counts = c.counts
 			write(t, l, rep, claiming(spanA, "drop_table", runX))
 			got := lastReport(t, dir)
-			if got.GetEveryRunDoubted() != c.every || !slices.Equal(got.GetDoubtedRunIds(), c.runs) || got.GetSchemaVersion() != "0.2" {
-				t.Fatalf("schema %s, every %v, runs %v; want 0.2, %v, %v", got.GetSchemaVersion(), got.GetEveryRunDoubted(), got.GetDoubtedRunIds(), c.every, c.runs)
+			if got.GetEveryRunDoubted() != c.every || !slices.Equal(got.GetDoubtedRunIds(), c.runs) || got.GetSchemaVersion() != "1.0" {
+				t.Fatalf("schema %s, every %v, runs %v; want 1.0, %v, %v", got.GetSchemaVersion(), got.GetEveryRunDoubted(), got.GetDoubtedRunIds(), c.every, c.runs)
 			}
 		})
 	}

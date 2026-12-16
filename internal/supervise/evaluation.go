@@ -4,8 +4,8 @@ import (
 	"cmp"
 	"time"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
-	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
+	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1"
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
 	"github.com/guardana/control/internal/observe"
 )
@@ -67,6 +67,9 @@ type evaluation struct {
 	// sources a copy of which may be a call of a run judged.
 	refused       map[string]refusals
 	refusedJudged map[string]bool
+	// unread are the sources whose log holds lines of a version this build
+	// does not read, any of which may be a call of a run judged.
+	unread []string
 	// firsts holds firstOf's answer by step: the rules ask it per instance,
 	// and the instances do not change once read.
 	firsts map[int]first
@@ -81,7 +84,7 @@ type evaluation struct {
 	// with a connection of the run that could not be placed, unnamed those
 	// with one that may be the run's, and unwindowed every egress source when
 	// the run's window is unknown.
-	egress                        []*findingv1alpha1.EgressOfRun
+	egress                        []*findingv1.EgressOfRun
 	unplaced, unnamed, unwindowed []string
 }
 
@@ -194,7 +197,8 @@ func latest(a, b time.Time) time.Time {
 
 // doubt records why what s reported may not be every call: a descriptor
 // that does not say it reports each, a write its log has not closed,
-// segments pruned from its log, or lines its imports refused.
+// segments pruned from its log, lines its imports refused, or lines of a
+// version this build does not read.
 func (e *evaluation) doubt(s Source) {
 	if observe.SamplingOf(s.Sampling) != observev1.Sampling_SAMPLING_COMPLETE {
 		e.sampled = append(e.sampled, s.SourceID)
@@ -209,10 +213,16 @@ func (e *evaluation) doubt(s Source) {
 	for _, run := range s.DoubtedRuns {
 		r.runs[run] = true
 	}
-	e.refused[s.SourceID] = r
 	for run := range e.rd.runs {
 		e.refusedJudged[s.SourceID] = e.refusedJudged[s.SourceID] || r.covers(run)
 	}
+	if s.Newer > 0 {
+		r.every = true
+		if len(e.rd.runs) > 0 {
+			e.unread = append(e.unread, s.SourceID)
+		}
+	}
+	e.refused[s.SourceID] = r
 }
 
 func (e *evaluation) instances() {
@@ -310,8 +320,8 @@ func leastRequest(ins []*instance) *instance {
 // it.
 func (e *evaluation) obsRef(o *observev1.Observation) ref {
 	id := o.GetObservationId()
-	return ref{v: e.obsVerdict(o), r: &findingv1alpha1.Reference{Ref: &findingv1alpha1.Reference_Observation{
-		Observation: &findingv1alpha1.ObservationRef{SourceId: e.rd.obsSource[id].SourceID, ObservationId: id},
+	return ref{v: e.obsVerdict(o), r: &findingv1.Reference{Ref: &findingv1.Reference_Observation{
+		Observation: &findingv1.ObservationRef{SourceId: e.rd.obsSource[id].SourceID, ObservationId: id},
 	}}}
 }
 

@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	enforcev1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/enforce/v1alpha1"
+	enforcev1 "github.com/guardana/control/api/gen/go/guardana/control/enforce/v1"
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
 	"github.com/guardana/control/pkg/contract"
 	"google.golang.org/protobuf/encoding/protojson"
@@ -22,7 +22,7 @@ import (
 // The version of the API the client speaks, the operations' paths under it
 // and the header a request presents its run token in.
 const (
-	APIVersion     = "v1alpha1"
+	APIVersion     = "v1"
 	PathAdmit      = "/enforce/" + APIVersion + "/admit"
 	PathComplete   = "/enforce/" + APIVersion + "/complete"
 	PathAbort      = "/enforce/" + APIVersion + "/abort"
@@ -129,7 +129,7 @@ func decodeAnswer(status int, data []byte, resp proto.Message) error {
 	}
 	strict := protojson.UnmarshalOptions{DiscardUnknown: false}
 	if status != http.StatusOK {
-		var body enforcev1alpha1.Error
+		var body enforcev1.Error
 		if err := strict.Unmarshal(data, &body); err != nil {
 			return fmt.Errorf("%w: status %d with no readable error body: %w", ErrMalformedAnswer, status, err)
 		}
@@ -138,7 +138,7 @@ func decodeAnswer(status int, data []byte, resp proto.Message) error {
 	if err := strict.Unmarshal(data, resp); err != nil {
 		return fmt.Errorf("%w: %w", ErrMalformedAnswer, err)
 	}
-	if a, ok := resp.(*enforcev1alpha1.AdmitResponse); ok {
+	if a, ok := resp.(*enforcev1.AdmitResponse); ok {
 		return checkDecisionVersion(a.GetDecision())
 	}
 	return nil

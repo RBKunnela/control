@@ -168,6 +168,10 @@ configuration loads and by <code>enforce.New</code>.</p>
 refuses a translation it could not take and rewritten bytes that name another
 resource than the one decided on; strength is an enum whose zero is <code>None</code>,
 read from the protocol a call names.</p>
+<p>Amended by <a href="/docs/adr/0107-the-enforcement-api-moves-to-v1-with-the-same-messages-and-the-same-refusal">ADR-0107</a>:
+the API is <code>guardana.control.enforce.v1</code>, served under <code>/enforce/v1/</code>; every
+other path, <code>/enforce/v1alpha1/</code> included, is refused as an unsupported
+version.</p>
 <h2 id="context">Context</h2>
 <p>The pipeline in <code>internal/gateway</code> is protocol-neutral. <code>Admit</code> decides an
 envelope with its argument bytes and answers with a disposition: block, hold

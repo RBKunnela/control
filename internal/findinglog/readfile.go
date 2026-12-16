@@ -6,7 +6,7 @@ import (
 	"os"
 	"strconv"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
 	"github.com/guardana/control/internal/files"
 )
 
@@ -22,7 +22,7 @@ import (
 // out, as are the findings after the last report. A file the writer does not
 // leave is ErrDamaged, naming the line and its byte offset but none of its
 // bytes. A missing file is an error that matches fs.ErrNotExist.
-func ReadFile(path string) ([]*findingv1alpha1.Record, error) {
+func ReadFile(path string) ([]*findingv1.Record, error) {
 	if !files.PermissionBits {
 		return nil, ErrNoPermissionBits
 	}
@@ -68,7 +68,7 @@ type Tail struct {
 // ReadFileTail is ReadFile, judging the file as it does, that also returns
 // the log's tail: a writer that holds the log is still writing it, and
 // without one the tail is a write no report will close.
-func ReadFileTail(path string) ([]*findingv1alpha1.Record, Tail, error) {
+func ReadFileTail(path string) ([]*findingv1.Record, Tail, error) {
 	c, err := readFileTail(path)
 	return c.Records, c.Tail, err
 }
@@ -110,7 +110,7 @@ func readCommitted(r io.ReaderAt, size int64) (Committed, int64, error) {
 		return Committed{}, 0, err
 	}
 	c := Committed{Kind: KindFindings}
-	committed, err := scanLog(kindFindings, io.NewSectionReader(r, 0, end), true, c.keep)
+	committed, err := scanLog(kindFindings, io.NewSectionReader(r, 0, end), true, c.keep, nil)
 	if err != nil {
 		return Committed{}, 0, err
 	}

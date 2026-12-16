@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1alpha1"
+	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1"
 	"github.com/guardana/control/internal/supervise"
 )
 
@@ -50,7 +50,7 @@ func TestASourceNamedButNotReadPutsAnAbsenceInDoubt(t *testing.T) {
 	if !reflect.DeepEqual(res.SourcesNotRead, []string{"sources/s2.json"}) {
 		t.Fatalf("sources not read %q", res.SourcesNotRead)
 	}
-	if got := inDoubt(res); got != "0.2 SOURCE_STATE_NOT_READ::0" {
+	if got := inDoubt(res); got != "1.0 SOURCE_STATE_NOT_READ::0" {
 		t.Fatalf("the report names %q, want the source not read and no path", got)
 	}
 
@@ -80,7 +80,7 @@ func TestASourceIsSilentOnlyPastItsHeartbeat(t *testing.T) {
 	if !reflect.DeepEqual(res.Silent, []string{"s2"}) || !reflect.DeepEqual(res.NeverHeard, []string{"s3", "s0"}) {
 		t.Fatalf("silent %q, never heard %q; want [s2] and [s3 s0]", res.Silent, res.NeverHeard)
 	}
-	if got := inDoubt(res); got != "0.2 SOURCE_STATE_NEVER_HEARD:s3:60 SOURCE_STATE_NEVER_HEARD:s0:300 SOURCE_STATE_SILENT:s2:300" {
+	if got := inDoubt(res); got != "1.0 SOURCE_STATE_NEVER_HEARD:s3:60 SOURCE_STATE_NEVER_HEARD:s0:300 SOURCE_STATE_SILENT:s2:300" {
 		t.Fatalf("the report names %q, want s3 and s0 never heard in the order given, then s2 silent", got)
 	}
 	quiet := evaluate(t, supervise.Input{Procedure: procWith(t), Run: supervise.Run{Closed: true},
@@ -88,8 +88,8 @@ func TestASourceIsSilentOnlyPastItsHeartbeat(t *testing.T) {
 	if quiet.Silent != nil || quiet.NeverHeard != nil {
 		t.Fatalf("silent %q, never heard %q; want none", quiet.Silent, quiet.NeverHeard)
 	}
-	if got := inDoubt(quiet); got != "0.1" {
-		t.Fatalf("the report names %q, want no source and schema 0.1", got)
+	if got := inDoubt(quiet); got != "1.0" {
+		t.Fatalf("the report names %q, want no source and schema 1.0", got)
 	}
 }
 

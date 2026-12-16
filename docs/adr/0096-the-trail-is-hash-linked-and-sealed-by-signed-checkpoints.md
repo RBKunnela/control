@@ -16,6 +16,10 @@ first and warn.
 64 lowercase hex digits. The Python verifier agrees with the Go verifier on
 every shared case and checks only part of the event schema.
 
+Amended by [ADR-0108](0108-the-newest-checkpoint-is-anchored-by-a-copy-kept-off-the-collectors-host.md):
+an anchor kept off the collector's host shows the removal of checkpoints up to
+the anchored sequence; the checkpoint payload moves to `guardana.control.evidence.v1`.
+
 ## Context
 
 ADR-0004 planned a hash chain and signed checkpoints and forbade calling the

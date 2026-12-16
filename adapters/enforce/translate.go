@@ -6,7 +6,7 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	enforcev1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/enforce/v1alpha1"
+	enforcev1 "github.com/guardana/control/api/gen/go/guardana/control/enforce/v1"
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
 	"github.com/guardana/control/internal/adapterkit"
 	"github.com/guardana/control/internal/channel"
@@ -26,7 +26,7 @@ const (
 // beyond the tool's name, its arguments and the trace it claims. A tool the
 // table does not name reaches the pipeline beside a refusal wrapping
 // gateway.ErrUnclassified.
-func (a *Adapter) translate(req *enforcev1alpha1.AdmitRequest, run gateway.OpenedRun) gateway.Admission {
+func (a *Adapter) translate(req *enforcev1.AdmitRequest, run gateway.OpenedRun) gateway.Admission {
 	args := req.GetArguments()
 	if len(args) == 0 {
 		args = []byte(noArguments)

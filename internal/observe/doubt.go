@@ -5,7 +5,7 @@ import (
 	"maps"
 	"slices"
 
-	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1alpha1"
+	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1"
 )
 
 // MaxDoubtedRunIDs bounds the runs one import report names in doubt; past it
@@ -55,16 +55,15 @@ func (d *Doubt) Merge(r *observev1.ImportReport) {
 	}
 }
 
-// Fill writes d into r, replacing what r said, with the schema version its
-// members call for. A report of a kind whose observations name no run gets
-// no run in doubt, whatever d gathered.
+// Fill writes d into r, replacing what r said, under SchemaVersion10. A
+// report of a kind whose observations name no run gets no run in doubt,
+// whatever d gathered.
 func (d *Doubt) Fill(r *observev1.ImportReport) {
 	runless := LookupKind(RecordKind(r.GetSource())).Runs == RunsNone
-	r.SchemaVersion, r.EveryRunDoubted, r.DoubtedRunIds = SchemaVersion, d.every && !runless, nil
+	r.SchemaVersion, r.EveryRunDoubted, r.DoubtedRunIds = SchemaVersion10, d.every && !runless, nil
 	if !d.every && !runless && len(d.runs) > 0 {
 		r.DoubtedRunIds = slices.Sorted(maps.Keys(d.runs))
 	}
-	r.SchemaVersion, _ = schemaOf(&observev1.Record{Record: &observev1.Record_ImportReport{ImportReport: r}})
 }
 
 // DoubtedRuns reads what the import reports of d's source among records put

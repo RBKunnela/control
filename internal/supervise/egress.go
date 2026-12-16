@@ -4,15 +4,11 @@ import (
 	"cmp"
 	"slices"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
-	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
+	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1"
 	"github.com/guardana/control/internal/observe"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
-
-// reportSchema03 is the version of a report that names what an egress
-// source saw of its run.
-const reportSchema03 = "0.3"
 
 // joinEgress joins each egress source's connections to the supervised run
 // alone, in the order the sources were given, one entry per source even when
@@ -62,12 +58,12 @@ func (e *evaluation) window() observe.RunWindow {
 // joinSource counts each of s's connections, each observation id once, by
 // what JoinCaller makes of it against w, and lists the first
 // MaxListedConnections attributed by event time, then observation id.
-func joinSource(s Source, w observe.RunWindow) *findingv1alpha1.EgressOfRun {
+func joinSource(s Source, w observe.RunWindow) *findingv1.EgressOfRun {
 	desc := &observev1.SourceDescriptor{
 		SourceId: s.SourceID, Kind: s.Kind, Trust: s.Trust, TenantId: s.Tenant, ProjectId: s.Project,
 		EgressAccessLog: &observev1.EgressAccessLog{CallerBasis: s.CallerBasis},
 	}
-	out := &findingv1alpha1.EgressOfRun{SourceId: s.SourceID}
+	out := &findingv1.EgressOfRun{SourceId: s.SourceID}
 	var attributed []*observev1.Observation
 	seen := map[string]bool{}
 	for _, o := range s.Observations {
@@ -91,7 +87,7 @@ func joinSource(s Source, w observe.RunWindow) *findingv1alpha1.EgressOfRun {
 		return cmp.Or(a.GetEventTime().AsTime().Compare(b.GetEventTime().AsTime()), cmp.Compare(a.GetObservationId(), b.GetObservationId()))
 	})
 	for _, o := range attributed[:min(len(attributed), MaxListedConnections)] {
-		out.Connections = append(out.Connections, &findingv1alpha1.AttributedConnection{
+		out.Connections = append(out.Connections, &findingv1.AttributedConnection{
 			ObservationId: o.GetObservationId(), Host: o.GetSubject().GetName(),
 			Port:      o.GetConnection().GetPort(),
 			EventTime: &timestamppb.Timestamp{Seconds: o.GetEventTime().GetSeconds(), Nanos: o.GetEventTime().GetNanos()},
@@ -101,10 +97,8 @@ func joinSource(s Source, w observe.RunWindow) *findingv1alpha1.EgressOfRun {
 }
 
 // reportEgress names in the report what each egress source saw of the run.
-// A report that names one carries a member "0.2" does not have, so it is
-// "0.3".
-func (e *evaluation) reportEgress(r *findingv1alpha1.SuperviseReport) {
+func (e *evaluation) reportEgress(r *findingv1.SuperviseReport) {
 	if len(e.egress) != 0 {
-		r.Egress, r.SchemaVersion = e.egress, reportSchema03
+		r.Egress = e.egress
 	}
 }

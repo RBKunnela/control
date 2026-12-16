@@ -10,19 +10,19 @@ import (
 	"google.golang.org/protobuf/encoding/protojson"
 
 	"github.com/guardana/control/adapters/enforce"
-	enforcev1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/enforce/v1alpha1"
+	enforcev1 "github.com/guardana/control/api/gen/go/guardana/control/enforce/v1"
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
 )
 
 const (
-	codeUnknown   = enforcev1alpha1.ErrorCode_ERROR_CODE_HANDLE_UNKNOWN
-	codeSpent     = enforcev1alpha1.ErrorCode_ERROR_CODE_HANDLE_SPENT
-	codeDuplicate = enforcev1alpha1.ErrorCode_ERROR_CODE_DUPLICATE_REQUEST
+	codeUnknown   = enforcev1.ErrorCode_ERROR_CODE_HANDLE_UNKNOWN
+	codeSpent     = enforcev1.ErrorCode_ERROR_CODE_HANDLE_SPENT
+	codeDuplicate = enforcev1.ErrorCode_ERROR_CODE_DUPLICATE_REQUEST
 )
 
 // refused posts body to path and returns the Error it was refused with,
 // failing unless the status and code are the ones named.
-func (r *rig) refused(t *testing.T, token, path, body string, status int, code enforcev1alpha1.ErrorCode) *enforcev1alpha1.Error {
+func (r *rig) refused(t *testing.T, token, path, body string, status int, code enforcev1.ErrorCode) *enforcev1.Error {
 	t.Helper()
 	got, answer := r.post(t, token, path, body)
 	return refusal(t, got, answer, status, code)
@@ -34,7 +34,7 @@ func TestAHandleIsKnownOnlyToItsOwnRunAndAnswersAsIfNeverMinted(t *testing.T) {
 	never := r.refused(t, runA, enforce.PathComplete, completeBody("0123456789abcdef0123456789abcdef", refund, "COMPLETION_STATUS_SUCCESS", ""), http.StatusNotFound, codeUnknown)
 	foreign := r.refused(t, runB, enforce.PathComplete, completeBody(handle, refund, "COMPLETION_STATUS_SUCCESS", ""), http.StatusNotFound, codeUnknown)
 	foreignAbort := r.refused(t, runB, enforce.PathAbort, `{"handle":"`+handle+`","cause":"ABORT_CAUSE_NOT_SENT"}`, http.StatusNotFound, codeUnknown)
-	for _, e := range []*enforcev1alpha1.Error{foreign, foreignAbort} {
+	for _, e := range []*enforcev1.Error{foreign, foreignAbort} {
 		if e.GetMessage() != never.GetMessage() || e.GetEnding() != never.GetEnding() {
 			t.Fatalf("a foreign handle answered %v, a handle never minted %v", e, never)
 		}
@@ -108,8 +108,8 @@ func TestAClosedRunCanNeitherAdmitNorCloseWhatItOpened(t *testing.T) {
 	r := newRig(t, defaults())
 	handle := r.executed(t, runShut, "refund", refund)
 	r.runs.close(runShut)
-	r.refused(t, runShut, enforce.PathAdmit, admitBody("read_file", `{"path":"a"}`), http.StatusUnauthorized, enforcev1alpha1.ErrorCode_ERROR_CODE_UNAUTHENTICATED)
-	r.refused(t, runShut, enforce.PathComplete, completeBody(handle, refund, "COMPLETION_STATUS_SUCCESS", ""), http.StatusUnauthorized, enforcev1alpha1.ErrorCode_ERROR_CODE_UNAUTHENTICATED)
+	r.refused(t, runShut, enforce.PathAdmit, admitBody("read_file", `{"path":"a"}`), http.StatusUnauthorized, enforcev1.ErrorCode_ERROR_CODE_UNAUTHENTICATED)
+	r.refused(t, runShut, enforce.PathComplete, completeBody(handle, refund, "COMPLETION_STATUS_SUCCESS", ""), http.StatusUnauthorized, enforcev1.ErrorCode_ERROR_CODE_UNAUTHENTICATED)
 	r.refused(t, runA, enforce.PathComplete, completeBody(handle, refund, "COMPLETION_STATUS_SUCCESS", ""), http.StatusNotFound, codeUnknown)
 	r.settle(t)
 	if n := r.a.Sweep(t.Context(), r.clock.read().Add(time.Minute)); n != 1 {
@@ -191,11 +191,11 @@ func TestTwoConcurrentResumesSpendTheApprovalOnce(t *testing.T) {
 	}
 	r.clock.advance(5 * time.Second)
 	var wg sync.WaitGroup
-	answers := make([]*enforcev1alpha1.AdmitResponse, 2)
+	answers := make([]*enforcev1.AdmitResponse, 2)
 	for j := range 2 {
 		wg.Go(func() {
 			status, body := r.post(t, runA, enforce.PathAdmit, admitBody("refund", refund))
-			var resp enforcev1alpha1.AdmitResponse
+			var resp enforcev1.AdmitResponse
 			if status == http.StatusOK && protojson.Unmarshal(body, &resp) == nil {
 				answers[j] = &resp
 			}

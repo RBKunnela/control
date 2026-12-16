@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
-	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
+	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1"
 	"github.com/guardana/control/internal/policy/reasons"
 	"github.com/guardana/control/internal/supervise"
 )
@@ -89,7 +89,7 @@ func worstDoubts(brokenWindow bool) map[string][]string {
 // count for every reason the reader gives, and checks first that each egress
 // source of the bound lists as many connections as a report keeps. A source
 // that lists none attributed none, as the findings log holds.
-func maxCounts(t *testing.T, r *findingv1alpha1.SuperviseReport, listing bool) {
+func maxCounts(t *testing.T, r *findingv1.SuperviseReport, listing bool) {
 	t.Helper()
 	const most = math.MaxUint64
 	if len(r.GetEgress()) != supervise.MaxEgressSources {

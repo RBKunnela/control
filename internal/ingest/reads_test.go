@@ -128,7 +128,7 @@ func names(e ast.Expr, bound map[string]bool) bool {
 // TestTheRuleFindsADescriptorRead: the rule's own negative and positive
 // controls.
 func TestTheRuleFindsADescriptorRead(t *testing.T) {
-	const head = "package p\nimport (\n\tob \"" + observePath + "\"\n\tobservev1 \"x/observe/v1alpha1\"\n\t\"google.golang.org/protobuf/encoding/protojson\"\n)\n"
+	const head = "package p\nimport (\n\tob \"" + observePath + "\"\n\tobservev1 \"x/observe/v1\"\n\t\"google.golang.org/protobuf/encoding/protojson\"\n)\n"
 	for name, c := range map[string]struct {
 		body  string
 		found int

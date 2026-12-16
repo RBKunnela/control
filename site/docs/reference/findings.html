@@ -155,8 +155,12 @@ log. <code>react</code> reads the findings log to turn confirmed findings into s
 findings from detectors other than <code>supervise</code>. Both logs are <code>experimental</code>,
 and no plane reads them.</p>
 <h2 id="the-finding-record-and-its-log">The finding record and its log</h2>
-<p>The finding record uses <code>guardana.control.finding.v1alpha1</code>, outside the <code>v1</code>
-promise. A <code>FindingRecord</code> holds the tenant, project, procedure (id, version and
+<p>The finding record uses <code>guardana.control.finding.v1</code>, written at <code>1.0</code>,
+which may carry any member of <code>0.1</code> to <code>0.4</code>; a single-file log's header
+stays <code>0.2</code>. <code>findings export</code> counts a later <code>1.x</code> minor's line, valid as
+<code>1.0</code> without its unknown members, as an <code>unsupported_version</code> gap; other
+readers refuse its log by version, and any other such line is damage. A
+<code>FindingRecord</code> holds the tenant, project, procedure (id, version and
 digest), escalation and a <code>v1</code> finding with its id, rule, severity, verdict and
 run. It references plane events and observations
 (<a href="/docs/reference/observations">observations</a>). Finding ids use <code>fnd-</code> plus 32 hex digits.
@@ -185,8 +189,8 @@ ends with a <code>SuperviseReport</code>. Readers take only writes a report clos
 <code>&lt;n&gt;</code> and refuses to prune while <code>supervise</code> holds the log. The duplicate index
 covers only remaining segments, so reruns write findings from pruned segments
 as new. If any segments were pruned, <code>react</code> prints <code>findings log: &lt;n&gt; segment(s) pruned, their findings not read</code> and exits <code>1</code>.</p>
-<p>A record is schema <code>0.2</code> exactly when it carries a member <code>0.2</code> added and none
-that <code>0.3</code> or <code>0.4</code> added
+<p>A <code>0.x</code> record is schema <code>0.2</code> exactly when it carries a member <code>0.2</code> added
+and none that <code>0.3</code> or <code>0.4</code> added
 (<a href="/docs/adr/0047-a-procedure-states-its-exceptions-resources-and-children">ADR-0047</a>):</p>
 <div class="tbl">
 <table>
@@ -262,8 +266,7 @@ refuses duplicate connections, connections out of order by event time then
 observation id, missing <code>source_id</code>, <code>observation_id</code>, <code>host</code> or <code>event_time</code>,
 and ports above 65535. A source id must be 1 to 128 bytes and use only <code>A-Z</code>,
 <code>a-z</code>, <code>0-9</code>, <code>.</code>, <code>_</code>, <code>:</code> and <code>-</code>. A host must be valid, use its canonical
-spelling and be at most 253 bytes. The <code>0.20</code> readers (<code>react</code>, <code>notify</code>,
-<code>findings export</code>) refuse logs with <code>0.3</code> records as damaged.</p>
+spelling and be at most 253 bytes.</p>
 <p>A record is schema <code>0.4</code> exactly when it sets <code>FindingRecord.detector</code>,
 <code>FindingRecord.anchor</code> or <code>FindingRecord.supervised_run_id</code>
 (<a href="/docs/adr/0100-an-outside-detector-is-admitted-by-an-authority-signed-descriptor">ADR-0100</a>).
@@ -296,10 +299,9 @@ A <code>0.4</code> record always sets <code>detector</code>.</p>
 </tbody>
 </table>
 </div>
-<p><code>supervise</code> appends <code>0.4</code> records to an existing log. <code>findings import</code> writes
-outside finding records and import reports to a <code>detector-findings</code> log
-(<a href="/docs/reference/detectors">outside detectors</a>). A <code>0.21</code> build refuses logs with <code>0.4</code>
-records. Rollback requires the pre-upgrade log backup or a new log.</p>
+<p><code>supervise</code> and <code>findings import</code> write <code>1.0</code> records, also to a log of older
+ones. A <code>0.22</code> or earlier build refuses logs with <code>1.0</code> records as damaged.
+Rollback requires the pre-upgrade log backup or a new log.</p>
 <h2 id="notify">notify</h2>
 <pre><code>guardana-control notify --findings &lt;dir&gt; --state &lt;dir&gt; [--init] [--timeout &lt;duration&gt;]
     [--format record|notice] [--held &lt;dir&gt;]

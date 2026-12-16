@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
 	"github.com/guardana/control/internal/findinglog"
 	"github.com/guardana/control/internal/policy"
 	"github.com/guardana/control/internal/reviewlog"
@@ -142,8 +142,8 @@ func (a findingsReviewArgs) review(now time.Time) (review.Review, error) {
 
 // readReviewFindings reads every finding record of the findings logs in
 // dirs, supervise's or a detector's, in the order given and in log order.
-func readReviewFindings(dirs []string) ([]*findingv1alpha1.FindingRecord, error) {
-	var out []*findingv1alpha1.FindingRecord
+func readReviewFindings(dirs []string) ([]*findingv1.FindingRecord, error) {
+	var out []*findingv1.FindingRecord
 	for _, dir := range dirs {
 		c, err := findinglog.ReadAnyDir(dir)
 		if err != nil {
@@ -163,8 +163,8 @@ func readReviewFindings(dirs []string) ([]*findingv1alpha1.FindingRecord, error)
 // its group under a.groupBy with every member it has now. A finding the logs
 // do not hold is refused, and so are logs holding a finding of another
 // tenant or project than it.
-func targetOf(r *review.Review, a findingsReviewArgs, findings []*findingv1alpha1.FindingRecord) error {
-	var last *findingv1alpha1.FindingRecord
+func targetOf(r *review.Review, a findingsReviewArgs, findings []*findingv1.FindingRecord) error {
+	var last *findingv1.FindingRecord
 	for _, f := range findings {
 		if f.GetFinding().GetFindingId() == a.finding {
 			last = f
@@ -193,7 +193,7 @@ func targetOf(r *review.Review, a findingsReviewArgs, findings []*findingv1alpha
 
 // groupTarget sets r's target to the group of last under a.groupBy, with
 // every member findings give it now.
-func groupTarget(r *review.Review, a findingsReviewArgs, last *findingv1alpha1.FindingRecord, findings []*findingv1alpha1.FindingRecord) error {
+func groupTarget(r *review.Review, a findingsReviewArgs, last *findingv1.FindingRecord, findings []*findingv1.FindingRecord) error {
 	by, _ := review.ParseBy(a.groupBy)
 	key, ok := review.KeyOf(by, last)
 	if !ok {

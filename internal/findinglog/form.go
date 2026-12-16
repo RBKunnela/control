@@ -6,13 +6,15 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
 	"google.golang.org/protobuf/reflect/protoreflect"
 )
 
 // memberNames are the JSON names of every field a record can carry; mapNames
-// are those of its map fields, whose own members are keys, not names.
-var memberNames, mapNames = recordNames()
+// are those of its map fields, whose own members are keys, not names; and
+// protoNames the proto names of those fields that are no field's JSON name,
+// a spelling the writer never uses.
+var memberNames, mapNames, protoNames = recordNames()
 
 // checkLineForm refuses a line, with or without its one newline, that is not
 // spelled as marshalLine spells one: whitespace or a byte beyond ASCII
@@ -20,8 +22,13 @@ var memberNames, mapNames = recordNames()
 // the writer escapes, and an escape the writer does not write. It judges the
 // spelling without encoding the record again, whose bytes protojson does not
 // promise to keep from one release to the next.
-func checkLineForm(line []byte) error {
-	s := formScan{b: line, colon: -1}
+func checkLineForm(line []byte) error { return checkForm(line, false) }
+
+// checkForm is checkLineForm; with later, a member name this build cannot
+// name passes, as a later minor may carry one, but a proto name of a field
+// it can name still does not.
+func checkForm(line []byte, later bool) error {
+	s := formScan{b: line, colon: -1, later: later}
 	if n := len(line); n > 0 && line[n-1] == '\n' {
 		s.b = line[:n-1]
 	}
@@ -55,6 +62,7 @@ type formScan struct {
 	inMap []bool
 	key   string
 	colon int
+	later bool
 }
 
 // member checks the string opening at offset i and, when a colon follows
@@ -68,7 +76,7 @@ func (s *formScan) member(i int) (int, error) {
 		return end, nil
 	}
 	name := string(s.b[i+1 : end-1])
-	if !s.mapOpen() && !memberNames[name] {
+	if !s.mapOpen() && !memberNames[name] && (!s.later || protoNames[name]) {
 		return 0, fmt.Errorf("a member at offset %d is not a field's JSON name", i)
 	}
 	s.key, s.colon = name, end
@@ -160,9 +168,9 @@ func escapedRune(b []byte) (rune, bool) {
 	return r, true
 }
 
-// recordNames walks the record's messages for their fields' JSON names.
-func recordNames() (names, maps map[string]bool) {
-	names, maps = map[string]bool{}, map[string]bool{}
+// recordNames walks the record's messages for their fields' names.
+func recordNames() (names, maps, proto map[string]bool) {
+	names, maps, proto = map[string]bool{}, map[string]bool{}, map[string]bool{}
 	seen := map[protoreflect.FullName]bool{}
 	var walk func(protoreflect.MessageDescriptor)
 	walk = func(md protoreflect.MessageDescriptor) {
@@ -174,6 +182,7 @@ func recordNames() (names, maps map[string]bool) {
 		for i := range fields.Len() {
 			fd := fields.Get(i)
 			names[fd.JSONName()] = true
+			proto[string(fd.Name())] = true
 			if fd.IsMap() {
 				maps[fd.JSONName()] = true
 				fd = fd.MapValue()
@@ -183,6 +192,9 @@ func recordNames() (names, maps map[string]bool) {
 			}
 		}
 	}
-	walk((&findingv1alpha1.Record{}).ProtoReflect().Descriptor())
-	return names, maps
+	walk((&findingv1.Record{}).ProtoReflect().Descriptor())
+	for name := range names {
+		delete(proto, name)
+	}
+	return names, maps, proto
 }

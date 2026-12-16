@@ -6,7 +6,7 @@ import (
 	"io"
 	"time"
 
-	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1alpha1"
+	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1"
 	"github.com/guardana/control/internal/observe"
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/types/known/timestamppb"
@@ -200,7 +200,7 @@ func (im *importer) add(c spanCounts) {
 
 func (im *importer) report(in *lines) *observev1.ImportReport {
 	r := &observev1.ImportReport{
-		SchemaVersion:        observe.SchemaVersion,
+		SchemaVersion:        observe.SchemaVersion10,
 		TenantId:             im.desc.GetTenantId(),
 		ProjectId:            im.desc.GetProjectId(),
 		Source:               im.source(),

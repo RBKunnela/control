@@ -3,11 +3,11 @@ package checkpoint
 import (
 	"math"
 
-	evidencev1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/evidence/v1alpha1"
+	evidencev1 "github.com/guardana/control/api/gen/go/guardana/control/evidence/v1"
 )
 
 // lastPresent is whether the line a seal names as its last is present.
-func (t *trail) lastPresent(s *evidencev1alpha1.Seal) bool {
+func (t *trail) lastPresent(s *evidencev1.Seal) bool {
 	return t.byDigest[s.GetLastLineDigest()] != nil
 }
 

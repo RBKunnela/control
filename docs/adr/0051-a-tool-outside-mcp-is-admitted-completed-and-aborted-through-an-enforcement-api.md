@@ -27,6 +27,11 @@ refuses a translation it could not take and rewritten bytes that name another
 resource than the one decided on; strength is an enum whose zero is `None`,
 read from the protocol a call names.
 
+Amended by [ADR-0107](0107-the-enforcement-api-moves-to-v1-with-the-same-messages-and-the-same-refusal.md):
+the API is `guardana.control.enforce.v1`, served under `/enforce/v1/`; every
+other path, `/enforce/v1alpha1/` included, is refused as an unsupported
+version.
+
 ## Context
 
 The pipeline in `internal/gateway` is protocol-neutral. `Admit` decides an

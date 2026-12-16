@@ -4,7 +4,7 @@ import (
 	"sync"
 	"sync/atomic"
 
-	enforcev1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/enforce/v1alpha1"
+	enforcev1 "github.com/guardana/control/api/gen/go/guardana/control/enforce/v1"
 	"github.com/guardana/control/internal/adapterkit"
 )
 
@@ -20,10 +20,10 @@ type counters struct {
 }
 
 func newCounters() *counters {
-	return &counters{codes: make([]atomic.Uint64, len(enforcev1alpha1.ErrorCode_name)), runs: adapterkit.NewRunCounter()}
+	return &counters{codes: make([]atomic.Uint64, len(enforcev1.ErrorCode_name)), runs: adapterkit.NewRunCounter()}
 }
 
-func (c *counters) refused(code enforcev1alpha1.ErrorCode) {
+func (c *counters) refused(code enforcev1.ErrorCode) {
 	if int(code) >= 0 && int(code) < len(c.codes) {
 		c.codes[code].Add(1)
 	}
@@ -34,10 +34,10 @@ func (c *counters) snapshot() Stats {
 		Executed: c.executed.Load(), Blocked: c.blocked.Load(), Pending: c.pending.Load(),
 		Completed: c.completed.Load(), Aborted: c.aborted.Load(), Abandoned: c.abandoned.Load(),
 		RecordsFailed: c.recordsFailed.Load(),
-		RunsRefused:   c.runs.Snapshot(), Refused: map[enforcev1alpha1.ErrorCode]uint64{},
+		RunsRefused:   c.runs.Snapshot(), Refused: map[enforcev1.ErrorCode]uint64{},
 	}
 	for i := range c.codes {
-		s.Refused[enforcev1alpha1.ErrorCode(i)] = c.codes[i].Load()
+		s.Refused[enforcev1.ErrorCode(i)] = c.codes[i].Load()
 	}
 	return s
 }

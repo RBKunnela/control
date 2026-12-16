@@ -3,7 +3,7 @@ package findinglog
 import (
 	"strconv"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
 	controlv1 "github.com/guardana/control/api/gen/go/guardana/control/v1"
 	"github.com/guardana/control/internal/canon"
 	"github.com/guardana/control/internal/detector"
@@ -25,7 +25,7 @@ const (
 // write: deterministic for the built-in detector and every record that names
 // none, any named source for a detector outside the product, whose
 // descriptor caps it where the record is imported.
-func sourceOf(r *findingv1alpha1.FindingRecord) bool {
+func sourceOf(r *findingv1.FindingRecord) bool {
 	s := r.GetFinding().GetSource()
 	if id := r.GetDetector().GetDetectorId(); id == "" || id == detector.Builtin {
 		return s == controlv1.FindingSource_FINDING_SOURCE_DETERMINISTIC
@@ -35,7 +35,7 @@ func sourceOf(r *findingv1alpha1.FindingRecord) bool {
 
 // checkDetector holds a "0.4" record to its detector: named whole, the
 // built-in one as checkBuiltin says and any other as checkOutside says.
-func checkDetector(r *findingv1alpha1.FindingRecord) error {
+func checkDetector(r *findingv1.FindingRecord) error {
 	d := r.GetDetector()
 	pack := d.GetRulePack()
 	switch {
@@ -58,7 +58,7 @@ func checkDetector(r *findingv1alpha1.FindingRecord) error {
 // whose steps are the built-in detector's, its strings as checkOutsideStrings
 // holds them, and the finding id of its domain over the record's members. Its
 // rule ids are its own.
-func checkOutside(r *findingv1alpha1.FindingRecord) error {
+func checkOutside(r *findingv1.FindingRecord) error {
 	d, f := r.GetDetector(), r.GetFinding()
 	if err := checkOutsideStrings(r); err != nil {
 		return err
@@ -85,7 +85,7 @@ func checkOutside(r *findingv1alpha1.FindingRecord) error {
 // version and rule pack, and at most maxAnchorFields anchor fields of
 // maxAnchorFieldBytes each. The finding's evidence refs and framework
 // mappings, its other repeated members, are refused as set by checkSaidOnce.
-func checkOutsideStrings(r *findingv1alpha1.FindingRecord) error {
+func checkOutsideStrings(r *findingv1.FindingRecord) error {
 	d, f := r.GetDetector(), r.GetFinding()
 	if len(r.GetRefs()) > maxOutsideRefs {
 		return fieldError("refs: more than " + strconv.Itoa(maxOutsideRefs) + " references")
@@ -128,7 +128,7 @@ func boundIdentifier(s string, limit int) bool {
 // checkBuiltin holds a record of the built-in detector: its own rule pack at
 // the detector's version, no descriptor, the run it supervised, a procedure,
 // and the finding id over those.
-func checkBuiltin(r *findingv1alpha1.FindingRecord) error {
+func checkBuiltin(r *findingv1.FindingRecord) error {
 	d, p, f := r.GetDetector(), r.GetProcedure(), r.GetFinding()
 	switch {
 	case d.GetRulePack().GetPackId() != detector.BuiltinPack:

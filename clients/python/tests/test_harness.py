@@ -99,12 +99,12 @@ class Comparison(unittest.TestCase):
             (
                 "one request more",
                 [*sent, sent[1]],
-                "request 3 to /enforce/v1alpha1/complete not expected",
+                "request 3 to /enforce/v1/complete not expected",
             ),
             (
                 "the other operation",
                 [sent[0], got(ABORT, complete)],
-                "request 2 to /enforce/v1alpha1/abort, want",
+                "request 2 to /enforce/v1/abort, want",
             ),
             (
                 "another token",

@@ -177,17 +177,21 @@ func gapReason(t *testing.T, line string) string {
 // one change, so the change alone decides the verdict.
 func TestTheExportNamesWhyALineIsAGap(t *testing.T) {
 	a := string(bytes.SplitAfter(readGolden(t, "log.jsonl"), []byte("\n"))[0])
-	later := strings.Replace(a, `"0.1"`, `"0.9"`, 1)
+	alpha := strings.Replace(a, `"0.1"`, `"0.9"`, 1)
+	later := strings.Replace(a, `"0.1"`, `"1.1"`, 1)
 	for name, c := range map[string]struct{ line, want string }{
-		"the writer's line":          {a, ""},
-		"a CRLF ending":              {strings.TrimSuffix(a, "\n") + "\r\n", gapCR},
-		"a raw C1 control":           {strings.Replace(a, "read_file", "read\u009bfile", 1), gapMalformed},
-		"a snake_case member":        {strings.Replace(a, `"tenantId"`, `"tenant_id"`, 1), gapMalformed},
-		"a space between tokens":     {strings.Replace(a, `"tenantId":`, `"tenantId": `, 1), gapMalformed},
-		"a later version":            {later, gapVersion},
-		"a later version's member":   {strings.Replace(later, `"tenantId"`, `"futureMember":1,"tenantId"`, 1), gapVersion},
-		"an unknown member at 0.1":   {strings.Replace(a, `"tenantId"`, `"futureMember":1,"tenantId"`, 1), gapMalformed},
-		"an unknown kind at a later": {`{"futureRecord":{"schemaVersion":"0.9"}}` + "\n", gapMalformed},
+		"the writer's line":           {a, ""},
+		"a CRLF ending":               {strings.TrimSuffix(a, "\n") + "\r\n", gapCR},
+		"a raw C1 control":            {strings.Replace(a, "read_file", "read\u009bfile", 1), gapMalformed},
+		"a snake_case member":         {strings.Replace(a, `"tenantId"`, `"tenant_id"`, 1), gapMalformed},
+		"a space between tokens":      {strings.Replace(a, `"tenantId":`, `"tenantId": `, 1), gapMalformed},
+		"a later minor":               {later, gapVersion},
+		"a later minor's member":      {strings.Replace(later, `"tenantId"`, `"futureMember":1,"tenantId"`, 1), gapVersion},
+		"an alpha minor not known":    {alpha, gapMalformed},
+		"its member":                  {strings.Replace(alpha, `"tenantId"`, `"futureMember":1,"tenantId"`, 1), gapMalformed},
+		"an unknown member at 0.1":    {strings.Replace(a, `"tenantId"`, `"futureMember":1,"tenantId"`, 1), gapMalformed},
+		"an unknown kind at a later":  {`{"futureRecord":{"schemaVersion":"1.1"}}` + "\n", gapMalformed},
+		"an unknown kind at an alpha": {`{"futureRecord":{"schemaVersion":"0.9"}}` + "\n", gapMalformed},
 	} {
 		if got := gapReason(t, c.line); got != c.want {
 			t.Errorf("%s: the line is %q, want %q", name, got, c.want)

@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1alpha1"
+	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1"
 	"github.com/guardana/control/internal/observe"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protoreflect"
@@ -94,10 +94,11 @@ func TestIDForms(t *testing.T) {
 	}
 }
 
-// The expected digest is computed from an observation written without the two
-// cleared fields, not from one this package cleared.
-func TestContentDigestIgnoresOnlyReceiptAndDescriptor(t *testing.T) {
+// The expected digest is computed from an observation written without the
+// three cleared fields, not from one this package cleared.
+func TestContentDigestIgnoresOnlyVersionReceiptAndDescriptor(t *testing.T) {
 	without := fixtureObservation()
+	without.SchemaVersion = ""
 	without.ReceivedTime = nil
 	without.Source.DescriptorSha256 = ""
 	b, err := proto.MarshalOptions{Deterministic: true}.Marshal(without)
@@ -111,6 +112,7 @@ func TestContentDigestIgnoresOnlyReceiptAndDescriptor(t *testing.T) {
 	other := fixtureObservation()
 	other.ReceivedTime = ts("2027-01-01T00:00:00Z")
 	other.Source.DescriptorSha256 = strings.Repeat("f", 64)
+	other.SchemaVersion = "1.0"
 	for name, o := range map[string]*observev1.Observation{"fixture": a, "re-read": other} {
 		if got := observe.ContentDigest(o); got != want {
 			t.Errorf("ContentDigest(%s) = %s, want %s", name, got, want)
@@ -124,7 +126,6 @@ func TestContentDigestIgnoresOnlyReceiptAndDescriptor(t *testing.T) {
 // mutations changes one field of every message in an observation, each to a
 // value the fixture does not hold.
 var mutations = map[string]func(o *observev1.Observation){
-	"schema_version":             func(o *observev1.Observation) { o.SchemaVersion = "0.2" },
 	"observation_id":             func(o *observev1.Observation) { o.ObservationId = "obs-" + strings.Repeat("0", 32) },
 	"tenant_id":                  func(o *observev1.Observation) { o.TenantId = "tenant-b" },
 	"project_id":                 func(o *observev1.Observation) { o.ProjectId = "project-b" },
@@ -172,7 +173,7 @@ func TestContentDigestSeesEveryOtherField(t *testing.T) {
 		}
 	}
 	// A field added to the contract without a mutation here would go unexamined.
-	cleared := map[string]bool{"received_time": true, "source.descriptor_sha256": true}
+	cleared := map[string]bool{"schema_version": true, "received_time": true, "source.descriptor_sha256": true}
 	walkLeaves("", fixtureObservation().ProtoReflect().Descriptor(), func(path string) {
 		if _, ok := mutations[path]; !ok && !cleared[path] {
 			t.Errorf("field %s has no mutation", path)

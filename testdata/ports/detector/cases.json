@@ -2,7 +2,7 @@
  "port": "detector",
  "format": "0.1",
  "about": {
-  "text": "Cases of one import of a detector batch under its descriptor. Keys are named: route, detector and stranger are Ed25519 keys whose 32-byte seed is the byte 0x52, 0x64 and 0x73 repeated. A descriptor's members are signed by its signer over their canonical JSON; KEY:<name> is that key's public key in base64. DESCRIPTOR_DIGEST is sha256: and the hex digest of the descriptor's payload. A finding without a finding_id carries the id of its members, and ID:<rule> the id of its members under that rule. A batch's repeat is how many findings it holds, the first repeated with its rule suffixed by its index. A floor is raised before the import; each batch of before is imported first and must be. want names the refusal, stage and cause, or how many findings are imported. keys names each key's seed byte in hex and payload_types the descriptor's and the batch's payload types. The import judges in the order order lists, each step's refusals in the order the step judges them, and names the first that holds. A finding is refused as batch finding_refused.refused when the findings log does not take it: log states, under the rule of the cases that hold it, each of the log's rules.",
+  "text": "Cases of one import of a detector batch under its descriptor. Keys are named: route, detector and stranger are Ed25519 keys whose 32-byte seed is the byte 0x52, 0x64 and 0x73 repeated. A descriptor's members are signed by its signer over their canonical JSON; KEY:<name> is that key's public key in base64. DESCRIPTOR_DIGEST is sha256: and the hex digest of the descriptor's payload. A finding's schemaVersion is 1.0, the version an importer writes, or 0.4, which it still reads as a detector of an earlier release wrote it; the cases of log-version at 1.1 and 2.0 are refused. A finding without a finding_id carries the id of its members, and ID:<rule> the id of its members under that rule. A batch's repeat is how many findings it holds, the first repeated with its rule suffixed by its index. A floor is raised before the import; each batch of before is imported first and must be. want names the refusal, stage and cause, or how many findings are imported. keys names each key's seed byte in hex and payload_types the descriptor's and the batch's payload types. The import judges in the order order lists, each step's refusals in the order the step judges them, and names the first that holds. A finding is refused as batch finding_refused.refused when the findings log does not take it: log states, under the rule of the cases that hold it, each of the log's rules.",
   "keys": {
    "route": "52",
    "detector": "64",
@@ -86,7 +86,8 @@
    "log-event-run": "a finding's event references name their run on every one or on none, and a run they name is run- and 32 lowercase hex digits",
    "log-left-out": "a finding that leaves references out, refsLeftOut above 0, names the run on every event reference",
    "log-unspecified": "a finding's escalation, verdict, severity and source are each a value of its enum other than its zero, the one named _UNSPECIFIED; a member left out is that zero",
-   "log-confirmed": "a finding whose verdict is FINDING_VERDICT_CONFIRMED cites no observation, which suggests at most"
+   "log-confirmed": "a finding whose verdict is FINDING_VERDICT_CONFIRMED cites no observation, which suggests at most",
+   "log-version": "a finding's schemaVersion is 1.0, or 0.4 as a detector of an earlier release wrote it; a later minor of major 1, such as 1.1, and any other major are refused"
   }
  },
  "cases": [
@@ -6275,6 +6276,82 @@
    }
   },
   {
+   "rule": "check-order",
+   "case": "a batch with none of these defects, at record version 1.0",
+   "control": true,
+   "now": "2026-06-01T12:00:00Z",
+   "descriptor": {
+    "signer": "route",
+    "members": {
+     "kind": "detector-descriptor/v1alpha1",
+     "detector_id": "acme-scan",
+     "public_key": "KEY:detector",
+     "highest_source": "FINDING_SOURCE_HEURISTIC",
+     "rule_pack": {
+      "pack_id": "acme-rules",
+      "version": "7",
+      "digest": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+     },
+     "tenant_id": "acme",
+     "project_id": "orders",
+     "serial": 3,
+     "not_before": "2026-06-01T00:00:00Z",
+     "expires_at": "2026-06-02T00:00:00Z"
+    }
+   },
+   "batch": {
+    "signer": "detector",
+    "members": {
+     "kind": "detector-batch/v1alpha1",
+     "tenant_id": "acme",
+     "project_id": "orders",
+     "descriptor_digest": "DESCRIPTOR_DIGEST",
+     "sequence": 1,
+     "findings": [
+      {
+       "schemaVersion": "1.0",
+       "tenantId": "acme",
+       "projectId": "orders",
+       "escalation": "ESCALATION_ALERT",
+       "refs": [
+        {
+         "event": {
+          "eventId": "evt-1",
+          "requestId": "req-1",
+          "runId": "run-0123456789abcdef0123456789abcdef"
+         }
+        }
+       ],
+       "finding": {
+        "ruleId": "R1",
+        "ruleVersion": "1",
+        "severity": "FINDING_SEVERITY_HIGH",
+        "verdict": "FINDING_VERDICT_SUSPECTED",
+        "runId": "run-0123456789abcdef0123456789abcdef",
+        "source": "FINDING_SOURCE_HEURISTIC"
+       },
+       "detector": {
+        "detectorId": "acme-scan",
+        "version": "1",
+        "descriptorDigest": "DESCRIPTOR_DIGEST",
+        "rulePack": {
+         "packId": "acme-rules",
+         "version": "7",
+         "digest": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+        }
+       },
+       "anchor": [
+        "req-1"
+       ]
+      }
+     ]
+    }
+   },
+   "want": {
+    "imported": 1
+   }
+  },
+  {
    "rule": "log-event-run",
    "case": "an event naming its run beside one naming none",
    "now": "2026-06-01T12:00:00Z",
@@ -6465,6 +6542,89 @@
      "findings": [
       {
        "schemaVersion": "0.4",
+       "tenantId": "acme",
+       "projectId": "orders",
+       "escalation": "ESCALATION_ALERT",
+       "refs": [
+        {
+         "event": {
+          "eventId": "evt-1",
+          "requestId": "req-1",
+          "runId": "run-0123456789abcdef0123456789abcdef"
+         }
+        },
+        {
+         "event": {
+          "eventId": "evt-2",
+          "requestId": "req-2",
+          "runId": "run-0123456789abcdef0123456789abcdef"
+         }
+        }
+       ],
+       "finding": {
+        "ruleId": "R1",
+        "ruleVersion": "1",
+        "severity": "FINDING_SEVERITY_HIGH",
+        "verdict": "FINDING_VERDICT_SUSPECTED",
+        "runId": "run-0123456789abcdef0123456789abcdef",
+        "source": "FINDING_SOURCE_HEURISTIC"
+       },
+       "detector": {
+        "detectorId": "acme-scan",
+        "version": "1",
+        "descriptorDigest": "DESCRIPTOR_DIGEST",
+        "rulePack": {
+         "packId": "acme-rules",
+         "version": "7",
+         "digest": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+        }
+       },
+       "anchor": [
+        "req-1"
+       ]
+      }
+     ]
+    }
+   },
+   "want": {
+    "imported": 1
+   }
+  },
+  {
+   "rule": "log-event-run",
+   "case": "two events each naming its run, at record version 1.0",
+   "control": true,
+   "now": "2026-06-01T12:00:00Z",
+   "descriptor": {
+    "signer": "route",
+    "members": {
+     "kind": "detector-descriptor/v1alpha1",
+     "detector_id": "acme-scan",
+     "public_key": "KEY:detector",
+     "highest_source": "FINDING_SOURCE_HEURISTIC",
+     "rule_pack": {
+      "pack_id": "acme-rules",
+      "version": "7",
+      "digest": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+     },
+     "tenant_id": "acme",
+     "project_id": "orders",
+     "serial": 3,
+     "not_before": "2026-06-01T00:00:00Z",
+     "expires_at": "2026-06-02T00:00:00Z"
+    }
+   },
+   "batch": {
+    "signer": "detector",
+    "members": {
+     "kind": "detector-batch/v1alpha1",
+     "tenant_id": "acme",
+     "project_id": "orders",
+     "descriptor_digest": "DESCRIPTOR_DIGEST",
+     "sequence": 1,
+     "findings": [
+      {
+       "schemaVersion": "1.0",
        "tenantId": "acme",
        "projectId": "orders",
        "escalation": "ESCALATION_ALERT",
@@ -7397,6 +7557,232 @@
         "ruleVersion": "1",
         "severity": "FINDING_SEVERITY_HIGH",
         "verdict": "FINDING_VERDICT_CONFIRMED",
+        "runId": "run-0123456789abcdef0123456789abcdef",
+        "source": "FINDING_SOURCE_HEURISTIC"
+       },
+       "detector": {
+        "detectorId": "acme-scan",
+        "version": "1",
+        "descriptorDigest": "DESCRIPTOR_DIGEST",
+        "rulePack": {
+         "packId": "acme-rules",
+         "version": "7",
+         "digest": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+        }
+       },
+       "anchor": [
+        "req-1"
+       ]
+      }
+     ]
+    }
+   },
+   "want": {
+    "imported": 1
+   }
+  },
+  {
+   "rule": "log-version",
+   "case": "a finding at record version 1.1, a later minor than the log reads",
+   "now": "2026-06-01T12:00:00Z",
+   "descriptor": {
+    "signer": "route",
+    "members": {
+     "kind": "detector-descriptor/v1alpha1",
+     "detector_id": "acme-scan",
+     "public_key": "KEY:detector",
+     "highest_source": "FINDING_SOURCE_HEURISTIC",
+     "rule_pack": {
+      "pack_id": "acme-rules",
+      "version": "7",
+      "digest": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+     },
+     "tenant_id": "acme",
+     "project_id": "orders",
+     "serial": 3,
+     "not_before": "2026-06-01T00:00:00Z",
+     "expires_at": "2026-06-02T00:00:00Z"
+    }
+   },
+   "batch": {
+    "signer": "detector",
+    "members": {
+     "kind": "detector-batch/v1alpha1",
+     "tenant_id": "acme",
+     "project_id": "orders",
+     "descriptor_digest": "DESCRIPTOR_DIGEST",
+     "sequence": 1,
+     "findings": [
+      {
+       "schemaVersion": "1.1",
+       "tenantId": "acme",
+       "projectId": "orders",
+       "escalation": "ESCALATION_ALERT",
+       "refs": [
+        {
+         "event": {
+          "eventId": "evt-1",
+          "requestId": "req-1",
+          "runId": "run-0123456789abcdef0123456789abcdef"
+         }
+        }
+       ],
+       "finding": {
+        "ruleId": "R1",
+        "ruleVersion": "1",
+        "severity": "FINDING_SEVERITY_HIGH",
+        "verdict": "FINDING_VERDICT_SUSPECTED",
+        "runId": "run-0123456789abcdef0123456789abcdef",
+        "source": "FINDING_SOURCE_HEURISTIC"
+       },
+       "detector": {
+        "detectorId": "acme-scan",
+        "version": "1",
+        "descriptorDigest": "DESCRIPTOR_DIGEST",
+        "rulePack": {
+         "packId": "acme-rules",
+         "version": "7",
+         "digest": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+        }
+       },
+       "anchor": [
+        "req-1"
+       ]
+      }
+     ]
+    }
+   },
+   "want": {
+    "refused": "batch finding_refused.refused"
+   }
+  },
+  {
+   "rule": "log-version",
+   "case": "a finding at record version 2.0, another major",
+   "now": "2026-06-01T12:00:00Z",
+   "descriptor": {
+    "signer": "route",
+    "members": {
+     "kind": "detector-descriptor/v1alpha1",
+     "detector_id": "acme-scan",
+     "public_key": "KEY:detector",
+     "highest_source": "FINDING_SOURCE_HEURISTIC",
+     "rule_pack": {
+      "pack_id": "acme-rules",
+      "version": "7",
+      "digest": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+     },
+     "tenant_id": "acme",
+     "project_id": "orders",
+     "serial": 3,
+     "not_before": "2026-06-01T00:00:00Z",
+     "expires_at": "2026-06-02T00:00:00Z"
+    }
+   },
+   "batch": {
+    "signer": "detector",
+    "members": {
+     "kind": "detector-batch/v1alpha1",
+     "tenant_id": "acme",
+     "project_id": "orders",
+     "descriptor_digest": "DESCRIPTOR_DIGEST",
+     "sequence": 1,
+     "findings": [
+      {
+       "schemaVersion": "2.0",
+       "tenantId": "acme",
+       "projectId": "orders",
+       "escalation": "ESCALATION_ALERT",
+       "refs": [
+        {
+         "event": {
+          "eventId": "evt-1",
+          "requestId": "req-1",
+          "runId": "run-0123456789abcdef0123456789abcdef"
+         }
+        }
+       ],
+       "finding": {
+        "ruleId": "R1",
+        "ruleVersion": "1",
+        "severity": "FINDING_SEVERITY_HIGH",
+        "verdict": "FINDING_VERDICT_SUSPECTED",
+        "runId": "run-0123456789abcdef0123456789abcdef",
+        "source": "FINDING_SOURCE_HEURISTIC"
+       },
+       "detector": {
+        "detectorId": "acme-scan",
+        "version": "1",
+        "descriptorDigest": "DESCRIPTOR_DIGEST",
+        "rulePack": {
+         "packId": "acme-rules",
+         "version": "7",
+         "digest": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+        }
+       },
+       "anchor": [
+        "req-1"
+       ]
+      }
+     ]
+    }
+   },
+   "want": {
+    "refused": "batch finding_refused.refused"
+   }
+  },
+  {
+   "rule": "log-version",
+   "case": "a finding at record version 1.0",
+   "control": true,
+   "now": "2026-06-01T12:00:00Z",
+   "descriptor": {
+    "signer": "route",
+    "members": {
+     "kind": "detector-descriptor/v1alpha1",
+     "detector_id": "acme-scan",
+     "public_key": "KEY:detector",
+     "highest_source": "FINDING_SOURCE_HEURISTIC",
+     "rule_pack": {
+      "pack_id": "acme-rules",
+      "version": "7",
+      "digest": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+     },
+     "tenant_id": "acme",
+     "project_id": "orders",
+     "serial": 3,
+     "not_before": "2026-06-01T00:00:00Z",
+     "expires_at": "2026-06-02T00:00:00Z"
+    }
+   },
+   "batch": {
+    "signer": "detector",
+    "members": {
+     "kind": "detector-batch/v1alpha1",
+     "tenant_id": "acme",
+     "project_id": "orders",
+     "descriptor_digest": "DESCRIPTOR_DIGEST",
+     "sequence": 1,
+     "findings": [
+      {
+       "schemaVersion": "1.0",
+       "tenantId": "acme",
+       "projectId": "orders",
+       "escalation": "ESCALATION_ALERT",
+       "refs": [
+        {
+         "event": {
+          "eventId": "evt-1",
+          "requestId": "req-1",
+          "runId": "run-0123456789abcdef0123456789abcdef"
+         }
+        }
+       ],
+       "finding": {
+        "ruleId": "R1",
+        "ruleVersion": "1",
+        "severity": "FINDING_SEVERITY_HIGH",
+        "verdict": "FINDING_VERDICT_SUSPECTED",
         "runId": "run-0123456789abcdef0123456789abcdef",
         "source": "FINDING_SOURCE_HEURISTIC"
        },

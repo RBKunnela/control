@@ -172,7 +172,9 @@ type Input struct {
 	// HeadPruned counts only when the first export follows pruned segments.
 	Checkpoints []Envelope
 	HeadPruned  bool
-	Limits      Limits
+	// Anchor is the checkpoint anchor the export is held to; nil is none.
+	Anchor *Anchor
+	Limits Limits
 }
 
 // Request is one request's verdict: the present events a seal covers, and
@@ -211,4 +213,8 @@ type Report struct {
 	Planes           []Plane
 	Events           int
 	Gaps, Duplicates int
+	// Anchored says an anchor was given, and Anchor is its verdict on each
+	// expected plane, in id order.
+	Anchored bool
+	Anchor   []AnchorResult
 }

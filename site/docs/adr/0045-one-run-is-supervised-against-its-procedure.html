@@ -177,6 +177,9 @@ observation of a doubted run is <code>INDETERMINATE</code>.</p>
 <p>Amended by <a href="/docs/adr/0069-an-egress-proxys-access-log-is-an-independent-sensor-on-a-kind-neutral-descriptor">ADR-0069</a>,
 which decides that <code>supervise</code> refuses, as an input error, a <code>--source</code> whose
 kind names no run, such as an egress proxy's access log, and one with no kind.</p>
+<p>Amended by <a href="/docs/adr/0106-the-observation-and-finding-contracts-move-to-v1-and-0x-records-stay-readable">ADR-0106</a>:
+the finding record moves to <code>guardana.control.finding.v1</code> and is written at
+<code>1.0</code>; the <code>0.x</code> records are still read.</p>
 <h2 id="context">Context</h2>
 <p>A plane decides each call on its own. Whether a run as a whole kept to the
 procedure it was meant to follow (the steps it took, their order, the steps it

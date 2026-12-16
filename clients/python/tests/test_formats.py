@@ -8,6 +8,7 @@ import unittest
 from pathlib import Path
 
 from guardana_control.trail import InputError, read_checkpoint_export, read_evidence_export
+from guardana_control.trail._anchor import read_anchor
 from guardana_control.trail._checkpoint import parse_envelope, parse_public
 
 from .formatrule import Reader, run
@@ -24,6 +25,7 @@ LEAST_FIXTURES = 2
 SRC_READERS: dict[str, tuple[str, str]] = {
     "trail/_exports.py:read_evidence_export": ("reads", "evidence-export"),
     "trail/_exports.py:read_checkpoint_export": ("reads", "checkpoint-export"),
+    "trail/_anchor.py:read_anchor": ("reads", "checkpoint-anchor"),
     "trail/_checkpoint.py:parse_envelope": ("reads", "checkpoint-envelope"),
     "trail/_checkpoint.py:parse_public": ("reads", "public-key-line"),
     "trail/_line.py:parse_line": (
@@ -68,6 +70,10 @@ READERS: dict[str, Reader] = {
         read=lambda p: read_checkpoint_export(p.read_bytes(), LIMIT),
         stand_in=_member,
         want={"major": "version"},
+    ),
+    "checkpoint-anchor": Reader(
+        read=lambda p: read_anchor(p.read_bytes()),
+        stand_in=_member,
     ),
     "checkpoint-envelope": Reader(
         read=lambda p: parse_envelope(p.read_bytes().rstrip(b"\n")),

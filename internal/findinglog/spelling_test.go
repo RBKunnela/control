@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
 )
 
 // TestAMemberTheWriterLeavesOutIsRefusedSpelledAtItsDefault: the writer
@@ -60,8 +60,8 @@ func TestAConfirmedFindingRestsOnPlaneEventsAlone(t *testing.T) {
 		}
 	}
 	f := finding(idA, confirmed, "STEP_OUTSIDE_PROCEDURE")
-	f.Refs = append(f.Refs, &findingv1alpha1.Reference{Ref: &findingv1alpha1.Reference_Observation{
-		Observation: &findingv1alpha1.ObservationRef{SourceId: "s1", ObservationId: "obs-0123456789abcdef0123456789abcdef"}}})
+	f.Refs = append(f.Refs, &findingv1.Reference{Ref: &findingv1.Reference_Observation{
+		Observation: &findingv1.ObservationRef{SourceId: "s1", ObservationId: "obs-0123456789abcdef0123456789abcdef"}}})
 	if _, err := marshalLine(findingRecord(f)); err == nil || !strings.HasPrefix(err.Error(), "finding.verdict:") {
 		t.Errorf("the writer took a confirmed finding citing an observation: %v", err)
 	}

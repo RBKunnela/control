@@ -2,7 +2,7 @@
 title: Sign a plane's trail
 summary: Make a plane's checkpoint key and floor, turn signing on, watch its integrity, and verify the trail from the collector.
 type: how-to
-covers: [internal/checkpointer/**, internal/checkpointkey/**, internal/checkpointlog/**, cmd/guardana-gateway/checkpoints.go, cmd/guardana-gateway/checkpoints_run.go, cmd/guardana-gateway/doctor_checkpoints.go, cmd/guardana-gateway/trail_checkpoints.go, cmd/guardana-control/keys.go, cmd/guardana-control/floorstate.go, internal/gatewayconfig/checkpoint.go]
+covers: [internal/checkpointer/**, internal/checkpointkey/**, internal/checkpointlog/**, cmd/guardana-gateway/checkpoints.go, cmd/guardana-gateway/checkpoints_run.go, cmd/guardana-gateway/doctor_checkpoints.go, cmd/guardana-gateway/trail_checkpoints.go, cmd/guardana-gateway/trail_anchor.go, cmd/guardana-control/keys.go, cmd/guardana-control/floorstate.go, internal/gatewayconfig/checkpoint.go]
 ---
 
 # Sign a plane's trail
@@ -82,7 +82,7 @@ access, belong to another account, or contain stray names or a second name for
 `side.json`. If the log holds the floor's sequence with another digest, the
 `checkpoints` check in `doctor` fails. `run` starts, signs nothing and reports
 `floor_unreadable` with `degraded` health.
-The check writes, locks and creates nothing. It checks the trust root like
+It checks the trust root like
 `run`. Only the plane asks the roster, at start and before each checkpoint.
 
 ### 5. Start the plane
@@ -96,21 +96,19 @@ once an event has been written and the interval has passed. The plane
 appends it to `checkpoints` under `evidence.dir`, then raises its floor.
 On restart, it resumes from the higher of the floor sequence and the highest
 log sequence.
-At start, if the checkpoint log holds the floor's sequence with another
-digest, the plane signs nothing and reports `floor_unreadable`.
 
 The exporter sends checkpoints as their own record type. It writes the
 whole cursor to `checkpoints.cursor.tmp` in the spool directory, then
 renames it to `checkpoints.cursor`. It refuses a hard-linked cursor.
-A clean stop's checkpoint reaches the collector before exit if the send
-finishes in time. Otherwise the exporter sends it at the next start.
+A clean stop's checkpoint is sent before exit when time allows, else at the
+next start.
 
 The collector keeps the first line byte for byte in `checkpoints` under
 its `--dir`. It accepts duplicates without writing them when their decoded
 envelopes match (payload type, payload, key ID and signature), ignoring JSON
 spacing and member order. It keeps a different payload or signature
 for the same plane and sequence as a fork. A fork means the plane's key
-signed two checkpoints at the same sequence. `trail verify` reports it.
+signed two checkpoints at the same sequence.
 The collector logs `checkpoint_duplicates=N` and warns with
 `checkpoint_forks=N`. Counts reset on collector restart.
 
@@ -151,7 +149,7 @@ The `guardana.control.checkpoint-export` header (`0.1`) records `--after`
 
 The reader rejects exports missing a trailer or containing data after it.
 Both verifiers require `after: 0` and `end_reached: true`. Partial exports
-give exit `2`. Paging lets you read larger logs. Logs over 100000 checkpoints
+give exit `2`. Logs over 100000 checkpoints
 cannot be verified.
 
 `trail verify` exits `0` for only `verified`, `pruned` or `filtered`
@@ -160,6 +158,20 @@ a chain fault, `3` when `unsealed` requests remain without those faults, and
 `2` for usage or input errors.
 In `clients/python`, `python -m guardana_control.trail verify`
 takes the same flags.
+
+### 7. Keep an anchor elsewhere
+
+On the collector's host, anchor each plane under its public key, and move
+the file into place only on exit 0.
+
+```sh
+guardana-gateway trail anchor --plane plane-1=checkpoint.pub /srv/collector \
+  > anchor.json.new && mv anchor.json.new anchor.json
+```
+
+Keep it off that host for `trail verify --anchor`. It covers the anchored
+checkpoint onward. A prune past it reads `not_checkable`: take a new
+anchor on the collector's host, never on the plane's.
 
 ## What the health causes mean
 
@@ -207,6 +219,6 @@ With full exports and an uncompromised plane key, `checkpoint.pub` reveals
 alteration, deletion or reordering of unpruned events the exported
 checkpoints seal. Verification cannot detect events the plane never wrote
 or wrote falsely, events after the newest checkpoint, or removal of the newest
-checkpoints together with all events after the last remaining checkpoint.
+checkpoints past an anchor together with the events after them.
 Someone who controls the plane host and its key can defeat the check.
 See [trail verification](../spec/trail-verification.md).

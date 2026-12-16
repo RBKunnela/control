@@ -99,7 +99,7 @@ class Construction(unittest.TestCase):
         ]
         self.assertEqual(sorted(enforce.__all__), names)
         self.assertEqual(sorted(n for n in vars(enforce) if not n.startswith("_")), names)
-        self.assertEqual(enforce.CONTRACT, "v1alpha1")
+        self.assertEqual(enforce.CONTRACT, "v1")
         self.assertEqual(
             {n: v for n, v in vars(Status).items() if not n.startswith("_")},
             {

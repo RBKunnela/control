@@ -53,6 +53,11 @@ const (
 	// does not read, or carrying a member its schema does not have, is
 	// refused naming that field.
 	ErrDamaged Error = "findinglog: the log is damaged"
+	// ErrVersion is a log holding a record of a version this build does not
+	// read: a later minor of major 1, which only an export reads past, or
+	// another major. It is not damage; a release that reads the version
+	// reads the log.
+	ErrVersion Error = "findinglog: the log holds a record of a version this build does not read"
 	// ErrRecord is a finding or a report the log will not write, or none given
 	// where one is required. Nothing of the call is written.
 	ErrRecord Error = "findinglog: a record the log will not write"

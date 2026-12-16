@@ -28,7 +28,7 @@ func runFormats() map[string]format {
 		"Attempt report":             {writeOnly: "the attempts command writes the report and nothing in the tree reads it back"},
 		"Signed run record":          {gap: "a signed record names the absolute records/ directory it was written in, and its reader judges every record by a plane's roster", gapRead: "`3.x`"},
 		"Signed run record envelope": {gap: "read only inside a signed runs directory, which has no fixture yet", gapRead: unversioned},
-		"Enforcement API":            {gap: "versioned by its URL path, not by its data; the receiver and the client read no file", gapRead: "`v1alpha1`"},
+		"Enforcement API":            {gap: "versioned by its URL path, not by its data; the receiver and the client read no file", gapRead: "`v1`"},
 	}
 }
 

@@ -9,7 +9,7 @@ import (
 	"sync"
 	"testing"
 
-	enforcev1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/enforce/v1alpha1"
+	enforcev1 "github.com/guardana/control/api/gen/go/guardana/control/enforce/v1"
 	"github.com/guardana/control/internal/enforceclient"
 	"github.com/guardana/control/internal/hookbridge"
 )
@@ -83,7 +83,7 @@ func dropsDeny() impl {
 // as if the runtime could carry a changed input.
 type carriesAll struct{ hookbridge.Client }
 
-func (c carriesAll) Admit(ctx context.Context, tool string, args []byte, key string, _ enforceclient.Carry) (enforceclient.Answer, enforceclient.Admission, enforcev1alpha1.AbortCause, error) {
+func (c carriesAll) Admit(ctx context.Context, tool string, args []byte, key string, _ enforceclient.Carry) (enforceclient.Answer, enforceclient.Admission, enforcev1.AbortCause, error) {
 	return c.Client.Admit(ctx, tool, args, key, enforceclient.CarryAuthorized)
 }
 
@@ -133,7 +133,7 @@ func abortsInPost() impl {
 		if ev.Input == nil {
 			return hookbridge.PostOutcome{Result: hookbridge.PostNoInput, Err: s.Remove(claimed)}
 		}
-		ending, err := c.Abort(ctx, claimed.Handle, enforcev1alpha1.AbortCause_ABORT_CAUSE_NOT_SENT)
+		ending, err := c.Abort(ctx, claimed.Handle, enforcev1.AbortCause_ABORT_CAUSE_NOT_SENT)
 		return hookbridge.PostOutcome{Result: hookbridge.PostRecorded, Ending: ending, Err: errors.Join(err, s.Remove(claimed))}
 	}
 	return b

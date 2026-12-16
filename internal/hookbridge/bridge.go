@@ -7,16 +7,16 @@ import (
 	"strings"
 	"time"
 
-	enforcev1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/enforce/v1alpha1"
+	enforcev1 "github.com/guardana/control/api/gen/go/guardana/control/enforce/v1"
 	"github.com/guardana/control/internal/enforceclient"
 )
 
 // Client is the part of the enforcement client the bridge speaks through;
 // *enforceclient.Client is one.
 type Client interface {
-	Admit(ctx context.Context, tool string, args []byte, key string, carry enforceclient.Carry) (enforceclient.Answer, enforceclient.Admission, enforcev1alpha1.AbortCause, error)
-	Complete(ctx context.Context, handle string, sent []byte, r enforceclient.Result, toolErr error) (enforcev1alpha1.Ending, error)
-	Abort(ctx context.Context, handle string, cause enforcev1alpha1.AbortCause) (enforcev1alpha1.Ending, error)
+	Admit(ctx context.Context, tool string, args []byte, key string, carry enforceclient.Carry) (enforceclient.Answer, enforceclient.Admission, enforcev1.AbortCause, error)
+	Complete(ctx context.Context, handle string, sent []byte, r enforceclient.Result, toolErr error) (enforcev1.Ending, error)
+	Abort(ctx context.Context, handle string, cause enforcev1.AbortCause) (enforcev1.Ending, error)
 }
 
 // PreOutcome is what an admit event's reply must say. Its zero value denies.
@@ -56,9 +56,9 @@ const (
 type PostOutcome struct {
 	Result PostResult
 	// Status is the completion status sent, when one was.
-	Status enforcev1alpha1.CompletionStatus
+	Status enforcev1.CompletionStatus
 	// Ending is how the receiver said the execution ended, when it did.
-	Ending enforcev1alpha1.Ending
+	Ending enforcev1.Ending
 	Err    error
 }
 
@@ -83,7 +83,7 @@ func Pre(ctx context.Context, p *Profile, ev Event, c Client, s *Store, token st
 		return out
 	}
 	if err := s.Publish(token, ev.SessionID, ev.CallID, Entry{Handle: adm.Handle, ExpiresAt: adm.ExpiresAt}); err != nil {
-		notSent := enforcev1alpha1.AbortCause_ABORT_CAUSE_NOT_SENT
+		notSent := enforcev1.AbortCause_ABORT_CAUSE_NOT_SENT
 		return PreOutcome{
 			Reason: "the call's handle could not be kept for its completion",
 			Err:    errors.Join(err, abort(ctx, c, adm.Handle, notSent)),
@@ -124,27 +124,28 @@ func Post(ctx context.Context, p *Profile, ev Event, c Client, s *Store, token s
 // completionStatus is what a completion reports. A success is unknown when
 // the event says the tool was interrupted; a failure is unknown unless the
 // event says it was not, since an interrupted tool may have had its effect.
-func completionStatus(ev Event) enforcev1alpha1.CompletionStatus {
+func completionStatus(ev Event) enforcev1.CompletionStatus {
 	switch {
 	case ev.Phase == PhaseComplete && ev.Interrupt != InterruptYes:
-		return enforcev1alpha1.CompletionStatus_COMPLETION_STATUS_SUCCESS
+		return enforcev1.CompletionStatus_COMPLETION_STATUS_SUCCESS
 	case ev.Phase == PhaseCompleteFailure && ev.Interrupt == InterruptNo:
-		return enforcev1alpha1.CompletionStatus_COMPLETION_STATUS_FAILURE
+		return enforcev1.CompletionStatus_COMPLETION_STATUS_FAILURE
 	}
-	return enforcev1alpha1.CompletionStatus_COMPLETION_STATUS_UNKNOWN
+	return enforcev1.CompletionStatus_COMPLETION_STATUS_UNKNOWN
 }
 
-func abort(ctx context.Context, c Client, handle string, cause enforcev1alpha1.AbortCause) error {
+func abort(ctx context.Context, c Client, handle string, cause enforcev1.AbortCause) error {
 	if _, err := c.Abort(ctx, handle, cause); err != nil {
 		return fmt.Errorf("the abort was not answered: %w", err)
 	}
 	return nil
 }
 
-// denyReason says in one line why an admit did not allow the call. It holds
-// only the receiver's reason codes and approval id, each reduced to the
-// characters they are minted from.
-func denyReason(ans enforceclient.Answer, cause enforcev1alpha1.AbortCause, err error) string {
+// denyReason says in one line why an admit did not allow the call. Of what
+// the receiver sent it holds only its reason codes and approval id, each
+// reduced to the characters they are minted from.
+func denyReason(ans enforceclient.Answer, cause enforcev1.AbortCause, err error) string {
+	var refusal *enforceclient.RefusalError
 	switch {
 	case errors.Is(err, enforceclient.ErrPending):
 		held := "held for approval"
@@ -155,12 +156,14 @@ func denyReason(ans enforceclient.Answer, cause enforcev1alpha1.AbortCause, err 
 		return fmt.Sprintf("%s; once it is approved, ask again after %ds", held, wait)
 	case errors.Is(err, enforceclient.ErrBlocked):
 		return "blocked by policy" + codes(ans.Decision.GetReasonCodes())
-	case cause == enforcev1alpha1.AbortCause_ABORT_CAUSE_ARGUMENTS_DIFFER:
+	case cause == enforcev1.AbortCause_ABORT_CAUSE_ARGUMENTS_DIFFER:
 		return "the policy allows this call only with a changed input, which this runtime cannot carry"
-	case cause == enforcev1alpha1.AbortCause_ABORT_CAUSE_OBLIGATION:
+	case cause == enforcev1.AbortCause_ABORT_CAUSE_OBLIGATION:
 		return "the policy attaches an obligation this bridge cannot honour"
 	case errors.Is(err, enforceclient.ErrAbortOwed):
 		return "the call was given up before it could run"
+	case errors.As(err, &refusal) && refusal.Code == enforcev1.ErrorCode_ERROR_CODE_UNSUPPORTED_VERSION:
+		return enforceclient.OtherVersion
 	case errors.Is(err, enforceclient.ErrRefused):
 		return "the receiver refused the request"
 	case errors.Is(err, enforceclient.ErrTransport):

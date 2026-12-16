@@ -118,15 +118,17 @@ log and skips any finding whose detector is not `supervise`: in this release
 no outside finding stops anything, and routes, stop lists and the plane do not
 change.
 
-Finding records are version `0.4` and add `anchor` and `detector`; `detector`
+Finding records are version `1.0`; a batch may also carry them at `0.4`,
+which added `anchor` and `detector`; `detector`
 records the detector id and version, the rule pack (id, version and digest),
-and, for an outside detector, the descriptor digest.
+and, for an outside detector, the descriptor digest. A finding of any other
+version, a later minor such as `1.1` included, refuses its batch.
 
-`supervise` appends `0.4` records to an existing log using its built-in rule
+`supervise` appends `1.0` records to an existing log using its built-in rule
 pack (`supervise`, version `1`, digest
 `sha256:c94d925513cf923c3687ff5d0a411a90b268efd5ff4a19ef14d55420762d10ac`). A
-`0.21` build refuses a log holding a `0.4` record; rolling back needs the
-pre-upgrade backup of the log or a new log.
+`0.22` or earlier build refuses a log holding a `1.0` record as damaged;
+rolling back needs the pre-upgrade backup of the log or a new log.
 
 ## Limits
 

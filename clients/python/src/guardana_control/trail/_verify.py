@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from itertools import pairwise
 
-from . import _checkpoint
+from . import _anchor, _checkpoint
 from ._checkpoint import PAYLOAD_TYPE, Seal, signature_holds
 from ._ed25519 import KEY_BYTES
 from ._errors import BoundError, InputError
@@ -48,6 +48,7 @@ class Accepted:
     prev: str
     issued_at: Timestamp | None
     seals: tuple[Seal, ...]
+    payload: bytes = b""
 
 
 def _check_input(given: Input, limits: Limits) -> None:
@@ -172,6 +173,7 @@ def _judge_envelopes(given: Input, limits: Limits) -> tuple[list[Accepted], list
                 prev=checkpoint.prev_checkpoint_digest,
                 issued_at=checkpoint.issued_at,
                 seals=checkpoint.seals,
+                payload=envelope.payload,
             )
         )
     return accepted, faults
@@ -218,6 +220,7 @@ def verify(given: Input) -> Report:
     """Judges the exports against the checkpoints; InputError or BoundError when it cannot."""
     limits = given.limits.resolved()
     _check_input(given, limits)
+    anchored = _anchor.check_anchor(given.anchor, given.tenant, given.project, given.planes)
     _check_chaining(given, limits)
     lines, first, events = _read_lines(given, limits)
     accepted, faults = _judge_envelopes(given, limits)
@@ -241,6 +244,17 @@ def verify(given: Input) -> Report:
         requests_limit=limits.requests,
     )
     judged: list[Judged] = judge(trail)
+    results: tuple[_anchor.AnchorResult, ...] = ()
+    if given.anchor is not None:
+        held = {
+            p: [
+                _anchor.Held(c.sequence, c.payload, c.digest, c.prev)
+                for c in accepted
+                if c.plane == p
+            ]
+            for p in given.planes
+        }
+        results = _anchor.judge(given.anchor, anchored, held, list(given.planes), head_pruned)
     return Report(
         requests=tuple(RequestReport(j.id, j.verdict, j.sealed, j.tail) for j in judged),
         faults=tuple(faults),
@@ -248,6 +262,8 @@ def verify(given: Input) -> Report:
         events=events,
         gaps=sum(x.gaps for x in given.exports),
         duplicates=sum(x.duplicates for x in given.exports),
+        anchored=given.anchor is not None,
+        anchor=results,
     )
 
 

@@ -1,0 +1,16 @@
+{
+  "note": "the anchor holds plane-b, and no --plane key is given for it",
+  "tenant": "acme",
+  "project": "orders",
+  "exports": [
+    "export-1.jsonl"
+  ],
+  "checkpoints": "checkpoints.jsonl",
+  "planes": {
+    "plane-a": "../keys/plane-a.pub"
+  },
+  "exit": 2,
+  "requests": {},
+  "faults": [],
+  "anchor": "anchor.json"
+}

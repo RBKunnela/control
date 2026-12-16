@@ -3,14 +3,14 @@
   "tool_received": "{\"amount\":5,\"to\":\"acct-7\"}",
   "requests": [
     {
-      "path": "/enforce/v1alpha1/admit",
+      "path": "/enforce/v1/admit",
       "body": {
         "tool": "refund",
         "arguments": "eyJhbW91bnQiOjEwLCJ0byI6ImFjY3QtNyJ9"
       }
     },
     {
-      "path": "/enforce/v1alpha1/complete",
+      "path": "/enforce/v1/complete",
       "body": {
         "handle": "h-1",
         "sentArguments": "eyJhbW91bnQiOjUsInRvIjoiYWNjdC03In0=",

@@ -8,7 +8,7 @@ import (
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
 
-	enforcev1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/enforce/v1alpha1"
+	enforcev1 "github.com/guardana/control/api/gen/go/guardana/control/enforce/v1"
 	"github.com/guardana/control/internal/adapterkit"
 	"github.com/guardana/control/internal/gateway"
 )
@@ -21,36 +21,44 @@ type operation func(ctx context.Context, w http.ResponseWriter, r *http.Request,
 
 // Handler serves the three operations. Before Start, and once Shutdown
 // began, every request with an accepted run token is answered
-// ERROR_CODE_UNAVAILABLE. The path is judged first, then the method, then the
-// run token; the body is read only after all three passed.
+// ERROR_CODE_UNAVAILABLE. The request target is judged first, then the
+// method, then the run token; the body is read only after all three passed.
 func (a *Adapter) Handler() http.Handler {
 	ops := map[string]operation{PathAdmit: a.admit, PathComplete: a.complete, PathAbort: a.abort}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		op, ok := ops[r.URL.EscapedPath()]
-		if !ok {
-			a.refuse(w, enforcev1alpha1.ErrorCode_ERROR_CODE_UNSUPPORTED_VERSION, "this receiver serves /enforce/v1alpha1/admit, complete and abort", 0)
+		if !ok || !bare(r) {
+			a.refuse(w, enforcev1.ErrorCode_ERROR_CODE_UNSUPPORTED_VERSION, "this receiver serves /enforce/"+APIVersion+"/admit, complete and abort", 0)
 			return
 		}
 		if r.Method != http.MethodPost {
 			w.Header().Set("Allow", http.MethodPost)
-			a.refuseStatus(w, http.StatusMethodNotAllowed, enforcev1alpha1.ErrorCode_ERROR_CODE_MALFORMED, "every operation is a POST", 0)
+			a.refuseStatus(w, http.StatusMethodNotAllowed, enforcev1.ErrorCode_ERROR_CODE_MALFORMED, "every operation is a POST", 0)
 			return
 		}
 		run, cause := a.resolve(r)
 		if cause != "" {
 			a.counts.runs.Count(cause)
 			w.Header().Set("WWW-Authenticate", RunTokenHeader)
-			a.refuse(w, enforcev1alpha1.ErrorCode_ERROR_CODE_UNAUTHENTICATED, "run token refused", 0)
+			a.refuse(w, enforcev1.ErrorCode_ERROR_CODE_UNAUTHENTICATED, "run token refused", 0)
 			return
 		}
 		p := a.started()
 		if p == nil || !a.flights.enter() {
-			a.refuse(w, enforcev1alpha1.ErrorCode_ERROR_CODE_UNAVAILABLE, "the receiver is not serving requests", 0)
+			a.refuse(w, enforcev1.ErrorCode_ERROR_CODE_UNAVAILABLE, "the receiver is not serving requests", 0)
 			return
 		}
 		defer a.flights.leave()
 		op(r.Context(), w, r, p, run)
 	})
+}
+
+// bare reports whether the request target is the path alone. A target in
+// absolute form, or with a query, says more than the path the operation is
+// matched on, so it is refused like an unserved path rather than served.
+func bare(r *http.Request) bool {
+	u := r.URL
+	return u.Scheme == "" && u.Host == "" && u.RawQuery == "" && !u.ForceQuery
 }
 
 // resolve returns the open run the request's one Run-Token names for the
@@ -80,15 +88,15 @@ func (a *Adapter) who() gateway.RunIdentity {
 }
 
 // statusOf is the HTTP status each refusal is answered with.
-func statusOf(code enforcev1alpha1.ErrorCode) int {
+func statusOf(code enforcev1.ErrorCode) int {
 	switch code {
-	case enforcev1alpha1.ErrorCode_ERROR_CODE_UNAUTHENTICATED:
+	case enforcev1.ErrorCode_ERROR_CODE_UNAUTHENTICATED:
 		return http.StatusUnauthorized
-	case enforcev1alpha1.ErrorCode_ERROR_CODE_UNSUPPORTED_VERSION, enforcev1alpha1.ErrorCode_ERROR_CODE_HANDLE_UNKNOWN:
+	case enforcev1.ErrorCode_ERROR_CODE_UNSUPPORTED_VERSION, enforcev1.ErrorCode_ERROR_CODE_HANDLE_UNKNOWN:
 		return http.StatusNotFound
-	case enforcev1alpha1.ErrorCode_ERROR_CODE_HANDLE_SPENT, enforcev1alpha1.ErrorCode_ERROR_CODE_DUPLICATE_REQUEST:
+	case enforcev1.ErrorCode_ERROR_CODE_HANDLE_SPENT, enforcev1.ErrorCode_ERROR_CODE_DUPLICATE_REQUEST:
 		return http.StatusConflict
-	case enforcev1alpha1.ErrorCode_ERROR_CODE_UNAVAILABLE:
+	case enforcev1.ErrorCode_ERROR_CODE_UNAVAILABLE:
 		return http.StatusServiceUnavailable
 	}
 	return http.StatusBadRequest
@@ -97,13 +105,13 @@ func statusOf(code enforcev1alpha1.ErrorCode) int {
 // refuse answers the contract's Error body; ending is set only with
 // HANDLE_SPENT. The message is fixed per refusal and never quotes the
 // request, which may hold a request key or a token.
-func (a *Adapter) refuse(w http.ResponseWriter, code enforcev1alpha1.ErrorCode, message string, ending enforcev1alpha1.Ending) {
+func (a *Adapter) refuse(w http.ResponseWriter, code enforcev1.ErrorCode, message string, ending enforcev1.Ending) {
 	a.refuseStatus(w, statusOf(code), code, message, ending)
 }
 
-func (a *Adapter) refuseStatus(w http.ResponseWriter, status int, code enforcev1alpha1.ErrorCode, message string, ending enforcev1alpha1.Ending) {
+func (a *Adapter) refuseStatus(w http.ResponseWriter, status int, code enforcev1.ErrorCode, message string, ending enforcev1.Ending) {
 	a.counts.refused(code)
-	write(w, status, &enforcev1alpha1.Error{Code: code, Message: message, Ending: ending})
+	write(w, status, &enforcev1.Error{Code: code, Message: message, Ending: ending})
 }
 
 // write answers m as protojson. A message that will not marshal, which no

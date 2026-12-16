@@ -162,7 +162,7 @@ every kind shares (<code>schema_version</code>, <code>source_id</code>, <code>ki
 <a href="/docs/reference/observations#the-source-descriptor">source descriptor</a>.</p>
 <p>The descriptor is unsigned, so the kind may not declare <code>TRUST_INDEPENDENT</code>.</p>
 <h2 id="the-line">The line</h2>
-<p>Each line holds one <code>{&quot;observation&quot;: {...}}</code> record of schema <code>0.5</code> exactly.
+<p>Each line holds one <code>{&quot;observation&quot;: {...}}</code> record of schema <code>0.5</code> or <code>1.0</code>.
 The record's tenant and project must match the descriptor's. The record
 names no run, and its basis is none.</p>
 <p>The source id, trust, kind and descriptor digest come from the descriptor.
@@ -213,7 +213,7 @@ excluding the newline, as <code>line_too_long</code>.</p>
 </tr>
 <tr>
 <td><code>schema_version</code></td>
-<td>the record's <code>schema_version</code> is not <code>0.5</code></td>
+<td>the record's <code>schema_version</code> is neither <code>0.5</code> nor <code>1.0</code></td>
 </tr>
 <tr>
 <td><code>source</code></td>
@@ -260,11 +260,10 @@ excluding the newline, as <code>line_too_long</code>.</p>
 </div>
 <h2 id="the-import-report">The import report</h2>
 <p>The report holds only the importer's own counts (<code>read</code>, <code>observed</code>,
-<code>refused</code> and <code>refused_by</code>). A record is <code>0.5</code> exactly when it is an
-observation or import report that names <code>observation-records</code>.</p>
+<code>refused</code> and <code>refused_by</code>). The importer writes the observations and the report at <code>1.0</code>.</p>
 <h2 id="the-sensor-suite-and-the-process-port-manifest">The sensor suite and the process-port manifest</h2>
 <p><code>testdata/ports/sensor/cases.json</code> holds what the importer takes and what a
-sensor must write. It has 41 cases over 15 rules, each rule with a negative
+sensor must write. It has 43 cases over 15 rules, each rule with a negative
 control. <code>go test ./internal/ingest/obsrecords/</code> runs the suite in Go. A Go
 test covers the 65536-line bound, whose input is too large for the suite.</p>
 <p>To check an importer in another language, read every case, import its input,

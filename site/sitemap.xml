@@ -108,6 +108,9 @@
   <url><loc>https://control.guardana.dev/docs/adr/0103-an-incident-package-states-what-it-holds-and-what-it-does-not</loc></url>
   <url><loc>https://control.guardana.dev/docs/adr/0104-a-component-is-promoted-by-a-checklist-whose-evidence-the-gate-resolves</loc></url>
   <url><loc>https://control.guardana.dev/docs/adr/0105-every-format-names-its-owner-its-class-and-the-rule-an-upgrade-reads-it-by</loc></url>
+  <url><loc>https://control.guardana.dev/docs/adr/0106-the-observation-and-finding-contracts-move-to-v1-and-0x-records-stay-readable</loc></url>
+  <url><loc>https://control.guardana.dev/docs/adr/0107-the-enforcement-api-moves-to-v1-with-the-same-messages-and-the-same-refusal</loc></url>
+  <url><loc>https://control.guardana.dev/docs/adr/0108-the-newest-checkpoint-is-anchored-by-a-copy-kept-off-the-collectors-host</loc></url>
   <url><loc>https://control.guardana.dev/docs/backlog</loc></url>
   <url><loc>https://control.guardana.dev/docs/changelog</loc></url>
   <url><loc>https://control.guardana.dev/docs/concepts/agent-tool-call-controls</loc></url>

@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1alpha1"
+	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1"
 	"github.com/guardana/control/internal/observelog"
 	"github.com/guardana/control/internal/segmentlog"
 	"google.golang.org/protobuf/types/known/timestamppb"

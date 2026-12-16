@@ -17,7 +17,8 @@ import (
 
 	"google.golang.org/protobuf/encoding/protojson"
 
-	enforcev1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/enforce/v1alpha1"
+	"github.com/guardana/control/adapters/enforce"
+	enforcev1 "github.com/guardana/control/api/gen/go/guardana/control/enforce/v1"
 	"github.com/guardana/control/internal/runs"
 )
 
@@ -183,14 +184,14 @@ func (c *rawClient) post(path, body string) (int, []byte) {
 }
 
 // admit asks for tool with args and decodes the answer.
-func (c *rawClient) admit(tool string, args []byte) *enforcev1alpha1.AdmitResponse {
+func (c *rawClient) admit(tool string, args []byte) *enforcev1.AdmitResponse {
 	c.t.Helper()
-	body, err := protojson.Marshal(&enforcev1alpha1.AdmitRequest{Tool: tool, Arguments: args})
+	body, err := protojson.Marshal(&enforcev1.AdmitRequest{Tool: tool, Arguments: args})
 	if err != nil {
 		c.t.Fatal(err)
 	}
-	status, raw := c.post("/enforce/v1alpha1/admit", string(body))
-	resp := &enforcev1alpha1.AdmitResponse{}
+	status, raw := c.post(enforce.PathAdmit, string(body))
+	resp := &enforcev1.AdmitResponse{}
 	if status != http.StatusOK || protojson.Unmarshal(raw, resp) != nil {
 		c.t.Fatalf("admit %s: %d %s", tool, status, raw)
 	}
@@ -198,15 +199,15 @@ func (c *rawClient) admit(tool string, args []byte) *enforcev1alpha1.AdmitRespon
 }
 
 // complete reports sent as the bytes the execution sent, with success.
-func (c *rawClient) complete(handle string, sent []byte) enforcev1alpha1.Ending {
+func (c *rawClient) complete(handle string, sent []byte) enforcev1.Ending {
 	c.t.Helper()
-	body, err := protojson.Marshal(&enforcev1alpha1.CompleteRequest{Handle: handle, SentArguments: sent,
-		Status: enforcev1alpha1.CompletionStatus_COMPLETION_STATUS_SUCCESS})
+	body, err := protojson.Marshal(&enforcev1.CompleteRequest{Handle: handle, SentArguments: sent,
+		Status: enforcev1.CompletionStatus_COMPLETION_STATUS_SUCCESS})
 	if err != nil {
 		c.t.Fatal(err)
 	}
-	status, raw := c.post("/enforce/v1alpha1/complete", string(body))
-	resp := &enforcev1alpha1.CompleteResponse{}
+	status, raw := c.post(enforce.PathComplete, string(body))
+	resp := &enforcev1.CompleteResponse{}
 	if status != http.StatusOK || protojson.Unmarshal(raw, resp) != nil {
 		c.t.Fatalf("complete: %d %s", status, raw)
 	}

@@ -45,7 +45,7 @@ Each is one call: `refund`, `{"amount":10,"to":"acct-7"}`, `run-token-1`, a
 tool reporting `COMPLETION_STATUS_SUCCESS`. An `admit` vector answers the
 admit; later requests get 200 `{"ending":"ENDING_RECORDED"}`. `complete` and
 `abort` vectors follow the admit answers of `execute-plain` and
-`unknown-obligation`. A 3xx carries `Location: /enforce/v1alpha1/admit`.
+`unknown-obligation`. A 3xx carries `Location: /enforce/v1/admit`.
 
 `read` and `refused`: every client behaves as `expect`. `may_refuse`: a client
 other than the reference may return `malformed_answer`, sending nothing more.

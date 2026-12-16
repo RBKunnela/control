@@ -7,8 +7,9 @@
 // the state, what the log holds) must be a batch the builder signs. Every
 // batch built is checked here apart from the module: the signature over the
 // PAE, its members, and each finding as the case states it with the id of
-// its members. It fails on a rule it does not know and on a case it did not
-// run.
+// its members. A case's finding at 0.4 is an upgrade read: the importer
+// still takes it, and the builder writes it as 1.0. It fails on a rule it
+// does not know and on a case it did not run.
 
 import assert from "node:assert/strict";
 import { Buffer } from "node:buffer";
@@ -17,19 +18,20 @@ import { test } from "node:test";
 import { canonicalJson } from "../src/canonical.ts";
 import {
   BATCH_PAYLOAD_TYPE, type Batch, DESCRIPTOR_PAYLOAD_TYPE, type DetectorFinding, DetectorRefusal, MAX_ANCHOR_FIELDS, MAX_LINE_BYTES,
-  MAX_REFS, MAX_STRING_BYTES, buildBatch, checkLineSizes, findingId, readDescriptorFile,
+  MAX_REFS, MAX_STRING_BYTES, RECORD_SCHEMA, buildBatch, checkLineSizes, findingId, readDescriptorFile,
 } from "../src/detector.ts";
 import { keyId, privateKeyFromSeed, signPae, writeEnvelope } from "../src/dsse.ts";
 import { DETECTOR_FREE, DETECTOR_KEYS, type PortCase, portCases, readSuite } from "./fixtures.ts";
 
 const SUITE = "testdata/ports/detector/cases.json";
+const UPGRADE_READ = "0.4";
 
 const RULES = [
   "descriptor-signer", "descriptor-window", "descriptor-scope", "descriptor-floor", "descriptor-detector",
   "batch-signer", "batch-scope", "batch-descriptor", "batch-sequence",
   "finding-cap", "finding-id", "finding-duplicate", "log-held", "bound-findings",
   "finding-string-bound", "finding-anchor-fields", "finding-identifier", "finding-refs-bound",
-  "check-order", "log-event-run", "log-left-out", "log-unspecified", "log-confirmed",
+  "check-order", "log-event-run", "log-left-out", "log-unspecified", "log-confirmed", "log-version",
 ];
 interface About {
   text: string; keys: Record<string, string>; payload_types: { descriptor: string; batch: string };
@@ -89,7 +91,6 @@ function detectorFinding(r: Obj, b: Obj, desc: Obj, digest: string): DetectorFin
   known(r, ["schemaVersion", "tenantId", "projectId", "escalation", "refs", "refsLeftOut", "finding", "detector", "anchor"], "record");
   known(f, ["findingId", "ruleId", "ruleVersion", "runId", "severity", "verdict", "source"], "finding");
   known(det, ["detectorId", "version", "descriptorDigest", "rulePack"], "detector");
-  assert.equal(r.schemaVersion, "0.4", "the record's schema");
   const out: Record<string, unknown> = {
     ruleId: f.ruleId, ruleVersion: f.ruleVersion, runId: f.runId, severity: f.severity, verdict: f.verdict, source: f.source,
     escalation: r.escalation, refs: r.refs, refsLeftOut: r.refsLeftOut === undefined ? undefined : Number(r.refsLeftOut), anchor: r.anchor, detectorVersion: det.version, tenantId: r.tenantId,
@@ -164,6 +165,7 @@ function checkBuilt(env: Uint8Array, signer: string, batch: Batch, recs: Obj[], 
   assert.equal(got.length, recs.length, "the findings signed");
   got.forEach((g, i) => {
     const want = JSON.parse(JSON.stringify(recs[i])) as Obj;
+    want.schemaVersion = RECORD_SCHEMA;
     const f = want.finding as Obj;
     const rule = typeof f.findingId === "string" && f.findingId.startsWith("ID:") ? f.findingId.slice(3) : f.ruleId as string;
     f.findingId = spelledId(["finding-id:detector:1", desc.detector_id as string, want.tenantId as string, want.projectId as string,
@@ -190,6 +192,10 @@ function runCase(c: PortCase): void {
   }
   const signed = c.batch as Signed;
   const { batch, recs } = batchOf(signed, desc, digest);
+  if (recs.some((r) => r.schemaVersion !== RECORD_SCHEMA && r.schemaVersion !== UPGRADE_READ)) {
+    unwritten(c, d, signed, batch, now, last);
+    return;
+  }
   let built: ReturnType<typeof buildBatch>;
   try {
     built = buildBatch(d, key(signed.signer), batch, now, last);
@@ -210,6 +216,16 @@ function runCase(c: PortCase): void {
     assert.equal(recs.length, want.imported, "the findings imported");
   }
   checkBuilt(built.envelope, signed.signer, batch, recs, desc);
+}
+
+// unwritten holds a case whose finding is of a version the builder does not
+// write: the importer must refuse it as the log does, and the builder,
+// given the same finding, signs it at RECORD_SCHEMA, never at the case's.
+function unwritten(c: PortCase, d: ReturnType<typeof readDescriptorFile>, signed: Signed, batch: Batch, now: Date, last: number): void {
+  assert.equal((c.want as { refused?: string }).refused, "batch finding_refused.refused", "a finding of a version no builder writes is imported");
+  const built = buildBatch(d, key(signed.signer), batch, now, last);
+  const p = JSON.parse(Buffer.from(built.payload).toString("utf8")) as { findings: Obj[] };
+  assert.ok(p.findings.length > 0 && p.findings.every((f) => f.schemaVersion === RECORD_SCHEMA), "the builder signs another version");
 }
 
 const cases: PortCase[] = portCases(SUITE, "detector", DETECTOR_KEYS, DETECTOR_FREE);

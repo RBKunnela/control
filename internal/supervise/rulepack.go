@@ -4,7 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 
-	findingv1alpha1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1alpha1"
+	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
 )
 
 // RulePackKind is the kind supervision's rule pack names.
@@ -45,7 +45,7 @@ func RulePackDocument() []byte { return []byte(rulePackJSON) }
 
 // builtinDetector is the detector every record supervision writes names:
 // supervision itself, at its rule pack's version, with no descriptor.
-func builtinDetector() *findingv1alpha1.DetectorRef {
-	return &findingv1alpha1.DetectorRef{DetectorId: BuiltinDetector, Version: rulePack.version,
-		RulePack: &findingv1alpha1.RulePackRef{PackId: rulePack.id, Version: rulePack.version, Digest: rulePack.digest}}
+func builtinDetector() *findingv1.DetectorRef {
+	return &findingv1.DetectorRef{DetectorId: BuiltinDetector, Version: rulePack.version,
+		RulePack: &findingv1.RulePackRef{PackId: rulePack.id, Version: rulePack.version, Digest: rulePack.digest}}
 }
