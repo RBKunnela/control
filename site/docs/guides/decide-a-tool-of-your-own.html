@@ -57,6 +57,7 @@
 <li><a href="/docs/guides/upgrade-a-plane-from-0-19">Upgrade a plane from 0.19</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-20">Upgrade a plane from 0.20</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-21">Upgrade a plane from 0.21</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-22">Upgrade a plane from 0.22</a></li>
 <li><a href="/docs/guides/watch-a-plane-without-a-collector">Watch a plane without a collector</a></li>
 <li><a href="/docs/guides/watch-an-egress-proxy">Watch an egress proxy</a></li>
 <li><a href="/docs/guides/write-and-test-a-policy">Write and test a policy</a></li>
@@ -162,9 +163,9 @@ is <code>experimental</code>; <a href="/docs/status">status.md</a> is the invent
 <li>A runs directory and one opened run per task
 (<a href="/docs/guides/keep-two-tasks-apart">keep-two-tasks-apart.md</a>): every request
 presents a run token.</li>
-<li>A client that keeps the client rules: the Python client below, the Go
-reference in <code>internal/enforceclient</code>, or one in another language that
-passes the cases in <a href="https://github.com/guardana/control/blob/main/testdata/enforce/README.md">testdata/enforce/</a>.</li>
+<li>A client that keeps the client rules. Use the Python or TypeScript client
+below, the Go reference in <code>internal/enforceclient</code>, or a client that
+passes the cases in <a href="https://github.com/guardana/control/blob/main/testdata/enforce/README.md"><code>testdata/enforce/</code></a>.</li>
 </ul>
 <h2 id="steps">Steps</h2>
 <h3 id="1-classify-each-tool">1. Classify each tool</h3>
@@ -225,6 +226,12 @@ after <code>pending.retryAfter</code>.</li>
 <p>An <code>OUTCOME_EXECUTE</code> answer with no <code>decision</code> or no <code>execution.handle</code> is
 malformed; run nothing.</p>
 <p>An obligation you do not know is a reason to abort, never to run.</p>
+<p>In the <code>experimental</code> <a href="/docs/status#typescript-client">TypeScript client</a>,
+<code>Client.admit</code> leaves any returned <code>handle</code> for you to close. If it returns
+<code>abortOwed</code>, call <code>abort</code> once with that handle and cause. If it returns
+<code>authorized</code> bytes, run the tool with exactly those bytes and call <code>complete</code>
+once with the handle. If you give up before sending, call <code>abort</code> once with
+the handle and <code>ABORT_CAUSE_NOT_SENT</code>.</p>
 <h3 id="4-report-how-it-ended">4. Report how it ended</h3>
 <p>Send <code>complete</code> to <code>/enforce/v1/complete</code> with the handle, the bytes you
 sent and a status: success, failure, timeout, cancelled or unknown. When you
@@ -336,6 +343,7 @@ point the listener back at an MCP kind, or remove the plane.</p>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-19">Upgrade a plane from 0.19</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-20">Upgrade a plane from 0.20</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-21">Upgrade a plane from 0.21</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-22">Upgrade a plane from 0.22</a></li>
 <li><a href="/docs/guides/watch-a-plane-without-a-collector">Watch a plane without a collector</a></li>
 <li><a href="/docs/guides/watch-an-egress-proxy">Watch an egress proxy</a></li>
 <li><a href="/docs/guides/write-and-test-a-policy">Write and test a policy</a></li>

@@ -57,6 +57,7 @@
 <li><a href="/docs/guides/upgrade-a-plane-from-0-19">Upgrade a plane from 0.19</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-20">Upgrade a plane from 0.20</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-21">Upgrade a plane from 0.21</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-22">Upgrade a plane from 0.22</a></li>
 <li><a href="/docs/guides/watch-a-plane-without-a-collector">Watch a plane without a collector</a></li>
 <li><a href="/docs/guides/watch-an-egress-proxy">Watch an egress proxy</a></li>
 <li><a href="/docs/guides/write-and-test-a-policy">Write and test a policy</a></li>
@@ -171,7 +172,9 @@ listed, as the compiled descriptor declares it, under
 on <a href="/docs/reference/observations">reference/observations.md</a> and
 <a href="/docs/reference/findings">reference/findings.md</a>, and
 <code>guardana.control.enforce.v1</code> under
-<a href="#the-enforcement-api">The enforcement API</a> below.</p>
+<a href="#the-enforcement-api">The enforcement API</a> below.
+<code>guardana.control.evidence.v1</code> contains the
+<a href="/docs/spec/trail-verification#the-checkpoint-message">checkpoint payload</a>.</p>
 <h2 id="schema-versioning">Schema versioning</h2>
 <p><code>schema_version</code> is <code>1.0</code>. Five messages carry it: <code>ActionEnvelope</code>,
 <code>Decision</code>, <code>Approval</code>, <code>ActionResult</code> and <code>Event</code>. Any other message nested
@@ -2353,6 +2356,7 @@ v1 promise. A format change must update its suite in the same change.</p>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-19">Upgrade a plane from 0.19</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-20">Upgrade a plane from 0.20</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-21">Upgrade a plane from 0.21</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-22">Upgrade a plane from 0.22</a></li>
 <li><a href="/docs/guides/watch-a-plane-without-a-collector">Watch a plane without a collector</a></li>
 <li><a href="/docs/guides/watch-an-egress-proxy">Watch an egress proxy</a></li>
 <li><a href="/docs/guides/write-and-test-a-policy">Write and test a policy</a></li>

@@ -57,6 +57,7 @@
 <li><a href="/docs/guides/upgrade-a-plane-from-0-19">Upgrade a plane from 0.19</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-20">Upgrade a plane from 0.20</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-21">Upgrade a plane from 0.21</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-22">Upgrade a plane from 0.22</a></li>
 <li><a href="/docs/guides/watch-a-plane-without-a-collector">Watch a plane without a collector</a></li>
 <li><a href="/docs/guides/watch-an-egress-proxy">Watch an egress proxy</a></li>
 <li><a href="/docs/guides/write-and-test-a-policy">Write and test a policy</a></li>
@@ -153,8 +154,8 @@ including new major versions, without fallback
 (invariant 3 in <a href="https://github.com/guardana/control/blob/main/AGENTS.md">AGENTS.md</a>).</p>
 <h2 id="the-formats">The formats</h2>
 <p>Owner is the <a href="/docs/status">status.md</a> component whose code defines the
-format. Written is what this tree writes, <code>—</code> where only the operator writes
-the file. Read is what this tree accepts: <code>1.x</code> is any minor of major 1, and
+format. Written is what this tree writes, <code>—</code> where only the operator or its
+detector writes the file. Read is what this tree accepts: <code>1.x</code> is any minor of major 1, and
 <code>—</code> means nothing here reads the format back. Both read unversioned where a
 format carries no version. A <code>stable</code> format keeps its class rule below;
 an <code>experimental</code> one may change in any release.
@@ -557,6 +558,14 @@ an <code>experimental</code> one may change in any release.
 <td><a href="/docs/reference/policy-compare#the-labels-file">policy-compare.md</a></td>
 </tr>
 <tr>
+<td>Listener token file</td>
+<td><code>listener-authenticator</code></td>
+<td>—</td>
+<td><code>listener-tokens/<wbr/>v1alpha1</code></td>
+<td><code>experimental</code></td>
+<td><a href="/docs/contracts#the-listener-token-file">contracts.md</a></td>
+</tr>
+<tr>
 <td>Configuration file</td>
 <td><code>mcp-gateway</code></td>
 <td>unversioned</td>
@@ -679,13 +688,19 @@ a <code>v1alpha2</code> lift.</li>
 </ul>
 <p>A <code>1.0</code> list is not carried into <code>3.0</code>: start a new list, and <code>react</code> stops
 again the findings that still may stop a run.</p>
+<h2 id="what-023-changed">What 0.23 changed</h2>
+<p>Observation and finding records move to <code>1.0</code>, the enforcement API to
+<code>/enforce/v1/</code>, and the checkpoint payload to <code>guardana.control.evidence.v1</code>.
+See <a href="/docs/guides/upgrade-a-plane-from-0-22">upgrade a plane from 0.22</a>.</p>
 <h2 id="reading-files-an-older-release-wrote">Reading files an older release wrote</h2>
 <p>The classes (<a href="/docs/adr/0105-every-format-names-its-owner-its-class-and-the-rule-an-upgrade-reads-it-by">ADR-0105</a>):</p>
 <ol>
-<li><strong>Numbered</strong> (<code>major.minor</code>). A record carries the lowest minor that
-defines its members. Another major, or a file with a newer minor's
-members, is refused by version or member name; a log counts a newer
-minor's line as a gap.</li>
+<li><strong>Numbered</strong> (<code>major.minor</code>). A record uses the lowest minor in its
+major that defines its members. Readers refuse unsupported majors and
+unknown members in single documents. <code>observe export</code> and <code>findings export</code>
+count valid records of later <code>1.x</code> minors as <code>unsupported_version</code> gaps.
+<a href="/docs/contracts#schema-versioning"><code>guardana.control.v1</code> wire messages</a>
+accept higher minors when the fields are known.</li>
 <li><strong>Kind-named</strong> (<code>name/vN</code>). A change is a new kind, read beside the old;
 an unknown kind is refused, a retired one naming the command that
 carries it on.</li>
@@ -693,10 +708,11 @@ carries it on.</li>
 refused, a removed one naming its replacement.</li>
 </ol>
 <ul>
-<li><strong>Wire messages, the evidence export, the runs directory's marker and
-root states, the hold journal, the spent ledger and the floor
-directories,</strong> a bundle's, a signer's, a trust roster's, a route's, a
-signed pause file's and a stop list's alike. Any minor of major 1 is read.</li>
+<li><strong>Evidence export, runs directory marker and root states, hold journal,
+spent ledger and floor directories.</strong> Any minor of major <code>1</code> is read.
+This includes floors for bundles, signers, trust rosters, routes, signed
+pause files and stop lists.</li>
+<li><strong>Stop list.</strong> See its row above.</li>
 <li><strong>Approvals directory.</strong> Any minor of major 2 is read. A 2.1 record names
 the authority holding it and the call's tenant and project; a 2.0 record
 names none of them and is read as held under <code>directory</code>. A 1.0 directory
@@ -709,29 +725,27 @@ project and is refused: open the run again
 <li><strong>Procedure.</strong> A <code>0.1</code> document reads as before, with the same digest,
 rules and findings. Its records keep schema <code>0.1</code> unless the report names
 a source in doubt.</li>
-<li><strong>Finding log.</strong> Segmented logs have a manifest <code>log_id</code> and no header line.
-Single files are read as before, including headerless files. A release
-encountering an unknown line member refuses the whole log as damaged at that
-line. Examples include schema <code>0.1</code>-only readers and readers without
-<code>sources_in_doubt</code> handling reports that name sources.</li>
+<li><strong>Finding log.</strong> Segmented logs have a manifest <code>log_id</code> and no header.
+Readers still accept single files, including headerless files. Log readers
+and writers refuse a valid later <code>1.x</code> minor and name the version. An
+unknown member in a supported version is damage.</li>
 <li><strong>Findings export.</strong> Cursors work only in their log. Segmented logs key
 cursors by <code>log_id</code> and segment. Cursors for pruned segments are refused as
 expired. Single-file cursors use the header's <code>log_id</code> or, without a header,
 the first line. The trailer's <code>identity</code> names the key type.</li>
-<li><strong>Observation records and the source descriptor.</strong> Readers refuse <code>0.x</code> minors
-outside their tables without fallback. Records are <code>0.4</code> exactly when they
-carry a process or are import reports naming kind <code>host-process-events</code>.
-Otherwise, they are <code>0.3</code> exactly when they carry a connection, refusals by
-reason, callers dropped or their source's kind. Other import reports are <code>0.2</code>
-exactly when they name runs in doubt or set <code>every_run_doubted</code>. Descriptors
-are <code>0.2</code> exactly for egress access log mappings and <code>0.3</code> exactly for host
-process event mappings. Each <code>0.1</code> descriptor keeps its digest. 0.14's
-<code>observe import</code> and <code>coverage</code> refuse logs with <code>0.3</code> lines as damaged. 0.20
-refuses logs with <code>0.4</code> lines as damaged and <code>0.3</code> descriptors as unknown
-versions. Observation exports preserve each record's log line regardless of
-export version, so readers meet <code>0.2</code> to <code>0.4</code> lines. When an older release
-exports a log, it counts each line whose record version it cannot read as an
-<code>unsupported_version</code> gap.</li>
+<li><strong>Observation records and the source descriptor.</strong> Readers refuse <code>0.x</code>
+minors outside their tables. In <code>0.x</code> records, <code>0.5</code> names an
+<code>observation-records</code> source. Otherwise, <code>0.4</code> marks a process or a
+<code>host-process-events</code> import report. Version <code>0.3</code> adds connections,
+refusals by reason, callers dropped and source kind. Version <code>0.2</code> adds
+runs in doubt and <code>every_run_doubted</code> to import reports. Descriptors use
+<code>0.2</code> for egress access log mappings and <code>0.3</code> for host process mappings.
+Each <code>0.1</code> descriptor keeps its digest. In 0.14, <code>observe import</code> and
+<code>coverage</code> refuse logs with <code>0.3</code> lines as damaged. 0.20 refuses logs with
+<code>0.4</code> lines as damaged and <code>0.3</code> descriptors as unknown versions.
+<code>observe export</code> preserves log lines. Its exports can carry records at
+<code>0.1</code>, <code>0.2</code>, <code>0.3</code>, <code>0.4</code>, <code>0.5</code> and <code>1.0</code>. The 0.22 export counts <code>1.0</code>
+lines as <code>unsupported_version</code> gaps.</li>
 </ul>
 <p><code>internal/docscheck</code> holds the table to the code; <code>internal/formatcompat</code>
 runs each fixture in <code>testdata/formats</code> through its format's reader.</p>
@@ -767,6 +781,7 @@ runs each fixture in <code>testdata/formats</code> through its format's reader.<
 <li><a href="/docs/guides/upgrade-a-plane-from-0-19">Upgrade a plane from 0.19</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-20">Upgrade a plane from 0.20</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-21">Upgrade a plane from 0.21</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-22">Upgrade a plane from 0.22</a></li>
 <li><a href="/docs/guides/watch-a-plane-without-a-collector">Watch a plane without a collector</a></li>
 <li><a href="/docs/guides/watch-an-egress-proxy">Watch an egress proxy</a></li>
 <li><a href="/docs/guides/write-and-test-a-policy">Write and test a policy</a></li>

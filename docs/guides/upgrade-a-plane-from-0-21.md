@@ -118,11 +118,11 @@ appends to.
 3. Keep the `notify` state directory 0.22 left. 0.21 `notify` then reports `<n>
    delivered, <m> already delivered`, counting the findings 0.22 sent as already
    delivered. The pre-upgrade state delivers them again. If 0.22 sealed a
-   findings segment the restored log lacks, `notify` exits `2` with `notify: the
-   state is damaged: it is ahead of its log: log-read-through names segment N
-   and the log is sealed through M; start a new, empty state directory with
-   init, which delivers every alert again`. Run `notify init` to start fresh and
-   deliver every alert again.
+   findings segment the restored log lacks, `notify` exits `2` and reports
+   `it is ahead of its log`. Run
+   `guardana-control notify --init --findings <dir> --state <new-dir>` with
+   your 0.21 delivery arguments. This starts a new state directory and
+   delivers every alert again.
 4. Keep the trail, stop list and approvals. The 0.21 collector and `trail
    verify` accept the trail 0.22 appended to. A stop written by 0.22 blocks
    under 0.21 with `RUN_STOPPED`. Keep an observation log only if you imported

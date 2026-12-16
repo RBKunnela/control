@@ -57,6 +57,7 @@
 <li><a href="/docs/guides/upgrade-a-plane-from-0-19">Upgrade a plane from 0.19</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-20">Upgrade a plane from 0.20</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-21">Upgrade a plane from 0.21</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-22">Upgrade a plane from 0.22</a></li>
 <li><a href="/docs/guides/watch-a-plane-without-a-collector">Watch a plane without a collector</a></li>
 <li><a href="/docs/guides/watch-an-egress-proxy">Watch an egress proxy</a></li>
 <li><a href="/docs/guides/write-and-test-a-policy">Write and test a policy</a></li>
@@ -286,7 +287,7 @@ mappings.</p>
 <td>B28</td>
 <td>Run continuous supervision and authorized reaction</td>
 <td>B13</td>
-<td>An operator-configured service follows versioned evidence and observation exports with durable cursors, checks procedures and delivers findings through bounded queues. Source silence, export gaps, sampling, lag and unreadable inputs remain visible and never look like completed work. Restart and replay do not duplicate an authority-bearing reaction. Every stop uses the existing confirmed-finding bar and a signed, scoped, expiring route; unknown or observation-only findings cannot stop a run. Tests exercise concurrent runs, source outage, partial exports, expired authority, replay and notifier failure. A notifier failure cannot grant authority or change a verdict; no reaction cancels an effect already running</td>
+<td>An operator-configured service follows versioned evidence and observation exports with durable cursors, checks procedures and delivers findings through bounded queues. Source silence, export gaps, sampling, lag and unreadable inputs remain visible and never look like completed work. Restart and replay do not duplicate an authority-bearing reaction. Every stop uses the existing confirmed-finding bar and a signed, scoped, expiring route; unknown or observation-only findings cannot stop a run. Tests exercise concurrent runs, source outage, partial exports, expired authority, replay and notifier failure. An end-to-end test records process starts for two concurrent runs that launch the same executable. The supervision output links each attributed start to its own run and source record. A start with missing or ambiguous attribution stays unknown. A start from another tenant or project never joins either run. A notifier failure cannot grant authority or change a verdict; no reaction cancels an effect already running</td>
 </tr>
 </tbody>
 </table>
@@ -315,18 +316,6 @@ measured voids it, and each release candidate reruns the programme.</p>
 </tr>
 </thead>
 <tbody>
-<tr>
-<td>B29</td>
-<td>Anchor the evidence trail's newest checkpoint outside the plane</td>
-<td>none</td>
-<td>Hash links, plane-signed checkpoints and two verifiers are built (<a href="/docs/status#trail-checkpoints">status</a>). Anchor the newest checkpoint outside the plane's host. A verifier runnable from any language must detect removal of the newest checkpoints together with the events after them. It must also detect an older checkpoint presented as the newest. Include adversarial cases for both. State the anchor's coverage and limits on the claim page. 1.0 bar: <code>own evidence</code></td>
-</tr>
-<tr>
-<td>B31</td>
-<td>Decide the v1 contracts and their migration</td>
-<td>none</td>
-<td>The observation and finding contracts are promoted to v1 by their own records or excluded from 1.0 in one; every versioned format of <a href="/docs/reference/versions">versions.md</a> states its compatibility and migration rule, and fixtures show an upgrade read and an unsupported major refused for each. 1.0 bar: <code>own evidence</code></td>
-</tr>
 <tr>
 <td>B32</td>
 <td>Test isolation, offline use and recovery</td>
@@ -467,6 +456,7 @@ sessions and feedback, consistent with the no-phone-home decision.</p>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-19">Upgrade a plane from 0.19</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-20">Upgrade a plane from 0.20</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-21">Upgrade a plane from 0.21</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-22">Upgrade a plane from 0.22</a></li>
 <li><a href="/docs/guides/watch-a-plane-without-a-collector">Watch a plane without a collector</a></li>
 <li><a href="/docs/guides/watch-an-egress-proxy">Watch an egress proxy</a></li>
 <li><a href="/docs/guides/write-and-test-a-policy">Write and test a policy</a></li>

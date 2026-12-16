@@ -130,12 +130,14 @@ and is never automatically retried.
 
 The alpha already joins an MCP enforcement path, a cooperative enforcement API
 for custom tools, imported runtime traces, coverage, procedure checks and
-reactions that stop a run or its agent or principal, with the limits above. It
-uses configured principals or principals from the plane account's token file,
-which works only on an MCP HTTP listener. It also uses operator-issued run
-capabilities. End users are unauthenticated. Its append-only evidence
-trail is tamper-evident only for events a signed checkpoint seals, within the
-limits of [ADR-0096](
+reactions that stop a run or its agent or principal, with the limits above.
+Without an authenticator, MCP calls use `listener.principal.id`. The
+`experimental` MCP HTTP authenticator takes the call's principal ID from a
+matched bearer token when `listener.authenticator.kind: token_file` and
+`listener.authenticator.token_file` are set. The plane also uses
+operator-issued run capabilities. Its append-only evidence trail is
+tamper-evident only for events a signed checkpoint seals, within the limits of
+[ADR-0096](
 ../adr/0096-the-trail-is-hash-linked-and-sealed-by-signed-checkpoints.md).
 These limits stay visible until their controls are built and verified.
 

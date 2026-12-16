@@ -57,6 +57,7 @@
     "internal/trailchain/**",
     "scripts/lib/dependency-rule.sh",
     "clients/python/**",
+    "clients/typescript/**",
     "testdata/enforce/**",
     "internal/hookbridge/profiles/**",
     "examples/**"

@@ -10,10 +10,10 @@ covers: [internal/evidence/**, adapters/mcp/translate.go, adapters/mcp/answer.go
 The plane records what a call was about, not what it said. A tool call's
 arguments and its result are recorded as hashes; the one piece of argument
 text that can enter a record is a resource id the operator told the plane to
-read out of them. A tool outside MCP may also report a side effect's
-confirmation, such as a receipt number, and it is recorded as sent, at most
-1024 bytes. A resource read's URI and a prompt's name are recorded as
-the agent sent them. Nothing turns content capture on in this build, and hidden
+read out of them. The enforcement API records `side_effect_confirmation`
+verbatim even with content capture off. Use this field for an opaque receipt
+reference of at most 1024 bytes. A resource read's URI and a prompt's name
+are kept as sent. Nothing turns content capture on in this build, and hidden
 model reasoning is never stored
 ([ADR-0004](../adr/0004-evidence-and-privacy-defaults.md), invariant 9).
 What the plane defends against is on the [threat model](threat-model.md)

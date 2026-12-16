@@ -25,10 +25,11 @@ In short:
 
 - What you can do today: put the gateway between an MCP client and its servers
   and decide each tool call from a signed policy, allowing it, blocking it or
-  holding it for one approval of that exact call. Each decision is recorded with
-  the policy version that made it. An external AuthZEN decision point can veto
-  configured calls without granting authority. A tool outside MCP can ask a
-  plane serving the enforcement API before it acts and enforce the answer
+  holding it for one approval of that exact call. A recorded policy decision
+  carries the policy bundle digest. See [which refusals can go
+  unrecorded](#what-it-supervises-today). An external AuthZEN decision point can
+  veto configured calls without granting authority. A tool outside MCP can ask
+  a plane serving the enforcement API before it acts and enforce the answer
   itself. You can import runtime traces, process starts from the agent's host,
   and an egress proxy's access log as observations, with each egress connection
   counted under its run when the proxy authenticates the caller. You can inspect
@@ -101,7 +102,7 @@ Nothing here is a security boundary. Do not deploy it as one.
 | python-client | Python client of the enforcement API | `experimental` | A Python package, `guardana-control`, that admits a tool call, runs the tool with the authorized bytes only and closes the call, and verifies evidence trails; it cooperates rather than enforces. [details](#python-client) |
 | typescript-client | TypeScript client of the enforcement API and the digest | `experimental` | Without dependencies: computes `digest_v1` and the approval binding; makes one enforcement call; reads notices and incident packages; checks webhook posts; builds sensor lines; signs detector batches; judges stop lists. [details](#typescript-client) |
 | enforce-receiver | Enforcement API receiver | `experimental` | Lets a tool outside MCP ask the plane over a Unix socket before it acts; the client enforces the answer, so nothing proves it obeyed. [details](#enforce-receiver) |
-| hook-bridge | Coding-agent hook integration | `experimental` | Admits a coding agent's tool calls through the enforcement API from the runtime's own hooks, with one built-in runtime profile qualified on two of its releases. [details](#hook-bridge) |
+| hook-bridge | Coding-agent hook integration | `experimental` | Admits a coding agent's tool calls through the enforcement API from the runtime's own hooks, with one built-in runtime profile exercised on two releases. [details](#hook-bridge) |
 | connect-filesystem | Connect an existing MCP setup | `experimental` | A guide and a profile that put the reference filesystem server's tools behind the gateway under the approval-for-writes pack, which an external client runs on every pull request. [details](#connect-filesystem) |
 | mcp-config-preview | Preview, apply and undo an existing MCP configuration | `planned` | Previewing, applying and undoing a change to an existing MCP configuration; no command is built. [details](#mcp-config-preview) |
 | tool-definition-review | Tool-definition change review | `planned` | A report and review of changes to an upstream's tool definitions; classification is bound to fingerprints, but no review workflow is built. [details](#tool-definition-review) |
@@ -733,7 +734,7 @@ by trusted publishing, and its dry run to TestPyPI;
 
 `clients/typescript/` (outside the Go module, beside `clients/python/`, no dependencies; computes `digest_v1`, the arguments hash and the approval binding; over the plane's Unix socket, one call admits, runs the tool on `EXECUTE` with only authorized bytes, and closes with one `complete` or `abort`). It also reads `notifier/v1alpha1` notice lines, naming the member a refusal names and refusing an unknown kind or source. `checkPost` checks one signed webhook post without keeping state: a secret of at least 32 bytes, `X-Notice-Timestamp` within 300 s of the caller's clock, one `v1=` HMAC-SHA256 signature compared in constant time, then the notice; the receiver drops a repeat by its notice id. The sensor module reads a source descriptor, derives the observation id the importer requires and builds `observation-records` lines from ended spans, refusing a line under the importer's reason names. The detector module builds `detector-batch/v1alpha1` DSSE envelopes for authority-signed descriptors, signed over the PAE, and refuses a batch under the importer's refusal names. It neither signs nor verifies descriptors. The stop-list judge checks `4.0` lists against `reaction-route/v1alpha4` routes and `3.0` lists against operator-signed `reaction-route/v1alpha3` routes through an operators voucher, with lifts and both floors. The incident reader reads `incident-package/v1alpha1` packages and states each input. [ADR-0098](adr/0098-a-typescript-client-checks-the-digest-and-the-enforcement-api-with-no-dependency.md).
 
-On Node.js 24.19.0, `make check-typescript` runs every golden, number literal and refusal vector of `testdata/digest/`, every client case and answer vector of `testdata/enforce/`, every case of the sensor (41), notifier (55), detector (81), reaction (195) and incident (49) suites through the TypeScript runners, and the fold-table pin with three Unicode 17.0.0 code point sets pinned from Go. All five process ports are published with Go and TypeScript runners ([ADR-0099](adr/0099-process-ports-are-programs-held-to-published-suites.md)).
+On Node.js 24.19.0, `make check-typescript` runs every golden, number literal and refusal vector of `testdata/digest/`, every client case and answer vector of `testdata/enforce/`, every case of the sensor (43), notifier (55), detector (86), reaction (195) and incident (49) suites through the TypeScript runners, and the fold-table pin with three Unicode 17.0.0 code point sets pinned from Go. All five process ports are published with Go and TypeScript runners ([ADR-0099](adr/0099-process-ports-are-programs-held-to-published-suites.md)).
 
 ### enforce-receiver
 
@@ -768,10 +769,12 @@ It declares `Cooperative`: the client sends the bytes, so nothing proves it
 obeyed. The socket checks read mode bits, not darwin access control lists, and
 cover the socket's directory, not the directories above it: an account that may
 write one of those can move the socket's directory aside.
-An enforcement API call carries no principal: a pause of any principal pauses
-every call, and any active principal stop of the plane's tenant blocks every
-call `INDETERMINATE` `STOP_STATE_UNAVAILABLE`. `doctor` says so on its
-`listener.authenticator` line.
+Policy sees the configured principal in the enforcement API's action
+envelope. The plane has no vouched caller principal for pause or stop
+matching. A pause of any principal pauses every call. Any active principal
+stop of the plane's tenant blocks every call with `INDETERMINATE` and
+`STOP_STATE_UNAVAILABLE`. `doctor` reports this on its `listener.authenticator`
+line.
 
 ### hook-bridge
 
@@ -784,9 +787,9 @@ than the proposed ones or an obligation left for the bridge to apply are denied,
 a held call is denied with its approval named. One built-in profile,
 [for one runtime](reference/claude-code-hooks.md), decided with failure gaps:
 its fixtures are written from the runtime's documentation and run through the
-bridge against a plane in `make test`; it is qualified on two releases of that
-runtime, 20 cases run headless against a plane with the results beside the
-profile, and its gaps are on its page.
+bridge against a plane in `make test`. The profile's headless results
+against a plane on two releases are in its `qualification/` directory. The disabled-hooks case on `2.1.310` is `unknown`
+because the run lacked a positive control. The profile's page lists its gaps.
 
 ### connect-filesystem
 
@@ -1020,10 +1023,15 @@ them.
 - [ADR-0092](adr/0092-the-observation-and-finding-logs-are-segment-logs-of-one-project.md)
 - [ADR-0099](adr/0099-process-ports-are-programs-held-to-published-suites.md)
 
-The record is `guardana.control.observe.v1`, written at version `1.0`; the
-`0.1` to `0.5` records earlier releases wrote are still read, and a later
-`1.x` minor's line, valid as `1.0` without its unknown members, is an
-unsupported version, never damage. The descriptor is `0.1`,
+Writers use `guardana.control.observe.v1` at version `1.0`. Log readers still
+accept `0.1` through `0.5`. The sensor importer accepts `0.5` and `1.0`.
+`observe export` counts a later `1.x` minor as an `unsupported_version` gap
+if the line meets the `1.0` checks after changing the version to `1.0` and
+dropping unknown members. The record must also match the log's tenant and
+project. See
+[ADR-0106](adr/0106-the-observation-and-finding-contracts-move-to-v1-and-0x-records-stay-readable.md).
+
+The descriptor is `0.1`,
 `0.2` for an egress source or `0.3` for a process source. An
 `observation-records` source may not declare `TRUST_INDEPENDENT`. An egress
 source may declare `TRUST_INDEPENDENT` on an unsigned descriptor, the
@@ -1279,14 +1287,15 @@ plane matches the stop against the listener's configured identity. A matching
 stop refuses every call with `AGENT_OR_PRINCIPAL_STOPPED`, including calls
 without a run and calls from later runs. Under `token_file`, a principal stop
 matches the call's authenticated principal. In that mode, a stop or pause naming
-`listener.principal.id` prevents startup. Enforcement API calls carry no
-principal for stops or pauses. An active principal stop in the plane's tenant
-blocks every enforcement API call with `INDETERMINATE` and
-`STOP_STATE_UNAVAILABLE`.
+`listener.principal.id` prevents startup. The enforcement API puts the
+configured principal in the action envelope for policy. The plane has no
+vouched caller principal for stop or pause matching. An active principal stop
+in the plane's tenant blocks every enforcement API call with `INDETERMINATE`
+and `STOP_STATE_UNAVAILABLE`.
 
 ### outside-detectors
 
-`findings import` verifies the authority-signed descriptor and the detector-signed batch, checks each finding against the descriptor's source cap and derived id, and appends accepted findings and an import report to a `detector-findings` log. The detector floor tracks the highest descriptor serial and digest and the last accepted batch sequence. `notify` and `findings export` read the log; `react --findings` refuses it, and no outside finding stops anything in this release. `cmd/guardana-control/findings_import_port_test.go` runs the `testdata/ports/detector` conformance suite; the port is unpublished. See [Outside detectors](reference/detectors.md).
+`findings import` verifies the authority-signed descriptor and the detector-signed batch, checks each finding against the descriptor's source cap and derived id, and appends accepted findings and an import report to a `detector-findings` log. The detector floor tracks the highest descriptor serial and digest and the last accepted batch sequence. `notify` and `findings export` read the log; `react --findings` refuses it, and no outside finding stops anything in this release. `cmd/guardana-control/findings_import_port_test.go` and `clients/typescript/test/detector.test.ts` run the `testdata/ports/detector` conformance suite. `scripts/process-ports.txt` lists the port as published. See [Outside detectors](reference/detectors.md).
 
 ### finding-review
 
@@ -1660,7 +1669,7 @@ this:
 
 | Aim | Today |
 | --- | --- |
-| Setup for common agent stacks, a proxy for the rest | An MCP proxy; the enforcement API for a tool outside MCP, with a Go and a Python client, which cooperates; one coding runtime's hooks through `guardana-control hook`; no framework integration and no proxy for other tool APIs |
+| Setup for common agent stacks, a proxy for the rest | An MCP proxy; the enforcement API for a tool outside MCP, with Go, Python and TypeScript clients that cooperate; one coding runtime's hooks through `guardana-control hook`; no framework integration and no proxy for other tool APIs |
 | Oversight of what agents do and the data they reach | Each tool call, resource read and prompt through one plane is decided, and none runs before its record is written unless the operator let a read run unrecorded; the plane does not see a call that bypasses it, which an imported trace records as testimony and an egress proxy's log as a connection; `guardana-control coverage` reads the planes' configurations and exports beside it and names a call around the plane, from files, with no plane contacted |
 | Procedures, and deviations from them | Policy per call and one flow rule; `guardana-control supervise` checks one opened run, or a root and its whole tree, against a procedure after the fact, and reports an exception the procedure allows when one is taken; `procedure lint` reads a procedure as `supervise` would and `procedure test` runs it against cases |
 | Attempts to gain access | Each refusal the pipeline decides is counted in `/metrics`, and recorded with its reason codes unless the call's identifiers name no trail, its request id already has an open trail, or the sink refuses one of its events; a request the listener refuses for its origin or its run token is not recorded, and only run token refusals are counted; within one run, `supervise` reports repeated denials of a tool and, under a `0.2` procedure, a denied action retried with other arguments, through another tool or upstream on the same resource, or around the plane as a source reports it, and the calls of one resource binding that reach more than one resource |

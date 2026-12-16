@@ -57,6 +57,7 @@
 <li><a href="/docs/guides/upgrade-a-plane-from-0-19">Upgrade a plane from 0.19</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-20">Upgrade a plane from 0.20</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-21">Upgrade a plane from 0.21</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-22">Upgrade a plane from 0.22</a></li>
 <li><a href="/docs/guides/watch-a-plane-without-a-collector">Watch a plane without a collector</a></li>
 <li><a href="/docs/guides/watch-an-egress-proxy">Watch an egress proxy</a></li>
 <li><a href="/docs/guides/write-and-test-a-policy">Write and test a policy</a></li>
@@ -262,10 +263,11 @@ excluding the newline, as <code>line_too_long</code>.</p>
 <p>The report holds only the importer's own counts (<code>read</code>, <code>observed</code>,
 <code>refused</code> and <code>refused_by</code>). The importer writes the observations and the report at <code>1.0</code>.</p>
 <h2 id="the-sensor-suite-and-the-process-port-manifest">The sensor suite and the process-port manifest</h2>
-<p><code>testdata/ports/sensor/cases.json</code> holds what the importer takes and what a
-sensor must write. It has 43 cases over 15 rules, each rule with a negative
-control. <code>go test ./internal/ingest/obsrecords/</code> runs the suite in Go. A Go
-test covers the 65536-line bound, whose input is too large for the suite.</p>
+<p>The <a href="https://github.com/guardana/control/blob/main/testdata/ports/sensor/README.md">sensor suite</a> holds cases in
+<code>testdata/ports/sensor/cases.json</code> for what the importer takes and what a
+sensor must write. Each rule has a negative control.
+<code>go test ./internal/ingest/obsrecords/</code> runs the suite in Go. A Go test covers
+the 65536-line bound, whose input is too large for the suite.</p>
 <p>To check an importer in another language, read every case, import its input,
 and compare each record with <code>want.records</code> as a JSON value; fail on an
 unknown rule and on any case not run.</p>
@@ -307,6 +309,7 @@ byte count, first-line hash and times unchecked.</p>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-19">Upgrade a plane from 0.19</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-20">Upgrade a plane from 0.20</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-21">Upgrade a plane from 0.21</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-22">Upgrade a plane from 0.22</a></li>
 <li><a href="/docs/guides/watch-a-plane-without-a-collector">Watch a plane without a collector</a></li>
 <li><a href="/docs/guides/watch-an-egress-proxy">Watch an egress proxy</a></li>
 <li><a href="/docs/guides/write-and-test-a-policy">Write and test a policy</a></li>

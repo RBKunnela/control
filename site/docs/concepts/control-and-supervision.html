@@ -57,6 +57,7 @@
 <li><a href="/docs/guides/upgrade-a-plane-from-0-19">Upgrade a plane from 0.19</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-20">Upgrade a plane from 0.20</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-21">Upgrade a plane from 0.21</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-22">Upgrade a plane from 0.22</a></li>
 <li><a href="/docs/guides/watch-a-plane-without-a-collector">Watch a plane without a collector</a></li>
 <li><a href="/docs/guides/watch-an-egress-proxy">Watch an egress proxy</a></li>
 <li><a href="/docs/guides/write-and-test-a-policy">Write and test a policy</a></li>
@@ -302,12 +303,14 @@ and is never automatically retried.</p>
 <h2 id="from-the-alpha-to-10">From the alpha to 1.0</h2>
 <p>The alpha already joins an MCP enforcement path, a cooperative enforcement API
 for custom tools, imported runtime traces, coverage, procedure checks and
-reactions that stop a run or its agent or principal, with the limits above. It
-uses configured principals or principals from the plane account's token file,
-which works only on an MCP HTTP listener. It also uses operator-issued run
-capabilities. End users are unauthenticated. Its append-only evidence
-trail is tamper-evident only for events a signed checkpoint seals, within the
-limits of <a href="/docs/adr/0096-the-trail-is-hash-linked-and-sealed-by-signed-checkpoints">ADR-0096</a>.
+reactions that stop a run or its agent or principal, with the limits above.
+Without an authenticator, MCP calls use <code>listener.principal.id</code>. The
+<code>experimental</code> MCP HTTP authenticator takes the call's principal ID from a
+matched bearer token when <code>listener.authenticator.kind: token_file</code> and
+<code>listener.authenticator.token_file</code> are set. The plane also uses
+operator-issued run capabilities. Its append-only evidence trail is
+tamper-evident only for events a signed checkpoint seals, within the limits of
+<a href="/docs/adr/0096-the-trail-is-hash-linked-and-sealed-by-signed-checkpoints">ADR-0096</a>.
 These limits stay visible until their controls are built and verified.</p>
 <p>1.0 needs supported contracts and integrations, declared coverage per channel,
 authenticated scopes, exercised recovery and adversarial tests for reactions.
@@ -353,6 +356,7 @@ demand-led work, rather than prerequisites hidden in the word &quot;observation&
 <li><a href="/docs/guides/upgrade-a-plane-from-0-19">Upgrade a plane from 0.19</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-20">Upgrade a plane from 0.20</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-21">Upgrade a plane from 0.21</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-22">Upgrade a plane from 0.22</a></li>
 <li><a href="/docs/guides/watch-a-plane-without-a-collector">Watch a plane without a collector</a></li>
 <li><a href="/docs/guides/watch-an-egress-proxy">Watch an egress proxy</a></li>
 <li><a href="/docs/guides/write-and-test-a-policy">Write and test a policy</a></li>

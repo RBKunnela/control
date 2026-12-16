@@ -37,6 +37,8 @@ on [reference/observations.md](reference/observations.md) and
 [reference/findings.md](reference/findings.md), and
 `guardana.control.enforce.v1` under
 [The enforcement API](#the-enforcement-api) below.
+`guardana.control.evidence.v1` contains the
+[checkpoint payload](spec/trail-verification.md#the-checkpoint-message).
 
 ## Schema versioning
 

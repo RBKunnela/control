@@ -1,6 +1,6 @@
 # ADR-0106: The observation and finding contracts move to v1, and 0.x records stay readable
 
-Status: proposed
+Status: accepted
 Date: 2026-12-14
 
 Amends [ADR-0040](0040-observations-a-record-a-log-and-one-importer.md) and

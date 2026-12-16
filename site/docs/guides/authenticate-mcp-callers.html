@@ -57,6 +57,7 @@
 <li><a href="/docs/guides/upgrade-a-plane-from-0-19">Upgrade a plane from 0.19</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-20">Upgrade a plane from 0.20</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-21">Upgrade a plane from 0.21</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-22">Upgrade a plane from 0.22</a></li>
 <li><a href="/docs/guides/watch-a-plane-without-a-collector">Watch a plane without a collector</a></li>
 <li><a href="/docs/guides/watch-an-egress-proxy">Watch an egress proxy</a></li>
 <li><a href="/docs/guides/write-and-test-a-policy">Write and test a policy</a></li>
@@ -205,7 +206,7 @@ authenticated call uses the principal named by <code>listener.principal.id</code
 <p>Run <code>guardana-gateway doctor --config gateway.yaml</code>, then restart
 <code>guardana-gateway run</code>. The plane reads the token file once at startup. For the
 two-caller example, <code>doctor</code> prints:</p>
-<pre><code class="language-text">ok      listener.authenticator token_file listener-tokens names 2 principal(s), read at start only; a principal stop and pause match the principal a call&#39;s token names
+<pre><code class="language-text">ok      listener.authenticator token_file &lt;absolute-path&gt;/listener-tokens names 2 principal(s), read at start only; a principal stop and pause match the principal a call&#39;s token names
 </code></pre>
 <p>If the token file is invalid, <code>doctor</code> marks the <code>listener.authenticator</code> check
 as failed. An active principal stop for <code>listener.principal.id</code> fails the
@@ -298,6 +299,7 @@ plane reads only at startup.</li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-19">Upgrade a plane from 0.19</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-20">Upgrade a plane from 0.20</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-21">Upgrade a plane from 0.21</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-22">Upgrade a plane from 0.22</a></li>
 <li><a href="/docs/guides/watch-a-plane-without-a-collector">Watch a plane without a collector</a></li>
 <li><a href="/docs/guides/watch-an-egress-proxy">Watch an egress proxy</a></li>
 <li><a href="/docs/guides/write-and-test-a-policy">Write and test a policy</a></li>

@@ -1,6 +1,6 @@
 # ADR-0104: A component is promoted by a checklist whose evidence the gate resolves
 
-Status: proposed
+Status: accepted
 Date: 2026-12-12
 
 Builds on

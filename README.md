@@ -4,7 +4,9 @@
 
 **Decide what your AI agents run. Check what they did.**
 
-Guardana Control puts your rules between an AI agent and its tools. Each call that goes through it is allowed, blocked or held for a person before it runs.
+Guardana Control puts your rules between an AI agent and its tools.
+In an enforcing mode, each routed call is allowed, blocked or held for a
+person before it runs.
 
 [![CI](https://github.com/guardana/control/actions/workflows/ci.yml/badge.svg)](https://github.com/guardana/control/actions/workflows/ci.yml)
 [![Security](https://github.com/guardana/control/actions/workflows/security.yml/badge.svg)](https://github.com/guardana/control/actions/workflows/security.yml)
@@ -24,7 +26,8 @@ Guardana Control puts your rules between an AI agent and its tools. Each call th
 - Put the gateway in front of an MCP server and decide each tool call from a
   signed policy before it runs (`experimental`).
 - Hold a risky call for a person. An approval covers one exact call, expires
-  and works once (`implemented`).
+  and works once (`implemented`). The approval page does not yet show the
+  call's arguments (`planned`, [B38](docs/backlog.md)).
 - Let your existing authorization service veto calls over AuthZEN without
   widening what your policy allows (`experimental`).
 - Have your tool ask before acting via the enforcement API or a coding agent's
@@ -34,8 +37,8 @@ Guardana Control puts your rules between an AI agent and its tools. Each call th
 - Compare current and candidate policies on test cases and recorded evidence
   with kernel evaluation. Changed decisions are marked simulated, unjudged
   cases are counted apart, and no policy activates (`experimental`).
-- See each decision's policy version and find unobserved paths in the coverage
-  map (`experimental`).
+- See policy versions on recorded decisions and map coverage gaps for declared
+  paths (`experimental`).
 
 [Status](docs/status.md) is the one inventory of what exists.
 
@@ -77,8 +80,10 @@ a pause, the counters and the demo's scenarios.
 guardana-gateway run --config <file>
 guardana-control policy test <dir>
 guardana-control policy sign --key <file> --out <file> <document>
-guardana-control policy compare --current <document> --candidate <document> --report <file>
-guardana-control supervise --procedure <file> --runs <dir> --run <run-id> --findings <dir>
+guardana-control policy compare --current <document> --candidate <document> \
+  --cases <dir> --report <file>
+guardana-control supervise --procedure <file> --runs <dir> --run <run-id> \
+  --findings <dir> --evidence <export>
 ```
 
 - `run` puts the gateway between your agent and its MCP servers:
@@ -86,8 +91,8 @@ guardana-control supervise --procedure <file> --runs <dir> --run <run-id> --find
 - `policy test` proves what your policy decides, case by case, and
   `policy sign` makes the bundle the gateway loads:
   [write and test a policy](docs/guides/write-and-test-a-policy.md).
-- `supervise` compares a recorded run with its procedure:
-  [supervise and stop a run](docs/guides/supervise-and-stop-a-run.md).
+- [Export the trail](docs/guides/supervise-and-stop-a-run.md#7-export-the-trail)
+  for `supervise` to check against the procedure.
 
 Read the risk references for [agentic applications](docs/reference/risks/owasp-agentic-top-10.md),
 [LLM applications](docs/reference/risks/owasp-llm-top-10.md), and
@@ -106,9 +111,10 @@ go install github.com/guardana/control/cmd/guardana-control@latest
 It is an AI agent supervision framework in alpha, not a security boundary: do
 not deploy it as one. It decides only the calls that go through it. The
 caller's principal comes from configuration or an MCP HTTP listener's token
-file, not a login. Tamper evidence covers only recorded events sealed by a
-signed checkpoint (`experimental`), with no outside anchor for checkpoints
-yet (`planned`, [B29](docs/backlog.md)).
+file, not a login. Signed checkpoints seal recorded events.
+`guardana-gateway trail anchor` writes an anchor (`experimental`) to keep off
+the plane and collector hosts. `trail verify --anchor` checks an export
+against it. See [verification limits](docs/spec/trail-verification.md#known-limits).
 Supervision runs when you start it, and a stop refuses later calls without
 undoing what already ran. No model grants authority, and prompt and tool
 content capture is off by default.

@@ -98,7 +98,7 @@ Run `guardana-gateway doctor --config gateway.yaml`, then restart
 two-caller example, `doctor` prints:
 
 ```text
-ok      listener.authenticator token_file listener-tokens names 2 principal(s), read at start only; a principal stop and pause match the principal a call's token names
+ok      listener.authenticator token_file <absolute-path>/listener-tokens names 2 principal(s), read at start only; a principal stop and pause match the principal a call's token names
 ```
 
 If the token file is invalid, `doctor` marks the `listener.authenticator` check

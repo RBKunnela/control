@@ -157,7 +157,7 @@ in `clients/typescript/src/incident.ts` and has no reader for coverage lines.
 
 ## The conformance suite
 
-The suite holds 49 cases across fourteen rules for reading a package. It has Go
-and TypeScript runners. `scripts/process-ports.txt` lists the port under
+The suite checks how a reader handles a package. It has Go and TypeScript
+runners. `scripts/process-ports.txt` lists the port under
 `incident-package/v1alpha1` as published. [Incident port
 cases](../../testdata/ports/incident/README.md)

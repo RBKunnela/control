@@ -57,6 +57,7 @@
 <li><a href="/docs/guides/upgrade-a-plane-from-0-19">Upgrade a plane from 0.19</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-20">Upgrade a plane from 0.20</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-21">Upgrade a plane from 0.21</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-22">Upgrade a plane from 0.22</a></li>
 <li><a href="/docs/guides/watch-a-plane-without-a-collector">Watch a plane without a collector</a></li>
 <li><a href="/docs/guides/watch-an-egress-proxy">Watch an egress proxy</a></li>
 <li><a href="/docs/guides/write-and-test-a-policy">Write and test a policy</a></li>
@@ -155,46 +156,16 @@ isolation. Each answers a different question, and each combines with this one.</
 <p>For products that check an agent's tool calls against policy before they
 run, see the <a href="/docs/concepts/agent-tool-call-controls">comparison of Guardana Control and other tool call controls</a>.</p>
 <h2 id="what-this-project-does">What this project does</h2>
-<div class="tbl">
-<table>
-<thead>
-<tr>
-<th>It does</th>
-<th>Status</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Decide each MCP tool call, resource read and prompt from a signed policy before it reaches the server, and block, allow or hold it</td>
-<td><code>experimental</code>, <a href="/docs/status#mcp-gateway">mcp-gateway</a></td>
-</tr>
-<tr>
-<td>Decide in a fixed order with a fail-closed table, so <code>INDETERMINATE</code> is never <code>ALLOW</code></td>
-<td><code>implemented</code>, <a href="/docs/status#decision-kernel">decision-kernel</a></td>
-</tr>
-<tr>
-<td>Let a person approve one exact call under one policy bundle, once</td>
-<td><code>implemented</code>, <a href="/docs/status#approval-binding">approval-binding</a></td>
-</tr>
-<tr>
-<td>Compare a candidate policy with the current one over test cases and a plane's recorded requests, every result simulated</td>
-<td><code>experimental</code>, <a href="/docs/status#candidate-policy">candidate-policy</a></td>
-</tr>
-<tr>
-<td>Answer a tool outside MCP that asks before it acts, which then enforces the answer itself</td>
-<td><code>experimental</code>, <a href="/docs/status#enforce-receiver">enforce-receiver</a></td>
-</tr>
-<tr>
-<td>Import an agent's traces, an egress proxy's access log and a host's process log as observations, which decide nothing</td>
-<td><code>experimental</code>, <a href="/docs/status#observations">observations</a></td>
-</tr>
-<tr>
-<td>Check one opened run against its procedure; on a confirmed finding, a signed route may stop that run's later calls or, for <code>REPEATED_DENIAL</code> version 2 only, its agent or principal</td>
-<td><code>experimental</code>, <a href="/docs/status#run-supervision">run-supervision</a>, <a href="/docs/status#run-stop">run-stop</a></td>
-</tr>
-</tbody>
-</table>
-</div>
+<p>See the status entries for the <a href="/docs/status#mcp-gateway">MCP gateway</a>,
+<a href="/docs/status#decision-kernel">decision kernel</a>,
+<a href="/docs/status#approval-binding">approval binding</a> and
+<a href="/docs/status#candidate-policy">candidate policy</a>. For tools outside MCP, see
+the <a href="/docs/status#enforce-receiver">enforcement API</a> and its
+<a href="/docs/status#enforce-client">Go</a>, <a href="/docs/status#python-client">Python</a> and
+<a href="/docs/status#typescript-client">TypeScript</a> clients. See also
+<a href="/docs/status#observations">observations</a>,
+<a href="/docs/status#run-supervision">run supervision</a> and
+<a href="/docs/status#run-stop">run stops</a>.</p>
 <h2 id="what-it-does-not-do">What it does not do</h2>
 <ul>
 <li>It authenticates a caller only on an MCP HTTP listener with a token file
@@ -305,6 +276,7 @@ enforcement API; <code>adapters/authzen/</code> asks a decision point;
 <li><a href="/docs/guides/upgrade-a-plane-from-0-19">Upgrade a plane from 0.19</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-20">Upgrade a plane from 0.20</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-21">Upgrade a plane from 0.21</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-22">Upgrade a plane from 0.22</a></li>
 <li><a href="/docs/guides/watch-a-plane-without-a-collector">Watch a plane without a collector</a></li>
 <li><a href="/docs/guides/watch-an-egress-proxy">Watch an egress proxy</a></li>
 <li><a href="/docs/guides/write-and-test-a-policy">Write and test a policy</a></li>

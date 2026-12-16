@@ -78,6 +78,7 @@ Have a tool ask before it acts or a sensor report what happened, hold a client t
 - [Upgrade a plane from 0.19](guides/upgrade-a-plane-from-0-19.md): Upgrade a plane's configuration, pause file, reaction route, stop list and observation and findings logs from 0.19 to 0.20.
 - [Upgrade a plane from 0.20](guides/upgrade-a-plane-from-0-20.md): Upgrade a plane, its collector and its operator commands from 0.20 to 0.21.
 - [Upgrade a plane from 0.21](guides/upgrade-a-plane-from-0-21.md): Upgrade a plane, its collector and its operator commands from 0.21 to 0.22, and roll back.
+- [Upgrade a plane from 0.22](guides/upgrade-a-plane-from-0-22.md): Upgrade a plane, its collector, its operator commands and its enforcement clients from 0.22 to 0.23, and roll back.
 - [Watch a plane without a collector](guides/watch-a-plane-without-a-collector.md): Run the collector the gateway binary ships, point a plane at it with its credential, read each request's trail in the segments it writes, and prune them.
 - [Watch an egress proxy](guides/watch-an-egress-proxy.md): Have Envoy or Squid write their access log as JSON lines, import it as observations, and see in the coverage map the destinations the proxy logged.
 - [Write and test a policy](guides/write-and-test-a-policy.md): Write an agent-policy/v1alpha1 document, lint it, prove what it decides with cases, sign it into the bundle a plane loads, and vouch that the bundle is current.
@@ -270,8 +271,8 @@ Have a tool ask before it acts or a sensor report what happened, hold a client t
 - [ADR-0101: A held call is announced by a notice and a signed webhook](adr/0101-a-held-call-is-announced-by-a-notice-and-a-signed-webhook.md): accepted
 - [ADR-0102: A finding's review is a signed or claimed revision in a reviews log of its own](adr/0102-a-findings-review-is-a-signed-or-claimed-revision-in-a-reviews-log-of-its-own.md): accepted
 - [ADR-0103: An incident package states what it holds and what it does not](adr/0103-an-incident-package-states-what-it-holds-and-what-it-does-not.md): accepted
-- [ADR-0104: A component is promoted by a checklist whose evidence the gate resolves](adr/0104-a-component-is-promoted-by-a-checklist-whose-evidence-the-gate-resolves.md): proposed
-- [ADR-0105: Every format names its owner, its class and the rule an upgrade reads it by](adr/0105-every-format-names-its-owner-its-class-and-the-rule-an-upgrade-reads-it-by.md): proposed
-- [ADR-0106: The observation and finding contracts move to v1, and 0.x records stay readable](adr/0106-the-observation-and-finding-contracts-move-to-v1-and-0x-records-stay-readable.md): proposed
-- [ADR-0107: The enforcement API moves to v1 with the same messages and the same refusal](adr/0107-the-enforcement-api-moves-to-v1-with-the-same-messages-and-the-same-refusal.md): proposed
-- [ADR-0108: The newest checkpoint is anchored by a copy kept off the collector's host](adr/0108-the-newest-checkpoint-is-anchored-by-a-copy-kept-off-the-collectors-host.md): proposed
+- [ADR-0104: A component is promoted by a checklist whose evidence the gate resolves](adr/0104-a-component-is-promoted-by-a-checklist-whose-evidence-the-gate-resolves.md): accepted
+- [ADR-0105: Every format names its owner, its class and the rule an upgrade reads it by](adr/0105-every-format-names-its-owner-its-class-and-the-rule-an-upgrade-reads-it-by.md): accepted
+- [ADR-0106: The observation and finding contracts move to v1, and 0.x records stay readable](adr/0106-the-observation-and-finding-contracts-move-to-v1-and-0x-records-stay-readable.md): accepted
+- [ADR-0107: The enforcement API moves to v1 with the same messages and the same refusal](adr/0107-the-enforcement-api-moves-to-v1-with-the-same-messages-and-the-same-refusal.md): accepted
+- [ADR-0108: The newest checkpoint is anchored by a copy kept off the collector's host](adr/0108-the-newest-checkpoint-is-anchored-by-a-copy-kept-off-the-collectors-host.md): accepted

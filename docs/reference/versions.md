@@ -17,8 +17,8 @@ including new major versions, without fallback
 ## The formats
 
 Owner is the [status.md](../status.md) component whose code defines the
-format. Written is what this tree writes, `—` where only the operator writes
-the file. Read is what this tree accepts: `1.x` is any minor of major 1, and
+format. Written is what this tree writes, `—` where only the operator or its
+detector writes the file. Read is what this tree accepts: `1.x` is any minor of major 1, and
 `—` means nothing here reads the format back. Both read unversioned where a
 format carries no version. A `stable` format keeps its class rule below;
 an `experimental` one may change in any release.
@@ -74,6 +74,7 @@ an `experimental` one may change in any release.
 | Health answer (`schema`) | `mcp-gateway` | `3` | — | `experimental` | [run the gateway](../guides/run-the-gateway.md#6-read-the-health) |
 | Policy comparison report (`kind`) | `candidate-policy` | `policy-comparison/v1alpha1` | — | `experimental` | [policy-compare.md](policy-compare.md#the-report) |
 | Policy case labels (`kind`) | `candidate-policy` | — | `policy-case-labels/v1alpha1` | `experimental` | [policy-compare.md](policy-compare.md#the-labels-file) |
+| Listener token file | `listener-authenticator` | — | `listener-tokens/v1alpha1` | `experimental` | [contracts.md](../contracts.md#the-listener-token-file) |
 | Configuration file | `mcp-gateway` | unversioned | unversioned | `experimental` | [configuration.md](configuration.md) |
 | Policy test case | `policy-cli` | unversioned | unversioned | `stable` | [write and test a policy](../guides/write-and-test-a-policy.md) |
 | Private key file | `policy-keys` | unversioned | unversioned | `stable` | [ADR-0018](../adr/0018-keys-and-bundles-on-disk.md) |
@@ -121,24 +122,33 @@ format 0.18 writes under `signed`
 A `1.0` list is not carried into `3.0`: start a new list, and `react` stops
 again the findings that still may stop a run.
 
+## What 0.23 changed
+
+Observation and finding records move to `1.0`, the enforcement API to
+`/enforce/v1/`, and the checkpoint payload to `guardana.control.evidence.v1`.
+See [upgrade a plane from 0.22](../guides/upgrade-a-plane-from-0-22.md).
+
 ## Reading files an older release wrote
 
 The classes ([ADR-0105](../adr/0105-every-format-names-its-owner-its-class-and-the-rule-an-upgrade-reads-it-by.md)):
 
-1. **Numbered** (`major.minor`). A record carries the lowest minor that
-   defines its members. Another major, or a file with a newer minor's
-   members, is refused by version or member name; a log counts a newer
-   minor's line as a gap.
+1. **Numbered** (`major.minor`). A record uses the lowest minor in its
+   major that defines its members. Readers refuse unsupported majors and
+   unknown members in single documents. `observe export` and `findings export`
+   count valid records of later `1.x` minors as `unsupported_version` gaps.
+   [`guardana.control.v1` wire messages](../contracts.md#schema-versioning)
+   accept higher minors when the fields are known.
 2. **Kind-named** (`name/vN`). A change is a new kind, read beside the old;
    an unknown kind is refused, a retired one naming the command that
    carries it on.
 3. **Unversioned.** A key keeps its meaning for the major; an unknown key is
    refused, a removed one naming its replacement.
 
-- **Wire messages, the evidence export, the runs directory's marker and
-  root states, the hold journal, the spent ledger and the floor
-  directories,** a bundle's, a signer's, a trust roster's, a route's, a
-  signed pause file's and a stop list's alike. Any minor of major 1 is read.
+- **Evidence export, runs directory marker and root states, hold journal,
+  spent ledger and floor directories.** Any minor of major `1` is read.
+  This includes floors for bundles, signers, trust rosters, routes, signed
+  pause files and stop lists.
+- **Stop list.** See its row above.
 - **Approvals directory.** Any minor of major 2 is read. A 2.1 record names
   the authority holding it and the call's tenant and project; a 2.0 record
   names none of them and is read as held under `directory`. A 1.0 directory
@@ -151,29 +161,27 @@ The classes ([ADR-0105](../adr/0105-every-format-names-its-owner-its-class-and-t
 - **Procedure.** A `0.1` document reads as before, with the same digest,
   rules and findings. Its records keep schema `0.1` unless the report names
   a source in doubt.
-- **Finding log.** Segmented logs have a manifest `log_id` and no header line.
-  Single files are read as before, including headerless files. A release
-  encountering an unknown line member refuses the whole log as damaged at that
-  line. Examples include schema `0.1`-only readers and readers without
-  `sources_in_doubt` handling reports that name sources.
+- **Finding log.** Segmented logs have a manifest `log_id` and no header.
+  Readers still accept single files, including headerless files. Log readers
+  and writers refuse a valid later `1.x` minor and name the version. An
+  unknown member in a supported version is damage.
 - **Findings export.** Cursors work only in their log. Segmented logs key
   cursors by `log_id` and segment. Cursors for pruned segments are refused as
   expired. Single-file cursors use the header's `log_id` or, without a header,
   the first line. The trailer's `identity` names the key type.
-- **Observation records and the source descriptor.** Readers refuse `0.x` minors
-  outside their tables without fallback. Records are `0.4` exactly when they
-  carry a process or are import reports naming kind `host-process-events`.
-  Otherwise, they are `0.3` exactly when they carry a connection, refusals by
-  reason, callers dropped or their source's kind. Other import reports are `0.2`
-  exactly when they name runs in doubt or set `every_run_doubted`. Descriptors
-  are `0.2` exactly for egress access log mappings and `0.3` exactly for host
-  process event mappings. Each `0.1` descriptor keeps its digest. 0.14's
-  `observe import` and `coverage` refuse logs with `0.3` lines as damaged. 0.20
-  refuses logs with `0.4` lines as damaged and `0.3` descriptors as unknown
-  versions. Observation exports preserve each record's log line regardless of
-  export version, so readers meet `0.2` to `0.4` lines. When an older release
-  exports a log, it counts each line whose record version it cannot read as an
-  `unsupported_version` gap.
+- **Observation records and the source descriptor.** Readers refuse `0.x`
+  minors outside their tables. In `0.x` records, `0.5` names an
+  `observation-records` source. Otherwise, `0.4` marks a process or a
+  `host-process-events` import report. Version `0.3` adds connections,
+  refusals by reason, callers dropped and source kind. Version `0.2` adds
+  runs in doubt and `every_run_doubted` to import reports. Descriptors use
+  `0.2` for egress access log mappings and `0.3` for host process mappings.
+  Each `0.1` descriptor keeps its digest. In 0.14, `observe import` and
+  `coverage` refuse logs with `0.3` lines as damaged. 0.20 refuses logs with
+  `0.4` lines as damaged and `0.3` descriptors as unknown versions.
+  `observe export` preserves log lines. Its exports can carry records at
+  `0.1`, `0.2`, `0.3`, `0.4`, `0.5` and `1.0`. The 0.22 export counts `1.0`
+  lines as `unsupported_version` gaps.
 
 `internal/docscheck` holds the table to the code; `internal/formatcompat`
 runs each fixture in `testdata/formats` through its format's reader.

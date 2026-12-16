@@ -1,6 +1,6 @@
 # ADR-0105: Every format names its owner, its class and the rule an upgrade reads it by
 
-Status: proposed
+Status: accepted
 Date: 2026-12-12
 
 This record builds on the wire contracts in

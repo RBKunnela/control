@@ -2,7 +2,7 @@
 title: Decide a tool of your own
 summary: Serve the enforcement API, classify your tools by name, and have a client ask before each call and report how it ended, under one policy and trail.
 type: how-to
-covers: [cmd/guardana-gateway/enforce.go, adapters/enforce/**, internal/enforceclient/**, internal/gatewayconfig/enforce.go, clients/python/**]
+covers: [cmd/guardana-gateway/enforce.go, adapters/enforce/**, internal/enforceclient/**, internal/gatewayconfig/enforce.go, clients/python/**, clients/typescript/src/**]
 ---
 
 # Decide a tool of your own
@@ -26,9 +26,9 @@ is `experimental`; [status.md](../status.md) is the inventory.
 - A runs directory and one opened run per task
   ([keep-two-tasks-apart.md](keep-two-tasks-apart.md)): every request
   presents a run token.
-- A client that keeps the client rules: the Python client below, the Go
-  reference in `internal/enforceclient`, or one in another language that
-  passes the cases in [testdata/enforce/](../../testdata/enforce/README.md).
+- A client that keeps the client rules. Use the Python or TypeScript client
+  below, the Go reference in `internal/enforceclient`, or a client that
+  passes the cases in [`testdata/enforce/`](../../testdata/enforce/README.md).
 
 ## Steps
 
@@ -104,6 +104,13 @@ An `OUTCOME_EXECUTE` answer with no `decision` or no `execution.handle` is
 malformed; run nothing.
 
 An obligation you do not know is a reason to abort, never to run.
+
+In the `experimental` [TypeScript client](../status.md#typescript-client),
+`Client.admit` leaves any returned `handle` for you to close. If it returns
+`abortOwed`, call `abort` once with that handle and cause. If it returns
+`authorized` bytes, run the tool with exactly those bytes and call `complete`
+once with the handle. If you give up before sending, call `abort` once with
+the handle and `ABORT_CAUSE_NOT_SENT`.
 
 ### 4. Report how it ended
 

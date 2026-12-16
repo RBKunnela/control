@@ -57,6 +57,7 @@
 <li><a href="/docs/guides/upgrade-a-plane-from-0-19">Upgrade a plane from 0.19</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-20">Upgrade a plane from 0.20</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-21">Upgrade a plane from 0.21</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-22">Upgrade a plane from 0.22</a></li>
 <li><a href="/docs/guides/watch-a-plane-without-a-collector">Watch a plane without a collector</a></li>
 <li><a href="/docs/guides/watch-an-egress-proxy">Watch an egress proxy</a></li>
 <li><a href="/docs/guides/write-and-test-a-policy">Write and test a policy</a></li>
@@ -154,6 +155,9 @@
 signed and attested from its tag; <a href="https://github.com/guardana/control/blob/main/RELEASING.md">RELEASING.md</a> shows how to
 verify one.</p>
 <h2 id="unreleased"><a href="https://github.com/guardana/control/compare/v0.22.0...HEAD">Unreleased</a></h2>
+<p>Upgrade the plane and every enforcement client together. Upgrade the plane
+before sensors and detectors that write <code>1.0</code> records. See <a href="/docs/guides/upgrade-a-plane-from-0-22">upgrade a plane
+from 0.22</a>.</p>
 <h3 id="added">Added</h3>
 <ul>
 <li>
@@ -222,6 +226,13 @@ B16, B25, B37, B39, B41, B42, B44 and B45 move to the backlog's new &quot;After
 1.0&quot; section. The status legend and <code>RELEASING.md</code> name the checklist.</p>
 </li>
 <li>
+<p><code>docs/reference/versions.md</code> gains a row for the listener token file
+(<code>listener-tokens/v1alpha1</code>), which the page did not list.
+<code>internal/formatcompat</code> reads and refuses the file's fixtures. The token
+file's version constant is renamed <code>FileVersion</code> so the page's test finds
+it.</p>
+</li>
+<li>
 <p><strong>Breaking:</strong> Observation and finding records move to the proto packages
 <code>guardana.control.observe.v1</code> and <code>guardana.control.finding.v1</code>, with the
 same field numbers; the <code>v1alpha1</code> packages are gone. Writers set
@@ -265,10 +276,12 @@ imports the generated Go package changes (ADR-0108).</p>
 </ul>
 <h3 id="fixed">Fixed</h3>
 <ul>
-<li>The nightly workflow now opens or updates an issue when a scheduled race job
-never gets a runner and is cancelled. The old <code>!cancelled()</code> check left three
-nights without macOS race tests unreported. A test in <code>internal/docscheck</code>
-verifies that the condition starts with <code>always()</code>.</li>
+<li>The nightly report job's condition now starts with <code>always()</code> and counts
+<code>cancelled</code> jobs, such as after a timeout. The old <code>!cancelled()</code> condition
+kept the job from starting then. Still, the condition reads the combined
+race matrix result. That result did not show a macOS leg that got no runner
+and ended <code>cancelled</code>. Such nights still go unreported. A test in
+<code>internal/docscheck</code> verifies that the condition starts with <code>always()</code>.</li>
 <li>The Go (<code>internal/enforceclient</code>), Python and TypeScript enforcement
 clients now treat an <code>EXECUTE</code> answer with no decision as malformed and run
 nothing, as they do for an <code>EXECUTE</code> with no handle. ADR-0051 requires the
@@ -281,6 +294,9 @@ leading zeros even when that minor exceeds ten digits, such as
 lockfile the scanner reads as holding no package. A zero-package line now
 fails the check even when extracting that file's name fails, and
 <code>scripts/scan-repo-files-probe.sh</code> plants a failing extraction.</li>
+<li><code>make docs-check</code> now also runs the CLI page tests for both commands
+(<code>TestCLIPage</code>), so a stale <code>docs/reference/cli.md</code> fails it. Before, only
+<code>make quality</code> ran them.</li>
 </ul>
 <h2 id="0220---2026-12-11"><a href="https://github.com/guardana/control/releases/tag/v0.22.0">0.22.0</a> - 2026-12-11</h2>
 <p>Upgrade every <code>guardana-gateway</code> and <code>guardana-control</code> binary together. Stop
@@ -4930,6 +4946,7 @@ independence of this project from Guardana
 <li><a href="/docs/guides/upgrade-a-plane-from-0-19">Upgrade a plane from 0.19</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-20">Upgrade a plane from 0.20</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-21">Upgrade a plane from 0.21</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-22">Upgrade a plane from 0.22</a></li>
 <li><a href="/docs/guides/watch-a-plane-without-a-collector">Watch a plane without a collector</a></li>
 <li><a href="/docs/guides/watch-an-egress-proxy">Watch an egress proxy</a></li>
 <li><a href="/docs/guides/write-and-test-a-policy">Write and test a policy</a></li>

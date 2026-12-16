@@ -345,6 +345,7 @@ proto-breaking:
 
 docs-check:
 	$(CD) $(GO) test -count=1 ./internal/docscheck/...
+	$(CD) $(GO) test -count=1 -run '^TestCLIPage$$' ./cmd/guardana-control ./cmd/guardana-gateway
 
 # Rewrites the generated reference pages. Deliberately outside `quality`: a gate
 # that regenerates a page cannot also report that the committed page had

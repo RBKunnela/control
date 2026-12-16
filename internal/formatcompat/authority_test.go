@@ -8,6 +8,7 @@ import (
 
 	"github.com/guardana/control/internal/approvals"
 	"github.com/guardana/control/internal/holdjournal"
+	"github.com/guardana/control/internal/listenerauth"
 	"github.com/guardana/control/internal/pause"
 	"github.com/guardana/control/internal/recovery"
 )
@@ -19,6 +20,10 @@ func authorityFormats() map[string]format {
 	return map[string]format{
 		"Pause file": {
 			read: readPause,
+		},
+		"Listener token file": {
+			read:     bytesOf(func(b []byte) error { _, err := listenerauth.Parse(b); return err }),
+			nameless: map[string]string{"kind": "the parser quotes no line it refuses, so that no refusal spells a digest"},
 		},
 		"Signed pause envelope": {read: func(path string) error { _, err := pause.List(path); return err }},
 		"Approvals directory":   {read: readApprovals},

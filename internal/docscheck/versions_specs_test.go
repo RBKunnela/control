@@ -31,6 +31,7 @@ import (
 	"github.com/guardana/control/internal/hookbridge"
 	"github.com/guardana/control/internal/ingest"
 	"github.com/guardana/control/internal/ingest/egresslog"
+	"github.com/guardana/control/internal/listenerauth"
 	"github.com/guardana/control/internal/notify"
 	"github.com/guardana/control/internal/observe"
 	"github.com/guardana/control/internal/observelog"
@@ -421,6 +422,14 @@ func versionSpecs() map[string]versionSpec {
 			refuses: func(v string) (bool, error) {
 				_, err := policycompare.ReadLabels([]byte(`{"kind":` + strconv.Quote(v) + `}`))
 				return errors.Is(err, policycompare.ErrLabelsKind), nil
+			},
+		},
+		"Listener token file": {
+			owner: "listener-authenticator",
+			cites: []versionCite{{"internal/listenerauth/tokens.go#FileVersion", reads}},
+			refuses: func(v string) (bool, error) {
+				_, err := listenerauth.Parse([]byte(v + "\nreader sha256:" + strings.Repeat("ab", 32) + " 2099-01-01T00:00:00Z\n"))
+				return err != nil, nil
 			},
 		},
 		"Reaction route": {

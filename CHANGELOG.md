@@ -11,6 +11,10 @@ verify one.
 
 ## [Unreleased]
 
+Upgrade the plane and every enforcement client together. Upgrade the plane
+before sensors and detectors that write `1.0` records. See [upgrade a plane
+from 0.22](docs/guides/upgrade-a-plane-from-0-22.md).
+
 ### Added
 
 - `testdata/formats/` holds fixtures for formats in
@@ -72,6 +76,11 @@ verify one.
   B16, B25, B37, B39, B41, B42, B44 and B45 move to the backlog's new "After
   1.0" section. The status legend and `RELEASING.md` name the checklist.
 
+- `docs/reference/versions.md` gains a row for the listener token file
+  (`listener-tokens/v1alpha1`), which the page did not list.
+  `internal/formatcompat` reads and refuses the file's fixtures. The token
+  file's version constant is renamed `FileVersion` so the page's test finds
+  it.
 - **Breaking:** Observation and finding records move to the proto packages
   `guardana.control.observe.v1` and `guardana.control.finding.v1`, with the
   same field numbers; the `v1alpha1` packages are gone. Writers set
@@ -112,10 +121,12 @@ verify one.
 
 ### Fixed
 
-- The nightly workflow now opens or updates an issue when a scheduled race job
-  never gets a runner and is cancelled. The old `!cancelled()` check left three
-  nights without macOS race tests unreported. A test in `internal/docscheck`
-  verifies that the condition starts with `always()`.
+- The nightly report job's condition now starts with `always()` and counts
+  `cancelled` jobs, such as after a timeout. The old `!cancelled()` condition
+  kept the job from starting then. Still, the condition reads the combined
+  race matrix result. That result did not show a macOS leg that got no runner
+  and ended `cancelled`. Such nights still go unreported. A test in
+  `internal/docscheck` verifies that the condition starts with `always()`.
 - The Go (`internal/enforceclient`), Python and TypeScript enforcement
   clients now treat an `EXECUTE` answer with no decision as malformed and run
   nothing, as they do for an `EXECUTE` with no handle. ADR-0051 requires the
@@ -128,6 +139,9 @@ verify one.
   lockfile the scanner reads as holding no package. A zero-package line now
   fails the check even when extracting that file's name fails, and
   `scripts/scan-repo-files-probe.sh` plants a failing extraction.
+- `make docs-check` now also runs the CLI page tests for both commands
+  (`TestCLIPage`), so a stale `docs/reference/cli.md` fails it. Before, only
+  `make quality` ran them.
 
 ## [0.22.0] - 2026-12-11
 

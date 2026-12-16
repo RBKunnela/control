@@ -1,28 +1,26 @@
 # Roadmap
 
-Guardana Control is meant to observe and supervise an organization's AI
-agents across connected channels, then react within the operator's authority;
-MCP is the first channel ([ADR-0039](docs/adr/0039-many-channels-into-one-core.md)).
+Guardana Control is meant to observe and supervise agents across channels and
+react within operator authority. MCP is the first channel
+([ADR-0039](docs/adr/0039-many-channels-into-one-core.md)).
 
-Everything here is `planned`, in delivery order, unless named as existing. Finished tasks leave the [backlog](docs/backlog.md);
-[status](docs/status.md) is the inventory of what exists.
+Work is `planned`, in order, unless marked existing. Finished tasks leave the
+[backlog](docs/backlog.md). [Status](docs/status.md) lists what exists.
 
 ## The 1.0 target: observation, supervision and authorized reaction
 
-1.0 targets observing a proposed action through its known or uncertain
-outcome, with coverage, gaps and source trust visible.
-[Control and supervision](docs/concepts/control-and-supervision.md) explains
-the model and its limits.
+1.0 follows proposed actions to known or uncertain outcomes, showing coverage,
+gaps and source trust ([Control and
+supervision](docs/concepts/control-and-supervision.md)).
 
-Until 1.0, work is limited to the release bar, promotions under
+Until 1.0, work is limited to the release bar,
 [ADR-0104](docs/adr/0104-a-component-is-promoted-by-a-checklist-whose-evidence-the-gate-resolves.md)
-and the first integration set: MCP client setup for desktop and editor clients
-(B23); [Claude Code hooks](docs/reference/claude-code-hooks.md) and Codex CLI
-hooks; LangGraph (B11); Slack and email (B12); OpenTelemetry; AuthZEN; the
-Python and TypeScript clients on PyPI and npm. B16, B25, B37, B39, B41, B42,
-B44 and B45 follow 1.0. The 1.0 boundary claim covers only MCP gateway calls,
-under a published threat model; the enforcement API, hooks and framework
-clients are cooperative.
+promotions, existing [Claude Code hooks](docs/reference/claude-code-hooks.md),
+OpenTelemetry, AuthZEN and the PyPI Python client, plus the train below. B16,
+B25, B37, B39, B41, B42, B44 and B45 follow 1.0.
+
+The 1.0 boundary claim covers only MCP gateway calls, under a published threat
+model. The enforcement API, hooks and framework clients are cooperative.
 
 | Area | Target for 1.0 | Delivery path |
 | --- | --- | --- |
@@ -31,20 +29,28 @@ clients are cooperative.
 | React | Inform, alert, request review, approve one exact action, pause calls or stop later actions within authenticated run, agent or principal scopes. | Existing controls, notices and signed webhooks, B12, B13, B28, B38 |
 | Integrate | MCP and custom tools share policy, approvals and evidence; publish each integration's enforcement and bypasses. | Existing hook bridge, port contracts and TypeScript client, B11, B12 |
 
+- `0.24` covers B13 and B32 and targets promotions of `starter-packs`,
+  `external-pdp`, `enforce-client`, `evidence-export` and `trail-checkpoints`
+  from `experimental` to `implemented`.
+- `0.25` beta covers B23, Slack and email (B12), a second coding runtime
+  (Codex CLI) and publishing the TypeScript client on npm.
+- `0.26` covers LangGraph (B11), B38 and B28.
+- `0.27` covers all of B36.
+- `0.28` is `1.0.0-rc.1` with B33, B43 and the project's part of B34. `1.0.0`
+  follows.
+
 ## 1. First value in one project
 
-A new user sees an allow, a block with its reason and an exact-action
-approval within ten minutes of downloading the demo: a target to measure.
-Connecting an existing MCP setup ends in a local report stating coverage and
-identity assumptions; B23 previews, applies and undoes it without widening
-authority.
+The demo targets an allow, a reasoned block and an exact-action approval
+within ten minutes of download. B23 previews, applies and undoes desktop and
+editor MCP setup without widening authority, reporting coverage and identity
+assumptions.
 
 ## 2. Integrations without a fork
 
 Continuous supervision (B28) builds on the [port
-contracts](docs/contracts.md#process-ports) and TypeScript client. LangGraph
-(B11), chat and mail notifiers (B12) and ports for the remaining decisions
-about authority (B36) come before 1.0.
+contracts](docs/contracts.md#process-ports) and TypeScript client. Remaining
+authority decisions move behind ports (B36).
 
 ## 3. A small team
 
@@ -75,5 +81,5 @@ The 1.0 release notes record an outside threat-model review, trials with new
 users and new approvers' understanding as `not met`; a model reading a page is
 a simulation with zero human participants. The rest is met by the project's own evidence
 ([ADR-0085](docs/adr/0085-the-1-0-bar-is-met-by-own-evidence-and-what-needs-outside-people-stays-not-met.md)).
-Its items are B06, B11, B23, B29, B31 to B34, B38 and B43; the
+The remaining tasks are B06, B11, B23, B32 to B34, B38 and B43. The
 [backlog](docs/backlog.md#release-bar-for-10) gives each its disposition.

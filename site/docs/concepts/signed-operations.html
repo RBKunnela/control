@@ -57,6 +57,7 @@
 <li><a href="/docs/guides/upgrade-a-plane-from-0-19">Upgrade a plane from 0.19</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-20">Upgrade a plane from 0.20</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-21">Upgrade a plane from 0.21</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-22">Upgrade a plane from 0.22</a></li>
 <li><a href="/docs/guides/watch-a-plane-without-a-collector">Watch a plane without a collector</a></li>
 <li><a href="/docs/guides/watch-an-egress-proxy">Watch an egress proxy</a></li>
 <li><a href="/docs/guides/write-and-test-a-policy">Write and test a policy</a></li>
@@ -197,8 +198,9 @@ archive was built from.</p>
 A plane without a checkpoint key signs no checkpoint. Events after the
 newest checkpoint are <code>unsealed</code>. Whoever can write unsealed events can
 rewrite one and every link after it. Whoever controls the plane host and
-its key can sign a false history. With no outside anchor, removing the
-newest checkpoints and later events goes undetected
+its key can sign a false history. <code>trail verify --anchor</code> detects removal
+of checkpoints up to the anchored sequence; removing checkpoints after it,
+with the events after them, goes undetected (<code>experimental</code>)
 (<a href="/docs/spec/trail-verification">trail verification</a>, <a href="/docs/concepts/threat-model#evidence-what-a-trail-proves">threat
 model</a>).</li>
 <li><strong>The floors.</strong> The policy serial floor, the roster's floor and the pause,
@@ -231,8 +233,6 @@ only the enforcement paths that read the list
 <li><strong>That a release's commit was reviewed.</strong> The attestation names the
 workflow and the source, not who looked at it.</li>
 </ul>
-<p>The newest checkpoint still needs an anchor outside the plane. The
-<a href="/docs/backlog">backlog</a> holds it as B29.</p>
 <h2 id="why">Why</h2>
 <ul>
 <li>A policy is the authority over every call, so it counts only signed by a
@@ -294,6 +294,7 @@ and <code>internal/gatewayconfig/reaction.go</code> checks a route at start.
 <li><a href="/docs/guides/upgrade-a-plane-from-0-19">Upgrade a plane from 0.19</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-20">Upgrade a plane from 0.20</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-21">Upgrade a plane from 0.21</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-22">Upgrade a plane from 0.22</a></li>
 <li><a href="/docs/guides/watch-a-plane-without-a-collector">Watch a plane without a collector</a></li>
 <li><a href="/docs/guides/watch-an-egress-proxy">Watch an egress proxy</a></li>
 <li><a href="/docs/guides/write-and-test-a-policy">Write and test a policy</a></li>

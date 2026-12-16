@@ -19,15 +19,16 @@ run, see the [comparison of Guardana Control and other tool call controls](agent
 
 ## What this project does
 
-| It does | Status |
-| --- | --- |
-| Decide each MCP tool call, resource read and prompt from a signed policy before it reaches the server, and block, allow or hold it | `experimental`, [mcp-gateway](../status.md#mcp-gateway) |
-| Decide in a fixed order with a fail-closed table, so `INDETERMINATE` is never `ALLOW` | `implemented`, [decision-kernel](../status.md#decision-kernel) |
-| Let a person approve one exact call under one policy bundle, once | `implemented`, [approval-binding](../status.md#approval-binding) |
-| Compare a candidate policy with the current one over test cases and a plane's recorded requests, every result simulated | `experimental`, [candidate-policy](../status.md#candidate-policy) |
-| Answer a tool outside MCP that asks before it acts, which then enforces the answer itself | `experimental`, [enforce-receiver](../status.md#enforce-receiver) |
-| Import an agent's traces, an egress proxy's access log and a host's process log as observations, which decide nothing | `experimental`, [observations](../status.md#observations) |
-| Check one opened run against its procedure; on a confirmed finding, a signed route may stop that run's later calls or, for `REPEATED_DENIAL` version 2 only, its agent or principal | `experimental`, [run-supervision](../status.md#run-supervision), [run-stop](../status.md#run-stop) |
+See the status entries for the [MCP gateway](../status.md#mcp-gateway),
+[decision kernel](../status.md#decision-kernel),
+[approval binding](../status.md#approval-binding) and
+[candidate policy](../status.md#candidate-policy). For tools outside MCP, see
+the [enforcement API](../status.md#enforce-receiver) and its
+[Go](../status.md#enforce-client), [Python](../status.md#python-client) and
+[TypeScript](../status.md#typescript-client) clients. See also
+[observations](../status.md#observations),
+[run supervision](../status.md#run-supervision) and
+[run stops](../status.md#run-stop).
 
 ## What it does not do
 

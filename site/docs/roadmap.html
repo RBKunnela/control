@@ -57,6 +57,7 @@
 <li><a href="/docs/guides/upgrade-a-plane-from-0-19">Upgrade a plane from 0.19</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-20">Upgrade a plane from 0.20</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-21">Upgrade a plane from 0.21</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-22">Upgrade a plane from 0.22</a></li>
 <li><a href="/docs/guides/watch-a-plane-without-a-collector">Watch a plane without a collector</a></li>
 <li><a href="/docs/guides/watch-an-egress-proxy">Watch an egress proxy</a></li>
 <li><a href="/docs/guides/write-and-test-a-policy">Write and test a policy</a></li>
@@ -146,25 +147,22 @@
 </details>
 <main id="main" class="prose">
 <h1 id="roadmap">Roadmap</h1>
-<p>Guardana Control is meant to observe and supervise an organization's AI
-agents across connected channels, then react within the operator's authority;
-MCP is the first channel (<a href="/docs/adr/0039-many-channels-into-one-core">ADR-0039</a>).</p>
-<p>Everything here is <code>planned</code>, in delivery order, unless named as existing. Finished tasks leave the <a href="/docs/backlog">backlog</a>;
-<a href="/docs/status">status</a> is the inventory of what exists.</p>
+<p>Guardana Control is meant to observe and supervise agents across channels and
+react within operator authority. MCP is the first channel
+(<a href="/docs/adr/0039-many-channels-into-one-core">ADR-0039</a>).</p>
+<p>Work is <code>planned</code>, in order, unless marked existing. Finished tasks leave the
+<a href="/docs/backlog">backlog</a>. <a href="/docs/status">Status</a> lists what exists.</p>
 <h2 id="the-10-target-observation-supervision-and-authorized-reaction">The 1.0 target: observation, supervision and authorized reaction</h2>
-<p>1.0 targets observing a proposed action through its known or uncertain
-outcome, with coverage, gaps and source trust visible.
-<a href="/docs/concepts/control-and-supervision">Control and supervision</a> explains
-the model and its limits.</p>
-<p>Until 1.0, work is limited to the release bar, promotions under
+<p>1.0 follows proposed actions to known or uncertain outcomes, showing coverage,
+gaps and source trust (<a href="/docs/concepts/control-and-supervision">Control and
+supervision</a>).</p>
+<p>Until 1.0, work is limited to the release bar,
 <a href="/docs/adr/0104-a-component-is-promoted-by-a-checklist-whose-evidence-the-gate-resolves">ADR-0104</a>
-and the first integration set: MCP client setup for desktop and editor clients
-(B23); <a href="/docs/reference/claude-code-hooks">Claude Code hooks</a> and Codex CLI
-hooks; LangGraph (B11); Slack and email (B12); OpenTelemetry; AuthZEN; the
-Python and TypeScript clients on PyPI and npm. B16, B25, B37, B39, B41, B42,
-B44 and B45 follow 1.0. The 1.0 boundary claim covers only MCP gateway calls,
-under a published threat model; the enforcement API, hooks and framework
-clients are cooperative.</p>
+promotions, existing <a href="/docs/reference/claude-code-hooks">Claude Code hooks</a>,
+OpenTelemetry, AuthZEN and the PyPI Python client, plus the train below. B16,
+B25, B37, B39, B41, B42, B44 and B45 follow 1.0.</p>
+<p>The 1.0 boundary claim covers only MCP gateway calls, under a published threat
+model. The enforcement API, hooks and framework clients are cooperative.</p>
 <div class="tbl">
 <table>
 <thead>
@@ -198,17 +196,26 @@ clients are cooperative.</p>
 </tbody>
 </table>
 </div>
+<ul>
+<li><code>0.24</code> covers B13 and B32 and targets promotions of <code>starter-packs</code>,
+<code>external-pdp</code>, <code>enforce-client</code>, <code>evidence-export</code> and <code>trail-checkpoints</code>
+from <code>experimental</code> to <code>implemented</code>.</li>
+<li><code>0.25</code> beta covers B23, Slack and email (B12), a second coding runtime
+(Codex CLI) and publishing the TypeScript client on npm.</li>
+<li><code>0.26</code> covers LangGraph (B11), B38 and B28.</li>
+<li><code>0.27</code> covers all of B36.</li>
+<li><code>0.28</code> is <code>1.0.0-rc.1</code> with B33, B43 and the project's part of B34. <code>1.0.0</code>
+follows.</li>
+</ul>
 <h2 id="1-first-value-in-one-project">1. First value in one project</h2>
-<p>A new user sees an allow, a block with its reason and an exact-action
-approval within ten minutes of downloading the demo: a target to measure.
-Connecting an existing MCP setup ends in a local report stating coverage and
-identity assumptions; B23 previews, applies and undoes it without widening
-authority.</p>
+<p>The demo targets an allow, a reasoned block and an exact-action approval
+within ten minutes of download. B23 previews, applies and undoes desktop and
+editor MCP setup without widening authority, reporting coverage and identity
+assumptions.</p>
 <h2 id="2-integrations-without-a-fork">2. Integrations without a fork</h2>
 <p>Continuous supervision (B28) builds on the <a href="/docs/contracts#process-ports">port
-contracts</a> and TypeScript client. LangGraph
-(B11), chat and mail notifiers (B12) and ports for the remaining decisions
-about authority (B36) come before 1.0.</p>
+contracts</a> and TypeScript client. Remaining
+authority decisions move behind ports (B36).</p>
 <h2 id="3-a-small-team">3. A small team</h2>
 <p>Authenticated operators have scoped read, approve, pause and stop rights.
 Finding reviews change no verdict, lift no stop and grant no approval;
@@ -232,7 +239,7 @@ Feature counts do not meet this bar.</p>
 users and new approvers' understanding as <code>not met</code>; a model reading a page is
 a simulation with zero human participants. The rest is met by the project's own evidence
 (<a href="/docs/adr/0085-the-1-0-bar-is-met-by-own-evidence-and-what-needs-outside-people-stays-not-met">ADR-0085</a>).
-Its items are B06, B11, B23, B29, B31 to B34, B38 and B43; the
+The remaining tasks are B06, B11, B23, B32 to B34, B38 and B43. The
 <a href="/docs/backlog#release-bar-for-10">backlog</a> gives each its disposition.</p>
 <p class="src">Rendered from <a href="https://github.com/guardana/control/blob/main/ROADMAP.md">ROADMAP.md</a> on <code>main</code>. It describes the tree as it is now; a release's notes say what a tag holds. The latest release is v0.22.0, and <a href="https://github.com/guardana/control/tree/v0.22.0/docs">its documentation</a> is in its tag.</p>
 </main>
@@ -266,6 +273,7 @@ Its items are B06, B11, B23, B29, B31 to B34, B38 and B43; the
 <li><a href="/docs/guides/upgrade-a-plane-from-0-19">Upgrade a plane from 0.19</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-20">Upgrade a plane from 0.20</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-21">Upgrade a plane from 0.21</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-22">Upgrade a plane from 0.22</a></li>
 <li><a href="/docs/guides/watch-a-plane-without-a-collector">Watch a plane without a collector</a></li>
 <li><a href="/docs/guides/watch-an-egress-proxy">Watch an egress proxy</a></li>
 <li><a href="/docs/guides/write-and-test-a-policy">Write and test a policy</a></li>

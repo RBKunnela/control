@@ -57,6 +57,7 @@
 <li><a href="/docs/guides/upgrade-a-plane-from-0-19">Upgrade a plane from 0.19</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-20">Upgrade a plane from 0.20</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-21" aria-current="page">Upgrade a plane from 0.21</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-22">Upgrade a plane from 0.22</a></li>
 <li><a href="/docs/guides/watch-a-plane-without-a-collector">Watch a plane without a collector</a></li>
 <li><a href="/docs/guides/watch-an-egress-proxy">Watch an egress proxy</a></li>
 <li><a href="/docs/guides/write-and-test-a-policy">Write and test a policy</a></li>
@@ -243,8 +244,11 @@ Run <code>supervise</code> to recompute them from the trail and observations.</p
 <li>
 <p>Keep the <code>notify</code> state directory 0.22 left. 0.21 <code>notify</code> then reports <code>&lt;n&gt; delivered, &lt;m&gt; already delivered</code>, counting the findings 0.22 sent as already
 delivered. The pre-upgrade state delivers them again. If 0.22 sealed a
-findings segment the restored log lacks, <code>notify</code> exits <code>2</code> with <code>notify: the state is damaged: it is ahead of its log: log-read-through names segment N and the log is sealed through M; start a new, empty state directory with init, which delivers every alert again</code>. Run <code>notify init</code> to start fresh and
-deliver every alert again.</p>
+findings segment the restored log lacks, <code>notify</code> exits <code>2</code> and reports
+<code>it is ahead of its log</code>. Run
+<code>guardana-control notify --init --findings &lt;dir&gt; --state &lt;new-dir&gt;</code> with
+your 0.21 delivery arguments. This starts a new state directory and
+delivers every alert again.</p>
 </li>
 <li>
 <p>Keep the trail, stop list and approvals. The 0.21 collector and <code>trail verify</code> accept the trail 0.22 appended to. A stop written by 0.22 blocks
@@ -306,6 +310,7 @@ existing floor directories, state backup manifest and health schema <code>3</cod
 <li><a href="/docs/guides/upgrade-a-plane-from-0-19">Upgrade a plane from 0.19</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-20">Upgrade a plane from 0.20</a></li>
 <li><a href="/docs/guides/upgrade-a-plane-from-0-21" aria-current="page">Upgrade a plane from 0.21</a></li>
+<li><a href="/docs/guides/upgrade-a-plane-from-0-22">Upgrade a plane from 0.22</a></li>
 <li><a href="/docs/guides/watch-a-plane-without-a-collector">Watch a plane without a collector</a></li>
 <li><a href="/docs/guides/watch-an-egress-proxy">Watch an egress proxy</a></li>
 <li><a href="/docs/guides/write-and-test-a-policy">Write and test a policy</a></li>

@@ -14,8 +14,8 @@ import (
 	"github.com/guardana/control/pkg/contract"
 )
 
-// Format is the token file's first line.
-const Format = "listener-tokens/v1alpha1"
+// FileVersion is the token file's first line.
+const FileVersion = "listener-tokens/v1alpha1"
 
 // The token file's bounds: its lines, the format line included, its bytes,
 // and the bytes of one principal id.
@@ -55,8 +55,8 @@ func Parse(raw []byte) ([]Line, error) {
 	switch {
 	case len(text) > MaxLines:
 		return nil, fmt.Errorf("%w: more than %d lines", ErrFormat, MaxLines)
-	case text[0] != Format:
-		return nil, fmt.Errorf("%w: the first line is not %s", ErrFormat, Format)
+	case text[0] != FileVersion:
+		return nil, fmt.Errorf("%w: the first line is not %s", ErrFormat, FileVersion)
 	case len(text) == 1:
 		return nil, fmt.Errorf("%w: no token line", ErrFormat)
 	}

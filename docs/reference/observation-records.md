@@ -90,10 +90,11 @@ The report holds only the importer's own counts (`read`, `observed`,
 
 ## The sensor suite and the process-port manifest
 
-`testdata/ports/sensor/cases.json` holds what the importer takes and what a
-sensor must write. It has 43 cases over 15 rules, each rule with a negative
-control. `go test ./internal/ingest/obsrecords/` runs the suite in Go. A Go
-test covers the 65536-line bound, whose input is too large for the suite.
+The [sensor suite](../../testdata/ports/sensor/README.md) holds cases in
+`testdata/ports/sensor/cases.json` for what the importer takes and what a
+sensor must write. Each rule has a negative control.
+`go test ./internal/ingest/obsrecords/` runs the suite in Go. A Go test covers
+the 65536-line bound, whose input is too large for the suite.
 
 To check an importer in another language, read every case, import its input,
 and compare each record with `want.records` as a JSON value; fail on an

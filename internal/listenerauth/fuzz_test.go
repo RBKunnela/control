@@ -48,7 +48,7 @@ func FuzzParse(f *testing.F) {
 func spellBack(t *testing.T, lines []listenerauth.Line) string {
 	t.Helper()
 	seen := map[[32]byte]bool{}
-	spelled := []string{listenerauth.Format}
+	spelled := []string{listenerauth.FileVersion}
 	for _, l := range lines {
 		if len(l.PrincipalID) > listenerauth.MaxPrincipalLen || contract.CheckID(l.PrincipalID) != nil {
 			t.Fatalf("accepted the id %q", l.PrincipalID)

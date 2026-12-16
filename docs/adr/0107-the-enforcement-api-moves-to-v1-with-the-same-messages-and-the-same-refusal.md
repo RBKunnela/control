@@ -1,6 +1,6 @@
 # ADR-0107: The enforcement API moves to v1 with the same messages and the same refusal
 
-Status: proposed
+Status: accepted
 Date: 2026-12-14
 
 Amends the decision in

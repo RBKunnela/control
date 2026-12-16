@@ -1,6 +1,6 @@
 # ADR-0108: The newest checkpoint is anchored by a copy kept off the collector's host
 
-Status: proposed
+Status: accepted
 Date: 2026-12-14
 
 Amends [ADR-0096](0096-the-trail-is-hash-linked-and-sealed-by-signed-checkpoints.md)

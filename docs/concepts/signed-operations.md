@@ -84,8 +84,9 @@ archive was built from.
   A plane without a checkpoint key signs no checkpoint. Events after the
   newest checkpoint are `unsealed`. Whoever can write unsealed events can
   rewrite one and every link after it. Whoever controls the plane host and
-  its key can sign a false history. With no outside anchor, removing the
-  newest checkpoints and later events goes undetected
+  its key can sign a false history. `trail verify --anchor` detects removal
+  of checkpoints up to the anchored sequence; removing checkpoints after it,
+  with the events after them, goes undetected (`experimental`)
   ([trail verification](../spec/trail-verification.md), [threat
   model](threat-model.md#evidence-what-a-trail-proves)).
 - **The floors.** The policy serial floor, the roster's floor and the pause,
@@ -117,9 +118,6 @@ archive was built from.
   ([control and supervision](control-and-supervision.md)).
 - **That a release's commit was reviewed.** The attestation names the
   workflow and the source, not who looked at it.
-
-The newest checkpoint still needs an anchor outside the plane. The
-[backlog](../backlog.md) holds it as B29.
 
 ## Why
 
