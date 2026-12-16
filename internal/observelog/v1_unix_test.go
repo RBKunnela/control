@@ -104,7 +104,7 @@ func logWithLater(t *testing.T, v string) string {
 
 func refusedAsVersion(t *testing.T, what string, err error, version string) {
 	t.Helper()
-	if !errors.Is(err, ErrVersion) || errors.Is(err, ErrDamaged) || !strings.Contains(err.Error(), `"`+version+`"`) {
+	if !errors.Is(err, ErrVersion) || errors.Is(err, ErrDamaged) || !strings.Contains(err.Error(), "record version "+version+" is ") {
 		t.Errorf("%s = %v; want ErrVersion naming %s, not ErrDamaged", what, err, version)
 	}
 }

@@ -7,7 +7,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"strconv"
 
 	observev1 "github.com/guardana/control/api/gen/go/guardana/control/observe/v1"
 	"github.com/guardana/control/internal/observe"
@@ -287,7 +286,7 @@ func (u unreadVersion) Error() string {
 	if u.number == 0 {
 		where = fmt.Sprintf("the line after the last newline, at byte %d", u.offset)
 	}
-	return fmt.Sprintf("%s: %s: record version %s is %s", ErrVersion, where, strconv.Quote(u.version), what)
+	return fmt.Sprintf("%s: %s: record version %s is %s", ErrVersion, where, u.version, what)
 }
 
 func (u unreadVersion) Unwrap() error { return ErrVersion }

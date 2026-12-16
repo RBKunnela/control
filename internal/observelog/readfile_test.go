@@ -8,9 +8,10 @@ import (
 )
 
 // FuzzReadCommitted: whatever a file holds, the read either refuses it with
-// an error that quotes none of it, or returns records the codec writes, no
-// more than the file has newlines, the last of them an import report, and
-// says a write is unclosed whenever the file does not end with one.
+// an error that quotes none of it, or returns records the codec writes, kept
+// and skipped later-minor lines together no more than the file has newlines,
+// the last kept one an import report, and says a write is unclosed whenever
+// the file does not end with one, kept or skipped.
 func FuzzReadCommitted(f *testing.F) {
 	f.Add(readGolden(f, "log.jsonl"))
 	f.Add(readGolden(f, "log.resumed.jsonl"))
@@ -25,13 +26,13 @@ func FuzzReadCommitted(f *testing.F) {
 			}
 			return
 		}
-		if len(got) > bytes.Count(body, []byte("\n")) {
-			t.Fatalf("%d records from %d newlines", len(got), bytes.Count(body, []byte("\n")))
+		if len(got)+read.Newer > bytes.Count(body, []byte("\n")) {
+			t.Fatalf("%d records and %d later-minor lines from %d newlines", len(got), read.Newer, bytes.Count(body, []byte("\n")))
 		}
 		if len(got) > 0 && got[len(got)-1].GetImportReport() == nil {
 			t.Fatalf("the last record is no import report: %v", got[len(got)-1])
 		}
-		closedAtEnd := len(body) == 0 || body[len(body)-1] == '\n' && len(got) > 0
+		closedAtEnd := len(body) == 0 || body[len(body)-1] == '\n' && len(got)+read.Newer > 0
 		if !read.Unclosed && !closedAtEnd {
 			t.Fatalf("a body of %d bytes and %d records read as every write closed", len(body), len(got))
 		}

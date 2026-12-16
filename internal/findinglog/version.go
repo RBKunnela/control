@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"strconv"
 	"strings"
 
 	findingv1 "github.com/guardana/control/api/gen/go/guardana/control/finding/v1"
@@ -70,9 +69,9 @@ func (b *binding) refusesLater(err error) bool {
 
 func (u unreadVersion) Error() string {
 	if NewerMinor(u.version) {
-		return fmt.Sprintf("record version %s is a later minor than this build reads", strconv.Quote(u.version))
+		return fmt.Sprintf("record version %s is a later minor than this build reads", u.version)
 	}
-	return fmt.Sprintf("record version %s is of a major this build does not read", strconv.Quote(u.version))
+	return fmt.Sprintf("record version %s is of a major this build does not read", u.version)
 }
 
 // unreadVersionOf judges a line of a log of kind k that did not decode as
